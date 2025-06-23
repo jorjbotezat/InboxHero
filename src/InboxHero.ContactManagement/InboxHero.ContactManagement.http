@@ -1,0 +1,6 @@
+@InboxHero.ContactManagement_HostAddress = http://localhost:5118
+
+GET {{InboxHero.ContactManagement_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

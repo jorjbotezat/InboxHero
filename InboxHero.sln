@@ -1,0 +1,51 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36127.28
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.AppHost", "InboxHero.AppHost\InboxHero.AppHost.csproj", "{54B159FF-E12D-4989-AE22-B8E2EC7375D7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.ServiceDefaults", "InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj", "{D9631289-C141-5113-C105-50E87D80CB1E}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Aspire", "Aspire", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{BBC243BB-7493-4B11-B94D-C4043C62D642}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.ContactManagement", "src\InboxHero.ContactManagement\InboxHero.ContactManagement.csproj", "{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionItems", "SolutionItems", "{12A645CE-B3C9-48DE-8109-66AB51F4B371}"
+	ProjectSection(SolutionItems) = preProject
+		.editorconfig = .editorconfig
+		Directory.Packages.props = Directory.Packages.props
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{54B159FF-E12D-4989-AE22-B8E2EC7375D7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{54B159FF-E12D-4989-AE22-B8E2EC7375D7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{54B159FF-E12D-4989-AE22-B8E2EC7375D7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{54B159FF-E12D-4989-AE22-B8E2EC7375D7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D9631289-C141-5113-C105-50E87D80CB1E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D9631289-C141-5113-C105-50E87D80CB1E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D9631289-C141-5113-C105-50E87D80CB1E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D9631289-C141-5113-C105-50E87D80CB1E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{54B159FF-E12D-4989-AE22-B8E2EC7375D7} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{D9631289-C141-5113-C105-50E87D80CB1E} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {74360D3B-C16C-49D4-9732-6BB119A07EB7}
+	EndGlobalSection
+EndGlobal

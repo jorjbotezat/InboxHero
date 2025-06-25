@@ -1,6 +1,16 @@
 @InboxHero.ContactManagement_HostAddress = http://localhost:5118
 
-GET {{InboxHero.ContactManagement_HostAddress}}/weatherforecast/
+POST {{InboxHero.ContactManagement_HostAddress}}/api/contacts
 Accept: application/json
+Content-Type: application/json
+
+{
+  "email" :"test@example.com",
+  "firstname" :" firstname",
+  "lastname" : "lastname"
+}
 
 ###
+@id = 9874bd61-c673-4081-a828-0c002b6d8db5
+GET {{InboxHero.ContactManagement_HostAddress}}/api/contacts/{{id}}
+Accept: application/json

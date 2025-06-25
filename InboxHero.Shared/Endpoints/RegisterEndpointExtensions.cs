@@ -27,7 +27,7 @@ public static class RegisterEndpointExtensions
 
         var endpoints = scope.ServiceProvider.GetRequiredService<IEnumerable<IEndpoint>>();
 
-        var builder = app.MapGroup("/api/v{version:apiVersion}");
+        var builder = app.MapGroup("/api");
 
         if (app.Environment.IsDevelopment())
         {

@@ -9,12 +9,11 @@ namespace InboxHero.ContactManagement.Infrastructure
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.HasDefaultContainer("Contacts");
 
             modelBuilder.Entity<Contact>(entity =>
             {
-                entity.ToContainer("Contacts");
-
-                entity.HasKey(x => x.Id);
+                entity.HasKey(x => new { x.Id, x.TenantId});
 
                 entity.HasPartitionKey(x => x.TenantId);
 
@@ -26,6 +25,9 @@ namespace InboxHero.ContactManagement.Infrastructure
                       v => new EmailAddress(v)); // Convert string back to EmailAddress VO
 
                 // Ensure other properties are mapped to JSON properties if necessary
+                entity.Property(c => c.Id).ToJsonProperty("id");
+                entity.Property(c => c.TenantId).ToJsonProperty("tenantId");
+                entity.Property(c => c.Email).ToJsonProperty("email");
                 entity.Property(c => c.FirstName).ToJsonProperty("firstName");
                 entity.Property(c => c.LastName).ToJsonProperty("lastName");
                 entity.Property(c => c.CreatedAt).ToJsonProperty("createdAt");

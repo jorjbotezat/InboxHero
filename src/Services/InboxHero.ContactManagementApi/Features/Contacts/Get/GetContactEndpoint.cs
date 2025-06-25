@@ -11,7 +11,7 @@ public sealed class GetContactEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/baskets/{id:guid}",
+                "/contacts/{id:guid}",
                 async (Guid id, ISender sender, CancellationToken cancellationToken) =>
                     await HandleAsync(id, sender, cancellationToken)
             )

@@ -13,6 +13,6 @@
     <PackageReference Include="Aspire.Hosting.Azure.CosmosDB" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\src\InboxHero.ContactManagement\InboxHero.ContactManagement.csproj" />
+    <ProjectReference Include="..\..\Services\InboxHero.ContactManagementApi\InboxHero.ContactManagementApi.csproj" />
   </ItemGroup>
 </Project>

@@ -12,7 +12,7 @@ var cosmos = builder.AddAzureCosmosDB("cosmos")
 
 var contactDb = cosmos.AddCosmosDatabase("inboxHero-ContactManagement");
 
-builder.AddProject<Projects.InboxHero_ContactManagement>("inboxhero-contactmanagement")
+builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
     .WithReference(cosmos)
     .WaitFor(cosmos);
 

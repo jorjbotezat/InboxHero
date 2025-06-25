@@ -2,15 +2,9 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.14.36127.28
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.AppHost", "InboxHero.AppHost\InboxHero.AppHost.csproj", "{54B159FF-E12D-4989-AE22-B8E2EC7375D7}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.ServiceDefaults", "InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj", "{D9631289-C141-5113-C105-50E87D80CB1E}"
-EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Aspire", "Aspire", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{BBC243BB-7493-4B11-B94D-C4043C62D642}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.ContactManagement", "src\InboxHero.ContactManagement\InboxHero.ContactManagement.csproj", "{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionItems", "SolutionItems", "{12A645CE-B3C9-48DE-8109-66AB51F4B371}"
 	ProjectSection(SolutionItems) = preProject
@@ -18,32 +12,47 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionItems", "SolutionIt
 		Directory.Packages.props = Directory.Packages.props
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.AppHost", "src\Aspire\InboxHero.AppHost\InboxHero.AppHost.csproj", "{E59D6932-09F6-D8E7-3934-B020232FBCE4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.ServiceDefaults", "src\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj", "{3B425023-4EA5-7153-F260-716F03B0B40E}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Shared", "Shared", "{A0490640-E4F4-4713-AFE9-17F0635F417F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.Shared", "InboxHero.Shared\InboxHero.Shared.csproj", "{5EED1D2E-22B1-416F-9FD3-01D30D1FA971}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.ContactManagementApi", "src\Services\InboxHero.ContactManagementApi\InboxHero.ContactManagementApi.csproj", "{BD99B0ED-9DAA-C98D-F67E-1DB7CFDBF53E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{54B159FF-E12D-4989-AE22-B8E2EC7375D7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{54B159FF-E12D-4989-AE22-B8E2EC7375D7}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{54B159FF-E12D-4989-AE22-B8E2EC7375D7}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{54B159FF-E12D-4989-AE22-B8E2EC7375D7}.Release|Any CPU.Build.0 = Release|Any CPU
-		{D9631289-C141-5113-C105-50E87D80CB1E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{D9631289-C141-5113-C105-50E87D80CB1E}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{D9631289-C141-5113-C105-50E87D80CB1E}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{D9631289-C141-5113-C105-50E87D80CB1E}.Release|Any CPU.Build.0 = Release|Any CPU
-		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E59D6932-09F6-D8E7-3934-B020232FBCE4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E59D6932-09F6-D8E7-3934-B020232FBCE4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E59D6932-09F6-D8E7-3934-B020232FBCE4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E59D6932-09F6-D8E7-3934-B020232FBCE4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3B425023-4EA5-7153-F260-716F03B0B40E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3B425023-4EA5-7153-F260-716F03B0B40E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3B425023-4EA5-7153-F260-716F03B0B40E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3B425023-4EA5-7153-F260-716F03B0B40E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5EED1D2E-22B1-416F-9FD3-01D30D1FA971}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5EED1D2E-22B1-416F-9FD3-01D30D1FA971}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5EED1D2E-22B1-416F-9FD3-01D30D1FA971}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5EED1D2E-22B1-416F-9FD3-01D30D1FA971}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BD99B0ED-9DAA-C98D-F67E-1DB7CFDBF53E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BD99B0ED-9DAA-C98D-F67E-1DB7CFDBF53E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BD99B0ED-9DAA-C98D-F67E-1DB7CFDBF53E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BD99B0ED-9DAA-C98D-F67E-1DB7CFDBF53E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
-		{54B159FF-E12D-4989-AE22-B8E2EC7375D7} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
-		{D9631289-C141-5113-C105-50E87D80CB1E} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
-		{E8A3A9D9-E450-1E0F-F992-E555F2EE73D3} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
+		{E59D6932-09F6-D8E7-3934-B020232FBCE4} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{3B425023-4EA5-7153-F260-716F03B0B40E} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{5EED1D2E-22B1-416F-9FD3-01D30D1FA971} = {A0490640-E4F4-4713-AFE9-17F0635F417F}
+		{BD99B0ED-9DAA-C98D-F67E-1DB7CFDBF53E} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {74360D3B-C16C-49D4-9732-6BB119A07EB7}

@@ -1,9 +1,8 @@
-﻿namespace InboxHero.ContactManagement.Domain.ContactAggregate
+﻿namespace InboxHero.ContactManagement.Domain.ContactAggregate;
+
+public interface IContactRepository
 {
-    public interface IContactRepository
-    {
-        Task AddAsync(Contact contact);
-        Task<Contact?> GetByIdAsync(Guid tenantId, Guid id);
-        Task<IEnumerable<Contact>> GetAllAsync(Guid tenantId);
-    }
+    Task AddAsync(Contact contact);
+    Task<Contact?> GetByIdAsync(Guid tenantId, Guid id);
+    Task<IEnumerable<Contact>> GetAllAsync(Guid tenantId);
 }

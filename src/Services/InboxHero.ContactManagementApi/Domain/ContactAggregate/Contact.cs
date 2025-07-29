@@ -1,20 +1,20 @@
-﻿namespace InboxHero.ContactManagement.Domain.ContactAggregate
-{
-    public class Contact(Guid id, Guid tenantId, EmailAddress email, string? firstName, string? lastName)
-    {
-        public Guid Id { get; private set; } = id;
-        public Guid TenantId { get; private set; } = tenantId;
-        public EmailAddress Email { get; private set; } = email ?? throw new ArgumentNullException(nameof(email));
-        public string? FirstName { get; private set; } = firstName;
-        public string? LastName { get; private set; } = lastName;
-        public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
-        public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
+﻿using InboxHero.Shared.Kernel.SeedWork;
 
-        public void UpdateDetails(string? firstName, string? lastName)
-        {
-            FirstName = firstName;
-            LastName = lastName;
-            UpdatedAt = DateTime.UtcNow;
-        }
+namespace InboxHero.ContactManagement.Domain.ContactAggregate;
+
+public class Contact : AuditableEntity, IAggregateRoot
+{
+    public Guid TenantId { get; }
+    public EmailAddress Email { get; }
+    public string? FirstName { get; private set; }
+    public string? LastName { get; private set; }
+
+    public Contact(Guid id, Guid tenantId, EmailAddress email, string? firstName, string? lastName)
+    {
+        Id = id != Guid.Empty ? id : throw new ArgumentException("Id cannot be empty.", nameof(id));
+        TenantId = tenantId != Guid.Empty ? tenantId : throw new ArgumentException("TenantId cannot be empty.", nameof(tenantId));
+        Email = email ?? throw new ArgumentNullException(nameof(email));
+        FirstName = firstName;
+        LastName = lastName;
     }
 }

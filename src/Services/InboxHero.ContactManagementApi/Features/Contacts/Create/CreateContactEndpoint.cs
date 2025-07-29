@@ -1,6 +1,5 @@
 ﻿using InboxHero.ContactManagement.Domain.ContactAggregate;
 using InboxHero.ContactManagement.Features.Contacts.Get;
-using InboxHero.Shared.Endpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +12,7 @@ public sealed class CreateContactEndpoint : IEndpoint
     {
         app.MapPost(
                 "/contacts",
-                async ([FromBody]CreateContactCommand command, ISender sender, LinkGenerator linker) =>
+                async ([FromBody] CreateContactCommand command, ISender sender, LinkGenerator linker) =>
                     await HandleAsync(command, sender, linker)
             )
             .Produces<Contact>(StatusCodes.Status201Created)

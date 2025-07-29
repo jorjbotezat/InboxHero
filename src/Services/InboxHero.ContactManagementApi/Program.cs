@@ -1,9 +1,7 @@
-﻿using System;
-using InboxHero.ContactManagement.Domain.ContactAggregate;
+﻿using InboxHero.ContactManagement.Domain.ContactAggregate;
 using InboxHero.ContactManagement.Infrastructure;
 using InboxHero.ContactManagement.Infrastructure.Repositories;
 using InboxHero.ContactManagementApi;
-using InboxHero.Shared.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 

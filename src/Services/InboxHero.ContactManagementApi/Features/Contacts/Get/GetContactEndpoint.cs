@@ -1,5 +1,4 @@
 ﻿using InboxHero.ContactManagement.Domain.ContactAggregate;
-using InboxHero.Shared.Endpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;

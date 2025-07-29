@@ -1,17 +1,16 @@
 ﻿using InboxHero.ContactManagement.Domain.ContactAggregate;
 using MediatR;
 
-namespace InboxHero.ContactManagement.Features.Contacts.Get
+namespace InboxHero.ContactManagement.Features.Contacts.Get;
+
+public sealed record GetContactQuery(Guid TenantId, Guid Id) : IRequest<Contact?>;
+
+public sealed class GetContactQueryHandler(IContactRepository contactRepository) : IRequestHandler<GetContactQuery, Contact?>
 {
-    public sealed record GetContactQuery( Guid TenantId, Guid Id) : IRequest<Contact?>;
+    private readonly IContactRepository _contactRepository = contactRepository;
 
-    public sealed class GetContactQueryHandler(IContactRepository contactRepository) : IRequestHandler<GetContactQuery, Contact?>
+    public async Task<Contact?> Handle(GetContactQuery request, CancellationToken cancellationToken)
     {
-        private readonly IContactRepository _contactRepository = contactRepository;
-
-        public async Task<Contact?> Handle(GetContactQuery request, CancellationToken cancellationToken)
-        {
-            return await _contactRepository.GetByIdAsync(request.TenantId, request.Id);
-        }
+        return await _contactRepository.GetByIdAsync(request.TenantId, request.Id);
     }
 }

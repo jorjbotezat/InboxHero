@@ -1,7 +1,4 @@
-﻿using InboxHero.ContactManagement.Domain.ContactAggregate;
-using Microsoft.EntityFrameworkCore;
-
-namespace InboxHero.ContactManagement.Infrastructure.Repositories;
+﻿namespace InboxHero.ContactManagement.Infrastructure.Repositories;
 
 public class ContactRepository(ContactManagementDbContext dbContext) : IContactRepository
 {
@@ -18,10 +15,17 @@ public class ContactRepository(ContactManagementDbContext dbContext) : IContactR
         return await _dbContext.Contacts.FindAsync(id, tenantId);
     }
 
-    public async Task<IEnumerable<Contact>> GetAllAsync(Guid tenantId)
+    public async Task<IReadOnlyCollection<Contact>> GetAllAsync(Guid tenantId)
     {
         return await _dbContext.Contacts
             .Where(c => c.TenantId == tenantId)
             .ToListAsync();
+    }
+
+    public async Task DeleteAsync(Contact contact)
+    {
+        _dbContext.Contacts.Remove(contact);
+
+        await _dbContext.SaveChangesAsync();
     }
 }

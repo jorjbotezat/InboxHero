@@ -4,5 +4,6 @@ public interface IContactRepository
 {
     Task AddAsync(Contact contact);
     Task<Contact?> GetByIdAsync(Guid tenantId, Guid id);
-    Task<IEnumerable<Contact>> GetAllAsync(Guid tenantId);
+    Task<IReadOnlyCollection<Contact>> GetAllAsync(Guid tenantId);
+    Task DeleteAsync(Contact contact);
 }

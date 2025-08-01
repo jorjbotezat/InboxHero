@@ -1,15 +1,17 @@
-﻿using InboxHero.Shared.Kernel.SeedWork;
+﻿namespace InboxHero.ContactManagement.Domain.ContactAggregate;
 
-namespace InboxHero.ContactManagement.Domain.ContactAggregate;
-
-public class Contact : AuditableEntity, IAggregateRoot
+public class Contact() : AuditableEntity, IAggregateRoot
 {
     public Guid TenantId { get; }
-    public EmailAddress Email { get; }
+
+    [DisallowNull]
+    public EmailAddress Email { get; } = null!;
+
     public string? FirstName { get; private set; }
+
     public string? LastName { get; private set; }
 
-    public Contact(Guid id, Guid tenantId, EmailAddress email, string? firstName, string? lastName)
+    public Contact(Guid id, Guid tenantId, EmailAddress email, string? firstName, string? lastName) : this()
     {
         Id = id != Guid.Empty ? id : throw new ArgumentException("Id cannot be empty.", nameof(id));
         TenantId = tenantId != Guid.Empty ? tenantId : throw new ArgumentException("TenantId cannot be empty.", nameof(tenantId));

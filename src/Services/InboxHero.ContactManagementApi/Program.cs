@@ -1,12 +1,11 @@
-﻿using InboxHero.ContactManagement.Domain.ContactAggregate;
-using InboxHero.ContactManagement.Infrastructure;
-using InboxHero.ContactManagement.Infrastructure.Repositories;
-using InboxHero.ContactManagementApi;
-
-var builder = WebApplication.CreateBuilder(args);
+﻿var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddCosmosDbContext<ContactManagementDbContext>("cosmos", "InboxHero.ContactsApi"); // Registers CosmosClient as Singleton
+
+builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -14,6 +13,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddEndpoints(typeof(IContactManagementApiMarker));
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(IContactManagementApiMarker).Assembly));
 builder.Services.AddScoped<IContactRepository, ContactRepository>();
+
 
 var app = builder.Build();
 

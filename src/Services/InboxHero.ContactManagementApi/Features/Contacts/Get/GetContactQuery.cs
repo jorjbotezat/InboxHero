@@ -1,7 +1,4 @@
-﻿using InboxHero.ContactManagement.Domain.ContactAggregate;
-using MediatR;
-
-namespace InboxHero.ContactManagement.Features.Contacts.Get;
+﻿namespace InboxHero.ContactManagement.Features.Contacts.Get;
 
 public sealed record GetContactQuery(Guid TenantId, Guid Id) : IRequest<Contact?>;
 
@@ -11,6 +8,12 @@ public sealed class GetContactQueryHandler(IContactRepository contactRepository)
 
     public async Task<Contact?> Handle(GetContactQuery request, CancellationToken cancellationToken)
     {
-        return await _contactRepository.GetByIdAsync(request.TenantId, request.Id);
+        var contact = await _contactRepository.GetByIdAsync(request.TenantId, request.Id);
+
+        if (contact is null)
+        {
+            throw new NotFoundException($"Contact with ID {request.Id} not found.");
+        }
+        return contact;
     }
 }

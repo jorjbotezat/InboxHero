@@ -1,7 +1,4 @@
-﻿using InboxHero.ContactManagement.Domain.ContactAggregate;
-using MediatR;
-
-namespace InboxHero.ContactManagement.Features.Contacts.Create;
+﻿namespace InboxHero.ContactManagement.Features.Contacts.Create;
 
 public sealed record CreateContactCommand(string Email, string? FirstName, string? LastName) : IRequest<Contact>
 {

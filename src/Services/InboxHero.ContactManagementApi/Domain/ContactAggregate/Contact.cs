@@ -11,12 +11,20 @@ public class Contact() : AuditableEntity, IAggregateRoot
 
     public string? LastName { get; private set; }
 
-    public Contact(Guid id, Guid tenantId, EmailAddress email, string? firstName, string? lastName) : this()
+    public override string Type => GetType().Name;
+
+    public Contact(Guid tenantId, EmailAddress email, string? firstName, string? lastName) : this()
     {
-        Id = id != Guid.Empty ? id : throw new ArgumentException("Id cannot be empty.", nameof(id));
         TenantId = tenantId != Guid.Empty ? tenantId : throw new ArgumentException("TenantId cannot be empty.", nameof(tenantId));
         Email = email ?? throw new ArgumentNullException(nameof(email));
         FirstName = firstName;
         LastName = lastName;
+    }
+
+    public void Update(string? firstName, string? lastName)
+    {
+        FirstName = firstName;
+        LastName = lastName;
+        LastModifiedAt = DateTime.UtcNow;
     }
 }

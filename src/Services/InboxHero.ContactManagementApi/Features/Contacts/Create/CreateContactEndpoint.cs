@@ -23,7 +23,10 @@ public sealed class CreateContactEndpoint : IEndpoint
         CancellationToken cancellationToken = default
     )
     {
-        command.TenantId = Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af");
+        command = command with
+        {
+            TenantId = Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af")
+        };
         var result = await sender.Send(command, cancellationToken);
 
         var path = linker.GetPathByName(nameof(GetContactEndpoint), new { id = result.Id });

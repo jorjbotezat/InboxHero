@@ -1,9 +1,6 @@
 ﻿namespace InboxHero.ContactManagement.Features.Contacts.Create;
 
-public sealed record CreateContactCommand(string Email, string? FirstName, string? LastName) : IRequest<Contact>
-{
-    public Guid TenantId { get; set; }
-}
+public sealed record CreateContactCommand(Guid TenantId, string Email, string? FirstName, string? LastName) : IRequest<Contact>;
 
 public sealed class CreateContactCommandHandler(IContactRepository contactRepository) : IRequestHandler<CreateContactCommand, Contact>
 {
@@ -13,7 +10,6 @@ public sealed class CreateContactCommandHandler(IContactRepository contactReposi
     {
         var contact = new Contact
             (
-                id: Guid.NewGuid(),
                 tenantId: request.TenantId,
                 email: new(request.Email),
                 firstName: request.FirstName,

@@ -25,7 +25,12 @@ public class ContactRepository(ContactManagementDbContext dbContext) : IContactR
     public async Task DeleteAsync(Contact contact)
     {
         _dbContext.Contacts.Remove(contact);
+        await _dbContext.SaveChangesAsync();
+    }
 
+    public async Task UpdateAsync(Contact contact)
+    {
+        _dbContext.Contacts.Update(contact);
         await _dbContext.SaveChangesAsync();
     }
 }

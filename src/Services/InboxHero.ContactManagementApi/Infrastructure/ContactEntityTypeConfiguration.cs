@@ -1,6 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
-namespace InboxHero.ContactManagementApi.Infrastructure;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure;
 
 public class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Contact>
 {

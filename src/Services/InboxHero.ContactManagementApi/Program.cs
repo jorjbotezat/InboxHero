@@ -1,7 +1,24 @@
-﻿var builder = WebApplication.CreateBuilder(args);
+﻿using InboxHero.Shared.Ef;
+
+using Microsoft.Azure.Cosmos;
+
+var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.AddCosmosDbContext<ContactManagementDbContext>("cosmos", "InboxHero.ContactsApi"); // Registers CosmosClient as Singleton
+builder.AddAzureCosmosClient("inboxHero-ContactManagementdbXXX");
+
+builder.Services.AddSingleton<PublishDomainEventInterceptor>();
+
+builder.Services.AddDbContextPool<ContactManagementDbContext>((sp, options) =>
+{
+    options.UseCosmos(builder.Configuration.GetConnectionString("inboxHero-ContactManagementdb")!, "InboxHero.ContactsApi", (op) =>
+    {
+        op.ConnectionMode(ConnectionMode.Gateway);
+        op.LimitToEndpoint(true);
+    });
+    options.AddInterceptors(sp.GetRequiredService<PublishDomainEventInterceptor>());
+
+});
 
 builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -13,7 +30,6 @@ builder.Services.AddOpenApi();
 builder.Services.AddEndpoints(typeof(IContactManagementApiMarker));
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(IContactManagementApiMarker).Assembly));
 builder.Services.AddScoped<IContactRepository, ContactRepository>();
-
 
 var app = builder.Build();
 

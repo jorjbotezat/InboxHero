@@ -2,7 +2,6 @@
 
 public class Contact() : AuditableEntity, IAggregateRoot
 {
-    public Guid TenantId { get; }
 
     [DisallowNull]
     public EmailAddress Email { get; } = null!;
@@ -19,6 +18,7 @@ public class Contact() : AuditableEntity, IAggregateRoot
         Email = email ?? throw new ArgumentNullException(nameof(email));
         FirstName = firstName;
         LastName = lastName;
+        AddDomainEvent(new ContactCreatedDomainEvent(this));
     }
 
     public void Update(string? firstName, string? lastName)
@@ -26,5 +26,7 @@ public class Contact() : AuditableEntity, IAggregateRoot
         FirstName = firstName;
         LastName = lastName;
         LastModifiedAt = DateTime.UtcNow;
+
+        AddDomainEvent(new ContactUpdatedDomainEvent(this));
     }
 }

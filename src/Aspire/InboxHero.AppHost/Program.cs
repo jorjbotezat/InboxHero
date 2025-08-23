@@ -12,10 +12,16 @@ var cosmos = builder.AddAzureCosmosDB("cosmos")
     });
 #pragma warning restore ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
-var contactDb = cosmos.AddCosmosDatabase("inboxHero-ContactManagementdb");
+var contactDb = cosmos.AddCosmosDatabase("inboxHero-ContactManagementdb", "InboxHero.ContactsApi");
 
-builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
-    .WithReference(cosmos)
-    .WaitFor(cosmos);
+//var kafka = builder.AddContainer("kafka", "confluentinc/cp-kafka:latest")
+//    .WithEnvironment("KAFKA_ADVERTISED_LISTENERS", "PLAINTEXT://kafka:9092")
+//    .WithEndpoint(9092);
+
+var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
+    .WithReference(contactDb)
+    .WaitFor(contactDb);
+
+builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions");
 
 builder.Build().Run();

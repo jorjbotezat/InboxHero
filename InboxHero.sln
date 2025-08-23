@@ -24,6 +24,13 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.Shared", "src\Sha
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.Shared.Kernel", "src\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj", "{4CFE2E10-6459-404A-A12D-843D8AFED50B}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{328E8B96-0AAF-42B9-979C-996186DBF81E}"
+	ProjectSection(SolutionItems) = preProject
+		architecture.md = architecture.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.AzureFunctions", "src\Services\InboxHero.AzureFunctions\InboxHero.AzureFunctions.csproj", "{DC9B3204-25F6-8996-798C-804D6D51FED4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -50,6 +57,10 @@ Global
 		{4CFE2E10-6459-404A-A12D-843D8AFED50B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4CFE2E10-6459-404A-A12D-843D8AFED50B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4CFE2E10-6459-404A-A12D-843D8AFED50B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DC9B3204-25F6-8996-798C-804D6D51FED4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DC9B3204-25F6-8996-798C-804D6D51FED4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DC9B3204-25F6-8996-798C-804D6D51FED4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DC9B3204-25F6-8996-798C-804D6D51FED4}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -60,6 +71,7 @@ Global
 		{BD99B0ED-9DAA-C98D-F67E-1DB7CFDBF53E} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 		{6E3FE1E4-C1A0-4ED6-BB83-05BF67B6468B} = {A0490640-E4F4-4713-AFE9-17F0635F417F}
 		{4CFE2E10-6459-404A-A12D-843D8AFED50B} = {A0490640-E4F4-4713-AFE9-17F0635F417F}
+		{DC9B3204-25F6-8996-798C-804D6D51FED4} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {74360D3B-C16C-49D4-9732-6BB119A07EB7}

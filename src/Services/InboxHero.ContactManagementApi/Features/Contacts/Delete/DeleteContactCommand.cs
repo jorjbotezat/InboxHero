@@ -7,11 +7,11 @@ public sealed class DeleteContactCommandHandler(IContactRepository contactReposi
     private readonly IContactRepository _contactRepository = contactRepository;
     public async Task Handle(DeleteContactCommand request, CancellationToken cancellationToken)
     {
-        var contact = await _contactRepository.GetByIdAsync(request.TenantId, request.Id);
-        if (contact is null)
-        {
-            throw new NotFoundException($"Contact with ID {request.Id} not found.");
-        }
+        var contact = await _contactRepository.GetByIdAsync(request.TenantId, request.Id)
+            ?? throw new NotFoundException($"Contact with ID {request.Id} not found.");
+
+        contact.RemoveDomainEvent(new ContactDeletedDomainEvent(contact));
+
         await _contactRepository.DeleteAsync(contact);
     }
 }

@@ -22,12 +22,14 @@ builder.Services.AddSingleton<IDistributedApplicationLifecycleHook, KafkaTopicLi
 
 var kafka = builder.AddKafka("kafka")
                    .WithKafkaUI()
-                   .WithDataVolume("inboxHero-kafka")
-                   .EnsureTopicExistsAsync("contact-events");
+                   .WithDataVolume("inboxHero-kafka");
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
     .WithReference(contactDb)
-    .WaitFor(contactDb);
+    .WaitFor(contactDb)
+    .WithReference(kafka)
+    .WaitFor(kafka)
+    .EnsureTopicExists(kafka, "contact-events");
 
 var storage = builder.AddAzureStorage("inboxHero-storage")
                      .RunAsEmulator();

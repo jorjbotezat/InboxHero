@@ -5,7 +5,6 @@ using Microsoft.Azure.Cosmos;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.AddAzureCosmosClient("inboxHero-ContactManagementdbXXX");
 
 builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 

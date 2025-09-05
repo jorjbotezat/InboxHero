@@ -7,6 +7,5 @@ builder.AddServiceDefaults();
 builder.ConfigureFunctionsWebApplication();
 
 builder.AddKafkaProducer<string, string>("kafka");
-builder.AddAzureCosmosClient("inboxHero-ContactManagementdb");
 
 builder.Build().Run();

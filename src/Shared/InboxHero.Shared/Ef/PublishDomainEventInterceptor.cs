@@ -28,7 +28,7 @@ public class PublishDomainEventInterceptor() : SaveChangesInterceptor
                     {
                         Id = Guid.NewGuid().ToString(),
                         Type = domainEvent.GetType().Name ?? throw new InvalidOperationException("Domain event type cannot be null."),
-                        Payload = System.Text.Json.JsonSerializer.Serialize(domainEvent),
+                        Payload = System.Text.Json.JsonSerializer.Serialize(domainEvent, domainEvent.GetType()),
                         OccurredOn = DateTime.UtcNow,
                         Processed = false,
                         TenantId = domainEntity.Entity.TenantId,

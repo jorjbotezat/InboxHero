@@ -1,17 +1,22 @@
 ﻿global using System.Diagnostics.CodeAnalysis;
+global using System.Text.Json.Serialization;
 
 global using InboxHero.ContactManagement.Domain.ContactAggregate;
 global using InboxHero.ContactManagement.Features.Contacts.Get;
-global using InboxHero.ContactManagement.Infrastructure;
 global using InboxHero.ContactManagement.Infrastructure.Repositories;
 global using InboxHero.ContactManagementApi;
 global using InboxHero.ContactManagementApi.Events;
+global using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
+global using InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
+global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Kernel.SeedWork;
+global using InboxHero.Shared.Kernel.Serialization;
 
 global using MediatR;
 
 global using Microsoft.AspNetCore.Http.HttpResults;
+global using Microsoft.Azure.Cosmos;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.Metadata.Builders;

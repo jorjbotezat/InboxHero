@@ -1,5 +1,6 @@
 ﻿namespace InboxHero.ContactManagement.Domain.ContactAggregate;
 
+[JsonConverter(typeof(ValueObjectJsonConverterFactory))]
 public class EmailAddress : ValueObject
 {
     public string Value { get; }

@@ -1,4 +1,4 @@
-﻿namespace InboxHero.ContactManagement.Infrastructure;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 
 public sealed class ContactManagementDbContext(DbContextOptions<ContactManagementDbContext> options) : DbContext(options)
 {

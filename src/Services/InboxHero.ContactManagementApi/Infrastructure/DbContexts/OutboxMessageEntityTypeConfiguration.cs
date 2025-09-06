@@ -1,6 +1,6 @@
 ﻿using InboxHero.Shared.Outbox;
 
-namespace InboxHero.ContactManagementApi.Infrastructure;
+namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 
 public class OutboxMessageEntityTypeConfiguration : IEntityTypeConfiguration<OutboxMessage>
 {

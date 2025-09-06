@@ -1,4 +1,4 @@
-﻿namespace InboxHero.ContactManagementApi.Infrastructure;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 
 public class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Contact>
 {

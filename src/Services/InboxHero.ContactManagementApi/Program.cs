@@ -1,7 +1,4 @@
-﻿using InboxHero.Shared.Ef;
-
-using Microsoft.Azure.Cosmos;
-
+﻿
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -29,6 +26,15 @@ builder.Services.AddOpenApi();
 builder.Services.AddEndpoints(typeof(IContactManagementApiMarker));
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(IContactManagementApiMarker).Assembly));
 builder.Services.AddScoped<IContactRepository, ContactRepository>();
+builder.AddKafkaConsumer<string, string>("kafka", builder =>
+{
+    builder.Config.GroupId = "contact-events-indexer";
+});
+
+builder.AddElasticsearchClient("elasticsearch");
+
+// Run the Kafka -> Elasticsearch indexer
+builder.Services.AddHostedService<KafkaContactEventsIndexer>();
 
 var app = builder.Build();
 

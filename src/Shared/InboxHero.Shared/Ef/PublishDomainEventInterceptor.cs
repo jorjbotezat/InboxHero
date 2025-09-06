@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Text.Json;
 
 using InboxHero.Shared.Kernel.SeedWork;
 using InboxHero.Shared.Outbox;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace InboxHero.Shared.Ef;
 public class PublishDomainEventInterceptor() : SaveChangesInterceptor
 {
+    private static readonly JsonSerializerOptions jsonSerializerOptions = new(JsonSerializerDefaults.Web);
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
         if (eventData.Context is not null)
@@ -28,7 +30,7 @@ public class PublishDomainEventInterceptor() : SaveChangesInterceptor
                     {
                         Id = Guid.NewGuid().ToString(),
                         Type = domainEvent.GetType().Name ?? throw new InvalidOperationException("Domain event type cannot be null."),
-                        Payload = System.Text.Json.JsonSerializer.Serialize(domainEvent, domainEvent.GetType()),
+                        Payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), jsonSerializerOptions),
                         OccurredOn = DateTime.UtcNow,
                         Processed = false,
                         TenantId = domainEntity.Entity.TenantId,

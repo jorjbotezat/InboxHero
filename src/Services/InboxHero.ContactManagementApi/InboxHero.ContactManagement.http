@@ -7,7 +7,7 @@ Accept: application/json
 Content-Type: application/json
 
 {
-  "email": "test@example.com",
+  "email": "test{{$timestamp}}@example.com",
   "firstname": "firstname",
   "lastname": "lastname"
 }

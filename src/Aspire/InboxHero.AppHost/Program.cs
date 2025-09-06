@@ -21,15 +21,29 @@ var contactDb = cosmos.AddCosmosDatabase("inboxHero-ContactManagementdb", "Inbox
 builder.Services.AddSingleton<IDistributedApplicationLifecycleHook, KafkaTopicLifecycleHook>();
 
 var kafka = builder.AddKafka("kafka")
-                   .WithKafkaUI()
-                   .WithDataVolume("inboxHero-kafka");
+    .WithKafkaUI()
+    .WithDataVolume("inboxHero-kafka");
+
+var elasticsearch = builder.AddElasticsearch("elasticsearch")
+    .WithDataVolume("inboxHero-elasticsearch")
+     .WithEnvironment("xpack.security.enabled", "false");
+
+// Kibana (Elasticsearch UI)
+var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "8.14.1")
+    .WithReference(elasticsearch) // allows "elasticsearch" hostname
+    .WithEnvironment("ELASTICSEARCH_HOSTS", elasticsearch.GetEndpoint("http"))
+    //.WithEnvironment("ELASTICSEARCH_SERVICEACCOUNTTOKEN", "AAEAAWVsYXN0aWMva2liYW5hL2tpYmFuYS10b2tlbi0xOjFWQi1FdUM1VGo2emR1blNmb0Roenc")
+    .WithHttpEndpoint(targetPort: 5601, name: "http")
+    .WaitFor(elasticsearch);
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
     .WithReference(contactDb)
     .WaitFor(contactDb)
     .WithReference(kafka)
     .WaitFor(kafka)
-    .EnsureTopicExists(kafka, "contact-events");
+    .EnsureTopicExists(kafka, "contact-events")
+    .WithReference(elasticsearch)
+    .WaitFor(elasticsearch);
 
 var storage = builder.AddAzureStorage("inboxHero-storage")
                      .RunAsEmulator();

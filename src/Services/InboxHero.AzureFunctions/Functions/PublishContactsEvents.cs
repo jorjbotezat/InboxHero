@@ -9,14 +9,13 @@ using Microsoft.Extensions.Logging;
 
 namespace InboxHero.AzureFunctions;
 
-public sealed class OutboxChangeFeedFunction(IProducer<string, string> producer, ILogger<OutboxChangeFeedFunction> logger)
+public sealed class PublishContactsEvents(IProducer<string, string> producer, ILogger<PublishContactsEvents> logger)
 {
     private const string TopicName = "contact-events";
     private readonly IProducer<string, string> _producer = producer;
-    private readonly ILogger<OutboxChangeFeedFunction> _logger = logger;
+    private readonly ILogger<PublishContactsEvents> _logger = logger;
 
-    // Persist updated documents by returning them; output binding is on the method.
-    [Function("OutboxChangeFeed")]
+    [Function("PublishContactsEvents")]
     [CosmosDBOutput(
         databaseName: "InboxHero.ContactsApi",
         containerName: "Contacts",
@@ -65,7 +64,6 @@ public sealed class OutboxChangeFeedFunction(IProducer<string, string> producer,
             }
         }
 
-        // Returned items are written back to Cosmos via the output binding
         return toPersist;
     }
 }

@@ -1,12 +1,4 @@
-﻿using System.Text.Json;
-
-using Confluent.Kafka;
-
-using Elastic.Clients.Elasticsearch;
-
-using InboxHero.Shared.Outbox;
-
-namespace InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
 
 public sealed class KafkaContactEventsIndexer(
     ILogger<KafkaContactEventsIndexer> logger,
@@ -21,14 +13,13 @@ public sealed class KafkaContactEventsIndexer(
     {
         await EnsureIndexExists(stoppingToken);
 
-        consumer.Subscribe(TopicName);
-        logger.LogInformation("Subscribed to Kafka topic '{TopicName}'.", TopicName);
-
         await ConsumeMessages(stoppingToken);
     }
 
     private async Task ConsumeMessages(CancellationToken stoppingToken)
     {
+        consumer.Subscribe(TopicName);
+
         try
         {
             while (!stoppingToken.IsCancellationRequested)
@@ -43,79 +34,12 @@ public sealed class KafkaContactEventsIndexer(
                     break;
                 }
 
-                if (cr is null || cr.IsPartitionEOF) continue;
-
-                var key = cr.Message.Key ?? Guid.NewGuid().ToString("N");
-                var value = cr.Message.Value;
-
-                if (string.IsNullOrWhiteSpace(value))
+                if (cr is null || cr.IsPartitionEOF)
                 {
-                    consumer.Commit(cr);
                     continue;
                 }
 
-                try
-                {
-                    var envelope = JsonSerializer.Deserialize<OutboxMessage>(value, JsonOptions)
-                        ?? throw new InvalidOperationException("Null deserialized envelope.");
-
-                    if (string.IsNullOrWhiteSpace(envelope.Payload))
-                    {
-                        consumer.Commit(cr);
-                        continue;
-                    }
-
-                    ContactEventPayload? payload;
-                    try
-                    {
-                        // Payload is an event wrapper: { "Contact": { ... } }
-                        payload = JsonSerializer.Deserialize<ContactEventPayload>(envelope.Payload!, JsonOptions);
-                        if (payload?.Contact is null)
-                        {
-                            consumer.Commit(cr);
-                            continue;
-                        }
-                    }
-                    catch
-                    {
-                        consumer.Commit(cr);
-                        continue;
-                    }
-
-                    var c = payload.Contact;
-
-                    // Build a flat ES document (don’t index the domain aggregate)
-                    var doc = new ContactElasticSearchDocument
-                    {
-                        TenantId = envelope.TenantId,
-                        Id = c.Id,
-                        Email = c.Email,
-                        FirstName = c.FirstName,
-                        LastName = c.LastName,
-                        CreatedAt = c.CreatedAt,
-                        LastModifiedAt = c.LastModifiedAt
-                    };
-
-                    // Use deterministic id to make indexing idempotent
-                    var esId = string.IsNullOrWhiteSpace(envelope.Id)
-                        ? key
-                        : $"{envelope.TenantId}:{envelope.Id}";
-
-                    var indexResponse = await esClient.IndexAsync(doc, i => i.Index(IndexName).Id(esId), stoppingToken);
-                    if (!indexResponse.IsValidResponse)
-                    {
-                        throw new Exception(indexResponse.DebugInformation);
-                    }
-
-                    consumer.Commit(cr);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex,
-                        "Failed to index Kafka message. Partition={Partition}, Offset={Offset}",
-                        cr.Partition, cr.Offset);
-                    await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
-                }
+                await HandleMessageAsync(cr, stoppingToken);
             }
         }
         finally
@@ -124,9 +48,107 @@ public sealed class KafkaContactEventsIndexer(
         }
     }
 
+    private async Task HandleMessageAsync(ConsumeResult<string, string> cr, CancellationToken stoppingToken)
+    {
+        var value = cr.Message.Value;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            consumer.Commit(cr);
+            return;
+        }
+
+        try
+        {
+            var envelope = JsonSerializer.Deserialize<OutboxMessage>(value, JsonOptions)
+                ?? throw new InvalidOperationException("Null deserialized envelope.");
+
+            if (string.IsNullOrWhiteSpace(envelope.Payload) || string.IsNullOrWhiteSpace(envelope.Type))
+            {
+                consumer.Commit(cr);
+                return;
+            }
+
+            if (!TryGetContactPayload(envelope, out var payload))
+            {
+                consumer.Commit(cr);
+                return;
+            }
+
+            switch (envelope.Type)
+            {
+                case nameof(ContactDeletedDomainEvent):
+                    {
+                        await DeleteContact(payload!, stoppingToken);
+                        break;
+                    }
+                case nameof(ContactCreatedDomainEvent):
+                case nameof(ContactUpdatedDomainEvent):
+                    {
+                        await UpsertContact(payload!, stoppingToken);
+                        break;
+                    }
+                default:
+                    {
+                        logger.LogWarning("Unknown outbox event type '{Type}'. Skipping.", envelope.Type);
+                        break;
+                    }
+            }
+
+            consumer.Commit(cr);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex,
+                "Failed to process Kafka message. Partition={Partition}, Offset={Offset}",
+                cr.Partition, cr.Offset);
+        }
+    }
+
+    private async Task UpsertContact(ContactEventPayload payload, CancellationToken stoppingToken)
+    {
+        var indexResponse = await esClient.IndexAsync(
+            payload.Contact,
+            i => i.Index(IndexName).Id(payload.ElastisearchId),
+            stoppingToken);
+
+        if (!indexResponse.IsValidResponse)
+        {
+            throw new Exception(indexResponse.DebugInformation);
+        }
+
+        logger.LogInformation(
+            "Upserted contact into index. ContactId={ContactId}, TenantId={TenantId}",
+            payload.Contact.Id, payload.Contact.TenantId);
+    }
+
+    private async Task DeleteContact(ContactEventPayload payload, CancellationToken stoppingToken)
+    {
+        var deleteResponse = await esClient.DeleteAsync<ContactElasticSearchDocument>(
+            payload.ElastisearchId,
+            d => d.Index(IndexName),
+            stoppingToken);
+
+        if (deleteResponse.Result == Result.NotFound)
+        {
+            logger.LogInformation(
+                "Contact already absent in index (idempotent delete). ContactId={ContactId}, TenantId={TenantId}",
+                payload.Contact.Id, payload.Contact.TenantId);
+            return;
+        }
+
+        if (!deleteResponse.IsValidResponse)
+        {
+            throw new Exception(deleteResponse.DebugInformation);
+        }
+
+        logger.LogInformation(
+            "Deleted contact from index. ContactId={ContactId}, TenantId={TenantId}",
+            payload.Contact.Id, payload.Contact.TenantId);
+    }
+
     private async Task EnsureIndexExists(CancellationToken stoppingToken)
     {
-        // Ensure index exists
         try
         {
             var exists = await esClient.Indices.ExistsAsync(IndexName, stoppingToken);
@@ -142,21 +164,22 @@ public sealed class KafkaContactEventsIndexer(
         }
     }
 
-    // DTOs matching payload and ES document
-    private sealed class ContactEventPayload
+    private static bool TryGetContactPayload(OutboxMessage envelope, out ContactEventPayload? contactPayload)
     {
-        public ContactElasticSearchDocument? Contact { get; set; }
+        try
+        {
+            contactPayload = JsonSerializer.Deserialize<ContactEventPayload>(envelope.Payload!, JsonOptions);
+            if (contactPayload?.Contact is null)
+            {
+                return false;
+            }
+        }
+        catch
+        {
+            contactPayload = null;
+            return false;
+        }
+
+        return true;
     }
-
-}
-
-internal class ContactElasticSearchDocument
-{
-    public Guid TenantId { get; set; }
-    public Guid Id { get; set; }
-    public string Email { get; set; }
-    public string? FirstName { get; set; }
-    public string? LastName { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime? LastModifiedAt { get; set; }
 }

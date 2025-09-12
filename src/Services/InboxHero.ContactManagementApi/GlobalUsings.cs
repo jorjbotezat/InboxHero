@@ -1,5 +1,10 @@
 ﻿global using System.Diagnostics.CodeAnalysis;
+global using System.Text.Json;
 global using System.Text.Json.Serialization;
+
+global using Confluent.Kafka;
+
+global using Elastic.Clients.Elasticsearch;
 
 global using InboxHero.ContactManagement.Domain.ContactAggregate;
 global using InboxHero.ContactManagement.Features.Contacts.Get;
@@ -13,6 +18,7 @@ global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Kernel.Serialization;
+global using InboxHero.Shared.Outbox;
 
 global using MediatR;
 

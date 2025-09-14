@@ -1,6 +1,11 @@
-﻿namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
+﻿using InboxHero.Shared.Outbox;
 
-public class OutboxMessageEntityTypeConfiguration : IEntityTypeConfiguration<OutboxMessage>
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
+
+public class OutboxMessageEntityCosmosDbTypeConfiguration : IEntityTypeConfiguration<OutboxMessage>
 {
     public void Configure(EntityTypeBuilder<OutboxMessage> builder)
     {

@@ -15,4 +15,7 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
+  </ItemGroup>
 </Project>

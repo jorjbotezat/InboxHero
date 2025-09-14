@@ -10,17 +10,13 @@ public class ContactRepository(ContactManagementDbContext dbContext) : IContactR
         await _dbContext.SaveChangesAsync();
     }
 
-    public async Task<Contact?> GetByIdAsync(Guid tenantId, Guid id)
-    {
-        return await _dbContext.Contacts.FindAsync(id, tenantId);
-    }
+    public async Task<Contact?> GetByIdAsync(Guid tenantId, Guid id) =>
+        await _dbContext.Contacts.FindAsync(id, tenantId);
 
-    public async Task<IReadOnlyCollection<Contact>> GetAllAsync(Guid tenantId)
-    {
-        return await _dbContext.Contacts
+    public async Task<IReadOnlyCollection<Contact>> GetAllAsync(Guid tenantId) =>
+        await _dbContext.Contacts
             .Where(c => c.TenantId == tenantId)
             .ToListAsync();
-    }
 
     public async Task DeleteAsync(Contact contact)
     {

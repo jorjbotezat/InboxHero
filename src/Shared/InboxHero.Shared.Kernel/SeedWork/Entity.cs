@@ -2,6 +2,8 @@
 public abstract class Entity : HasDomainEventsBase
 {
     public Guid TenantId { get; init; }
+
     public Guid Id { get; set; } = Guid.CreateVersion7();
-    public abstract string Type { get; }
+
+    public string Type => GetType().Name;
 }

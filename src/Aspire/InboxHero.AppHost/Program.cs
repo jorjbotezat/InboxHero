@@ -30,9 +30,8 @@ var elasticsearch = builder.AddElasticsearch("elasticsearch")
 
 // Kibana (Elasticsearch UI)
 var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "8.14.1")
-    .WithReference(elasticsearch) // allows "elasticsearch" hostname
+    .WithReference(elasticsearch)
     .WithEnvironment("ELASTICSEARCH_HOSTS", elasticsearch.GetEndpoint("http"))
-    //.WithEnvironment("ELASTICSEARCH_SERVICEACCOUNTTOKEN", "AAEAAWVsYXN0aWMva2liYW5hL2tpYmFuYS10b2tlbi0xOjFWQi1FdUM1VGo2emR1blNmb0Roenc")
     .WithHttpEndpoint(targetPort: 5601, name: "http")
     .WaitFor(elasticsearch);
 
@@ -55,5 +54,13 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-a
     .WaitFor(cosmos)
     .WithReference(kafka)
     .WaitFor(kafka);
+
+var segmentDb = cosmos.AddCosmosDatabase("inboxHero-SegmentationServicedb", "InboxHero.Segmentation");
+
+builder.AddProject<Projects.InboxHero_SegmentationService>("inboxhero-segmentationservice")
+    .WithReference(segmentDb)
+    .WaitFor(segmentDb)
+    .WithReference(elasticsearch)
+    .WaitFor(elasticsearch);
 
 builder.Build().Run();

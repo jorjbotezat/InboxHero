@@ -10,8 +10,6 @@ public class Contact() : AuditableEntity, IAggregateRoot
 
     public string? LastName { get; private set; }
 
-    public override string Type => GetType().Name;
-
     public Contact(Guid tenantId, EmailAddress email, string? firstName, string? lastName) : this()
     {
         TenantId = tenantId != Guid.Empty ? tenantId : throw new ArgumentException("TenantId cannot be empty.", nameof(tenantId));

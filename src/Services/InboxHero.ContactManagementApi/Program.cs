@@ -15,12 +15,6 @@ builder.Services.AddDbContextPool<ContactManagementDbContext>((sp, options) =>
 
 });
 
-builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
-builder.Services.AddProblemDetails();
-
-
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddEndpoints(typeof(IContactManagementApiMarker));
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(IContactManagementApiMarker).Assembly));
@@ -32,7 +26,6 @@ builder.AddKafkaConsumer<string, string>("kafka", builder =>
 
 builder.AddElasticsearchClient("elasticsearch");
 
-// Run the Kafka -> Elasticsearch indexer
 builder.Services.AddHostedService<KafkaContactEventsIndexer>();
 
 var app = builder.Build();
@@ -48,28 +41,20 @@ if (app.Environment.IsDevelopment())
 
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<ContactManagementDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>(); // Get a logger for startup messages
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
     logger.LogInformation("Ensuring Cosmos DB database and 'Contacts' container are created...");
     try
     {
-        // This will create the "MyCosmosDb" database if it doesn't exist.
-        // It will then create the "Contacts" container within that database
-        // if it doesn't exist, using the partition key and unique key policies
-        // defined in your AppDbContext's OnModelCreating.
         await dbContext.Database.EnsureCreatedAsync();
         logger.LogInformation("Cosmos DB database and 'Contacts' container ensured successfully.");
     }
     catch (Exception ex)
     {
         logger.LogError(ex, "An error occurred while ensuring Cosmos DB database and 'Contacts' container creation. Application might not function correctly.");
-        // Depending on your application's robustness, you might choose to re-throw the exception
-        // to prevent the app from starting if the database is critical for operation.
-        // throw;
     }
 }
 
 app.UseHttpsRedirection();
-
 
 app.Run();

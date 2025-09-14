@@ -10,6 +10,8 @@ public sealed class ContactManagementDbContext(DbContextOptions<ContactManagemen
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ContactManagementDbContext).Assembly);
 
+        modelBuilder.ApplyConfiguration(new OutboxMessageEntityCosmosDbTypeConfiguration());
+
         base.OnModelCreating(modelBuilder);
     }
 }

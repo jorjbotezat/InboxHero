@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using InboxHero.Shared.Exceptions;
+
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -31,6 +33,8 @@ public static class Extensions
             // Turn on service discovery by default
             http.AddServiceDiscovery();
         });
+
+        builder.ConfigureGlobalErrorHandlings();
 
         // Uncomment the following to restrict the allowed schemes for service discovery.
         // builder.Services.Configure<ServiceDiscoveryOptions>(options =>
@@ -117,5 +121,14 @@ public static class Extensions
         app.UseExceptionHandler();
 
         return app;
+    }
+
+    public static TBuilder ConfigureGlobalErrorHandlings<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    {
+        builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
+        builder.Services.AddProblemDetails();
+
+        return builder;
+
     }
 }

@@ -19,7 +19,7 @@ public sealed class GetContactEndpoint : IEndpoint
             .WithDescription("Get a contact");
     }
 
-    public async Task<Ok<Contact>> HandleAsync(
+    private async Task<Ok<Contact>> HandleAsync(
         Guid id, ISender sender, CancellationToken cancellationToken = default)
     {
         var tenantId = Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af");

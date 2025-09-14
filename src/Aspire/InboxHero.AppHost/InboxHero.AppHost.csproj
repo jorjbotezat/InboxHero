@@ -19,5 +19,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Services\InboxHero.AzureFunctions\InboxHero.AzureFunctions.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.ContactManagementApi\InboxHero.ContactManagementApi.csproj" />
+    <ProjectReference Include="..\..\Services\InboxHero.SegmentationService\InboxHero.SegmentationService.csproj" />
   </ItemGroup>
 </Project>

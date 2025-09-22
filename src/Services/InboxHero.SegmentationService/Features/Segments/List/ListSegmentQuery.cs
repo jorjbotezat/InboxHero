@@ -2,7 +2,7 @@
 
 public sealed record ListSegmentQuery(Guid TenantId) : IRequest<IReadOnlyCollection<Segment>>;
 
-public sealed class ListSegmentQueryHandler(SegmentRepository repository) : IRequestHandler<ListSegmentQuery, IReadOnlyCollection<Segment>>
+public sealed class ListSegmentQueryHandler(ISegmentRepository repository) : IRequestHandler<ListSegmentQuery, IReadOnlyCollection<Segment>>
 {
     public async Task<IReadOnlyCollection<Segment>> Handle(ListSegmentQuery request, CancellationToken cancellationToken)
     {

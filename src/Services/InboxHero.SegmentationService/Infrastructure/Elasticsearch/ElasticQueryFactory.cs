@@ -1,0 +1,80 @@
+﻿using Elastic.Clients.Elasticsearch;
+using Elastic.Clients.Elasticsearch.QueryDsl;
+
+namespace SegmentationService.Infrastructure;
+
+public static class ElasticQueryFactory
+{
+    public static Query BuildQuery(Criteria criteria)
+    {
+        if (criteria.IsLeaf)
+        {
+            return BuildLeaf(criteria);
+        }
+
+        // Nested group (AND / OR)
+        var queries = criteria.SubCriteria!
+            .Select(BuildQuery)
+            .ToList();
+
+        return criteria.SegmentOperation switch
+        {
+            SegmentOperation.And => new BoolQuery { Must = queries },
+            SegmentOperation.Or => new BoolQuery { Should = queries, MinimumShouldMatch = 1 },
+            _ => throw new ArgumentOutOfRangeException(nameof(criteria.SegmentOperation))
+        };
+    }
+
+    private static Query BuildLeaf(Criteria criteria)
+    {
+        // Leaf query
+        if (criteria.Field is null || criteria.Operation is null || criteria.Value is null)
+            throw new InvalidOperationException("Invalid criteria leaf");
+
+        return criteria.Operation switch
+        {
+            CriteriaOperation.Equals =>
+                new TermQuery
+                {
+                    Field = criteria.Field + ".keyword",
+                    Value = criteria.Value
+                },
+
+            CriteriaOperation.NotEquals =>
+                new BoolQuery
+                {
+                    MustNot =
+                    [
+                        new TermQuery
+                        {
+                            Field = criteria.Field,
+                            Value = criteria.Value
+                        }
+                    ]
+                },
+
+            CriteriaOperation.Contains =>
+                new WildcardQuery
+                {
+                    Field = new Field(criteria.Field + ".keyword"), // use keyword for contains
+                    Value = $"*{criteria.Value}*"
+                },
+
+            CriteriaOperation.GreaterThan =>
+                new NumberRangeQuery
+                {
+                    Field = new Field(criteria.Field),
+                    Gt = new(double.Parse(criteria.Value))
+                },
+
+            CriteriaOperation.LessThan =>
+                new NumberRangeQuery
+                {
+                    Field = new Field(criteria.Field),
+                    Lt = double.Parse(criteria.Value)
+                },
+
+            _ => throw new ArgumentOutOfRangeException(nameof(criteria.Operation))
+        };
+    }
+}

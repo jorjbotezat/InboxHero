@@ -24,6 +24,9 @@ public sealed class SegmentEntityTyeConfiguration : IEntityTypeConfiguration<Seg
             .IsRequired()
             .ToJsonProperty("name");
 
+        builder.Property(c => c.Id).ToJsonProperty("id");
+        builder.Property(c => c.TenantId).ToJsonProperty("tenantId");
+
         builder.Property(s => s.Criteria)
            .HasConversion(
              c => JsonSerializer.Serialize(c, jsonSerializerOptions),

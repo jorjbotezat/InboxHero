@@ -152,11 +152,59 @@ public sealed class KafkaContactEventsIndexer(
         try
         {
             var exists = await esClient.Indices.ExistsAsync(IndexName, stoppingToken);
-            if (!exists.Exists)
+            if (exists.Exists)
             {
-                await esClient.Indices.CreateAsync(IndexName, c => c.AddAlias(IndexName), stoppingToken);
-                logger.LogInformation("Created Elasticsearch index '{IndexName}'.", IndexName);
+                return;
             }
+
+            var createResponse = await esClient.Indices.CreateAsync(
+                IndexName,
+                c => c
+                    .Settings(s => s.NumberOfShards(1).NumberOfReplicas(1))
+                    .Mappings(m => m.Properties<ContactElasticSearchDocument>(p => p
+                        // Exact-match GUIDs (keyword) so term on tenantId/id works without .keyword
+                        .Keyword(k => k.TenantId)
+                        .Keyword(k => k.Id)
+
+                        // Email: text with keyword subfield for exact matches/aggregations
+                        .Text(k => k.Email, new Elastic.Clients.Elasticsearch.Mapping.TextProperty()
+                        {
+                            Fields = new()
+                            {
+                                { "keyword", new Elastic.Clients.Elasticsearch.Mapping.KeywordProperty() }
+                            }
+                        })
+
+                        // Names: text with keyword subfield
+                        .Text(t => t.FirstName,
+                        new Elastic.Clients.Elasticsearch.Mapping.TextProperty()
+                        {
+                            Fields = new()
+                            {
+                                { "keyword", new Elastic.Clients.Elasticsearch.Mapping.KeywordProperty() }
+                            }
+                        })
+                        .Text(t => t.LastName,
+                        new Elastic.Clients.Elasticsearch.Mapping.TextProperty()
+                        {
+                            Fields = new()
+                            {
+                                { "keyword", new Elastic.Clients.Elasticsearch.Mapping.KeywordProperty() }
+                            }
+                        })
+
+                        // Dates
+                        .Date(d => d.CreatedAt)
+                        .Date(d => d.LastModifiedAt)
+                    )),
+                stoppingToken);
+
+            if (!createResponse.IsValidResponse)
+            {
+                throw new Exception(createResponse.DebugInformation);
+            }
+
+            logger.LogInformation("Created Elasticsearch index '{IndexName}' with explicit mappings.", IndexName);
         }
         catch (Exception ex)
         {

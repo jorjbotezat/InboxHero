@@ -29,4 +29,3 @@ Accept: application/json
 ### Delete Contact
 DELETE {{InboxHero.ContactManagement_HostAddress}}/api/contacts/84d8be62-b2ea-4bf4-84da-ae3c80f1fb74
 Accept: application/json
-

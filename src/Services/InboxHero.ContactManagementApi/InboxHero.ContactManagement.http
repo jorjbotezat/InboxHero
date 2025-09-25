@@ -1,5 +1,4 @@
 @InboxHero.ContactManagement_HostAddress = http://localhost:5118
-
 ### Create Contact
 # @name createContact
 POST {{InboxHero.ContactManagement_HostAddress}}/api/contacts
@@ -8,14 +7,14 @@ Content-Type: application/json
 
 {
   "email": "test{{$timestamp}}@example.com",
-  "firstname": "firstname",
+  "firstname": "George",
   "lastname": "lastname"
 }
 
 ###
 
 ### Get Contact by Id (uses id from createContact response)
-GET {{InboxHero.ContactManagement_HostAddress}}/api/contacts/84d8be62-b2ea-4bf4-84da-ae3c80f1fb74
+GET {{InboxHero.ContactManagement_HostAddress}}/api/contacts/01997fe8-ce72-7cdb-9eb2-24db7c2de1b4
 Accept: application/json
 
 ###
@@ -27,5 +26,5 @@ Accept: application/json
 ###
 
 ### Delete Contact
-DELETE {{InboxHero.ContactManagement_HostAddress}}/api/contacts/84d8be62-b2ea-4bf4-84da-ae3c80f1fb74
+DELETE {{InboxHero.ContactManagement_HostAddress}}/api/contacts/01997fe8-ce72-7cdb-9eb2-24db7c2de1b4
 Accept: application/json

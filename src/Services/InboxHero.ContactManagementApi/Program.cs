@@ -1,4 +1,7 @@
-﻿var builder = WebApplication.CreateBuilder(args);
+﻿using InboxHero.Shared.ElasticSearch;
+using InboxHero.Shared.Kafka;
+
+var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
@@ -12,13 +15,13 @@ builder.Services.AddDbContextPool<ContactManagementDbContext>((sp, options) =>
         op.LimitToEndpoint(true);
     });
     options.AddInterceptors(sp.GetRequiredService<PublishDomainEventInterceptor>());
-
 });
 
 builder.Services.AddOpenApi();
 builder.Services.AddEndpoints(typeof(IContactManagementApiMarker));
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(IContactManagementApiMarker).Assembly));
 builder.Services.AddScoped<IContactRepository, ContactRepository>();
+
 builder.AddKafkaConsumer<string, string>("kafka", builder =>
 {
     builder.Config.GroupId = "contact-events-indexer";
@@ -26,15 +29,31 @@ builder.AddKafkaConsumer<string, string>("kafka", builder =>
 
 builder.AddElasticsearchClient("elasticsearch");
 
-builder.Services.AddHostedService<KafkaContactEventsIndexer>();
+// Event type resolver registrations for this service
+builder.Services.AddSingleton(sp =>
+{
+    var resolver = new OutboxEventTypeResolver();
+    resolver.Register<ContactCreatedDomainEvent>();
+    resolver.Register<ContactDeletedDomainEvent>();
+    resolver.Register<ContactUpdatedDomainEvent>();
+    return resolver;
+});
+
+// Register all IEventIndex implementations in this assembly
+builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
+
+// Use the shared Kafka indexer; get topic from config
+builder.Services.AddHostedService(sp =>
+    ActivatorUtilities.CreateInstance<KafkaOutboxEventsHandler>(
+        sp, "contact-events"));
 
 var app = builder.Build();
 
-app.MapDefaultEndpoints();
+await app.EnsureElasticsearchIndexesAsync();
 
+app.MapDefaultEndpoints();
 app.MapEndpoints();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -55,6 +74,9 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.Run();

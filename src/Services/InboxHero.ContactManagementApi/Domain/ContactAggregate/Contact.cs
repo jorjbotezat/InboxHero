@@ -1,8 +1,7 @@
 ﻿namespace InboxHero.ContactManagement.Domain.ContactAggregate;
 
-public class Contact() : AuditableEntity, IAggregateRoot
+public class Contact : AuditableEntity, IAggregateRoot
 {
-
     [DisallowNull]
     public EmailAddress Email { get; } = null!;
 
@@ -10,7 +9,7 @@ public class Contact() : AuditableEntity, IAggregateRoot
 
     public string? LastName { get; private set; }
 
-    public Contact(Guid tenantId, EmailAddress email, string? firstName, string? lastName) : this()
+    public Contact(Guid tenantId, EmailAddress email, string? firstName, string? lastName)
     {
         TenantId = tenantId != Guid.Empty ? tenantId : throw new ArgumentException("TenantId cannot be empty.", nameof(tenantId));
         Email = email ?? throw new ArgumentNullException(nameof(email));

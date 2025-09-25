@@ -61,9 +61,7 @@ public sealed class SegmentRepository(
 
         var response = await _elasticsearchClient.SearchAsync<Contact>(s => s
             .Indices("contact")
-            .Query(criteriaQuery
-
-        ).skip;
+            .Query(criteriaQuery));
 
         return response.Documents;
     }

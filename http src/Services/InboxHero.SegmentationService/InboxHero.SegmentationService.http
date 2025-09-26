@@ -1,0 +1,56 @@
+@InboxHero.SegmentationService_HostAddress = http://localhost:5295
+@segmentId = 00000000-0000-0000-0000-000000000000
+
+###
+# List segments (READ - collection)
+GET {{InboxHero.SegmentationService_HostAddress}}/segments
+Accept: application/json
+
+###
+# Get a segment by ID (READ - item)
+GET {{InboxHero.SegmentationService_HostAddress}}/segments/{{segmentId}}
+Accept: application/json
+
+###
+# Create a segment (CREATE)
+POST {{InboxHero.SegmentationService_HostAddress}}/segments
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Active subscribers in US",
+  "criteria": {
+    "isLeaf": false,
+    "segmentOperation": "And",
+    "subCriteria": [
+      { "isLeaf": true, "field": "country", "operation": "Equals", "value": "US" },
+      { "isLeaf": true, "field": "status", "operation": "Equals", "value": "Active" }
+    ]
+  }
+}
+
+###
+# Update a segment (UPDATE)
+# Note: Update endpoint expects the body to contain segmentId.
+PUT {{InboxHero.SegmentationService_HostAddress}}/segments/{{segmentId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "segmentId": "{{segmentId}}",
+  "name": "Active subscribers in CA",
+  "criteria": {
+    "isLeaf": false,
+    "segmentOperation": "And",
+    "subCriteria": [
+      { "isLeaf": true, "field": "country", "operation": "Equals", "value": "CA" },
+      { "isLeaf": true, "field": "status", "operation": "Equals", "value": "Active" }
+    ]
+  }
+}
+
+###
+# Delete a segment (DELETE)
+# This will work once a DELETE endpoint is implemented at /segments/{segmentId}.
+DELETE {{InboxHero.SegmentationService_HostAddress}}/segments/{{segmentId}}
+Accept: application/json  

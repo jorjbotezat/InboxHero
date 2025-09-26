@@ -8,8 +8,8 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
     {
         app.MapPut(
                 "/segments/{id:guid}",
-                async (UpdateSegmentCommand command, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(command, sender, cancellationToken)
+                async (Guid id, UpdateSegmentCommand command, ISender sender, CancellationToken cancellationToken) =>
+                    await HandleAsync(id, command, sender, cancellationToken)
             )
             .Produces<Segment>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -19,10 +19,11 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
             .WithDescription("Update an existing segment");
     }
 
-    private async Task<Ok<Segment>> HandleAsync(UpdateSegmentCommand command, ISender sender, CancellationToken cancellationToken)
+    private async Task<Ok<Segment>> HandleAsync(Guid id, UpdateSegmentCommand command, ISender sender, CancellationToken cancellationToken)
     {
         command = command with
         {
+            SegmentId = id,
             TenantId = Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af")
         };
 

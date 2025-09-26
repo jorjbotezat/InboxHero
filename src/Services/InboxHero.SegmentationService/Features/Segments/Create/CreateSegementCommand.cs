@@ -7,6 +7,9 @@ public class CreateSegmentCommandHandler(ISegmentRepository repository) : IReque
     {
         var segment = new Segment(request.TenantId, request.Name, request.Criteria);
 
+        var count = await repository.GetContactCountInSegmentAsync(segment);
+        segment.SetContactCount(count);
+
         await repository.AddAsync(segment);
 
         return segment;

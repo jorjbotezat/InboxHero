@@ -5,7 +5,24 @@ namespace SegmentationService.Infrastructure;
 
 public static class ElasticQueryFactory
 {
-    public static Query BuildQuery(Criteria criteria)
+    public static Query BuildQuery(Criteria criteria, Guid TenantId)
+    {
+        var segmentCriteria = BuildSegmentQuery(criteria);
+        var tenantFilter = new TermQuery
+        {
+            Field = "tenantId.keyword",
+            Value = FieldValue.FromValue(TenantId.ToString())
+        };
+
+        Query finalQuery = new BoolQuery
+        {
+            Must = [tenantFilter, segmentCriteria]
+        };
+
+        return finalQuery;
+    }
+
+    private static Query BuildSegmentQuery(Criteria criteria)
     {
         if (criteria.IsLeaf)
         {
@@ -14,7 +31,7 @@ public static class ElasticQueryFactory
 
         // Nested group (AND / OR)
         var queries = criteria.SubCriteria!
-            .Select(BuildQuery)
+            .Select(BuildSegmentQuery)
             .ToList();
 
         return criteria.SegmentOperation switch

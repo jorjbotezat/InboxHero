@@ -9,4 +9,5 @@ public interface ISegmentRepository
     Task UpdateAsync(Segment segment);
 
     Task<IReadOnlyCollection<Contact>> GetContactsInSegmentAsync(Segment segment);
+    Task<ulong> GetContactCountInSegmentAsync(Segment segment);
 }

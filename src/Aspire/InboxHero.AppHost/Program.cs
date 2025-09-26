@@ -61,6 +61,8 @@ builder.AddProject<Projects.InboxHero_SegmentationService>("inboxhero-segmentati
     .WithReference(segmentDb)
     .WaitFor(segmentDb)
     .WithReference(elasticsearch)
-    .WaitFor(elasticsearch);
+    .WaitFor(elasticsearch)
+    .WithReference(kafka)
+    .WaitFor(kafka);
 
 builder.Build().Run();

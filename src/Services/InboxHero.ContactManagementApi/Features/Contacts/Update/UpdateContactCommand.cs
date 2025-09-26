@@ -14,7 +14,7 @@ public sealed class UpdateContactCommandHandler(IContactRepository contactReposi
 
         contact.Update(request.FirstName, request.LastName);
 
-        await _contactRepository.UpdateAsync(contact);
+        await _contactRepository.UpdateAsync(contact, cancellationToken);
         return contact;
     }
 }

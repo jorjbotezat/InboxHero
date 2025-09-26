@@ -4,7 +4,7 @@ public sealed class Segment : AuditableEntity
 {
     public string Name { get; private set; } = null!;
     public Criteria Criteria { get; private set; } = null!;
-    public ulong ContactCount { get; private set; }
+    public long ContactCount { get; private set; }
     public DateTime? ContactCountUpdatedAt { get; private set; }
 
     public Segment(Guid tenantId, string name, Criteria criteria)
@@ -18,11 +18,12 @@ public sealed class Segment : AuditableEntity
     {
         Name = name;
         Criteria = criteria;
+        LastModifiedAt = DateTime.UtcNow;
     }
 
-    internal void SetContactCount(ulong count)
+    internal void SetContactCount(long count)
     {
-        ContactCount = count;
+        ContactCount = count < 0 ? 0 : count;
         ContactCountUpdatedAt = DateTime.UtcNow;
     }
 }

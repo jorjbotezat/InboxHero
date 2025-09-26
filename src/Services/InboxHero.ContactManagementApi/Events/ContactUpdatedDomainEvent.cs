@@ -1,28 +1,29 @@
 ﻿namespace InboxHero.ContactManagementApi.Events;
 
-public class ContactUpdatedDomainEvent : DomainEvent, IRequest
+public sealed record ContactUpdatedDomainEvent(
+    Guid TenantId,
+    Guid Id,
+    string Email,
+    string? FirstName,
+    string? LastName,
+    DateTime CreatedAt,
+    DateTime? LastModifiedAt,
+    DateTime OccurredOnUtc
+) : DomainEvent, IRequest
 {
-    public Guid TenantId { get; set; }
-    public Guid Id { get; set; }
-    public string Email { get; set; } = default!;
-    public string? FirstName { get; set; }
-    public string? LastName { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime? LastModifiedAt { get; set; }
-
-    [JsonConstructor]
-    public ContactUpdatedDomainEvent()
-    {
-
-    }
     public ContactUpdatedDomainEvent(Contact contact)
-    {
-        TenantId = contact.TenantId;
-        Id = contact.Id;
-        Email = contact.Email.Value;
-        FirstName = contact.FirstName;
-        LastName = contact.LastName;
-        CreatedAt = contact.CreatedAt;
-        LastModifiedAt = contact.LastModifiedAt;
-    }
+        : this(
+            contact.TenantId,
+            contact.Id,
+            contact.Email.Value,
+            contact.FirstName,
+            contact.LastName,
+            contact.CreatedAt,
+            contact.LastModifiedAt,
+            DateTime.UtcNow)
+    { }
+
+    // For deserialization
+    [JsonConstructor]
+    public ContactUpdatedDomainEvent() : this(default, default, string.Empty, null, null, default, null, default) { }
 }

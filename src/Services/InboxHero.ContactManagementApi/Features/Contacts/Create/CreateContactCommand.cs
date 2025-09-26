@@ -16,7 +16,7 @@ public sealed class CreateContactCommandHandler(IContactRepository contactReposi
                 lastName: request.LastName
             );
 
-        await _contactRepository.AddAsync(contact);
+        await _contactRepository.AddAsync(contact, cancellationToken);
 
         return contact;
     }

@@ -2,8 +2,7 @@
 
 public class Contact : AuditableEntity, IAggregateRoot
 {
-    [DisallowNull]
-    public EmailAddress Email { get; } = null!;
+    [DisallowNull] public EmailAddress Email { get; } = null!;
 
     public string? FirstName { get; private set; }
 

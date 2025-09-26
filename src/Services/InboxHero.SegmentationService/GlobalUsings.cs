@@ -3,6 +3,7 @@ global using InboxHero.SegmentationService.Infrastructure.DbContexts;
 global using InboxHero.SegmentationService.Infrastructure.Repositories;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
+global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
 
 global using MediatR;

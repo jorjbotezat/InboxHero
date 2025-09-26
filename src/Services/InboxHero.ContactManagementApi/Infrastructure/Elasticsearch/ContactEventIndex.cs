@@ -13,7 +13,7 @@ public class ContactEventIndex : IEventIndex
     public Action<CreateIndexRequestDescriptor> Selector =>
          c => c
         .Settings(s => s.NumberOfShards(1).NumberOfReplicas(1))
-        .Mappings(m => m.Properties<ContactElasticSearchDocument>(p => p
+        .Mappings(m => m.Properties<ContactSearchDocument>(p => p
             .Keyword(k => k.TenantId)
             .Keyword(k => k.Id)
             .Text(t => t.Email, new TextProperty

@@ -6,8 +6,8 @@ public sealed class CreateContactEndpoint : IEndpoint
     {
         app.MapPost(
                 "/contacts",
-                async (CreateContactCommand command, ISender sender, LinkGenerator linker) =>
-                    await HandleAsync(command, sender, linker)
+                async (CreateContactCommand command, ISender sender, LinkGenerator linker, CancellationToken cancellationToken) =>
+                    await HandleAsync(command, sender, linker, cancellationToken: cancellationToken)
             )
             .Produces<Contact>(StatusCodes.Status201Created)
             .WithTags(nameof(Contact))
@@ -20,8 +20,7 @@ public sealed class CreateContactEndpoint : IEndpoint
         CreateContactCommand command,
         ISender sender,
         LinkGenerator linker,
-        CancellationToken cancellationToken = default
-    )
+        CancellationToken cancellationToken)
     {
         command = command with
         {

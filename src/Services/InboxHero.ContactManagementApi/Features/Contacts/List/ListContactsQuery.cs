@@ -1,10 +1,13 @@
 ﻿namespace InboxHero.ContactManagementApi.Features.Contacts.List;
 
-public sealed record ListContactsQuery(Guid TenantId) : IRequest<IReadOnlyCollection<Contact>>;
+public sealed record ListContactsQuery(Guid TenantId, int Page, int PageSize)
+    : IRequest<PaginatedResult<Contact>>;
 
-public sealed class ListContactsQueryHandler(IContactRepository contactRepository) : IRequestHandler<ListContactsQuery, IReadOnlyCollection<Contact>>
+public sealed class ListContactsQueryHandler(IContactRepository contactRepository)
+    : IRequestHandler<ListContactsQuery, PaginatedResult<Contact>>
 {
     private readonly IContactRepository _contactRepository = contactRepository;
-    public async Task<IReadOnlyCollection<Contact>> Handle(ListContactsQuery request, CancellationToken cancellationToken) =>
-        await _contactRepository.GetAllAsync(request.TenantId);
+
+    public async Task<PaginatedResult<Contact>> Handle(ListContactsQuery request, CancellationToken cancellationToken) =>
+        await _contactRepository.GetPagedAsync(request.TenantId, request.Page, request.PageSize);
 }

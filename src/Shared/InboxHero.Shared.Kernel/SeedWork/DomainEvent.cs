@@ -1,5 +1,5 @@
 ﻿namespace InboxHero.Shared.Kernel.SeedWork;
-public abstract class DomainEvent
+public abstract record DomainEvent
 {
     public DateTime OccurredOn { get; private set; } = DateTime.UtcNow;
 }

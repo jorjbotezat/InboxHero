@@ -6,7 +6,7 @@ public sealed class GetSegmentQueryHandler(ISegmentRepository repository) : IReq
 {
     public async Task<Segment> Handle(GetSegmentQuery request, CancellationToken cancellationToken)
     {
-        var segment = await repository.GetByIdAsync(request.tenantId, request.SegmentId)
+        var segment = await repository.GetByIdAsync(request.tenantId, request.SegmentId, cancellationToken)
             ?? throw new NotFoundException($"Segment with ID {request.SegmentId} not found.");
 
         return segment;

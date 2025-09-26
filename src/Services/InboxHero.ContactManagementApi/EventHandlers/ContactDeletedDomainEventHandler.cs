@@ -1,45 +1,28 @@
 ﻿namespace InboxHero.ContactManagementApi.EventHandlers;
 
-public class ContactDeletedDomainEventHandler(ElasticsearchClient esClient, ILogger<ContactDeletedDomainEventHandler> logger) : IRequestHandler<ContactDeletedDomainEvent>
+public class ContactDeletedDomainEventHandler(
+    ElasticsearchClient esClient,
+    ILogger<ContactDeletedDomainEventHandler> logger)
+    : IRequestHandler<ContactDeletedDomainEvent>
 {
     public async Task Handle(ContactDeletedDomainEvent request, CancellationToken cancellationToken)
     {
-        var contactPayload = new ContactElasticSearchDocument()
-        {
-            CreatedAt = request.CreatedAt,
-            Email = request.Email,
-            FirstName = request.FirstName,
-            Id = request.Id,
-            LastModifiedAt = request.LastModifiedAt,
-            LastName = request.LastName,
-            TenantId = request.TenantId
-        };
+        var esId = ContactSearchDocument.ComposeEsId(request.TenantId, request.Id);
 
-        var contactEventPayload = new ContactEventPayload
-        {
-            Contact = contactPayload
-        };
-
-        var deleteResponse = await esClient.DeleteAsync<ContactElasticSearchDocument>(
-            contactEventPayload.ElastisearchId,
+        var deleteResponse = await esClient.DeleteAsync<ContactSearchDocument>(
+            esId,
             d => d.Index(ContactEventIndex.IndexNameConst),
             cancellationToken);
 
         if (deleteResponse.Result == Result.NotFound)
         {
-            logger.LogInformation(
-                "Contact already absent in index (idempotent delete). ContactId={ContactId}, TenantId={TenantId}",
-                contactEventPayload.Contact.Id, contactEventPayload.Contact.TenantId);
+            logger.LogInformation("Contact already absent (idempotent). ContactId={ContactId} TenantId={TenantId}", request.Id, request.TenantId);
             return;
         }
 
         if (!deleteResponse.IsValidResponse)
-        {
             throw new Exception(deleteResponse.DebugInformation);
-        }
 
-        logger.LogInformation(
-            "Deleted contact from index. ContactId={ContactId}, TenantId={TenantId}",
-            contactEventPayload.Contact.Id, contactEventPayload.Contact.TenantId);
+        logger.LogInformation("Deleted contact. ContactId={ContactId} TenantId={TenantId}", request.Id, request.TenantId);
     }
 }

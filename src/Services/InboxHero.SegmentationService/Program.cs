@@ -13,7 +13,7 @@ builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 
 builder.Services.AddDbContextPool<SegmentationServiceDbContext>((sp, options) =>
 {
-    options.UseCosmos(builder.Configuration.GetConnectionString("inboxHero-SegmentationServicedb")!, "InboxHero.Segmentation", (op) =>
+    options.UseCosmos(builder.Configuration.GetConnectionString("inboxHero-SegmentationServicedb")!, "InboxHero.Segmentation", op =>
     {
         op.ConnectionMode(ConnectionMode.Gateway);
         op.LimitToEndpoint(true);
@@ -27,16 +27,13 @@ builder.Services.AddScoped<ISegmentRepository, SegmentRepository>();
 
 builder.AddElasticsearchClient("elasticsearch");
 
-// Kafka consumer for this service (distinct group id to avoid competing with other services)
-builder.AddKafkaConsumer<string, string>("kafka", builder =>
+builder.AddKafkaConsumer<string, string>("kafka", b =>
 {
-    builder.Config.GroupId = "segmentation-contact-events-consumer";
+    b.Config.GroupId = "segmentation-contact-events-consumer";
 });
 
-// Minimal resolver; register the event contracts this service needs to handle
 builder.Services.AddSingleton(_ => new OutboxEventTypeResolver());
 
-// Use the shared Kafka indexer; same topic
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<KafkaOutboxEventsHandler>(
         sp, "contact-events"));
@@ -56,18 +53,21 @@ if (app.Environment.IsDevelopment())
     var dbContext = scope.ServiceProvider.GetRequiredService<SegmentationServiceDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-    logger.LogInformation("Ensuring Cosmos DB database and 'Contacts' container are created...");
+    logger.LogInformation("Ensuring Cosmos DB database and 'Segments' container are created...");
     try
     {
         await dbContext.Database.EnsureCreatedAsync();
-        logger.LogInformation("Cosmos DB database and 'Contacts' container ensured successfully.");
+        logger.LogInformation("Cosmos DB database and 'Segments' container ensured successfully.");
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "An error occurred while ensuring Cosmos DB database and 'Contacts' container creation. Application might not function correctly.");
+        logger.LogError(ex, "Error ensuring Cosmos DB database / 'Segments' container.");
     }
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.Run();

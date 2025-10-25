@@ -1,4 +1,6 @@
-﻿namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
+﻿using InboxHero.Shared.Contracts.Contacts;
+
+namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
 
 public class ListContactEndpoint : IEndpoint
 {
@@ -8,14 +10,14 @@ public class ListContactEndpoint : IEndpoint
             .MapGet("/segments/{segmentId:guid}/contacts",
                 async (Guid segmentId, int? page, int? pageSize, ISender sender, CancellationToken cancellationToken) =>
                     await HandleAsync(segmentId, page, pageSize, sender, cancellationToken))
-            .Produces<PaginatedResult<Contact>>(StatusCodes.Status200OK)
+            .Produces<PaginatedResult<ContactSearchDocument>>(StatusCodes.Status200OK)
             .WithTags(nameof(Segment))
             .WithName(nameof(ListContactEndpoint))
             .WithSummary("List contacts from segment (paginated)")
             .WithDescription("Retrieve paginated contacts from a specific segment");
     }
 
-    private async Task<Ok<PaginatedResult<Contact>>> HandleAsync(Guid segmentId, int? page, int? pageSize, ISender sender, CancellationToken cancellationToken)
+    private async Task<Ok<PaginatedResult<ContactSearchDocument>>> HandleAsync(Guid segmentId, int? page, int? pageSize, ISender sender, CancellationToken cancellationToken)
     {
         var p = (page is null or < 1) ? 1 : page.Value;
         var ps = (pageSize is null or < 1) ? 50 : Math.Min(pageSize.Value, 500);

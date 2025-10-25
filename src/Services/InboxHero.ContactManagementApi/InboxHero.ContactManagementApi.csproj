@@ -19,8 +19,8 @@
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
     <ProjectReference Include="..\..\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
   </ItemGroup>

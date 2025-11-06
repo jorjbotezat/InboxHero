@@ -1,4 +1,4 @@
-﻿using Aspire.Hosting.Lifecycle;
+using Aspire.Hosting.Lifecycle;
 
 using InboxHero.AppHost.Kafka;
 
@@ -64,5 +64,7 @@ builder.AddProject<Projects.InboxHero_SegmentationService>("inboxhero-segmentati
     .WaitFor(elasticsearch)
     .WithReference(kafka)
     .WaitFor(kafka);
+
+builder.AddProject<Projects.InboxHero_EmailTemplateService>("inboxhero-emailtemplateservice");
 
 builder.Build().Run();

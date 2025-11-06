@@ -1,0 +1,17 @@
+﻿global using System.Text;
+
+global using Azure.Storage.Blobs;
+
+global using InboxHero.EmailTemplateService;
+global using InboxHero.EmailTemplateService.Domain;
+global using InboxHero.EmailTemplateService.Infrastructure.DbContexts;
+global using InboxHero.Shared.Ef;
+global using InboxHero.Shared.Endpoints;
+global using InboxHero.Shared.Exceptions;
+global using InboxHero.Shared.Kafka;
+global using InboxHero.Shared.Outbox;
+
+global using MediatR;
+
+global using Microsoft.AspNetCore.Http.HttpResults;
+global using Microsoft.EntityFrameworkCore;

@@ -1,0 +1,160 @@
+﻿using InboxHero.Shared.Kernel.SeedWork;
+
+namespace InboxHero.EmailTemplateService.Domain;
+
+public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
+{
+    // Required
+    public string Name { get; private set; } = null!;
+
+    // Optional
+    public string? Description { get; private set; }
+    public string? Subject { get; private set; }
+
+    // Blob Storage Paths (store references, not content)
+    public string HtmlBlobPath { get; private set; } = null!;
+    public string? BeeFreeJsonBlobPath { get; private set; }
+
+    // Status
+    public bool IsDraft { get; private set; } = true;
+    public bool IsDeleted { get; private set; }
+    public DateTime? DeletedAt { get; private set; }
+    public DateTime? PublishedAt { get; private set; }
+
+    // EF Core
+    private EmailTemplate() { }
+
+    private EmailTemplate(
+        Guid tenantId,
+        string name,
+        string? subject,
+        string? description,
+        bool isDraft)
+    {
+        TenantId = tenantId != Guid.Empty ? tenantId : throw new ArgumentException("TenantId cannot be empty.", nameof(tenantId));
+        SetName(name);
+        Subject = string.IsNullOrWhiteSpace(subject) ? null : subject.Trim();
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        IsDraft = isDraft;
+
+        // Build blob paths
+        HtmlBlobPath = BuildHtmlBlobPath(tenantId, Id);
+
+        //AddDomainEvent(new EmailTemplateCreatedDomainEvent(this));
+    }
+
+    // Factory: HTML-only (user-provided template)
+    public static EmailTemplate CreateFromHtml(
+        Guid tenantId,
+        string name,
+        string? subject = null,
+        string? description = null,
+        bool isDraft = true)
+        => new(tenantId, name, subject, description, isDraft);
+
+    // Factory: BeeFree document + rendered HTML
+    public static EmailTemplate CreateFromBeeFree(
+        Guid tenantId,
+        string name,
+        string? subject = null,
+        string? description = null,
+        bool isDraft = true)
+    {
+        var template = new EmailTemplate(tenantId, name, subject, description, isDraft);
+        template.BeeFreeJsonBlobPath = BuildBeeFreeJsonBlobPath(tenantId, template.Id);
+        return template;
+    }
+
+    // Mutations
+    public void UpdateMetadata(string name, string? subject, string? description)
+    {
+        SetName(name);
+        Subject = string.IsNullOrWhiteSpace(subject) ? null : subject.Trim();
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        LastModifiedAt = DateTime.UtcNow;
+
+        //AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
+    }
+
+    public void MarkAsHtmlOnlyTemplate()
+    {
+        if (BeeFreeJsonBlobPath is not null)
+        {
+            BeeFreeJsonBlobPath = null;
+            LastModifiedAt = DateTime.UtcNow;
+            //AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
+        }
+    }
+
+    public void EnableBeeFreeTemplate()
+    {
+        if (BeeFreeJsonBlobPath is null)
+        {
+            BeeFreeJsonBlobPath = BuildBeeFreeJsonBlobPath(TenantId, Id);
+            LastModifiedAt = DateTime.UtcNow;
+            //AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
+        }
+    }
+
+    // Add this method to support content updates
+    public void MarkContentUpdated()
+    {
+        LastModifiedAt = DateTime.UtcNow;
+        //AddDomainEvent(new EmailTemplateContentUpdatedDomainEvent(this));
+    }
+
+    public void Publish()
+    {
+        if (!IsDraft) return;
+
+        IsDraft = false;
+        PublishedAt = DateTime.UtcNow;
+        LastModifiedAt = DateTime.UtcNow;
+
+        //AddDomainEvent(new EmailTemplatePublishedDomainEvent(this));
+    }
+
+    public void Unpublish()
+    {
+        if (IsDraft) return;
+
+        IsDraft = true;
+        PublishedAt = null;
+        LastModifiedAt = DateTime.UtcNow;
+    }
+
+    public void Delete()
+    {
+        if (IsDeleted) return;
+
+        IsDeleted = true;
+        DeletedAt = DateTime.UtcNow;
+        LastModifiedAt = DateTime.UtcNow;
+
+        //AddDomainEvent(new EmailTemplateDeletedDomainEvent(this));
+    }
+
+    public void Restore()
+    {
+        if (!IsDeleted) return;
+
+        IsDeleted = false;
+        DeletedAt = null;
+        LastModifiedAt = DateTime.UtcNow;
+    }
+
+    // Path builders
+    public static string BuildHtmlBlobPath(Guid tenantId, Guid templateId)
+        => $"{tenantId}/{templateId}/template.html";
+
+    public static string BuildBeeFreeJsonBlobPath(Guid tenantId, Guid templateId)
+        => $"{tenantId}/{templateId}/template.json";
+
+    // Internal validation
+    private void SetName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Template name cannot be empty.", nameof(name));
+        Name = name.Trim();
+    }
+}

@@ -18,16 +18,15 @@ public sealed class PublishContactsEvents(IProducer<string, string> producer, IL
     [Function("PublishContactsEvents")]
     [CosmosDBOutput(
         databaseName: "InboxHero.ContactsApi",
-        containerName: "Contacts",
-        Connection = "cosmos")]
+        collectionName: "Contacts",
+        ConnectionStringSetting = "cosmos")]
     public async Task<List<OutboxMessageDocument>> RunAsync(
         [CosmosDBTrigger(
             databaseName: "InboxHero.ContactsApi",
-            containerName: "Contacts",
-            Connection = "cosmos",
-            LeaseContainerName = "leases",
-            CreateLeaseContainerIfNotExists = true,
-            StartFromBeginning = true)]
+            collectionName: "Contacts",
+            ConnectionStringSetting = "cosmos",
+            LeaseCollectionName = "leases",
+            CreateLeaseCollectionIfNotExists = true)]
         IReadOnlyList<OutboxMessageDocument> changes,
         CancellationToken cancellationToken)
     {

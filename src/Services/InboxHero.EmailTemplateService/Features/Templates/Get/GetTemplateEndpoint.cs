@@ -1,8 +1,4 @@
-﻿using System.ComponentModel;
-
-using InboxHero.EmailTemplateService.Features.Templates.Create;
-
-namespace InboxHero.EmailTemplateService.Features.Templates.Get;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Get;
 
 public sealed class GetTemplateEndpoint : IEndpoint
 {
@@ -10,8 +6,8 @@ public sealed class GetTemplateEndpoint : IEndpoint
     {
         app.MapGet(
                 "/templates/{templateId:guid}",
-                async ([Description("The unique identifier of the template to be retrieved.")] Guid templateId, Guid tenantId, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(templateId, tenantId, sender, cancellationToken)
+                async ([Description("The unique identifier of the template to be retrieved.")] Guid templateId, ISender sender, CancellationToken cancellationToken) =>
+                    await HandleAsync(templateId, sender, cancellationToken)
             )
             .Produces<TemplateResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -23,11 +19,10 @@ public sealed class GetTemplateEndpoint : IEndpoint
 
     private async Task<Ok<TemplateResponse>> HandleAsync(
         Guid templateId,
-        Guid tenantId,
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var query = new GetTemplateQuery(tenantId, templateId);
+        var query = new GetTemplateQuery(Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"), templateId);
         var template = await sender.Send(query, cancellationToken);
 
         return TypedResults.Ok(new TemplateResponse(template));

@@ -1,4 +1,6 @@
 ﻿
+using InboxHero.EmailTemplateService.Infrastructure.Storage;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -19,7 +21,6 @@ builder.Services.AddScoped<ITemplateStorageService, AzureBlobTemplateStorage>();
 
 builder.Services.AddEndpoints(typeof(IEmailTemplateServiceApiMarker));
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(IEmailTemplateServiceApiMarker).Assembly));
-builder.Services.AddScoped<ITemplateRepository, TemplateRepository>();
 
 builder.Services.AddSingleton(_ => new OutboxEventTypeResolver());
 

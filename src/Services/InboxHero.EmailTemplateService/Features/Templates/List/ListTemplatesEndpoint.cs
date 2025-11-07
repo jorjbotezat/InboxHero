@@ -1,7 +1,4 @@
-﻿using InboxHero.EmailTemplateService.Features.Templates.Create;
-using InboxHero.Shared.Kernel.Results;
-
-namespace InboxHero.EmailTemplateService.Features.Templates.List;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.List;
 
 public sealed class ListTemplatesEndpoint : IEndpoint
 {
@@ -9,8 +6,8 @@ public sealed class ListTemplatesEndpoint : IEndpoint
     {
         app.MapGet(
                 "/templates",
-                async (Guid tenantId, int? page, int? pageSize, bool? draftsOnly, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(tenantId, page, pageSize, draftsOnly, sender, cancellationToken)
+                async (int? page, int? pageSize, bool? draftsOnly, ISender sender, CancellationToken cancellationToken) =>
+                    await HandleAsync(page, pageSize, draftsOnly, sender, cancellationToken)
             )
             .Produces<PaginatedResult<TemplateResponse>>(StatusCodes.Status200OK)
             .WithTags("Templates")
@@ -20,7 +17,6 @@ public sealed class ListTemplatesEndpoint : IEndpoint
     }
 
     private async Task<Ok<PaginatedResult<TemplateResponse>>> HandleAsync(
-        Guid tenantId,
         int? page,
         int? pageSize,
         bool? draftsOnly,
@@ -30,11 +26,11 @@ public sealed class ListTemplatesEndpoint : IEndpoint
         var p = (page is null or < 1) ? 1 : page.Value;
         var ps = (pageSize is null or < 1) ? 50 : Math.Min(pageSize.Value, 500);
 
-        var query = new ListTemplatesQuery(tenantId, p, ps, draftsOnly ?? false);
+        var query = new ListTemplatesQuery(Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"), p, ps, draftsOnly ?? false);
         var result = await sender.Send(query, cancellationToken);
 
-        var responseResult = new PaginatedResult<TemplateResponse>(
-            result.Items.Select(t => new TemplateResponse(t)).ToList(),
+        var responseResult = PaginatedResult<TemplateResponse>.Create(
+            result.Items.Select(t => new TemplateResponse(t)),
             result.Page,
             result.PageSize,
             result.TotalCount);

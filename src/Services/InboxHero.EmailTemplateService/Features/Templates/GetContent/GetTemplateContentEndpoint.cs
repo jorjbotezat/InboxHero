@@ -1,6 +1,4 @@
-﻿using System.ComponentModel;
-
-namespace InboxHero.EmailTemplateService.Features.Templates.GetContent;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.GetContent;
 
 public sealed class GetTemplateContentEndpoint : IEndpoint
 {
@@ -8,8 +6,8 @@ public sealed class GetTemplateContentEndpoint : IEndpoint
     {
         app.MapGet(
                 "/templates/{templateId:guid}/content",
-                async ([Description("The unique identifier of the template.")] Guid templateId, Guid tenantId, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(templateId, tenantId, sender, cancellationToken)
+                async ([Description("The unique identifier of the template.")] Guid templateId, ISender sender, CancellationToken cancellationToken) =>
+                    await HandleAsync(templateId, sender, cancellationToken)
             )
             .Produces<TemplateContentResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -21,11 +19,10 @@ public sealed class GetTemplateContentEndpoint : IEndpoint
 
     private async Task<Ok<TemplateContentResponse>> HandleAsync(
         Guid templateId,
-        Guid tenantId,
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var query = new GetTemplateContentQuery(tenantId, templateId);
+        var query = new GetTemplateContentQuery(Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"), templateId);
         var content = await sender.Send(query, cancellationToken);
 
         return TypedResults.Ok(content);

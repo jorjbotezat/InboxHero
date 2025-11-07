@@ -1,4 +1,5 @@
-﻿global using System.Text;
+﻿global using System.ComponentModel;
+global using System.Text;
 
 global using Azure.Storage.Blobs;
 
@@ -9,6 +10,7 @@ global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Kafka;
+global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Outbox;
 
 global using MediatR;

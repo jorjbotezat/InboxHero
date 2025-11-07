@@ -1,6 +1,4 @@
-﻿using InboxHero.Shared.Kernel.Results;
-
-namespace InboxHero.EmailTemplateService.Features.Templates.List;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.List;
 
 public sealed record ListTemplatesQuery(
     Guid TenantId,
@@ -45,6 +43,7 @@ internal sealed class ListTemplatesQueryHandler : IRequestHandler<ListTemplatesQ
             .ThenBy(t => t.Id)
             .Skip(skip)
             .Take(request.PageSize)
+            .AsNoTracking()
             .ToListAsync(cancellationToken);
 
         return PaginatedResult<EmailTemplate>.Create(items, request.Page, request.PageSize, total);

@@ -24,7 +24,7 @@ public sealed class CreateTemplateEndpoint : IEndpoint
         CancellationToken cancellationToken)
     {
         var command = new CreateTemplateCommand(
-            request.TenantId,
+            Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
             request.Name,
             request.Subject,
             request.Description,
@@ -41,39 +41,8 @@ public sealed class CreateTemplateEndpoint : IEndpoint
 }
 
 public sealed record CreateTemplateRequest(
-    Guid TenantId,
     string Name,
     string? Subject = null,
     string? Description = null,
     bool IsBeeFreeTemplate = false,
     bool IsDraft = true);
-
-public sealed record TemplateResponse(
-    Guid Id,
-    Guid TenantId,
-    string Name,
-    string? Subject,
-    string? Description,
-    bool IsDraft,
-    bool IsDeleted,
-    bool HasContent,
-    string? BeeFreeJsonBlobPath,
-    DateTime CreatedAt,
-    DateTime? LastModifiedAt,
-    DateTime? PublishedAt)
-{
-    public TemplateResponse(EmailTemplate template) : this(
-        template.Id,
-        template.TenantId,
-        template.Name,
-        template.Subject,
-        template.Description,
-        template.IsDraft,
-        template.IsDeleted,
-        false, // Content uploaded separately
-        template.BeeFreeJsonBlobPath,
-        template.CreatedAt,
-        template.LastModifiedAt,
-        template.PublishedAt)
-    { }
-}

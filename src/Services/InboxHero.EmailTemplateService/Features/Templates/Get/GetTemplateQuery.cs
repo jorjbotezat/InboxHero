@@ -2,18 +2,12 @@
 
 public sealed record GetTemplateQuery(Guid TenantId, Guid TemplateId) : IRequest<EmailTemplate>;
 
-internal sealed class GetTemplateQueryHandler : IRequestHandler<GetTemplateQuery, EmailTemplate>
+internal sealed class GetTemplateQueryHandler(EmailTemplateDbContext dbContext) : IRequestHandler<GetTemplateQuery, EmailTemplate>
 {
-    private readonly EmailTemplateDbContext _dbContext;
-
-    public GetTemplateQueryHandler(EmailTemplateDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
-
     public async Task<EmailTemplate> Handle(GetTemplateQuery request, CancellationToken cancellationToken)
     {
-        var template = await _dbContext.EmailTemplates
+        var template = await dbContext.EmailTemplates
+            .AsNoTracking()
             .FirstOrDefaultAsync(
                 t => t.Id == request.TemplateId && t.TenantId == request.TenantId,
                 cancellationToken);

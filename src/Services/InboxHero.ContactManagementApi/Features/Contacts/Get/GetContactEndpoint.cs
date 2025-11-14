@@ -8,8 +8,8 @@ public sealed class GetContactEndpoint : IEndpoint
     {
         app.MapGet(
                 "/contacts/{id:guid}",
-                async ([Description("The unique identifier of the contact to be retrieved.")] Guid id, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(id, sender, cancellationToken)
+                async ([Description("The unique identifier of the contact to be retrieved.")] Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
+                    await HandleAsync(id, sender, tenantContext, cancellationToken)
             )
             .Produces<Contact>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -20,10 +20,9 @@ public sealed class GetContactEndpoint : IEndpoint
     }
 
     private async Task<Ok<Contact>> HandleAsync(
-        Guid id, ISender sender, CancellationToken cancellationToken = default)
+        Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken = default)
     {
-        var tenantId = Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af");
-        var result = await sender.Send(new GetContactQuery(tenantId, id), cancellationToken);
+        var result = await sender.Send(new GetContactQuery(tenantContext.TenantId, id), cancellationToken);
         return TypedResults.Ok(result);
     }
 }

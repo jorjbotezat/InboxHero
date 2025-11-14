@@ -6,8 +6,8 @@ public class UpdateContactEndpoint : IEndpoint
     {
         app.MapPut(
                 "/contacts/{id:guid}",
-                async (Guid id, UpdateContactRequest request, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(id, request, sender, cancellationToken)
+                async (Guid id, UpdateContactRequest request, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
+                    await HandleAsync(id, request, sender, tenantContext, cancellationToken)
             )
             .Produces<Contact>(StatusCodes.Status200OK)
             .WithTags(nameof(Contact))
@@ -20,10 +20,11 @@ public class UpdateContactEndpoint : IEndpoint
         Guid id,
         UpdateContactRequest request,
         ISender sender,
+        ITenantContext tenantContext,
         CancellationToken cancellationToken)
     {
         var command = new UpdateContactCommand(
-            TenantId: Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            TenantId: tenantContext.TenantId,
             Id: id,
             FirstName: request.FirstName,
             LastName: request.LastName

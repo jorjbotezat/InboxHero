@@ -13,6 +13,7 @@ global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Kafka;
 global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Outbox;
+global using InboxHero.Shared.TenantContext;
 
 global using MediatR;
 

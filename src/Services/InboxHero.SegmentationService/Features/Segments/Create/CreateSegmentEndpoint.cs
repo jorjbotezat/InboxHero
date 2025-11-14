@@ -8,8 +8,8 @@ public class CreateSegmentEndpoint : IEndpoint
     {
         app.MapPost(
                 "/segments",
-                async (CreateSegmentRequest request, ISender sender, LinkGenerator linker, CancellationToken cancellationToken) =>
-                    await HandleAsync(request, sender, linker, cancellationToken)
+                async (CreateSegmentRequest request, ISender sender, ITenantContext tenantContext, LinkGenerator linker, CancellationToken cancellationToken) =>
+                    await HandleAsync(request, sender, tenantContext, linker, cancellationToken)
             )
             .Produces<Segment>(StatusCodes.Status201Created)
             .WithTags(nameof(Segment))
@@ -21,12 +21,13 @@ public class CreateSegmentEndpoint : IEndpoint
     public async Task<Created<Segment>> HandleAsync(
         CreateSegmentRequest request,
         ISender sender,
+        ITenantContext tenantContext,
         LinkGenerator linker,
         CancellationToken cancellationToken
     )
     {
         var command = new CreateSegmentCommand(
-            TenantId: Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            TenantId: tenantContext.TenantId,
             Name: request.Name,
             Criteria: request.Criteria
         );

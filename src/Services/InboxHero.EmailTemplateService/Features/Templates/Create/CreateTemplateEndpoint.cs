@@ -6,8 +6,8 @@ public sealed class CreateTemplateEndpoint : IEndpoint
     {
         app.MapPost(
                 "/templates",
-                async (CreateTemplateRequest request, ISender sender, LinkGenerator linker, CancellationToken cancellationToken) =>
-                    await HandleAsync(request, sender, linker, cancellationToken)
+                async (CreateTemplateRequest request, ISender sender, ITenantContext tenantContext, LinkGenerator linker, CancellationToken cancellationToken) =>
+                    await HandleAsync(request, sender, tenantContext, linker, cancellationToken)
             )
             .Produces<TemplateResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status400BadRequest)
@@ -20,11 +20,12 @@ public sealed class CreateTemplateEndpoint : IEndpoint
     private async Task<Created<TemplateResponse>> HandleAsync(
         CreateTemplateRequest request,
         ISender sender,
+        ITenantContext tenantContext,
         LinkGenerator linker,
         CancellationToken cancellationToken)
     {
         var command = new CreateTemplateCommand(
-            Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            tenantContext.TenantId,
             request.Name,
             request.Subject,
             request.Description,

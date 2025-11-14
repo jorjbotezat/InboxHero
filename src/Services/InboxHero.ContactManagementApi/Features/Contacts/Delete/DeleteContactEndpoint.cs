@@ -1,6 +1,4 @@
-﻿
-
-using System.ComponentModel;
+﻿using System.ComponentModel;
 
 namespace InboxHero.ContactManagementApi.Features.Contacts.Delete;
 
@@ -10,8 +8,8 @@ public sealed class DeleteContactEndpoint : IEndpoint
     {
         app.MapDelete(
                 "/contacts/{id:guid}",
-                async ([Description("The unique identifier of the contact to be deleted.")] Guid id, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(id, sender, cancellationToken)
+                async ([Description("The unique identifier of the contact to be deleted.")] Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
+                    await HandleAsync(id, sender, tenantContext, cancellationToken)
             )
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -21,9 +19,9 @@ public sealed class DeleteContactEndpoint : IEndpoint
             .WithDescription("Delete a contact by ID");
     }
 
-    private async Task<NoContent> HandleAsync(Guid id, ISender sender, CancellationToken cancellationToken)
+    private async Task<NoContent> HandleAsync(Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
     {
-        var query = new DeleteContactCommand(Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"), id);
+        var query = new DeleteContactCommand(tenantContext.TenantId, id);
         await sender.Send(query, cancellationToken);
         return TypedResults.NoContent();
     }

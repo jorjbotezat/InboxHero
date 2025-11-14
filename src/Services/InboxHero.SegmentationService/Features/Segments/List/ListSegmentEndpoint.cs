@@ -6,8 +6,8 @@ public sealed class ListSegmentEndpoint : IEndpoint
     {
         app.MapGet(
                 "/segments",
-                async (int? page, int? pageSize, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(page, pageSize, sender, cancellationToken)
+                async (int? page, int? pageSize, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
+                    await HandleAsync(page, pageSize, sender, tenantContext, cancellationToken)
             )
             .Produces<PaginatedResult<Segment>>(StatusCodes.Status200OK)
             .WithTags(nameof(Segment))
@@ -20,13 +20,14 @@ public sealed class ListSegmentEndpoint : IEndpoint
         int? page,
         int? pageSize,
         ISender sender,
+        ITenantContext tenantContext,
         CancellationToken cancellationToken)
     {
         var p = page is null or < 1 ? 1 : page.Value;
         var ps = pageSize is null or < 1 ? 50 : Math.Min(pageSize.Value, 500);
 
         var query = new ListSegmentQuery(
-            TenantId: Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            TenantId: tenantContext.TenantId,
             Page: p,
             PageSize: ps);
 

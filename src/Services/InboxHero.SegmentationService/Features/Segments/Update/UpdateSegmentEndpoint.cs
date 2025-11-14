@@ -6,8 +6,8 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
     {
         app.MapPut(
                 "/segments/{id:guid}",
-                async (Guid id, UpdateSegmentRequest request, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(id, request, sender, cancellationToken)
+                async (Guid id, UpdateSegmentRequest request, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
+                    await HandleAsync(id, request, sender, tenantContext, cancellationToken)
             )
             .Produces<Segment>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -21,10 +21,11 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
         Guid id,
         UpdateSegmentRequest request,
         ISender sender,
+        ITenantContext tenantContext,
         CancellationToken cancellationToken)
     {
         var command = new UpdateSegmentCommand(
-            TenantId: Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            TenantId: tenantContext.TenantId,
             SegmentId: id,
             Name: request.Name,
             Criteria: request.Criteria

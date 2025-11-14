@@ -6,8 +6,8 @@ public sealed class CreateContactEndpoint : IEndpoint
     {
         app.MapPost(
                 "/contacts",
-                async (CreateContactRequest request, ISender sender, LinkGenerator linker, CancellationToken cancellationToken) =>
-                    await HandleAsync(request, sender, linker, cancellationToken: cancellationToken)
+                async (CreateContactRequest request, ISender sender, ITenantContext tenantContext, LinkGenerator linker, CancellationToken cancellationToken) =>
+                    await HandleAsync(request, sender, tenantContext, linker, cancellationToken: cancellationToken)
             )
             .Produces<Contact>(StatusCodes.Status201Created)
             .WithTags(nameof(Contact))
@@ -19,11 +19,12 @@ public sealed class CreateContactEndpoint : IEndpoint
     public async Task<Created<Contact>> HandleAsync(
         CreateContactRequest request,
         ISender sender,
+        ITenantContext tenantContext,
         LinkGenerator linker,
         CancellationToken cancellationToken)
     {
         var command = new CreateContactCommand(
-            TenantId: Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            TenantId: tenantContext.TenantId,
             Email: request.Email,
             FirstName: request.FirstName,
             LastName: request.LastName

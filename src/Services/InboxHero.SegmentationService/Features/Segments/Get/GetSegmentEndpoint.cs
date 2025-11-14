@@ -1,6 +1,4 @@
-﻿
-
-namespace InboxHero.SegmentationService.Features.Segments.Get;
+﻿namespace InboxHero.SegmentationService.Features.Segments.Get;
 
 public sealed class GetSegmentEndpoint : IEndpoint
 {
@@ -8,8 +6,8 @@ public sealed class GetSegmentEndpoint : IEndpoint
     {
         app.MapGet(
                 "/segments/{segmentId:guid}",
-                async (Guid segmentId, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(segmentId, sender, cancellationToken)
+                async (Guid segmentId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
+                    await HandleAsync(segmentId, sender, tenantContext, cancellationToken)
             )
             .Produces<Segment>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
@@ -19,10 +17,10 @@ public sealed class GetSegmentEndpoint : IEndpoint
             .WithDescription("Retrieve a segment by its ID");
     }
 
-    private async Task<Ok<Segment>> HandleAsync(Guid segmentId, ISender sender, CancellationToken cancellationToken)
+    private async Task<Ok<Segment>> HandleAsync(Guid segmentId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
     {
         var getSegmentQuery = new GetSegmentQuery(
-            tenantId: Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            tenantId: tenantContext.TenantId,
             SegmentId: segmentId
         );
 

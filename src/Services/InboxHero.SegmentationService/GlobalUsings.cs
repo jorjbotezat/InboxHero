@@ -7,6 +7,7 @@ global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
+global using InboxHero.Shared.TenantContext;
 
 global using MediatR;
 

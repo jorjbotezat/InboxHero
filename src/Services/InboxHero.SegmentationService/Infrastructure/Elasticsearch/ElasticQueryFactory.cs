@@ -38,7 +38,7 @@ public static class ElasticQueryFactory
         {
             SegmentOperation.And => new BoolQuery { Must = queries },
             SegmentOperation.Or => new BoolQuery { Should = queries, MinimumShouldMatch = 1 },
-            _ => throw new ArgumentOutOfRangeException(nameof(criteria.SegmentOperation))
+            _ => throw new BadRequestException($"Unsupported segment operation: {criteria.SegmentOperation}")
         };
     }
 
@@ -46,7 +46,7 @@ public static class ElasticQueryFactory
     {
         // Leaf query
         if (criteria.Field is null || criteria.Operation is null || criteria.Value is null)
-            throw new InvalidOperationException("Invalid criteria leaf");
+            throw new InboxHero.Shared.Exceptions.ValidationException("Criteria", "Invalid criteria: Field, Operation, and Value are required for leaf criteria");
 
         return criteria.Operation switch
         {
@@ -91,7 +91,7 @@ public static class ElasticQueryFactory
                     Lt = double.Parse(criteria.Value)
                 },
 
-            _ => throw new ArgumentOutOfRangeException(nameof(criteria.Operation))
+            _ => throw new InboxHero.Shared.Exceptions.BadRequestException($"Unsupported criteria operation: {criteria.Operation}")
         };
     }
 }

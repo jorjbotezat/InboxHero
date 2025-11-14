@@ -1,5 +1,7 @@
 ﻿using InboxHero.Shared.Kernel.SeedWork;
 
+using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
+
 namespace InboxHero.EmailTemplateService.Domain;
 
 public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
@@ -31,7 +33,10 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         string? description,
         bool isDraft)
     {
-        TenantId = tenantId != Guid.Empty ? tenantId : throw new ArgumentException("TenantId cannot be empty.", nameof(tenantId));
+        if (tenantId == Guid.Empty)
+            throw new ValidationException("TenantId", "TenantId cannot be empty");
+
+        TenantId = tenantId;
         SetName(name);
         Subject = string.IsNullOrWhiteSpace(subject) ? null : subject.Trim();
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
@@ -154,7 +159,8 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
     private void SetName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("Template name cannot be empty.", nameof(name));
+            throw new InboxHero.Shared.Exceptions.ValidationException("Name", "Template name cannot be empty");
+
         Name = name.Trim();
     }
 }

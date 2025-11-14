@@ -132,7 +132,16 @@ public static class Extensions
 
     public static TBuilder ConfigureGlobalErrorHandlings<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
+        // Register exception handlers in order (most specific to least specific)
+        // Using nested Handler classes
+        builder.Services.AddExceptionHandler<ValidationException.Handler>();
+        builder.Services.AddExceptionHandler<BadRequestException.Handler>();
+        builder.Services.AddExceptionHandler<NotFoundException.Handler>();
+        builder.Services.AddExceptionHandler<ConflictException.Handler>();
+        builder.Services.AddExceptionHandler<ForbiddenException.Handler>();
+        builder.Services.AddExceptionHandler<DomainException.Handler>();
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>(); // Catch-all must be last
+        
         builder.Services.AddProblemDetails();
 
         return builder;

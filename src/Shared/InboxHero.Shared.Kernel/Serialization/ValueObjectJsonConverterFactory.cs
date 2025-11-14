@@ -34,7 +34,8 @@ public sealed class ValueObjectJsonConverterFactory : JsonConverterFactory
             if (param is null)
             {
                 if (reader.TokenType == JsonTokenType.Null) return null;
-                throw new JsonException($"Cannot deserialize {paramType.Name} for {typeToConvert.Name}.");
+                throw new JsonException(
+                    $"Cannot deserialize {paramType.Name} for {typeToConvert.Name}.");
             }
             return (T)constructorInfo.Invoke([param]);
         }

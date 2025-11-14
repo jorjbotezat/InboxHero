@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using InboxHero.Shared.Exceptions;
 
 namespace InboxHero.Shared.TenantContext;
 
@@ -12,7 +12,7 @@ public sealed class CurrentTenantContext : ITenantContext
     public void SetTenantId(Guid tenantId)
     {
         if (tenantId == Guid.Empty)
-            throw new ArgumentException("TenantId cannot be empty", nameof(tenantId));
+            throw new BadRequestException("TenantId cannot be empty");
 
         TenantId = tenantId;
     }

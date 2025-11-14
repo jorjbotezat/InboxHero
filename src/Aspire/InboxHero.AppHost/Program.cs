@@ -1,4 +1,4 @@
-using Aspire.Hosting.Lifecycle;
+﻿using Aspire.Hosting.Lifecycle;
 
 using InboxHero.AppHost.Kafka;
 
@@ -35,6 +35,18 @@ var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "
     .WithHttpEndpoint(targetPort: 5601, name: "http")
     .WaitFor(elasticsearch);
 
+// SQL Server for EmailTemplateService
+var sqlServer = builder.AddSqlServer("sqlserver")
+    .WithDataVolume("inboxHero-sqlserver");
+
+var emailTemplateDb = sqlServer.AddDatabase("inboxHero-EmailTemplatesdb");
+
+// Azure Storage (used by both Azure Functions and EmailTemplateService)
+var storage = builder.AddAzureStorage("inboxHero-storage")
+                     .RunAsEmulator();
+
+var blobs = storage.AddBlobs("inboxHero-Storage");
+
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
     .WithReference(contactDb)
     .WaitFor(contactDb)
@@ -43,9 +55,6 @@ var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi
     .EnsureTopicExists(kafka, "contact-events")
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch);
-
-var storage = builder.AddAzureStorage("inboxHero-storage")
-                     .RunAsEmulator();
 
 builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions")
     .WithHostStorage(storage)
@@ -65,6 +74,13 @@ builder.AddProject<Projects.InboxHero_SegmentationService>("inboxhero-segmentati
     .WithReference(kafka)
     .WaitFor(kafka);
 
-builder.AddProject<Projects.InboxHero_EmailTemplateService>("inboxhero-emailtemplateservice");
+builder.AddProject<Projects.InboxHero_EmailTemplateService>("inboxhero-emailtemplateservice")
+    .WithReference(emailTemplateDb)
+    .WaitFor(emailTemplateDb)
+    .WithReference(blobs)
+    .WaitFor(blobs)
+    .WithReference(kafka)
+    .WaitFor(kafka)
+    .EnsureTopicExists(kafka, "template-events");
 
 builder.Build().Run();

@@ -1,6 +1,4 @@
-﻿
-
-namespace InboxHero.SegmentationService.Features.Segments.Update;
+﻿namespace InboxHero.SegmentationService.Features.Segments.Update;
 
 public sealed class UpdateSegmentEndpoint : IEndpoint
 {
@@ -8,8 +6,8 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
     {
         app.MapPut(
                 "/segments/{id:guid}",
-                async (Guid id, UpdateSegmentCommand command, ISender sender, CancellationToken cancellationToken) =>
-                    await HandleAsync(id, command, sender, cancellationToken)
+                async (Guid id, UpdateSegmentRequest request, ISender sender, CancellationToken cancellationToken) =>
+                    await HandleAsync(id, request, sender, cancellationToken)
             )
             .Produces<Segment>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -19,16 +17,31 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
             .WithDescription("Update an existing segment");
     }
 
-    private async Task<Ok<Segment>> HandleAsync(Guid id, UpdateSegmentCommand command, ISender sender, CancellationToken cancellationToken)
+    private async Task<Ok<Segment>> HandleAsync(
+        Guid id,
+        UpdateSegmentRequest request,
+        ISender sender,
+        CancellationToken cancellationToken)
     {
-        command = command with
-        {
-            SegmentId = id,
-            TenantId = Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af")
-        };
+        var command = new UpdateSegmentCommand(
+            TenantId: Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            SegmentId: id,
+            Name: request.Name,
+            Criteria: request.Criteria
+        );
 
         var updatedSegment = await sender.Send(command, cancellationToken);
 
         return TypedResults.Ok(updatedSegment);
     }
 }
+
+public sealed record UpdateSegmentRequest(
+    [Required(ErrorMessage = "Segment name is required")]
+    [MinLength(1, ErrorMessage = "Segment name cannot be empty")]
+    [MaxLength(200, ErrorMessage = "Segment name cannot exceed 200 characters")]
+    string Name,
+    [Required(ErrorMessage = "Criteria is required")]
+    [ValidCriteria]
+    Criteria Criteria
+);

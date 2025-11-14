@@ -5,7 +5,8 @@ public sealed record UpdateTemplateCommand(
     Guid TemplateId,
     string Name,
     string? Subject,
-    string? Description) : IRequest;
+    string? Description
+) : IRequest;
 
 internal sealed class UpdateTemplateHandler(
     EmailTemplateDbContext dbContext,

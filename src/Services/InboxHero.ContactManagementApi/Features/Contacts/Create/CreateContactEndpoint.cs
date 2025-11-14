@@ -6,8 +6,8 @@ public sealed class CreateContactEndpoint : IEndpoint
     {
         app.MapPost(
                 "/contacts",
-                async (CreateContactCommand command, ISender sender, LinkGenerator linker, CancellationToken cancellationToken) =>
-                    await HandleAsync(command, sender, linker, cancellationToken: cancellationToken)
+                async (CreateContactRequest request, ISender sender, LinkGenerator linker, CancellationToken cancellationToken) =>
+                    await HandleAsync(request, sender, linker, cancellationToken: cancellationToken)
             )
             .Produces<Contact>(StatusCodes.Status201Created)
             .WithTags(nameof(Contact))
@@ -17,15 +17,18 @@ public sealed class CreateContactEndpoint : IEndpoint
     }
 
     public async Task<Created<Contact>> HandleAsync(
-        CreateContactCommand command,
+        CreateContactRequest request,
         ISender sender,
         LinkGenerator linker,
         CancellationToken cancellationToken)
     {
-        command = command with
-        {
-            TenantId = Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af")
-        };
+        var command = new CreateContactCommand(
+            TenantId: Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            Email: request.Email,
+            FirstName: request.FirstName,
+            LastName: request.LastName
+        );
+
         var result = await sender.Send(command, cancellationToken);
 
         var path = linker.GetPathByName(nameof(GetContactEndpoint), new { id = result.Id });
@@ -33,3 +36,14 @@ public sealed class CreateContactEndpoint : IEndpoint
         return TypedResults.Created(path, result);
     }
 }
+
+public sealed record CreateContactRequest(
+    [Required(ErrorMessage = "Email is required")]
+    [EmailAddress(ErrorMessage = "Email must be a valid email address")]
+    [MaxLength(255, ErrorMessage = "Email cannot exceed 255 characters")]
+    string Email,
+    [MaxLength(100, ErrorMessage = "First name cannot exceed 100 characters")]
+    string? FirstName,
+    [MaxLength(100, ErrorMessage = "Last name cannot exceed 100 characters")]
+    string? LastName
+);

@@ -9,6 +9,11 @@
     <NoWarn>$(NoWarn);NU1507</NoWarn>
   </PropertyGroup>
 
+  <!-- Docker default settings for containerized services -->
+  <PropertyGroup Condition="'$(IsService)' == 'true'">
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+  </PropertyGroup>
+
   <!-- Output settings -->
   <PropertyGroup>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

@@ -1,5 +1,4 @@
-﻿
-using InboxHero.EmailTemplateService.Infrastructure.Storage;
+﻿using InboxHero.EmailTemplateService.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 

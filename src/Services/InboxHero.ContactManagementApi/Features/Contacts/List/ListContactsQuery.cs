@@ -9,5 +9,5 @@ public sealed class ListContactsQueryHandler(IContactRepository contactRepositor
     private readonly IContactRepository _contactRepository = contactRepository;
 
     public async Task<PaginatedResult<Contact>> Handle(ListContactsQuery request, CancellationToken cancellationToken) =>
-        await _contactRepository.GetPagedAsync(request.TenantId, request.Page, request.PageSize);
+        await _contactRepository.GetPagedAsync(request.TenantId, request.Page, request.PageSize, cancellationToken);
 }

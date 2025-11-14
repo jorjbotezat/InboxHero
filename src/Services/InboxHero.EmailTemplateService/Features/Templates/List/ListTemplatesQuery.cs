@@ -1,4 +1,6 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Templates.List;
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace InboxHero.EmailTemplateService.Features.Templates.List;
 
 public sealed record ListTemplatesQuery(
     Guid TenantId,

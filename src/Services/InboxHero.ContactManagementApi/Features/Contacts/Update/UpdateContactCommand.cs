@@ -1,8 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
 
-namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
-
-public sealed record UpdateContactCommand(Guid TenantId, [FromRoute] Guid Id, string? FirstName, string? LastName) : IRequest<Contact>;
+public sealed record UpdateContactCommand(Guid TenantId, Guid Id, string? FirstName, string? LastName) : IRequest<Contact>;
 
 public sealed class UpdateContactCommandHandler(IContactRepository contactRepository) : IRequestHandler<UpdateContactCommand, Contact>
 {

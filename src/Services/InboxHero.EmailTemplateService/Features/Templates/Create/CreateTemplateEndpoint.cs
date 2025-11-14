@@ -41,8 +41,13 @@ public sealed class CreateTemplateEndpoint : IEndpoint
 }
 
 public sealed record CreateTemplateRequest(
+    [Required(ErrorMessage = "Template name is required")]
+    [MinLength(1, ErrorMessage = "Template name cannot be empty")]
+    [MaxLength(200, ErrorMessage = "Template name cannot exceed 200 characters")]
     string Name,
+    [MaxLength(500, ErrorMessage = "Subject cannot exceed 500 characters")]
     string? Subject = null,
+    [MaxLength(1000, ErrorMessage = "Description cannot exceed 1000 characters")]
     string? Description = null,
     bool IsBeeFreeTemplate = false,
     bool IsDraft = true);

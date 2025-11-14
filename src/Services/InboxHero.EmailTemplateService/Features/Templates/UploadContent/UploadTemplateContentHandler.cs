@@ -4,7 +4,8 @@ public sealed record UploadTemplateContentCommand(
     Guid TenantId,
     Guid TemplateId,
     string Html,
-    string? BeeFreeJson) : IRequest;
+    string? BeeFreeJson
+) : IRequest;
 
 internal sealed class UploadTemplateContentHandler(
     EmailTemplateDbContext dbContext,

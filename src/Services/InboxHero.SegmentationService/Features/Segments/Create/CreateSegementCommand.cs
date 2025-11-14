@@ -1,4 +1,5 @@
 ﻿namespace InboxHero.SegmentationService.Features.Segments.Create;
+
 public sealed record CreateSegmentCommand(Guid TenantId, string Name, Criteria Criteria) : IRequest<Segment>;
 
 public class CreateSegmentCommandHandler(ISegmentRepository repository) : IRequestHandler<CreateSegmentCommand, Segment>

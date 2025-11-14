@@ -8,8 +8,8 @@ public class CreateSegmentEndpoint : IEndpoint
     {
         app.MapPost(
                 "/segments",
-                async (CreateSegmentCommand command, ISender sender, LinkGenerator linker, CancellationToken cancellationToken) =>
-                    await HandleAsync(command, sender, linker, cancellationToken)
+                async (CreateSegmentRequest request, ISender sender, LinkGenerator linker, CancellationToken cancellationToken) =>
+                    await HandleAsync(request, sender, linker, cancellationToken)
             )
             .Produces<Segment>(StatusCodes.Status201Created)
             .WithTags(nameof(Segment))
@@ -19,16 +19,18 @@ public class CreateSegmentEndpoint : IEndpoint
     }
 
     public async Task<Created<Segment>> HandleAsync(
-        CreateSegmentCommand command,
+        CreateSegmentRequest request,
         ISender sender,
         LinkGenerator linker,
         CancellationToken cancellationToken
     )
     {
-        command = command with
-        {
-            TenantId = Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af")
-        };
+        var command = new CreateSegmentCommand(
+            TenantId: Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+            Name: request.Name,
+            Criteria: request.Criteria
+        );
+
         var result = await sender.Send(command, cancellationToken);
 
         var path = linker.GetPathByName(nameof(GetSegmentEndpoint), new { id = result.Id });
@@ -36,3 +38,13 @@ public class CreateSegmentEndpoint : IEndpoint
         return TypedResults.Created(path, result);
     }
 }
+
+public sealed record CreateSegmentRequest(
+    [Required(ErrorMessage = "Segment name is required")]
+    [MinLength(1, ErrorMessage = "Segment name cannot be empty")]
+    [MaxLength(200, ErrorMessage = "Segment name cannot exceed 200 characters")]
+    string Name,
+    [Required(ErrorMessage = "Criteria is required")]
+    [ValidCriteria]
+    Criteria Criteria
+);

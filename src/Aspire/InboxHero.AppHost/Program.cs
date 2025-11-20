@@ -45,7 +45,7 @@ var emailTemplateDb = sqlServer.AddDatabase("inboxHero-EmailTemplatesdb");
 var storage = builder.AddAzureStorage("inboxHero-storage")
                      .RunAsEmulator();
 
-var blobs = storage.AddBlobs("inboxHero-Storage");
+var blobs = storage.AddBlobs("inboxHero-temnplate-storage");
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
     .WithReference(contactDb)
@@ -66,7 +66,7 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-a
 
 var segmentDb = cosmos.AddCosmosDatabase("inboxHero-SegmentationServicedb", "InboxHero.Segmentation");
 
-builder.AddProject<Projects.InboxHero_SegmentationService>("inboxhero-segmentationservice")
+var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>("inboxhero-segmentationservice")
     .WithReference(segmentDb)
     .WaitFor(segmentDb)
     .WithReference(elasticsearch)
@@ -74,7 +74,7 @@ builder.AddProject<Projects.InboxHero_SegmentationService>("inboxhero-segmentati
     .WithReference(kafka)
     .WaitFor(kafka);
 
-builder.AddProject<Projects.InboxHero_EmailTemplateService>("inboxhero-emailtemplateservice")
+var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateService>("inboxhero-emailtemplateservice")
     .WithReference(emailTemplateDb)
     .WaitFor(emailTemplateDb)
     .WithReference(blobs)
@@ -82,5 +82,14 @@ builder.AddProject<Projects.InboxHero_EmailTemplateService>("inboxhero-emailtemp
     .WithReference(kafka)
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, "template-events");
+
+// API Gateway - aggregates all services with YARP and Scalar UI
+builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
+    .WithReference(contactServices)
+    .WithReference(segmentationService)
+    .WithReference(emailTemplateService)
+    .WaitFor(contactServices)
+    .WaitFor(segmentationService)
+    .WaitFor(emailTemplateService);
 
 builder.Build().Run();

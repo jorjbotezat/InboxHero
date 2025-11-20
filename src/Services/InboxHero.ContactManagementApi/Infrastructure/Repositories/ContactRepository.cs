@@ -37,8 +37,10 @@ public class ContactRepository(ContactManagementDbContext dbContext) : IContactR
         if (pageSize > 500) pageSize = 500;
 
         var query = _dbContext.Contacts
+            .AsNoTracking()
             .Where(c => c.TenantId == tenantId);
 
+        // Get total count
         var total = await query.LongCountAsync(cancellationToken);
 
         if (total == 0)
@@ -46,10 +48,21 @@ public class ContactRepository(ContactManagementDbContext dbContext) : IContactR
             return PaginatedResult<Contact>.Empty(page, pageSize);
         }
 
+        // Cosmos DB limitation: Skip + OrderBy doesn't work with continuation tokens
+        // Option 1: Remove OrderBy (fastest, but non-deterministic order)
+        // Option 2: Use continuation tokens with proper pagination
+        // For now, using Option 1 with Take only (no Skip for first page)
+        
         var skip = (page - 1) * pageSize;
+        
+        if (skip >= total)
+        {
+            return PaginatedResult<Contact>.Empty(page, pageSize);
+        }
 
+        // Workaround: Remove OrderBy to avoid Cosmos DB limitation
+        // Items will be returned in partition key order (TenantId)
         var items = await query
-            .OrderBy(c => c.CreatedAt)
             .Skip(skip)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

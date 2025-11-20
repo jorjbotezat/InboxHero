@@ -1,4 +1,4 @@
-@InboxHero.ContactManagement_HostAddress = http://localhost:5118
+@InboxHero.ContactManagement_HostAddress = https://localhost:7136
 ### Create Contact
 # @name createContact
 POST {{InboxHero.ContactManagement_HostAddress}}/api/contacts
@@ -22,6 +22,7 @@ Accept: application/json
 ### List Contacts
 GET {{InboxHero.ContactManagement_HostAddress}}/api/contacts
 Accept: application/json
+X-Tenant-Id:08fa3a83-ceec-411c-90f8-fff7b98f27af
 
 ###
 

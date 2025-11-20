@@ -21,9 +21,8 @@ public sealed class TenantMiddleware
 
     public async Task InvokeAsync(HttpContext context, CurrentTenantContext tenantContext)
     {
-        // Skip tenant validation for health check endpoints
-        if (context.Request.Path.StartsWithSegments("/health") ||
-            context.Request.Path.StartsWithSegments("/alive"))
+        // Skip tenant validation for infrastructure endpoints
+        if (IsInfrastructureEndpoint(context.Request.Path))
         {
             await _next(context);
             return;
@@ -64,5 +63,17 @@ public sealed class TenantMiddleware
         _logger.LogDebug("Tenant {TenantId} identified for request to {Path}", tenantId, context.Request.Path);
 
         await _next(context);
+    }
+
+    /// <summary>
+    /// Determines if the path is an infrastructure endpoint that should skip tenant validation
+    /// </summary>
+    private static bool IsInfrastructureEndpoint(PathString path)
+    {
+        return path.StartsWithSegments("/health") ||
+               path.StartsWithSegments("/alive") ||
+               path.StartsWithSegments("/openapi") ||
+               path.StartsWithSegments("/swagger") ||
+               path.StartsWithSegments("/scalar");
     }
 }

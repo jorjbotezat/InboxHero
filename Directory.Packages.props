@@ -8,7 +8,6 @@
     <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="13.0.0" />
     <PackageVersion Include="Aspire.Confluent.Kafka" Version="13.0.0" />
     <PackageVersion Include="Aspire.Elastic.Clients.Elasticsearch" Version="13.0.0" />
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.0.0" />
     <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="9.4.1" />
     <PackageVersion Include="Aspire.Hosting.Azure.CosmosDB" Version="13.0.0" />
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="13.0.0" />

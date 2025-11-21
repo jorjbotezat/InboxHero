@@ -28,9 +28,6 @@ public sealed class ConflictException : Exception
     public string? ConflictingProperty { get; init; }
     public object? ConflictingValue { get; init; }
 
-    /// <summary>
-    /// Handler for ConflictException
-    /// </summary>
     public sealed class Handler(ILogger<Handler> logger) : IExceptionHandler
     {
         public async ValueTask<bool> TryHandleAsync(

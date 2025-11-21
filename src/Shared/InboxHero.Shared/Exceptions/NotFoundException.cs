@@ -7,9 +7,6 @@ namespace InboxHero.Shared.Exceptions;
 
 public sealed class NotFoundException(string message) : Exception(message)
 {
-    /// <summary>
-    /// Handler for NotFoundException
-    /// </summary>
     public sealed class Handler(ILogger<Handler> logger) : IExceptionHandler
     {
         public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)

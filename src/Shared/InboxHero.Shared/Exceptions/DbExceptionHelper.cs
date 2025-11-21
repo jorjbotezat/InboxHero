@@ -2,14 +2,9 @@
 
 namespace InboxHero.Shared.Exceptions;
 
-/// <summary>
-/// Helper class for handling database exceptions
-/// </summary>
 public static class DbExceptionHelper
 {
-    /// <summary>
-    /// Converts database exceptions to domain exceptions
-    /// </summary>
+
     public static Exception HandleDbUpdateException(DbUpdateException exception)
     {
         // Check for unique constraint violations

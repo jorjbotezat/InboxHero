@@ -1,16 +1,13 @@
-﻿using Aspire.Hosting.Lifecycle;
-
-using Confluent.Kafka;
+﻿using Confluent.Kafka;
 using Confluent.Kafka.Admin;
 
 namespace InboxHero.AppHost.Kafka;
 
-public class KafkaTopicLifecycleHook : IDistributedApplicationLifecycleHook
+public static class KafkaTopicLifecycleHook
 {
-    public async Task AfterResourcesCreatedAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken)
+    public static async Task HandleAsync(AfterResourcesCreatedEvent @event, CancellationToken cancellationToken)
     {
-        var topicsPerKafka = GetTopicsPerKafka(appModel);
-
+        var topicsPerKafka = GetTopicsPerKafka(@event.Model);
         await CreateTopicPerKafka(topicsPerKafka, cancellationToken);
     }
 
@@ -44,7 +41,6 @@ public class KafkaTopicLifecycleHook : IDistributedApplicationLifecycleHook
                         }
                     }
 
-                    // Done for this Kafka server
                     break;
                 }
                 catch (Exception)
@@ -71,7 +67,6 @@ public class KafkaTopicLifecycleHook : IDistributedApplicationLifecycleHook
             {
                 if (!kafkaByName.TryGetValue(req.KafkaResourceName, out var kafkaResource))
                 {
-                    // Kafka resource not found; skip
                     continue;
                 }
 
@@ -88,7 +83,7 @@ public class KafkaTopicLifecycleHook : IDistributedApplicationLifecycleHook
                     topicsPerKafka[kafkaResource] = dict;
                 }
 
-                dict[spec.Name] = spec; // de-dupe by topic name
+                dict[spec.Name] = spec;
             }
         }
 

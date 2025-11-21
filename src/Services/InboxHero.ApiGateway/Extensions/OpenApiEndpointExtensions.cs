@@ -1,18 +1,9 @@
 ﻿using InboxHero.ApiGateway.OpenApi;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace InboxHero.ApiGateway.Extensions;
 
-/// <summary>
-/// Extension methods for mapping OpenAPI-related endpoints
-/// </summary>
 public static class OpenApiEndpointExtensions
 {
-    /// <summary>
-    /// Maps OpenAPI aggregation and debug endpoints for development
-    /// </summary>
     public static WebApplication MapOpenApiEndpoints(this WebApplication app)
     {
         if (!app.Environment.IsDevelopment())
@@ -20,7 +11,6 @@ public static class OpenApiEndpointExtensions
             return app;
         }
 
-        // Aggregated OpenAPI document endpoint
         app.MapGet("/openapi/v1.json", async (OpenApiAggregator aggregator, HttpContext context) =>
         {
             var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}";
@@ -31,7 +21,6 @@ public static class OpenApiEndpointExtensions
         .WithName("GetAggregatedOpenApi")
         .WithTags("OpenAPI");
 
-        // Cache refresh endpoint
         app.MapPost("/openapi/refresh", (IMemoryCache cache) =>
         {
             cache.Remove("aggregated-openapi");

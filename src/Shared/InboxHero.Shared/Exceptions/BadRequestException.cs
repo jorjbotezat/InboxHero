@@ -27,9 +27,6 @@ public sealed class BadRequestException : Exception
 
     public IDictionary<string, object>? AdditionalData { get; init; }
 
-    /// <summary>
-    /// Handler for BadRequestException
-    /// </summary>
     public sealed class Handler(ILogger<Handler> logger) : IExceptionHandler
     {
         public async ValueTask<bool> TryHandleAsync(

@@ -32,13 +32,10 @@ public static class ElasticsearchIndexEnsurer
         }
         catch (BadRequestException)
         {
-            // Re-throw our custom exceptions
             throw;
         }
         catch (Exception ex)
         {
-            // Log and swallow other exceptions during index creation (non-critical)
-            // In production, you might want to use ILogger here
             Console.WriteLine($"Warning: Failed to ensure Elasticsearch index '{indexName}': {ex.Message}");
         }
     }

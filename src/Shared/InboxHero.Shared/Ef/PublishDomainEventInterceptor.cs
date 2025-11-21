@@ -7,6 +7,7 @@ using InboxHero.Shared.Outbox;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace InboxHero.Shared.Ef;
+
 public class PublishDomainEventInterceptor() : SaveChangesInterceptor
 {
     private static readonly JsonSerializerOptions jsonSerializerOptions = new(JsonSerializerDefaults.Web);
@@ -14,7 +15,6 @@ public class PublishDomainEventInterceptor() : SaveChangesInterceptor
     {
         if (eventData.Context is not null)
         {
-            // Publish domain events
             var domainEntites = eventData.Context.ChangeTracker
                 .Entries<Entity>()
                 .Where(e => e.Entity.DomainEvents.Count != 0)

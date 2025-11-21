@@ -1,6 +1,4 @@
-﻿using Aspire.Hosting.Lifecycle;
-
-using InboxHero.AppHost.Kafka;
+﻿using InboxHero.AppHost.Kafka;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,7 +16,8 @@ var cosmos = builder.AddAzureCosmosDB("cosmos")
 
 var contactDb = cosmos.AddCosmosDatabase("inboxHero-ContactManagementdb", "InboxHero.ContactsApi");
 
-builder.Services.AddSingleton<IDistributedApplicationLifecycleHook, KafkaTopicLifecycleHook>();
+// Register eventing subscriber to create Kafka topics
+builder.Eventing.Subscribe<AfterResourcesCreatedEvent>((e, ct) => KafkaTopicLifecycleHook.HandleAsync(e, ct));
 
 var kafka = builder.AddKafka("kafka")
     .WithKafkaUI()

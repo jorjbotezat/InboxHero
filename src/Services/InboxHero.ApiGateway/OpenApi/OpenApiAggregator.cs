@@ -1,35 +1,20 @@
 ﻿namespace InboxHero.ApiGateway.OpenApi;
 
-/// <summary>
-/// Service that aggregates OpenAPI documents from multiple microservices
-/// Auto-discovers services from YARP configuration
-/// </summary>
-public class OpenApiAggregator
+public class OpenApiAggregator(
+    IHttpClientFactory httpClientFactory,
+    IMemoryCache cache,
+    ILogger<OpenApiAggregator> logger,
+    IProxyConfigProvider proxyConfig)
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IMemoryCache _cache;
-    private readonly ILogger<OpenApiAggregator> _logger;
-    private readonly IProxyConfigProvider _proxyConfig;
+    private readonly IHttpClientFactory _httpClientFactory = httpClientFactory;
+    private readonly IMemoryCache _cache = cache;
+    private readonly ILogger<OpenApiAggregator> _logger = logger;
+    private readonly IProxyConfigProvider _proxyConfig = proxyConfig;
 
-    public OpenApiAggregator(
-        IHttpClientFactory httpClientFactory,
-        IMemoryCache cache,
-        ILogger<OpenApiAggregator> logger,
-        IProxyConfigProvider proxyConfig)
-    {
-        _httpClientFactory = httpClientFactory;
-        _cache = cache;
-        _logger = logger;
-        _proxyConfig = proxyConfig;
-    }
-
-    /// <summary>
-    /// Aggregates OpenAPI documents from all services
-    /// </summary>
     public async Task<JsonDocument> AggregateOpenApiDocumentsAsync(string baseUrl, CancellationToken cancellationToken = default)
     {
         var cacheKey = "aggregated-openapi";
-        
+
         if (_cache.TryGetValue(cacheKey, out JsonDocument? cachedDoc) && cachedDoc != null)
         {
             _logger.LogDebug("Returning cached aggregated OpenAPI document");
@@ -38,7 +23,6 @@ public class OpenApiAggregator
 
         _logger.LogInformation("Building aggregated OpenAPI document...");
 
-        // Auto-discover services from YARP configuration
         var services = await DiscoverServicesAsync();
 
         if (services.Count == 0)
@@ -61,18 +45,18 @@ public class OpenApiAggregator
             try
             {
                 _logger.LogInformation("Fetching OpenAPI from {ServiceName} at {Url}", service.Name, service.OpenApiUrl);
-                
+
                 var response = await httpClient.GetAsync(service.OpenApiUrl, cancellationToken);
-                
+
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogWarning("Failed to fetch OpenAPI document from {ServiceName}: {StatusCode}", 
+                    _logger.LogWarning("Failed to fetch OpenAPI document from {ServiceName}: {StatusCode}",
                         service.Name, response.StatusCode);
                     continue;
                 }
 
                 var content = await response.Content.ReadAsStringAsync(cancellationToken);
-                
+
                 if (string.IsNullOrWhiteSpace(content))
                 {
                     _logger.LogWarning("Empty OpenAPI document received from {ServiceName}", service.Name);
@@ -84,21 +68,17 @@ public class OpenApiAggregator
 
                 _logger.LogDebug("Successfully fetched OpenAPI from {ServiceName}", service.Name);
 
-                // Extract paths
                 if (root.TryGetProperty("paths", out var paths))
                 {
                     var pathCount = 0;
                     foreach (var path in paths.EnumerateObject())
                     {
-                        // Gateway and backend paths now match exactly!
-                        // Just use the backend path as-is
                         aggregatedPaths[path.Name] = path.Value.Clone();
                         pathCount++;
                     }
                     _logger.LogDebug("Extracted {PathCount} paths from {ServiceName}", pathCount, service.Name);
                 }
 
-                // Extract schemas with service prefix to avoid conflicts
                 if (root.TryGetProperty("components", out var components) &&
                     components.TryGetProperty("schemas", out var schemas))
                 {
@@ -112,7 +92,6 @@ public class OpenApiAggregator
                     _logger.LogDebug("Extracted {SchemaCount} schemas from {ServiceName}", schemaCount, service.Name);
                 }
 
-                // Extract tags
                 if (root.TryGetProperty("tags", out var tags))
                 {
                     foreach (var tag in tags.EnumerateArray())
@@ -123,7 +102,7 @@ public class OpenApiAggregator
             }
             catch (HttpRequestException ex)
             {
-                _logger.LogError(ex, "HTTP error fetching OpenAPI document from {ServiceName} at {Url}. Service may not be running.", 
+                _logger.LogError(ex, "HTTP error fetching OpenAPI document from {ServiceName} at {Url}. Service may not be running.",
                     service.Name, service.OpenApiUrl);
             }
             catch (TaskCanceledException ex)
@@ -140,52 +119,46 @@ public class OpenApiAggregator
             }
         }
 
-        _logger.LogInformation("Aggregated {PathCount} paths and {SchemaCount} schemas from {ServiceCount} services", 
+        _logger.LogInformation("Aggregated {PathCount} paths and {SchemaCount} schemas from {ServiceCount} services",
             aggregatedPaths.Count, aggregatedSchemas.Count, services.Count);
 
-        // Build the aggregated document
         var aggregatedDoc = BuildAggregatedDocument(baseUrl, aggregatedPaths, aggregatedSchemas, aggregatedTags);
 
-        // Cache for 5 minutes
         _cache.Set(cacheKey, aggregatedDoc, TimeSpan.FromMinutes(5));
 
         return aggregatedDoc;
     }
 
-    private JsonDocument CreateEmptyDocument(string baseUrl)
+    private static JsonDocument CreateEmptyDocument(string baseUrl)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
         {
             writer.WriteStartObject();
             writer.WriteString("openapi", "3.0.1");
-            
+
             writer.WriteStartObject("info");
             writer.WriteString("title", "InboxHero API Gateway");
             writer.WriteString("version", "v1");
             writer.WriteString("description", "No backend services discovered. Make sure services are running and accessible.");
             writer.WriteEndObject();
-            
+
             writer.WriteStartArray("servers");
             writer.WriteStartObject();
             writer.WriteString("url", baseUrl);
             writer.WriteEndObject();
             writer.WriteEndArray();
-            
+
             writer.WriteStartObject("paths");
             writer.WriteEndObject();
-            
+
             writer.WriteEndObject();
         }
-        
+
         stream.Position = 0;
         return JsonDocument.Parse(stream);
     }
 
-    /// <summary>
-    /// Discovers services from YARP configuration
-    /// Convention: Routes ending with '-route' map to clusters, OpenAPI at /openapi/v1.json
-    /// </summary>
     private async Task<List<ServiceInfo>> DiscoverServicesAsync()
     {
         var config = _proxyConfig.GetConfig();
@@ -194,11 +167,9 @@ public class OpenApiAggregator
 
         foreach (var route in config.Routes)
         {
-            // Skip OpenAPI-specific routes
             if (route.RouteId.EndsWith("-openapi", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            // Only process API routes (convention: routes ending with '-route')
             if (!route.RouteId.EndsWith("-route", StringComparison.OrdinalIgnoreCase))
                 continue;
 
@@ -214,16 +185,12 @@ public class OpenApiAggregator
             if (destination?.Address == null)
                 continue;
 
-            // Extract path prefix from route match (e.g., "/contacts")
             var routePrefix = ExtractPathPrefix(route.Match.Path);
             if (string.IsNullOrEmpty(routePrefix))
                 continue;
 
-            // Derive service name from cluster ID (e.g., "contacts-cluster" -> "Contacts")
             var serviceName = DeriveServiceName(clusterId);
 
-            // The PathPrefix for aggregation should match the gateway route
-            // e.g., "/contacts" (what clients call) 
             var pathPrefix = routePrefix;
 
             services.Add(new ServiceInfo
@@ -237,23 +204,18 @@ public class OpenApiAggregator
 
             processedClusters.Add(clusterId);
 
-            _logger.LogInformation("Discovered service: {ServiceName} at {BaseAddress} with prefix {PathPrefix}", 
+            _logger.LogInformation("Discovered service: {ServiceName} at {BaseAddress} with prefix {PathPrefix}",
                 serviceName, destination.Address, pathPrefix);
         }
 
         return services;
     }
 
-    /// <summary>
-    /// Extracts the path prefix from a route pattern
-    /// Example: "/api/contacts/{**catch-all}" -> "/api/contacts"
-    /// </summary>
-    private string ExtractPathPrefix(string? routePath)
+    private static string ExtractPathPrefix(string? routePath)
     {
         if (string.IsNullOrEmpty(routePath))
             return string.Empty;
 
-        // Remove catch-all pattern
         var prefix = routePath.Replace("/{**catch-all}", "")
                              .Replace("/{*catch-all}", "")
                              .Replace("/**", "")
@@ -262,24 +224,19 @@ public class OpenApiAggregator
         return prefix;
     }
 
-    /// <summary>
-    /// Derives a friendly service name from cluster ID
-    /// Example: "contacts-cluster" -> "Contacts"
-    /// </summary>
-    private string DeriveServiceName(string clusterId)
+    private static string DeriveServiceName(string clusterId)
     {
         var name = clusterId
             .Replace("-cluster", "", StringComparison.OrdinalIgnoreCase)
             .Replace("_", " ")
             .Replace("-", " ");
 
-        // Capitalize first letter of each word
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return string.Join("", words.Select(w => 
+        return string.Join("", words.Select(w =>
             char.ToUpperInvariant(w[0]) + w.Substring(1).ToLowerInvariant()));
     }
 
-    private JsonDocument BuildAggregatedDocument(
+    private static JsonDocument BuildAggregatedDocument(
         string baseUrl,
         Dictionary<string, JsonElement> paths,
         Dictionary<string, JsonElement> schemas,

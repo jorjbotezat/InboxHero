@@ -1,16 +1,9 @@
-﻿using Microsoft.AspNetCore.Builder;
-using Scalar.AspNetCore;
+﻿using Scalar.AspNetCore;
 
 namespace InboxHero.ApiGateway.Extensions;
 
-/// <summary>
-/// Extension methods for configuring Scalar API documentation UI
-/// </summary>
 public static class ScalarEndpointExtensions
 {
-    /// <summary>
-    /// Maps Scalar API reference documentation UI
-    /// </summary>
     public static WebApplication MapScalarDocumentation(this WebApplication app)
     {
         if (!app.Environment.IsDevelopment())

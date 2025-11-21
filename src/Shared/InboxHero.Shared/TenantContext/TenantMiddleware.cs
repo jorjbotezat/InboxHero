@@ -45,7 +45,7 @@ public sealed class TenantMiddleware
 
         if (!Guid.TryParse(tenantIdValue.ToString(), out Guid tenantId) || tenantId == Guid.Empty)
         {
-            _logger.LogWarning("Invalid {HeaderName} header value: {TenantIdValue} in request to {Path}", 
+            _logger.LogWarning("Invalid {HeaderName} header value: {TenantIdValue} in request to {Path}",
                 TenantIdHeader, tenantIdValue, context.Request.Path);
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             await context.Response.WriteAsJsonAsync(new
@@ -65,9 +65,6 @@ public sealed class TenantMiddleware
         await _next(context);
     }
 
-    /// <summary>
-    /// Determines if the path is an infrastructure endpoint that should skip tenant validation
-    /// </summary>
     private static bool IsInfrastructureEndpoint(PathString path)
     {
         return path.StartsWithSegments("/health") ||

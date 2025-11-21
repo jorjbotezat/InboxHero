@@ -1,17 +1,7 @@
-﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Yarp.ReverseProxy.Configuration;
+﻿namespace InboxHero.ApiGateway.Extensions;
 
-namespace InboxHero.ApiGateway.Extensions;
-
-/// <summary>
-/// Extension methods for mapping debug/diagnostic endpoints
-/// </summary>
 public static class DiagnosticEndpointExtensions
 {
-    /// <summary>
-    /// Maps diagnostic endpoints for development debugging
-    /// </summary>
     public static WebApplication MapDiagnosticEndpoints(this WebApplication app)
     {
         if (!app.Environment.IsDevelopment())
@@ -19,7 +9,6 @@ public static class DiagnosticEndpointExtensions
             return app;
         }
 
-        // Debug endpoint to show discovered services from YARP configuration
         app.MapGet("/openapi/services", (IProxyConfigProvider proxyConfig) =>
         {
             var config = proxyConfig.GetConfig();

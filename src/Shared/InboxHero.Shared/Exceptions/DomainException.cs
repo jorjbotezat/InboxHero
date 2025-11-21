@@ -25,19 +25,12 @@ public abstract class DomainException : Exception
     {
     }
 
-    /// <summary>
-    /// The domain aggregate or entity type related to this exception
-    /// </summary>
+
     public string? AggregateType { get; init; }
 
-    /// <summary>
-    /// The identifier of the aggregate or entity
-    /// </summary>
+
     public object? AggregateId { get; init; }
 
-    /// <summary>
-    /// Handler for DomainException and its derived types
-    /// </summary>
     public sealed class Handler(ILogger<Handler> logger) : IExceptionHandler
     {
         public async ValueTask<bool> TryHandleAsync(

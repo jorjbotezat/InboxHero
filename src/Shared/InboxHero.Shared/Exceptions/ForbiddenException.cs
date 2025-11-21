@@ -28,9 +28,6 @@ public sealed class ForbiddenException : Exception
     public string? Resource { get; init; }
     public string? Action { get; init; }
 
-    /// <summary>
-    /// Handler for ForbiddenException
-    /// </summary>
     public sealed class Handler(ILogger<Handler> logger) : IExceptionHandler
     {
         public async ValueTask<bool> TryHandleAsync(

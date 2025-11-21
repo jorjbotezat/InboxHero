@@ -34,13 +34,12 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             Instance = httpContext.Request.Path
         };
 
-        // In development, include exception details
         if (environment.IsDevelopment())
         {
             problemDetails.Detail = exception.Message;
             problemDetails.Extensions["stackTrace"] = exception.StackTrace;
             problemDetails.Extensions["exceptionType"] = exception.GetType().Name;
-            
+
             if (exception.InnerException is not null)
             {
                 problemDetails.Extensions["innerException"] = exception.InnerException.Message;

@@ -39,6 +39,8 @@ public sealed class UploadTemplateContentEndpoint : IEndpoint
 
 public sealed record UploadContentRequest(
     [Required(ErrorMessage = "HTML content is required")]
-    [MinLength(1, ErrorMessage = "HTML content cannot be empty")]
+    [ValidHtml]
     string Html,
+    
+    [ValidJson]
     string? BeeFreeJson = null);

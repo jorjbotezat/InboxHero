@@ -15,7 +15,8 @@ public static class TenantContextExtensions
     /// </summary>
     public static IServiceCollection AddTenantContext(this IServiceCollection services)
     {
-        services.AddScoped<ITenantContext, CurrentTenantContext>();
+        services.AddScoped<CurrentTenantContext>();
+        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<CurrentTenantContext>());
 
         return services;
     }

@@ -1,0 +1,380 @@
+### InboxHero API Gateway - Test Endpoints
+### Base URL - Update with your local gateway URL (check Aspire Dashboard for actual port)
+@baseUrl = http://localhost:5000
+@tenantId = 08fa3a83-ceec-411c-90f8-fff7b98f27af
+
+### Variables for dynamic IDs (update after creation)
+@contactId = 00000000-0000-0000-0000-000000000000
+@segmentId = 019acc49-15f8-7eea-ad17-8acf89900b8e
+@templateId = 019acc49-f15d-7ce4-acd3-4ad5a22cca89
+
+###############################################################################
+### IMPORTANT NOTES:
+### 1. All API requests (except health/diagnostics) require the X-Tenant-Id header
+### 2. Update @baseUrl with the actual gateway URL from Aspire Dashboard
+### 3. After creating resources, copy their IDs to the variables above
+### 4. The tenant middleware is now properly configured across all services
+### 5. Segment criteria must use "segmentOperation" and "subCriteria" for groups
+###    or "field", "operation", and "value" for leaf nodes
+###############################################################################
+
+###############################################################################
+### Gateway & Diagnostics Endpoints
+###############################################################################
+
+### Get Health Check
+GET {{baseUrl}}/health
+
+### Get Alive Check
+GET {{baseUrl}}/alive
+
+### Get Aggregated OpenAPI Document
+GET {{baseUrl}}/openapi/v1.json
+
+### Refresh OpenAPI Cache
+POST {{baseUrl}}/openapi/refresh
+
+### Get Discovered Services (Diagnostics)
+GET {{baseUrl}}/openapi/services
+
+### View Scalar API Documentation (Open in Browser)
+# GET {{baseUrl}}/scalar/v1
+
+###############################################################################
+### Contact Management API - /api/contacts
+###############################################################################
+
+### List Contacts (Paginated)
+GET {{baseUrl}}/api/contacts?page=1&pageSize=10
+X-Tenant-Id: {{tenantId}}
+
+### Create Contact
+POST {{baseUrl}}/api/contacts
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "email": "john.doe@example.com",
+  "firstName": "John",
+  "lastName": "Doe"
+}
+
+### Get Contact by ID
+GET {{baseUrl}}/api/contacts/{{contactId}}
+X-Tenant-Id: {{tenantId}}
+
+### Update Contact
+PUT {{baseUrl}}/api/contacts/{{contactId}}
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "firstName": "John Updated",
+  "lastName": "Doe Updated"
+}
+
+### Delete Contact
+DELETE {{baseUrl}}/api/contacts/{{contactId}}
+X-Tenant-Id: {{tenantId}}
+
+###############################################################################
+### Segmentation Service API - /api/segments
+###############################################################################
+
+### List Segments (Paginated)
+GET {{baseUrl}}/api/segments?page=1&pageSize=10
+X-Tenant-Id: {{tenantId}}
+
+### Create Segment - Simple (Single Rule)
+POST {{baseUrl}}/api/segments
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Example.com Users",
+  "criteria": {
+    "field": "email",
+    "operation": "Contains",
+    "value": "@example.com"
+  }
+}
+
+### Create Segment - Complex (Multiple Rules with AND)
+POST {{baseUrl}}/api/segments
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Active Example Users",
+  "criteria": {
+    "segmentOperation": "And",
+    "subCriteria": [
+      {
+        "field": "email",
+        "operation": "Contains",
+        "value": "@example.com"
+      },
+      {
+        "field": "firstName",
+        "operation": "Equals",
+        "value": "John"
+      }
+    ]
+  }
+}
+
+### Create Segment - Complex (Multiple Rules with OR)
+POST {{baseUrl}}/api/segments
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "John or Jane Users",
+  "criteria": {
+    "segmentOperation": "Or",
+    "subCriteria": [
+      {
+        "field": "firstName",
+        "operation": "Equals",
+        "value": "John"
+      },
+      {
+        "field": "firstName",
+        "operation": "Equals",
+        "value": "Jane"
+      }
+    ]
+  }
+}
+
+### Get Segment by ID
+GET {{baseUrl}}/api/segments/{{segmentId}}
+X-Tenant-Id: {{tenantId}}
+
+### Update Segment - Simple
+PUT {{baseUrl}}/api/segments/{{segmentId}}
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Updated Segment Name",
+  "criteria": {
+    "field": "email",
+    "operation": "Contains",
+    "value": "@example.com"
+  }
+}
+
+### Update Segment - Complex
+PUT {{baseUrl}}/api/segments/{{segmentId}}
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Updated Complex Segment",
+  "criteria": {
+    "segmentOperation": "And",
+    "subCriteria": [
+      {
+        "field": "email",
+        "operation": "Contains",
+        "value": "@example.com"
+      },
+      {
+        "field": "lastName",
+        "operation": "Equals",
+        "value": "Doe"
+      }
+    ]
+  }
+}
+
+### List Contacts in Segment (Paginated)
+GET {{baseUrl}}/api/segments/{{segmentId}}/contacts?page=1&pageSize=10
+X-Tenant-Id: {{tenantId}}
+
+###############################################################################
+### Email Template Service API - /api/templates
+###############################################################################
+
+### List Templates (Paginated)
+GET {{baseUrl}}/api/templates?page=1&pageSize=10
+X-Tenant-Id: {{tenantId}}
+
+### List Draft Templates Only
+GET {{baseUrl}}/api/templates?page=1&pageSize=10&draftsOnly=true
+X-Tenant-Id: {{tenantId}}
+
+### Create Template (HTML Only)
+POST {{baseUrl}}/api/templates
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Welcome Email",
+  "subject": "Welcome to InboxHero!",
+  "description": "Welcome email template for new users",
+  "isBeeFreeTemplate": false,
+  "isDraft": true
+}
+
+### Create Template (BeeFree)
+POST {{baseUrl}}/api/templates
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Newsletter Template",
+  "subject": "Monthly Newsletter",
+  "description": "Monthly newsletter template with BeeFree support",
+  "isBeeFreeTemplate": true,
+  "isDraft": true
+}
+
+### Get Template by ID
+GET {{baseUrl}}/api/templates/{{templateId}}
+X-Tenant-Id: {{tenantId}}
+
+### Update Template Metadata
+PATCH {{baseUrl}}/api/templates/{{templateId}}
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Welcome Email Updated",
+  "subject": "Welcome to InboxHero - Updated!",
+  "description": "Updated welcome email template"
+}
+
+### Upload Template Content (HTML)
+PUT {{baseUrl}}/api/templates/{{templateId}}/content
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "html": "<html><body><h1>Welcome!</h1><p>Thank you for joining InboxHero.</p></body></html>",
+  "beeFreeJson": null
+}
+
+### Upload Template Content (HTML + BeeFree JSON)
+PUT {{baseUrl}}/api/templates/{{templateId}}/content
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "html": "<html><body><h1>Newsletter</h1><p>Monthly updates from InboxHero.</p></body></html>",
+  "beeFreeJson": "{\"page\":{\"body\":{\"rows\":[]}}}"
+}
+
+### Get Template Content
+GET {{baseUrl}}/api/templates/{{templateId}}/content
+X-Tenant-Id: {{tenantId}}
+
+### Publish Template
+POST {{baseUrl}}/api/templates/{{templateId}}/publish
+X-Tenant-Id: {{tenantId}}
+
+### Unpublish Template
+POST {{baseUrl}}/api/templates/{{templateId}}/unpublish
+X-Tenant-Id: {{tenantId}}
+
+### Delete Template
+DELETE {{baseUrl}}/api/templates/{{templateId}}
+X-Tenant-Id: {{tenantId}}
+
+###############################################################################
+### Sample Complete Workflow
+###############################################################################
+
+### 1. Create a Contact
+POST {{baseUrl}}/api/contacts
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "email": "workflow.test@example.com",
+  "firstName": "Workflow",
+  "lastName": "Test"
+}
+
+### 2. Create a Segment for the Contact
+POST {{baseUrl}}/api/segments
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Workflow Test Segment",
+  "criteria": {
+    "field": "email",
+    "operation": "Equals",
+    "value": "workflow.test@example.com"
+  }
+}
+
+### 3. Create an Email Template
+POST {{baseUrl}}/api/templates
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Workflow Test Template",
+  "subject": "Test Email",
+  "description": "Template for workflow testing",
+  "isBeeFreeTemplate": false,
+  "isDraft": true
+}
+
+### 4. Upload Template Content (use templateId from step 3)
+PUT {{baseUrl}}/api/templates/{{templateId}}/content
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "html": "<html><body><h1>Test Email</h1><p>This is a test email from the workflow.</p></body></html>"
+}
+
+### 5. Publish Template
+POST {{baseUrl}}/api/templates/{{templateId}}/publish
+X-Tenant-Id: {{tenantId}}
+
+### 6. Get Contacts in Segment (should include the created contact)
+GET {{baseUrl}}/api/segments/{{segmentId}}/contacts?page=1&pageSize=10
+X-Tenant-Id: {{tenantId}}
+
+###############################################################################
+### Additional Segment Examples
+###############################################################################
+
+### Nested Criteria - (John OR Jane) AND @example.com
+POST {{baseUrl}}/api/segments
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "name": "Complex Nested Segment",
+  "criteria": {
+    "segmentOperation": "And",
+    "subCriteria": [
+      {
+        "segmentOperation": "Or",
+        "subCriteria": [
+          {
+            "field": "firstName",
+            "operation": "Equals",
+            "value": "John"
+          },
+          {
+            "field": "firstName",
+            "operation": "Equals",
+            "value": "Jane"
+          }
+        ]
+      },
+      {
+        "field": "email",
+        "operation": "Contains",
+        "value": "@example.com"
+      }
+    ]
+  }
+}

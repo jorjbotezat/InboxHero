@@ -74,7 +74,7 @@ public sealed class SegmentRepository(
         var criteriaQuery = ElasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
 
         var response = await _elasticsearchClient.SearchAsync<ContactSearchDocument>(s => s
-            .Indices("contact")
+            .Indices("contacts")
             .Query(criteriaQuery), cancellationToken);
 
         return response.Documents;
@@ -90,7 +90,7 @@ public sealed class SegmentRepository(
         var from = (page - 1) * pageSize;
 
         var response = await _elasticsearchClient.SearchAsync<ContactSearchDocument>(s => s
-            .Indices("contact")
+            .Indices("contacts")
             .From(from)
             .Size(pageSize)
             .TrackTotalHits(true)
@@ -106,7 +106,7 @@ public sealed class SegmentRepository(
         var criteriaQuery = ElasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
 
         var countResponse = await _elasticsearchClient.CountAsync<ContactSearchDocument>(c => c
-            .Indices("contact")
+            .Indices("contacts")
             .Query(criteriaQuery), cancellationToken);
 
         return countResponse.Count;

@@ -15,7 +15,7 @@ builder.Services.AddDbContextPool<EmailTemplateDbContext>((sp, options) =>
 
 // Azure Blob Storage
 builder.Services.AddSingleton(x =>
-    new BlobServiceClient(builder.Configuration.GetConnectionString("inboxHero-Storage")));
+    new BlobServiceClient(builder.Configuration.GetConnectionString("inboxHero-temnplate-storage")));
 builder.Services.AddScoped<ITemplateStorageService, AzureBlobTemplateStorage>();
 
 builder.Services.AddEndpoints(typeof(IEmailTemplateServiceApiMarker));
@@ -47,7 +47,7 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<EmailTemplateDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    
+
     logger.LogInformation("Ensuring SQL Server database and running migrations...");
     try
     {

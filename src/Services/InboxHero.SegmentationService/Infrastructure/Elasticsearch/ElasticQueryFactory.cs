@@ -8,9 +8,11 @@ public static class ElasticQueryFactory
     public static Query BuildQuery(Criteria criteria, Guid TenantId)
     {
         var segmentCriteria = BuildSegmentQuery(criteria);
+        
+        // TenantId is mapped as Keyword type, so no .keyword suffix needed
         var tenantFilter = new TermQuery
         {
-            Field = "tenantId.keyword",
+            Field = "tenantId",
             Value = FieldValue.FromValue(TenantId.ToString())
         };
 
@@ -73,8 +75,9 @@ public static class ElasticQueryFactory
             CriteriaOperation.Contains =>
                 new WildcardQuery
                 {
-                    Field = new Field(criteria.Field + ".keyword"), // use keyword for contains
-                    Value = $"*{criteria.Value}*"
+                    Field = new Field(criteria.Field + ".keyword"),
+                    Value = $"*{criteria.Value}*",
+                    CaseInsensitive = true  // Make wildcard search case-insensitive
                 },
 
             CriteriaOperation.GreaterThan =>

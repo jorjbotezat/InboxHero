@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.3.11206.111 d18.3
+VisualStudioVersion = 18.3.11206.111
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Aspire", "Aspire", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
@@ -39,6 +39,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.EmailTemplateService", "src\Services\InboxHero.EmailTemplateService\InboxHero.EmailTemplateService.csproj", "{4F775555-08AC-30DA-BC05-74EE4C57E5AD}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.ApiGateway", "src\Services\InboxHero.ApiGateway\InboxHero.ApiGateway.csproj", "{6440D50C-A3FC-4B6C-A40C-F489F4371B39}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.CampaignService", "src\Services\InboxHero.CampaignService\InboxHero.CampaignService.csproj", "{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -170,6 +172,18 @@ Global
 		{6440D50C-A3FC-4B6C-A40C-F489F4371B39}.Release|x64.Build.0 = Release|Any CPU
 		{6440D50C-A3FC-4B6C-A40C-F489F4371B39}.Release|x86.ActiveCfg = Release|Any CPU
 		{6440D50C-A3FC-4B6C-A40C-F489F4371B39}.Release|x86.Build.0 = Release|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Debug|x64.Build.0 = Debug|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Debug|x86.Build.0 = Debug|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Release|x64.ActiveCfg = Release|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Release|x64.Build.0 = Release|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Release|x86.ActiveCfg = Release|Any CPU
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -185,6 +199,7 @@ Global
 		{C6651F6B-BFB1-BC17-0F29-531C0A28466B} = {A0490640-E4F4-4713-AFE9-17F0635F417F}
 		{4F775555-08AC-30DA-BC05-74EE4C57E5AD} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 		{6440D50C-A3FC-4B6C-A40C-F489F4371B39} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
+		{5131F1AA-7BF2-4983-B1C4-F8E7441D6809} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {74360D3B-C16C-49D4-9732-6BB119A07EB7}

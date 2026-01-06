@@ -82,13 +82,19 @@ var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateSe
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, "template-events");
 
+var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>("inboxhero-campaignservice")
+    .WithReference(sqlServer.AddDatabase("inboxHero-CampaignDb"))
+    .WaitFor(sqlServer);
+
 // API Gateway - aggregates all services with YARP and Scalar UI
 builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
     .WithReference(contactServices)
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
+    .WithReference(campaignService)
     .WaitFor(contactServices)
     .WaitFor(segmentationService)
-    .WaitFor(emailTemplateService);
+    .WaitFor(emailTemplateService)
+    .WaitFor(campaignService);
 
 builder.Build().Run();

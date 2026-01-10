@@ -8,4 +8,7 @@ builder.ConfigureFunctionsWebApplication();
 
 builder.AddKafkaProducer<string, string>("kafka");
 
+builder.AddAzureCosmosClient("cosmos");
+builder.AddElasticsearchClient("elasticsearch");
+
 builder.Build().Run();

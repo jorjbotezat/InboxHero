@@ -21,22 +21,26 @@ builder.Eventing.Subscribe<AfterResourcesCreatedEvent>((e, ct) => KafkaTopicLife
 
 var kafka = builder.AddKafka("kafka")
     .WithKafkaUI()
-    .WithDataVolume("inboxHero-kafka");
+    .WithDataVolume("inboxHero-kafka")
+    .WithLifetime(ContainerLifetime.Persistent);
 
 var elasticsearch = builder.AddElasticsearch("elasticsearch")
     .WithDataVolume("inboxHero-elasticsearch")
-     .WithEnvironment("xpack.security.enabled", "false");
+     .WithEnvironment("xpack.security.enabled", "false")
+     .WithLifetime(ContainerLifetime.Persistent);
 
 // Kibana (Elasticsearch UI)
 var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "8.14.1")
     .WithReference(elasticsearch)
     .WithEnvironment("ELASTICSEARCH_HOSTS", elasticsearch.GetEndpoint("http"))
     .WithHttpEndpoint(targetPort: 5601, name: "http")
-    .WaitFor(elasticsearch);
+    .WaitFor(elasticsearch)
+    .WithLifetime(ContainerLifetime.Persistent);
 
 // SQL Server for EmailTemplateService
 var sqlServer = builder.AddSqlServer("sqlserver")
-    .WithDataVolume("inboxHero-sqlserver");
+    .WithDataVolume("inboxHero-sqlserver")
+    .WithLifetime(ContainerLifetime.Persistent);
 
 var emailTemplateDb = sqlServer.AddDatabase("inboxHero-EmailTemplatesdb");
 
@@ -61,7 +65,9 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-a
     .WithReference(cosmos)
     .WaitFor(cosmos)
     .WithReference(kafka)
-    .WaitFor(kafka);
+    .WaitFor(kafka)
+    .WithReference(elasticsearch)
+    .WaitFor(elasticsearch);
 
 var segmentDb = cosmos.AddCosmosDatabase("inboxHero-SegmentationServicedb", "InboxHero.Segmentation");
 

@@ -1,0 +1,79 @@
+<h2 mat-dialog-title>{{ dialogTitle }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="segment-form">
+    <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+      <mat-label>Segment Name</mat-label>
+      <input matInput formControlName="name" placeholder="e.g., Active Premium Users">
+      @if (form.get('name')?.hasError('required') && form.get('name')?.touched) {
+        <mat-error>Segment name is required</mat-error>
+      }
+    </mat-form-field>
+
+    <div class="criteria-section">
+      <div class="criteria-header">
+        <span>Match contacts who meet</span>
+        <mat-form-field appearance="outline" floatLabel="always" class="combinator-field">
+          <mat-select formControlName="segmentOperation">
+            <mat-option value="And">ALL</mat-option>
+            <mat-option value="Or">ANY</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <span>of the following conditions:</span>
+      </div>
+
+      <div class="criteria-list" formArrayName="criteria">
+        @for (criteria of criteriaArray.controls; track criteria; let i = $index) {
+          <div class="criteria-row" [formGroupName]="i">
+            <mat-form-field appearance="outline" floatLabel="always" class="field-select">
+              <mat-label>Field</mat-label>
+              <mat-select formControlName="field">
+                @for (field of fieldOptions; track field.value) {
+                  <mat-option [value]="field.value">{{ field.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" floatLabel="always" class="operation-select">
+              <mat-label>Condition</mat-label>
+              <mat-select formControlName="operation">
+                @for (op of operationOptions; track op.value) {
+                  <mat-option [value]="op.value">{{ op.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" floatLabel="always" class="value-input">
+              <mat-label>Value</mat-label>
+              <input matInput formControlName="value" placeholder="Value">
+            </mat-form-field>
+
+            <button mat-icon-button 
+                    color="warn" 
+                    type="button"
+                    [disabled]="criteriaArray.length === 1"
+                    (click)="removeCriteria(i)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+
+      <button mat-button color="primary" type="button" (click)="addCriteria()">
+        <mat-icon>add</mat-icon>
+        Add Condition
+      </button>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()">Cancel</button>
+  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="isSubmitting">
+    @if (isSubmitting) {
+      Saving...
+    } @else {
+      Save Segment
+    }
+  </button>
+</mat-dialog-actions>

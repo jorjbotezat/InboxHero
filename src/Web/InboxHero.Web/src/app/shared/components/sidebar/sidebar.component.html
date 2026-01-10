@@ -1,0 +1,35 @@
+<!-- Mobile Menu Button -->
+<button mat-icon-button class="mobile-menu-button" (click)="onToggle()">
+  <mat-icon>menu</mat-icon>
+</button>
+
+<aside class="sidebar" [class.active]="isOpen">
+  <div class="sidebar-logo">
+    <img src="images/logo.png" alt="InboxHero" class="logo-image" />
+  </div>
+
+  <mat-nav-list class="sidebar-nav">
+    @for (item of navItems; track item.path) {
+      <a mat-list-item
+         [routerLink]="item.path"
+         routerLinkActive="active"
+         class="nav-item">
+        <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+        <span matListItemTitle>{{ item.label }}</span>
+      </a>
+    }
+  </mat-nav-list>
+
+  <div class="sidebar-footer">
+    <mat-divider></mat-divider>
+    <mat-nav-list>
+      <a mat-list-item
+         [routerLink]="settingsItem.path"
+         routerLinkActive="active"
+         class="nav-item">
+        <mat-icon matListItemIcon>{{ settingsItem.icon }}</mat-icon>
+        <span matListItemTitle>{{ settingsItem.label }}</span>
+      </a>
+    </mat-nav-list>
+  </div>
+</aside>

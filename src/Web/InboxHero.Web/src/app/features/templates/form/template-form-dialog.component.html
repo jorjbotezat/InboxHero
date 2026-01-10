@@ -1,0 +1,41 @@
+<h2 mat-dialog-title>{{ dialogTitle }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="template-form">
+    <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+      <mat-label>Template Name</mat-label>
+      <input matInput formControlName="name" placeholder="e.g., Welcome Series - Email 1">
+      @if (form.get('name')?.hasError('required') && form.get('name')?.touched) {
+        <mat-error>Template name is required</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+      <mat-label>Subject Line</mat-label>
+      <input matInput formControlName="subject" placeholder="e.g., Welcome to InboxHero! ??">
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+      <mat-label>Description</mat-label>
+      <textarea matInput formControlName="description" rows="3" 
+                placeholder="Brief description of this template..."></textarea>
+    </mat-form-field>
+
+    @if (!isEditMode) {
+      <mat-checkbox formControlName="isDraft" color="primary">
+        Save as draft
+      </mat-checkbox>
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()">Cancel</button>
+  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="isSubmitting">
+    @if (isSubmitting) {
+      Saving...
+    } @else {
+      Save Template
+    }
+  </button>
+</mat-dialog-actions>

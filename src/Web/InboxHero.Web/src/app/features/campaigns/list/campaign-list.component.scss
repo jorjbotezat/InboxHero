@@ -1,0 +1,157 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.campaigns-page {
+  width: 100%;
+}
+
+.campaigns-table {
+  width: 100%;
+
+  tr.mat-mdc-row {
+    height: 48px;
+  }
+
+  td.mat-mdc-cell {
+    padding: 8px 16px;
+  }
+}
+
+.campaign-name-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.campaign-name {
+  font-weight: 500;
+}
+
+.campaign-subject {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.54);
+}
+
+.stats-cell {
+  .sent {
+    color: #4caf50;
+  }
+  
+  .failed {
+    color: #f44336;
+  }
+}
+
+.actions-column {
+  text-align: right;
+  width: 100px;
+  white-space: nowrap;
+
+  button {
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+
+    .mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 32px;
+  
+  p {
+    margin-top: 16px;
+    color: rgba(0, 0, 0, 0.6);
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  text-align: center;
+
+  mat-icon {
+    width: 4rem;
+    height: 4rem;
+    font-size: 4rem;
+    color: #d1d5db;
+    margin-bottom: 1rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.5rem;
+  }
+
+  p {
+    color: #6b7280;
+    margin-bottom: 1.5rem;
+  }
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  &.status-draft {
+    background-color: #f3f4f6;
+    color: #6b7280;
+    .status-dot { background-color: #9ca3af; }
+  }
+
+  &.status-scheduled {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+    .status-dot { background-color: #3b82f6; }
+  }
+
+  &.status-running, &.status-active {
+    background-color: #d1fae5;
+    color: #065f46;
+    .status-dot { background-color: #10b981; }
+  }
+
+  &.status-paused {
+    background-color: #fef3c7;
+    color: #92400e;
+    .status-dot { background-color: #f59e0b; }
+  }
+
+  &.status-completed {
+    background-color: #e0e7ff;
+    color: #3730a3;
+    .status-dot { background-color: #6366f1; }
+  }
+
+  &.status-cancelled {
+    background-color: #fee2e2;
+    color: #991b1b;
+    .status-dot { background-color: #ef4444; }
+  }
+}

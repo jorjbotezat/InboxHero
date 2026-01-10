@@ -1,0 +1,32 @@
+<div class="settings-page fade-in">
+  <h1 class="page-title">Account Settings</h1>
+
+  <mat-card class="settings-card">
+    <mat-card-content>
+      <p class="settings-description">
+        Manage your account preferences, integrations, and user access here.
+      </p>
+
+      <form [formGroup]="form" class="settings-form">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Application Name</mat-label>
+          <input matInput formControlName="appName">
+          <mat-hint>This name will appear in your email footers.</mat-hint>
+        </mat-form-field>
+
+        <div class="checkbox-field">
+          <mat-checkbox formControlName="emailNotifications" color="primary">
+            Email Notifications
+          </mat-checkbox>
+          <p class="checkbox-hint">Receive marketing performance updates weekly.</p>
+        </div>
+
+        <div class="form-actions">
+          <button mat-flat-button color="primary" (click)="onSave()">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

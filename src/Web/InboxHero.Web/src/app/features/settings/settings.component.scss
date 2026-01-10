@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.settings-page {
+  width: 100%;
+  max-width: 800px;
+}
+
+.settings-card {
+  mat-card-content {
+    padding: 24px;
+  }
+}
+
+.settings-description {
+  color: rgba(0, 0, 0, 0.6);
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.checkbox-field {
+  .checkbox-hint {
+    margin-top: 4px;
+    margin-left: 32px;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.54);
+  }
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}

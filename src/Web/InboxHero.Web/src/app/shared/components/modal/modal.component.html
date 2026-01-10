@@ -1,0 +1,14 @@
+<div class="dialog-header">
+  <h2 mat-dialog-title>{{ data.title }}</h2>
+  <button mat-icon-button (click)="onClose()" class="close-button">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<mat-dialog-content>
+  <ng-content></ng-content>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <ng-content select="[dialog-actions]"></ng-content>
+</mat-dialog-actions>

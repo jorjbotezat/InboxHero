@@ -6,15 +6,19 @@
     <Nullable>enable</Nullable>
     <IsAspireHost>true</IsAspireHost>
     <UserSecretsId>c59c1bb8-68c6-4bc6-aabb-a16690b9841e</UserSecretsId>
+    <AngularProjectPath>$(MSBuildThisFileDirectory)..\..\Web\InboxHero.Web</AngularProjectPath>
   </PropertyGroup>
+  
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Azure.CosmosDB" />
     <PackageReference Include="Aspire.Hosting.Azure.Functions" />
     <PackageReference Include="Aspire.Hosting.Azure.Storage" />
     <PackageReference Include="Aspire.Hosting.Elasticsearch" />
     <PackageReference Include="Aspire.Hosting.Kafka" />
+    <PackageReference Include="Aspire.Hosting.NodeJs" />
     <PackageReference Include="Aspire.Hosting.SqlServer" />
   </ItemGroup>
+  
   <ItemGroup>
     <ProjectReference Include="..\..\Services\InboxHero.ApiGateway\InboxHero.ApiGateway.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.AzureFunctions\InboxHero.AzureFunctions.csproj" />
@@ -23,4 +27,16 @@
     <ProjectReference Include="..\..\Services\InboxHero.EmailTemplateService\InboxHero.EmailTemplateService.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.SegmentationService\InboxHero.SegmentationService.csproj" />
   </ItemGroup>
+
+  <!-- Run npm install for the Angular project before build -->
+  <Target Name="NpmInstall" BeforeTargets="Build" Condition="Exists('$(AngularProjectPath)\package.json') And !Exists('$(AngularProjectPath)\node_modules')">
+    <Message Importance="high" Text="Running npm install for InboxHero.Web..." />
+    <Exec Command="npm install" WorkingDirectory="$(AngularProjectPath)" />
+  </Target>
+
+  <!-- Force npm install with a specific target (can be called manually) -->
+  <Target Name="NpmRestore">
+    <Message Importance="high" Text="Running npm install for InboxHero.Web..." />
+    <Exec Command="npm install" WorkingDirectory="$(AngularProjectPath)" />
+  </Target>
 </Project>

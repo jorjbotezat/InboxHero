@@ -1,0 +1,79 @@
+<div class="segments-page fade-in">
+  <div class="page-header">
+    <h1 class="page-title">Your Segments</h1>
+    <button mat-flat-button color="primary" (click)="openCreateDialog()">
+      <mat-icon>add</mat-icon>
+      Add New Segment
+    </button>
+  </div>
+
+  <mat-card>
+    @if (isLoading()) {
+      <div class="loading-state">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Loading segments...</p>
+      </div>
+    } @else if (segments().length === 0) {
+      <div class="empty-state">
+        <mat-icon>filter_list</mat-icon>
+        <h3>No segments yet</h3>
+        <p>Create segments to organize your contacts by criteria.</p>
+        <button mat-flat-button color="primary" (click)="openCreateDialog()">
+          <mat-icon>add</mat-icon>
+          Create Segment
+        </button>
+      </div>
+    } @else {
+      <table mat-table [dataSource]="segments()" class="segments-table">
+        <!-- Name Column -->
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Segment Name</th>
+          <td mat-cell *matCellDef="let segment" class="segment-name">{{ segment.name }}</td>
+        </ng-container>
+
+        <!-- Criteria Column -->
+        <ng-container matColumnDef="criteria">
+          <th mat-header-cell *matHeaderCellDef>Criteria</th>
+          <td mat-cell *matCellDef="let segment" class="criteria-cell">
+            {{ formatCriteria(segment.criteria) }}
+          </td>
+        </ng-container>
+
+        <!-- Contact Count Column -->
+        <ng-container matColumnDef="contactCount">
+          <th mat-header-cell *matHeaderCellDef>Members</th>
+          <td mat-cell *matCellDef="let segment">
+            <mat-chip>{{ segment.contactCount }} contacts</mat-chip>
+          </td>
+        </ng-container>
+
+        <!-- Actions Column -->
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-column">Actions</th>
+          <td mat-cell *matCellDef="let segment" class="actions-column">
+            <button mat-icon-button color="primary" (click)="openEditDialog(segment)" matTooltip="Edit">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" (click)="openDeleteDialog(segment)" matTooltip="Delete">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      </table>
+
+      @if (totalPages() > 1) {
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          [pageSize]="pageSize()"
+          [totalItems]="totalItems()"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)">
+        </app-pagination>
+      }
+    }
+  </mat-card>
+</div>

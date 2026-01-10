@@ -1,0 +1,69 @@
+.segment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 500px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.criteria-section {
+  background-color: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.criteria-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.87);
+}
+
+.combinator-field {
+  width: 100px;
+  
+  ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+}
+
+.criteria-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.criteria-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  
+  mat-form-field {
+    ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+      display: none;
+    }
+  }
+}
+
+.field-select {
+  width: 140px;
+}
+
+.operation-select {
+  width: 130px;
+}
+
+.value-input {
+  flex: 1;
+}
+
+mat-dialog-content {
+  padding-top: 16px;
+}

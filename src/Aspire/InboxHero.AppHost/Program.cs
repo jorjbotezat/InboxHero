@@ -87,7 +87,7 @@ var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>("in
     .WaitFor(sqlServer);
 
 // API Gateway - aggregates all services with YARP and Scalar UI
-builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
+var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
     .WithReference(contactServices)
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
@@ -96,5 +96,13 @@ builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
     .WaitFor(segmentationService)
     .WaitFor(emailTemplateService)
     .WaitFor(campaignService);
+
+// Angular Web Frontend
+builder.AddNpmApp("inboxhero-web", "../../Web/InboxHero.Web")
+    .WithReference(apiGateway)
+    .WaitFor(apiGateway)
+    .WithHttpEndpoint(targetPort: 4200)
+    .WithExternalHttpEndpoints()
+    .PublishAsDockerFile();
 
 builder.Build().Run();

@@ -1,0 +1,88 @@
+<h2 mat-dialog-title>{{ dialogTitle }}</h2>
+
+<mat-dialog-content>
+  @if (isLoadingData()) {
+    <div class="loading-container">
+      <mat-spinner diameter="32"></mat-spinner>
+      <p>Loading data...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" class="campaign-form">
+      <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+        <mat-label>Campaign Name</mat-label>
+        <input matInput formControlName="name" placeholder="e.g., Q3 Product Update">
+        @if (form.get('name')?.hasError('required') && form.get('name')?.touched) {
+          <mat-error>Campaign name is required</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="form-row">
+        <mat-form-field appearance="outline" floatLabel="always">
+          <mat-label>Email Template</mat-label>
+          <mat-select formControlName="templateId">
+            @for (template of templates(); track template.id) {
+              <mat-option [value]="template.id">{{ template.name }}</mat-option>
+            }
+          </mat-select>
+          @if (form.get('templateId')?.hasError('required') && form.get('templateId')?.touched) {
+            <mat-error>Template is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" floatLabel="always">
+          <mat-label>Target Segment</mat-label>
+          <mat-select formControlName="segmentId">
+            @for (segment of segments(); track segment.id) {
+              <mat-option [value]="segment.id">{{ segment.name }} ({{ segment.contactCount }})</mat-option>
+            }
+          </mat-select>
+          @if (form.get('segmentId')?.hasError('required') && form.get('segmentId')?.touched) {
+            <mat-error>Segment is required</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <div class="form-row">
+        <mat-form-field appearance="outline" floatLabel="always">
+          <mat-label>From Name</mat-label>
+          <input matInput formControlName="fromName" placeholder="e.g., InboxHero Team">
+          @if (form.get('fromName')?.hasError('required') && form.get('fromName')?.touched) {
+            <mat-error>From name is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" floatLabel="always">
+          <mat-label>From Email</mat-label>
+          <input matInput formControlName="fromEmail" type="email" placeholder="e.g., hello@inboxhero.com">
+          @if (form.get('fromEmail')?.hasError('required') && form.get('fromEmail')?.touched) {
+            <mat-error>From email is required</mat-error>
+          }
+          @if (form.get('fromEmail')?.hasError('email') && form.get('fromEmail')?.touched) {
+            <mat-error>Please enter a valid email</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+        <mat-label>Subject Line</mat-label>
+        <input matInput formControlName="subject" placeholder="e.g., Exciting news from InboxHero! ??">
+        @if (form.get('subject')?.hasError('required') && form.get('subject')?.touched) {
+          <mat-error>Subject is required</mat-error>
+        }
+      </mat-form-field>
+    </form>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()">Cancel</button>
+  <button mat-flat-button color="primary" 
+          (click)="onSubmit()" 
+          [disabled]="isSubmitting || isLoadingData()">
+    @if (isSubmitting) {
+      Creating...
+    } @else {
+      Create Campaign
+    }
+  </button>
+</mat-dialog-actions>

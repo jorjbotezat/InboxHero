@@ -1,0 +1,54 @@
+<div class="dashboard fade-in">
+  <h1 class="page-title">Dashboard Overview</h1>
+
+  <div class="stats-grid">
+    <app-stat-card
+      title="Total Contacts"
+      [value]="stats.totalContacts"
+      [badgeText]="contactGrowthBadge"
+      [badgeColor]="contactGrowthColor"
+      [subtitle]="contactsLastUpdatedText"
+      icon="people">
+    </app-stat-card>
+
+    <app-stat-card
+      title="Active Campaigns"
+      [value]="stats.activeCampaigns"
+      badgeText="Running"
+      badgeColor="accent"
+      subtitle="Across all regions"
+      icon="campaign">
+    </app-stat-card>
+
+    <app-stat-card
+      title="Total Segments"
+      [value]="stats.totalSegments"
+      badgeText="Stable"
+      badgeColor="primary"
+      subtitle="Dynamic filters active"
+      icon="filter_list">
+    </app-stat-card>
+  </div>
+
+  <mat-card class="activity-card">
+    <mat-card-header>
+      <mat-card-title>Recent Activity</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <mat-list>
+        @for (activity of recentActivities; track activity.message; let last = $last) {
+          <mat-list-item class="activity-item">
+            <div matListItemIcon class="activity-icon" [attr.data-color]="activity.iconColor">
+              <mat-icon [color]="activity.iconColor">{{ activity.icon }}</mat-icon>
+            </div>
+            <span matListItemTitle>{{ activity.message }}</span>
+            <span matListItemMeta class="activity-time">{{ activity.time }}</span>
+          </mat-list-item>
+          @if (!last) {
+            <mat-divider></mat-divider>
+          }
+        }
+      </mat-list>
+    </mat-card-content>
+  </mat-card>
+</div>

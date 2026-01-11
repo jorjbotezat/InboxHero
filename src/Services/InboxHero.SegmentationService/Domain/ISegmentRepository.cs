@@ -1,6 +1,4 @@
-﻿using InboxHero.Shared.Contracts.Contacts;
-
-namespace InboxHero.SegmentationService.Domain;
+﻿namespace InboxHero.SegmentationService.Domain;
 
 public interface ISegmentRepository
 {

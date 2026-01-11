@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-
-namespace InboxHero.ApiGateway.Extensions;
+﻿namespace InboxHero.ApiGateway.Extensions;
 
 public static class GatewayEndpointExtensions
 {

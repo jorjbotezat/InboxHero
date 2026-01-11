@@ -1,15 +1,16 @@
-﻿using Elastic.Clients.Elasticsearch;
-using Elastic.Clients.Elasticsearch.QueryDsl;
+﻿namespace InboxHero.SegmentationService.Infrastructure;
 
-namespace SegmentationService.Infrastructure;
-
-public static class ElasticQueryFactory
+public class ElasticQueryFactory
 {
-    public static Query BuildQuery(Criteria criteria, Guid TenantId)
+    private readonly CriteriaQueryStrategyResolver _strategyResolver;
+
+    public ElasticQueryFactory(CriteriaQueryStrategyResolver strategyResolver) =>
+        _strategyResolver = strategyResolver;
+
+    public Query BuildQuery(Criteria criteria, Guid TenantId)
     {
         var segmentCriteria = BuildSegmentQuery(criteria);
-        
-        // TenantId is mapped as Keyword type, so no .keyword suffix needed
+
         var tenantFilter = new TermQuery
         {
             Field = "tenantId",
@@ -24,7 +25,7 @@ public static class ElasticQueryFactory
         return finalQuery;
     }
 
-    private static Query BuildSegmentQuery(Criteria criteria)
+    private Query BuildSegmentQuery(Criteria criteria)
     {
         if (criteria.IsLeaf)
         {
@@ -44,57 +45,12 @@ public static class ElasticQueryFactory
         };
     }
 
-    private static Query BuildLeaf(Criteria criteria)
+    private Query BuildLeaf(Criteria criteria)
     {
-        // Leaf query
         if (criteria.Field is null || criteria.Operation is null || criteria.Value is null)
             throw new InboxHero.Shared.Exceptions.ValidationException("Criteria", "Invalid criteria: Field, Operation, and Value are required for leaf criteria");
 
-        return criteria.Operation switch
-        {
-            CriteriaOperation.Equals =>
-                new TermQuery
-                {
-                    Field = criteria.Field + ".keyword",
-                    Value = criteria.Value
-                },
-
-            CriteriaOperation.NotEquals =>
-                new BoolQuery
-                {
-                    MustNot =
-                    [
-                        new TermQuery
-                        {
-                            Field = criteria.Field,
-                            Value = criteria.Value
-                        }
-                    ]
-                },
-
-            CriteriaOperation.Contains =>
-                new WildcardQuery
-                {
-                    Field = new Field(criteria.Field + ".keyword"),
-                    Value = $"*{criteria.Value}*",
-                    CaseInsensitive = true  // Make wildcard search case-insensitive
-                },
-
-            CriteriaOperation.GreaterThan =>
-                new NumberRangeQuery
-                {
-                    Field = new Field(criteria.Field),
-                    Gt = new(double.Parse(criteria.Value))
-                },
-
-            CriteriaOperation.LessThan =>
-                new NumberRangeQuery
-                {
-                    Field = new Field(criteria.Field),
-                    Lt = double.Parse(criteria.Value)
-                },
-
-            _ => throw new InboxHero.Shared.Exceptions.BadRequestException($"Unsupported criteria operation: {criteria.Operation}")
-        };
+        var strategy = _strategyResolver.GetStrategy(criteria.Operation.Value);
+        return strategy.BuildQuery(criteria.Field, criteria.Value);
     }
 }

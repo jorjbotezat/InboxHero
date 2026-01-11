@@ -1,6 +1,4 @@
-﻿using System.ComponentModel;
-
-namespace InboxHero.ContactManagementApi.Features.Contacts.Delete;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Delete;
 
 public sealed class DeleteContactEndpoint : IEndpoint
 {

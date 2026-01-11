@@ -1,7 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
-
-namespace InboxHero.EmailTemplateService.Features.Templates.UploadContent;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.UploadContent;
 
 /// <summary>
 /// Validates that the content is valid HTML without script tags

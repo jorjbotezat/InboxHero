@@ -1,8 +1,4 @@
-﻿using System.Text.Json;
-
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
-namespace InboxHero.SegmentationService.Infrastructure.DbContexts;
+﻿namespace InboxHero.SegmentationService.Infrastructure.DbContexts;
 
 public sealed class SegmentEntityTyeConfiguration : IEntityTypeConfiguration<Segment>
 {

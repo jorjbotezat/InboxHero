@@ -1,7 +1,4 @@
-﻿using InboxHero.Shared.ElasticSearch;
-using InboxHero.Shared.Kafka;
-
-var builder = WebApplication.CreateBuilder(args);
+﻿var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 

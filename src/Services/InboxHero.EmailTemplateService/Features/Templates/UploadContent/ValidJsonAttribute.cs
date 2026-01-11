@@ -1,7 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Text.Json;
-
-namespace InboxHero.EmailTemplateService.Features.Templates.UploadContent;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.UploadContent;
 
 /// <summary>
 /// Validates that the content is well-formatted JSON
@@ -26,7 +23,7 @@ public sealed class ValidJsonAttribute : ValidationAttribute
         {
             // Attempt to parse as JSON to validate format
             using var document = JsonDocument.Parse(json);
-            
+
             // Optionally, you can add additional validation here
             // For example, check if it's an object or array
             if (document.RootElement.ValueKind is not JsonValueKind.Object and not JsonValueKind.Array)

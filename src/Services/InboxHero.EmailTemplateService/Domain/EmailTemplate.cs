@@ -1,6 +1,4 @@
-﻿using InboxHero.Shared.Kernel.SeedWork;
-
-using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
+﻿using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
 
 namespace InboxHero.EmailTemplateService.Domain;
 

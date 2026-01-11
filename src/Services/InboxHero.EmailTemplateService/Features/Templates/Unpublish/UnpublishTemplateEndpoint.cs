@@ -1,6 +1,4 @@
-﻿using System.ComponentModel;
-
-namespace InboxHero.EmailTemplateService.Features.Templates.Unpublish;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Unpublish;
 
 public sealed class UnpublishTemplateEndpoint : IEndpoint
 {

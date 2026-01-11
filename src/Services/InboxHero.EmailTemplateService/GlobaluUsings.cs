@@ -1,6 +1,8 @@
 ﻿global using System.ComponentModel;
 global using System.ComponentModel.DataAnnotations;
 global using System.Text;
+global using System.Text.Json;
+global using System.Text.RegularExpressions;
 
 global using Azure.Storage.Blobs;
 
@@ -12,6 +14,7 @@ global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Kafka;
 global using InboxHero.Shared.Kernel.Results;
+global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.TenantContext;
 

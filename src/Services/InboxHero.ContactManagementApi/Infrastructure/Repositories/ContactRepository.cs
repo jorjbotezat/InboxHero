@@ -1,10 +1,5 @@
 ﻿namespace InboxHero.ContactManagement.Infrastructure.Repositories;
 
-using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
-using InboxHero.Shared.Kernel.Results;
-
-using Microsoft.EntityFrameworkCore;
-
 public class ContactRepository(ContactManagementDbContext dbContext) : IContactRepository
 {
     private readonly ContactManagementDbContext _dbContext = dbContext;
@@ -52,9 +47,9 @@ public class ContactRepository(ContactManagementDbContext dbContext) : IContactR
         // Option 1: Remove OrderBy (fastest, but non-deterministic order)
         // Option 2: Use continuation tokens with proper pagination
         // For now, using Option 1 with Take only (no Skip for first page)
-        
+
         var skip = (page - 1) * pageSize;
-        
+
         if (skip >= total)
         {
             return PaginatedResult<Contact>.Empty(page, pageSize);

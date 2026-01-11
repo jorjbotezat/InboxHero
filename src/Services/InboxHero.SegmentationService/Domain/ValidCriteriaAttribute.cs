@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace InboxHero.SegmentationService.Domain;
+﻿namespace InboxHero.SegmentationService.Domain;
 
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter, AllowMultiple = false)]
 public sealed class ValidCriteriaAttribute : ValidationAttribute

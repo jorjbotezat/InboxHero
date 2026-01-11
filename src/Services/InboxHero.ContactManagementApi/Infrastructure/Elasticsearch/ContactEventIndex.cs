@@ -1,8 +1,4 @@
-﻿using Elastic.Clients.Elasticsearch.IndexManagement;
-using Elastic.Clients.Elasticsearch.Mapping;
-
-using InboxHero.Shared.ElasticSearch;
-
+﻿
 namespace InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
 
 public class ContactEventIndex : IEventIndex

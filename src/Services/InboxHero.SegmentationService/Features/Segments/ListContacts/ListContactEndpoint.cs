@@ -1,6 +1,4 @@
-﻿using InboxHero.Shared.Contracts.Contacts;
-
-namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
+﻿namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
 
 public class ListContactEndpoint : IEndpoint
 {

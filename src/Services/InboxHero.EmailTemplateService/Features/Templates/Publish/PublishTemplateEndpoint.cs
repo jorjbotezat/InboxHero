@@ -1,6 +1,4 @@
-﻿using System.ComponentModel;
-
-namespace InboxHero.EmailTemplateService.Features.Templates.Publish;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Publish;
 
 public sealed class PublishTemplateEndpoint : IEndpoint
 {

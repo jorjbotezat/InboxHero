@@ -1,4 +1,6 @@
 ﻿using InboxHero.SegmentationService;
+using InboxHero.SegmentationService.Infrastructure;
+using InboxHero.SegmentationService.Infrastructure.Elasticsearch.Strategies;
 using InboxHero.Shared.Ef;
 using InboxHero.Shared.Kafka;
 using InboxHero.Shared.Outbox;
@@ -24,6 +26,17 @@ builder.Services.AddDbContextPool<SegmentationServiceDbContext>((sp, options) =>
 builder.Services.AddEndpoints(typeof(ISegmentationServiceApiMarker));
 builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(ISegmentationServiceApiMarker).Assembly));
 builder.Services.AddScoped<ISegmentRepository, SegmentRepository>();
+
+// Register Elasticsearch query strategies
+var strategyType = typeof(ICriteriaQueryStrategy);
+
+strategyType.Assembly.GetTypes()
+    .Where(t => strategyType.IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract)
+    .ToList()
+    .ForEach(t => builder.Services.AddSingleton(strategyType, t));
+
+builder.Services.AddSingleton<CriteriaQueryStrategyResolver>();
+builder.Services.AddSingleton<ElasticQueryFactory>();
 
 builder.AddElasticsearchClient("elasticsearch");
 

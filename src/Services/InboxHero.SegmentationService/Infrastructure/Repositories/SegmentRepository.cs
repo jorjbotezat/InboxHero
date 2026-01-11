@@ -1,17 +1,13 @@
-﻿using Elastic.Clients.Elasticsearch;
-
-using InboxHero.Shared.Contracts.Contacts;
-
-using SegmentationService.Infrastructure;
-
-namespace InboxHero.SegmentationService.Infrastructure.Repositories;
+﻿namespace InboxHero.SegmentationService.Infrastructure.Repositories;
 
 public sealed class SegmentRepository(
     SegmentationServiceDbContext dbContext,
-    ElasticsearchClient elasticsearchClient) : ISegmentRepository
+    ElasticsearchClient elasticsearchClient,
+    ElasticQueryFactory elasticQueryFactory) : ISegmentRepository
 {
     private readonly SegmentationServiceDbContext _dbContext = dbContext;
     private readonly ElasticsearchClient _elasticsearchClient = elasticsearchClient;
+    private readonly ElasticQueryFactory _elasticQueryFactory = elasticQueryFactory;
 
     public async Task<Segment?> GetByIdAsync(Guid tenantId, Guid segmentId, CancellationToken cancellationToken = default) =>
         await _dbContext.Segments.FindAsync([segmentId, tenantId], cancellationToken);
@@ -71,7 +67,7 @@ public sealed class SegmentRepository(
 
     public async Task<IReadOnlyCollection<ContactSearchDocument>> GetContactsInSegmentAsync(Segment segment, CancellationToken cancellationToken = default)
     {
-        var criteriaQuery = ElasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
+        var criteriaQuery = _elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
 
         var response = await _elasticsearchClient.SearchAsync<ContactSearchDocument>(s => s
             .Indices("contacts")
@@ -86,7 +82,7 @@ public sealed class SegmentRepository(
         if (pageSize < 1) pageSize = 50;
         if (pageSize > 500) pageSize = 500;
 
-        var criteriaQuery = ElasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
+        var criteriaQuery = _elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
         var from = (page - 1) * pageSize;
 
         var response = await _elasticsearchClient.SearchAsync<ContactSearchDocument>(s => s
@@ -103,7 +99,7 @@ public sealed class SegmentRepository(
 
     public async Task<long> GetContactCountInSegmentAsync(Segment segment, CancellationToken cancellationToken = default)
     {
-        var criteriaQuery = ElasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
+        var criteriaQuery = _elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
 
         var countResponse = await _elasticsearchClient.CountAsync<ContactSearchDocument>(c => c
             .Indices("contacts")

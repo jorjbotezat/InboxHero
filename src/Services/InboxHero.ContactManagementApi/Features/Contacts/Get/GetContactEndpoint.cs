@@ -1,6 +1,4 @@
-﻿using System.ComponentModel;
-
-namespace InboxHero.ContactManagement.Features.Contacts.Get;
+﻿namespace InboxHero.ContactManagement.Features.Contacts.Get;
 
 public sealed class GetContactEndpoint : IEndpoint
 {

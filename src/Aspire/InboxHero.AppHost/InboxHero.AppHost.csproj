@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Services\InboxHero.ApiGateway\InboxHero.ApiGateway.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.AzureFunctions\InboxHero.AzureFunctions.csproj" />
+    <ProjectReference Include="..\..\Services\InboxHero.CampaignService.AzureFunctions\InboxHero.CampaignService.AzureFunctions.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.CampaignService\InboxHero.CampaignService.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.ContactManagementApi\InboxHero.ContactManagementApi.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.EmailTemplateService\InboxHero.EmailTemplateService.csproj" />

@@ -1,4 +1,4 @@
-﻿using InboxHero.AppHost.Kafka;
+using InboxHero.AppHost.Kafka;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -48,7 +48,7 @@ var emailTemplateDb = sqlServer.AddDatabase("inboxHero-EmailTemplatesdb");
 var storage = builder.AddAzureStorage("inboxHero-storage")
                      .RunAsEmulator();
 
-var blobs = storage.AddBlobs("inboxHero-temnplate-storage");
+var blobs = storage.AddBlobs("inboxHero-template-storage");
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
     .WithReference(contactDb)
@@ -90,7 +90,11 @@ var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateSe
 
 var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>("inboxhero-campaignservice")
     .WithReference(sqlServer.AddDatabase("inboxHero-CampaignDb"))
-    .WaitFor(sqlServer);
+    .WaitFor(sqlServer)
+    .WithReference(kafka)
+    .WaitFor(kafka)
+    .WithReference(segmentationService)
+    .WaitFor(segmentationService);
 
 // API Gateway - aggregates all services with YARP and Scalar UI
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
@@ -110,5 +114,12 @@ builder.AddNpmApp("inboxhero-web", "../../Web/InboxHero.Web")
     .WithHttpEndpoint(targetPort: 4200)
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
+
+builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions")
+    .WithReference(campaignService)
+    .WaitFor(campaignService)
+    .WithReference(kafka)
+    .WaitFor(kafka)
+    .EnsureTopicExists(kafka, "campaigns-events");
 
 builder.Build().Run();

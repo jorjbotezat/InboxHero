@@ -22,7 +22,7 @@ public sealed class TenantMiddleware
     public async Task InvokeAsync(HttpContext context, CurrentTenantContext tenantContext)
     {
         // Skip tenant validation for infrastructure endpoints
-        if (IsInfrastructureEndpoint(context.Request.Path))
+        if (IsInfrastructureEndpoint(context.Request.Path) || IsGrpcRequest(context))
         {
             await _next(context);
             return;
@@ -63,6 +63,11 @@ public sealed class TenantMiddleware
         _logger.LogDebug("Tenant {TenantId} identified for request to {Path}", tenantId, context.Request.Path);
 
         await _next(context);
+    }
+
+    private static bool IsGrpcRequest(HttpContext context)
+    {
+        return context.Request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private static bool IsInfrastructureEndpoint(PathString path)

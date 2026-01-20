@@ -4,8 +4,10 @@ public enum CampaignStatus
 {
     Draft = 0,
     Scheduled = 1,
-    Running = 2,
-    Paused = 3,
-    Completed = 4,
-    Cancelled = 5
+    Starting = 2,
+    Running = 3,
+    Paused = 4,
+    Completed = 5,
+    Cancelled = 6,
+    Failed = 7,
 }

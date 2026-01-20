@@ -94,6 +94,15 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
         ));
     }
 
+    public void Starting()
+    {
+        if (Status != CampaignStatus.Scheduled)
+            throw new BadRequestException("Only scheduled campaigns can be started.");
+        Status = CampaignStatus.Starting;
+        LastModifiedAt = DateTime.UtcNow;
+
+    }
+
     public void Complete()
     {
         if (Status != CampaignStatus.Running)

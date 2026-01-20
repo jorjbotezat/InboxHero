@@ -1,4 +1,9 @@
-﻿var builder = WebApplication.CreateBuilder(args);
+using InboxHero.CampaignService.Events;
+using InboxHero.CampaignService.Grpc.Services;
+using InboxHero.SegmentationService.Grpc.Protos.Segments;
+using InboxHero.Shared.Kafka;
+
+var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
@@ -16,19 +21,43 @@ builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
 
 // MediatR
 builder.Services.AddMediatR(config =>
-    config.RegisterServicesFromAssembly(typeof(ICampaignServiceApiMarker).Assembly));
+{
+    config.RegisterServicesFromAssembly(typeof(ICampaignServiceApiMarker).Assembly);
+    config.Lifetime = ServiceLifetime.Scoped;
+});
+
+builder.Services.AddSingleton(sp =>
+{
+    var resolver = new OutboxEventTypeResolver();
+    resolver.Register<CampaignStartingDomainEvent>();
+    return resolver;
+});
+
+builder.AddKafkaConsumer<string, string>("kafka", builder =>
+{
+    builder.Config.GroupId = "campaigns-events";
+});
+
+builder.Services.AddHostedService(sp =>
+    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
+        sp, "campaigns-events"));
+
+
+builder.Services.AddGrpcClient<ListSegmentContactsService.ListSegmentContactsServiceClient>(client =>
+    client.Address = new Uri("https://inboxhero-segmentationservice"));
 
 // Endpoints
 builder.Services.AddEndpoints(typeof(ICampaignServiceApiMarker));
 
-builder.Services.AddSingleton(_ => new OutboxEventTypeResolver());
-
 builder.Services.AddOpenApi();
+
+builder.Services.AddGrpc();
 
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
 app.MapEndpoints();
+app.MapGrpcService<CampaignGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {

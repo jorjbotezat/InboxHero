@@ -11,6 +11,12 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Aspire.Confluent.Kafka" />
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.AspNetCore" />
+    <PackageReference Include="Grpc.Tools">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="MediatR" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
@@ -27,7 +33,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="EventHandlers\" />
+    <Protobuf Include="Grpc/Protos/Campaign/listCampaigns.proto" GrpcServices="Server" />
+    <Protobuf Include="Grpc/Protos/Segments/listSegmentContacts.proto" GrpcServices="Client" />
+    <Protobuf Include="Grpc/Protos/EmailTemplates/getHtmlEmailTemplate.proto" GrpcServices="Client" />
   </ItemGroup>
 
 </Project>

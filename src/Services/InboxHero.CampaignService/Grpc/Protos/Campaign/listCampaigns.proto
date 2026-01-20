@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.CampaignService.Grpc.Protos.Campaign";
+
+import "google/protobuf/timestamp.proto";
+
+package Campaigns;
+
+service ListCampaignsService{
+    rpc ListCampaigns (ListCampaignsRequest) returns (ListCampaignsResponse);
+}
+
+message ListCampaignsRequest {
+  google.protobuf.Timestamp scheduledBefore = 1;
+}
+
+message ListCampaignsResponse {
+  repeated Campaign campaigns = 1;
+}
+
+message Campaign{
+    string campaignId = 1;
+    string tenantId = 2;
+}

@@ -1,0 +1,35 @@
+﻿syntax = "proto3";
+
+option csharp_namespace = "InboxHero.SegmentationService.Grpc.Protos.Segments";
+
+import "google/protobuf/timestamp.proto";
+
+package Segments;
+
+service ListSegmentContactsService {
+    rpc ListSegmentContacts (ListSegmentContactsRequest) returns (ListSegmentContactsResponse);
+}
+
+message ListSegmentContactsRequest {
+    string segmentId = 1;
+    string tenantId = 2;
+    int32 page = 3;
+    int32 pageSize = 4;
+}
+
+message ListSegmentContactsResponse {
+    repeated Contact contacts = 1;
+    int64 totalCount = 2;
+    int32 page = 3;
+    int32 pageSize = 4;
+}
+
+message Contact {
+    string id = 1;
+    string tenantId = 2;
+    string email = 3;
+    string firstName = 4;
+    string lastName = 5;
+    google.protobuf.Timestamp createdAt = 6;
+    google.protobuf.Timestamp lastModifiedAt = 7;
+}

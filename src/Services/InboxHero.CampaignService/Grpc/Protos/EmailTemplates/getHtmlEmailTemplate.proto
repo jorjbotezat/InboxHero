@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHeroInboxHero.CampaignService.Grpc.Protos.EmailTemplate";
+
+package EmailTemplate;
+
+service GetHtmlEmailTemplateService {
+    rpc GetHtmlEmailTemplate (GetHtmlEmailTemplateRequest) returns (GetHtmlEmailTemplateResponse);
+}
+
+message GetHtmlEmailTemplateRequest {
+    string templateId = 1;
+    string tenantId = 2;
+}
+
+message GetHtmlEmailTemplateResponse {
+    string htmlContent = 1;
+}
+
+

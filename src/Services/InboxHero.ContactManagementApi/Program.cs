@@ -16,7 +16,11 @@ builder.Services.AddDbContextPool<ContactManagementDbContext>((sp, options) =>
 
 builder.Services.AddOpenApi();
 builder.Services.AddEndpoints(typeof(IContactManagementApiMarker));
-builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(IContactManagementApiMarker).Assembly));
+builder.Services.AddMediatR(config =>
+{
+    config.RegisterServicesFromAssembly(typeof(IContactManagementApiMarker).Assembly);
+    config.Lifetime = ServiceLifetime.Scoped;
+});
 builder.Services.AddScoped<IContactRepository, ContactRepository>();
 
 builder.AddKafkaConsumer<string, string>("kafka", builder =>
@@ -41,7 +45,7 @@ builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
 
 // Use the shared Kafka indexer; get topic from config
 builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaOutboxEventsHandler>(
+    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
         sp, "contact-events"));
 
 var app = builder.Build();

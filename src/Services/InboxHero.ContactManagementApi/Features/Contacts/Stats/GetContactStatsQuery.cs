@@ -34,7 +34,7 @@ public sealed class GetContactStatsQueryHandler(ElasticsearchClient elasticsearc
                 .Bool(b => b
                     .Must(
                         m => m.Term(t => t.Field(f => f.TenantId).Value(request.TenantId.ToString())),
-                        m => m.Range(r => r.DateRange(d => d
+                        m => m.Range(r => r.Date(d => d
                             .Field(f => f.CreatedAt)
                             .Lt(yesterday)
                         ))

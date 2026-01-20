@@ -1,9 +1,8 @@
 ﻿using InboxHero.SegmentationService;
+using InboxHero.SegmentationService.Grpc.Services;
 using InboxHero.SegmentationService.Infrastructure;
-using InboxHero.SegmentationService.Infrastructure.Elasticsearch.Strategies;
 using InboxHero.Shared.Ef;
 using InboxHero.Shared.Kafka;
-using InboxHero.Shared.Outbox;
 
 using Microsoft.Azure.Cosmos;
 
@@ -24,7 +23,11 @@ builder.Services.AddDbContextPool<SegmentationServiceDbContext>((sp, options) =>
 });
 
 builder.Services.AddEndpoints(typeof(ISegmentationServiceApiMarker));
-builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(ISegmentationServiceApiMarker).Assembly));
+builder.Services.AddMediatR(config =>
+{
+    config.RegisterServicesFromAssembly(typeof(ISegmentationServiceApiMarker).Assembly);
+    config.Lifetime = ServiceLifetime.Scoped;
+});
 builder.Services.AddScoped<ISegmentRepository, SegmentRepository>();
 
 // Register Elasticsearch query strategies
@@ -48,15 +51,18 @@ builder.AddKafkaConsumer<string, string>("kafka", b =>
 builder.Services.AddSingleton(_ => new OutboxEventTypeResolver());
 
 builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaOutboxEventsHandler>(
+    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
         sp, "contact-events"));
 
 builder.Services.AddOpenApi();
+
+builder.Services.AddGrpc();
 
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
 app.MapEndpoints();
+app.MapGrpcService<SegmentContactsGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {

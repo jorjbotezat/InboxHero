@@ -1,4 +1,4 @@
-﻿using InboxHero.EmailTemplateService.Infrastructure.Storage;
+using InboxHero.EmailTemplateService.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,11 +15,15 @@ builder.Services.AddDbContextPool<EmailTemplateDbContext>((sp, options) =>
 
 // Azure Blob Storage
 builder.Services.AddSingleton(x =>
-    new BlobServiceClient(builder.Configuration.GetConnectionString("inboxHero-temnplate-storage")));
+    new BlobServiceClient(builder.Configuration.GetConnectionString("inboxHero-template-storage")));
 builder.Services.AddScoped<ITemplateStorageService, AzureBlobTemplateStorage>();
 
 builder.Services.AddEndpoints(typeof(IEmailTemplateServiceApiMarker));
-builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(IEmailTemplateServiceApiMarker).Assembly));
+builder.Services.AddMediatR(config =>
+{
+    config.RegisterServicesFromAssembly(typeof(IEmailTemplateServiceApiMarker).Assembly);
+    config.Lifetime = ServiceLifetime.Scoped;
+});
 
 // Kafka Consumer for outbox pattern
 builder.AddKafkaConsumer<string, string>("kafka", b =>
@@ -30,7 +34,7 @@ builder.AddKafkaConsumer<string, string>("kafka", b =>
 builder.Services.AddSingleton(_ => new OutboxEventTypeResolver());
 
 builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaOutboxEventsHandler>(
+    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
         sp, "template-events"));
 
 builder.Services.AddOpenApi();

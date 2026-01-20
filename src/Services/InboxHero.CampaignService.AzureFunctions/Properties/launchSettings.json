@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "InboxHero.CampaignService.AzureFunctions": {
+      "commandName": "Project",
+      "commandLineArgs": "--port 7147",
+      "launchBrowser": false
+    }
+  }
+}

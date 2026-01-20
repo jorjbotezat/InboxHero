@@ -6,15 +6,16 @@ using InboxHero.Shared.Outbox;
 
 using MediatR;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace InboxHero.Shared.Kafka;
 
-public sealed class KafkaOutboxEventsHandler(
-    ILogger<KafkaOutboxEventsHandler> logger,
+public sealed class KafkaEventsHandler(
+    ILogger<KafkaEventsHandler> logger,
     IConsumer<string, string> consumer,
-    IMediator mediator,
+    IServiceProvider serviceProvider,
     OutboxEventTypeResolver eventTypeResolver,
     string topicName) : BackgroundService
 {
@@ -111,6 +112,9 @@ public sealed class KafkaOutboxEventsHandler(
                 return;
             }
 
+            // Create a scope to resolve scoped services like IMediator and its handlers
+            await using var scope = serviceProvider.CreateAsyncScope();
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
             await mediator.Send(domainEvent, ct);
             consumer.Commit(cr);
         }

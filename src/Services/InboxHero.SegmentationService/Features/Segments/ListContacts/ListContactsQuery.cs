@@ -1,9 +1,9 @@
 ﻿namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
 
-public record ListContactsQuery(Guid TenantId, Guid SegmentId, int Page, int PageSize)
+public sealed record ListContactsQuery(Guid TenantId, Guid SegmentId, int Page, int PageSize)
     : IRequest<PaginatedResult<ContactSearchDocument>>;
 
-public class ListContactsQueryHandler(ISegmentRepository segmentRepository)
+public sealed class ListContactsQueryHandler(ISegmentRepository segmentRepository)
     : IRequestHandler<ListContactsQuery, PaginatedResult<ContactSearchDocument>>
 {
     private readonly ISegmentRepository _segmentRepository = segmentRepository;

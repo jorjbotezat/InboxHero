@@ -9,7 +9,7 @@ using StackExchange.Redis;
 
 namespace InboxHero.CampaignService.EventHandlers;
 
-public class CampaignStartingDomainEventHandler(
+public sealed class CampaignStartingDomainEventHandler(
     ILogger<CampaignStartingDomainEventHandler> logger,
     ICampaignRepository campaignRepository,
     ListSegmentContactsService.ListSegmentContactsServiceClient listCampaignServiceClient,

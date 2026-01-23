@@ -2,7 +2,7 @@
 
 public sealed record UpdateSegmentCommand(Guid TenantId, Guid SegmentId, string Name, Criteria Criteria) : IRequest<Segment>;
 
-public class UpdateSegmentCommandHandler(ISegmentRepository repository) : IRequestHandler<UpdateSegmentCommand, Segment>
+public sealed class UpdateSegmentCommandHandler(ISegmentRepository repository) : IRequestHandler<UpdateSegmentCommand, Segment>
 {
     public async Task<Segment> Handle(UpdateSegmentCommand request, CancellationToken cancellationToken)
     {

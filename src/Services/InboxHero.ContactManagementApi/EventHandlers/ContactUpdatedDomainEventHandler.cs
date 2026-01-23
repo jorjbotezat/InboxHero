@@ -1,6 +1,6 @@
 ﻿namespace InboxHero.ContactManagementApi.EventHandlers;
 
-public class ContactUpdatedDomainEventHandler(
+public sealed class ContactUpdatedDomainEventHandler(
     ElasticsearchClient esClient,
     ILogger<ContactUpdatedDomainEventHandler> logger)
     : IRequestHandler<ContactUpdatedDomainEvent>

@@ -1,5 +1,5 @@
 ﻿namespace InboxHero.ContactManagementApi.EventHandlers;
-public class ContactCreatedDomainEventHandler(
+public sealed class ContactCreatedDomainEventHandler(
     ElasticsearchClient esClient,
     ILogger<ContactCreatedDomainEventHandler> logger)
     : IRequestHandler<ContactCreatedDomainEvent>

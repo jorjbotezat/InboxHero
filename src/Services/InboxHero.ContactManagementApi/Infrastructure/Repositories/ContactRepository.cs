@@ -1,6 +1,6 @@
 ﻿namespace InboxHero.ContactManagement.Infrastructure.Repositories;
 
-public class ContactRepository(ContactManagementDbContext dbContext) : IContactRepository
+public sealed class ContactRepository(ContactManagementDbContext dbContext) : IContactRepository
 {
     private readonly ContactManagementDbContext _dbContext = dbContext;
 

@@ -4,7 +4,7 @@ using InboxHero.EmailTemplateService.Grpc.Protos.EmailTemplate;
 
 namespace InboxHero.EmailTemplateService.Grpc.Protos.Services;
 
-public class GetHtmlEmailTemplateRpcService(
+public sealed class GetHtmlEmailTemplateRpcService(
     EmailTemplateDbContext dbContext,
     ITemplateStorageService storageService) : GetHtmlEmailTemplateService.GetHtmlEmailTemplateServiceBase
 {

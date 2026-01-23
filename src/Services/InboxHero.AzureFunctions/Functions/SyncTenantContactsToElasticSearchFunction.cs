@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InboxHero.AzureFunctions.Functions;
 
-public class SyncTenantContactsToElasticSearchFunction(
+public sealed class SyncTenantContactsToElasticSearchFunction(
     ILogger<SyncTenantContactsToElasticSearchFunction> logger,
     CosmosClient cosmosClient,
     ElasticsearchClient elasticsearchClient)

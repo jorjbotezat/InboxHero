@@ -1,6 +1,6 @@
 ﻿namespace InboxHero.ContactManagementApi.EventHandlers;
 
-public class ContactDeletedDomainEventHandler(
+public sealed class ContactDeletedDomainEventHandler(
     ElasticsearchClient esClient,
     ILogger<ContactDeletedDomainEventHandler> logger)
     : IRequestHandler<ContactDeletedDomainEvent>

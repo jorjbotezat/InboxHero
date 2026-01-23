@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 
 using Confluent.Kafka;
 
@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InboxHero.CampaignService.AzureFunctions;
 
-public class TriggerScheduledCampaigns(
+public sealed class TriggerScheduledCampaigns(
     IProducer<string, string> producer,
     ILoggerFactory loggerFactory,
     ListCampaignsService.ListCampaignsServiceClient client)

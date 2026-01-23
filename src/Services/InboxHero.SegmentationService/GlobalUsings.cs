@@ -8,7 +8,7 @@ global using Elastic.Clients.Elasticsearch.QueryDsl;
 global using InboxHero.SegmentationService.Domain;
 global using InboxHero.SegmentationService.Infrastructure.DbContexts;
 global using InboxHero.SegmentationService.Infrastructure.Elasticsearch.Strategies;
-global using InboxHero.SegmentationService.Infrastructure.Repositories;
+global using InboxHero.SegmentationService.Infrastructure.Services;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;

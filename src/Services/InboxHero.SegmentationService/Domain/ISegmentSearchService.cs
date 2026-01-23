@@ -1,0 +1,31 @@
+﻿namespace InboxHero.SegmentationService.Domain;
+
+/// <summary>
+/// Domain service for searching contacts within segments using Elasticsearch.
+/// Coordinates between Segment domain entities and Elasticsearch contact index.
+/// </summary>
+public interface ISegmentSearchService
+{
+    /// <summary>
+    /// Gets all contacts matching the segment criteria.
+    /// </summary>
+    Task<IReadOnlyCollection<ContactSearchDocument>> GetContactsAsync(
+        Segment segment,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets paginated contacts matching the segment criteria.
+    /// </summary>
+    Task<PaginatedResult<ContactSearchDocument>> GetContactsAsync(
+        Segment segment,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the total count of contacts matching the segment criteria.
+    /// </summary>
+    Task<long> GetContactCountAsync(
+        Segment segment,
+        CancellationToken cancellationToken = default);
+}

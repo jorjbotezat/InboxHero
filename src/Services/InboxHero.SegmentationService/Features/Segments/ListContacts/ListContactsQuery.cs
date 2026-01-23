@@ -3,22 +3,23 @@
 public sealed record ListContactsQuery(Guid TenantId, Guid SegmentId, int Page, int PageSize)
     : IRequest<PaginatedResult<ContactSearchDocument>>;
 
-public sealed class ListContactsQueryHandler(ISegmentRepository segmentRepository)
+public sealed class ListContactsQueryHandler(
+    SegmentationServiceDbContext dbContext,
+    ISegmentSearchService searchService)
     : IRequestHandler<ListContactsQuery, PaginatedResult<ContactSearchDocument>>
 {
-    private readonly ISegmentRepository _segmentRepository = segmentRepository;
-
     public async Task<PaginatedResult<ContactSearchDocument>> Handle(ListContactsQuery request, CancellationToken cancellationToken)
     {
-        var segment = await _segmentRepository.GetByIdAsync(request.TenantId, request.SegmentId) ??
-            throw new NotFoundException($"Segment with ID {request.SegmentId} not found for Tenant {request.TenantId}");
+        var segment = await dbContext.Segments.FindAsync([request.SegmentId, request.TenantId], cancellationToken)
+            ?? throw new NotFoundException($"Segment with ID {request.SegmentId} not found for Tenant {request.TenantId}");
 
-        var result = await _segmentRepository.GetContactsInSegmentAsync(segment, request.Page, request.PageSize, cancellationToken);
+        var result = await searchService.GetContactsAsync(segment, request.Page, request.PageSize, cancellationToken);
 
         if (segment.ContactCount != result.TotalCount)
         {
             segment.SetContactCount(result.TotalCount);
-            await _segmentRepository.UpdateAsync(segment, cancellationToken);
+            dbContext.Segments.Update(segment);
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
         return result;

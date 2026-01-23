@@ -28,7 +28,9 @@ builder.Services.AddMediatR(config =>
     config.RegisterServicesFromAssembly(typeof(ISegmentationServiceApiMarker).Assembly);
     config.Lifetime = ServiceLifetime.Scoped;
 });
-builder.Services.AddScoped<ISegmentRepository, SegmentRepository>();
+
+// Domain service for Elasticsearch search coordination
+builder.Services.AddScoped<ISegmentSearchService, SegmentSearchService>();
 
 // Register Elasticsearch query strategies
 var strategyType = typeof(ICriteriaQueryStrategy);

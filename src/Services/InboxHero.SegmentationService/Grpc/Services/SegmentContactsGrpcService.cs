@@ -9,18 +9,16 @@ using Microsoft.AspNetCore.Authorization;
 namespace InboxHero.SegmentationService.Grpc.Services;
 
 public sealed class SegmentContactsGrpcService(
-    ISegmentRepository segmentRepository,
+    SegmentationServiceDbContext dbContext,
+    ISegmentSearchService searchService,
     ILogger<SegmentContactsGrpcService> logger) : ListSegmentContactsService.ListSegmentContactsServiceBase
 {
-    private readonly ISegmentRepository _segmentRepository = segmentRepository;
-    private readonly ILogger<SegmentContactsGrpcService> _logger = logger;
-
     [AllowAnonymous]
     public override async Task<ListSegmentContactsResponse> ListSegmentContacts(
         ListSegmentContactsRequest request,
         ServerCallContext context)
     {
-        _logger.LogInformation(
+        logger.LogInformation(
             "Getting contacts for segment {SegmentId} and tenant {TenantId}",
             request.SegmentId,
             request.TenantId);
@@ -38,13 +36,16 @@ public sealed class SegmentContactsGrpcService(
         var page = request.Page < 1 ? 1 : request.Page;
         var pageSize = request.PageSize < 1 ? 50 : Math.Min(request.PageSize, 500);
 
-        var segment = await _segmentRepository.GetByIdAsync(tenantId, segmentId, context.CancellationToken);
+        var segment = await dbContext.Segments
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == segmentId && s.TenantId == tenantId, context.CancellationToken);
+
         if (segment is null)
         {
             throw new RpcException(new Status(StatusCode.NotFound, $"Segment with ID {segmentId} not found for tenant {tenantId}"));
         }
 
-        var result = await _segmentRepository.GetContactsInSegmentAsync(segment, page, pageSize, context.CancellationToken);
+        var result = await searchService.GetContactsAsync(segment, page, pageSize, context.CancellationToken);
 
         var response = new ListSegmentContactsResponse
         {
@@ -66,7 +67,7 @@ public sealed class SegmentContactsGrpcService(
                 : null
         }));
 
-        _logger.LogInformation(
+        logger.LogInformation(
             "Found {Count} contacts in segment {SegmentId}",
             response.Contacts.Count,
             request.SegmentId);
@@ -80,7 +81,7 @@ public sealed class SegmentContactsGrpcService(
         IServerStreamWriter<Contact> responseStream,
         ServerCallContext context)
     {
-        _logger.LogInformation(
+        logger.LogInformation(
             "Streaming contacts for segment {SegmentId} and tenant {TenantId}",
             request.SegmentId,
             request.TenantId);
@@ -95,7 +96,10 @@ public sealed class SegmentContactsGrpcService(
             throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid tenant ID format"));
         }
 
-        var segment = await _segmentRepository.GetByIdAsync(tenantId, segmentId, context.CancellationToken);
+        var segment = await dbContext.Segments
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == segmentId && s.TenantId == tenantId, context.CancellationToken);
+
         if (segment is null)
         {
             throw new RpcException(new Status(StatusCode.NotFound, $"Segment with ID {segmentId} not found for tenant {tenantId}"));
@@ -107,7 +111,7 @@ public sealed class SegmentContactsGrpcService(
 
         while (!context.CancellationToken.IsCancellationRequested)
         {
-            var batch = await _segmentRepository.GetContactsInSegmentAsync(segment, page, batchSize, context.CancellationToken);
+            var batch = await searchService.GetContactsAsync(segment, page, batchSize, context.CancellationToken);
 
             foreach (var c in batch.Items)
             {
@@ -137,7 +141,7 @@ public sealed class SegmentContactsGrpcService(
             page++;
         }
 
-        _logger.LogInformation(
+        logger.LogInformation(
             "Streamed {Count} contacts for segment {SegmentId}",
             contactCount,
             request.SegmentId);

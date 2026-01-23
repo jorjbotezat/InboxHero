@@ -6,18 +6,13 @@ public sealed record ListTemplatesQuery(
     int PageSize,
     bool DraftsOnly) : IRequest<PaginatedResult<EmailTemplate>>;
 
-internal sealed class ListTemplatesQueryHandler : IRequestHandler<ListTemplatesQuery, PaginatedResult<EmailTemplate>>
+internal sealed class ListTemplatesQueryHandler(EmailTemplateDbContext dbContext)
+    : IRequestHandler<ListTemplatesQuery, PaginatedResult<EmailTemplate>>
 {
-    private readonly EmailTemplateDbContext _dbContext;
-
-    public ListTemplatesQueryHandler(EmailTemplateDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
-
     public async Task<PaginatedResult<EmailTemplate>> Handle(ListTemplatesQuery request, CancellationToken cancellationToken)
     {
-        var query = _dbContext.EmailTemplates
+        var query = dbContext.EmailTemplates
+            .AsNoTracking()
             .Where(t => t.TenantId == request.TenantId && !t.IsDeleted);
 
         if (request.DraftsOnly)
@@ -43,7 +38,6 @@ internal sealed class ListTemplatesQueryHandler : IRequestHandler<ListTemplatesQ
             .ThenBy(t => t.Id)
             .Skip(skip)
             .Take(request.PageSize)
-            .AsNoTracking()
             .ToListAsync(cancellationToken);
 
         return PaginatedResult<EmailTemplate>.Create(items, request.Page, request.PageSize, total);

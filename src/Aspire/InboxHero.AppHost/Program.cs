@@ -1,4 +1,4 @@
-using InboxHero.AppHost.Kafka;
+﻿using InboxHero.AppHost.Kafka;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,6 +35,11 @@ var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "
     .WithEnvironment("ELASTICSEARCH_HOSTS", elasticsearch.GetEndpoint("http"))
     .WithHttpEndpoint(targetPort: 5601, name: "http")
     .WaitFor(elasticsearch)
+    .WithLifetime(ContainerLifetime.Persistent);
+
+// Redis for caching
+var redis = builder.AddRedis("redis")
+    .WithDataVolume("inboxHero-redis")
     .WithLifetime(ContainerLifetime.Persistent);
 
 // SQL Server for EmailTemplateService
@@ -93,6 +98,8 @@ var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>("in
     .WaitFor(sqlServer)
     .WithReference(kafka)
     .WaitFor(kafka)
+    .WithReference(redis)
+    .WaitFor(redis)
     .WithReference(segmentationService)
     .WaitFor(segmentationService);
 

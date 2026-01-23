@@ -1,4 +1,4 @@
-using InboxHero.CampaignService.Events;
+﻿using InboxHero.CampaignService.Events;
 using InboxHero.CampaignService.Grpc.Services;
 using InboxHero.SegmentationService.Grpc.Protos.Segments;
 using InboxHero.Shared.Kafka;
@@ -6,6 +6,9 @@ using InboxHero.Shared.Kafka;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+// Redis for caching campaign contacts
+builder.AddRedisClient("redis");
 
 builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 

@@ -73,4 +73,73 @@ public sealed class SegmentContactsGrpcService(
 
         return response;
     }
+
+    [AllowAnonymous]
+    public override async Task StreamSegmentContacts(
+        StreamSegmentContactsRequest request,
+        IServerStreamWriter<Contact> responseStream,
+        ServerCallContext context)
+    {
+        _logger.LogInformation(
+            "Streaming contacts for segment {SegmentId} and tenant {TenantId}",
+            request.SegmentId,
+            request.TenantId);
+
+        if (!Guid.TryParse(request.SegmentId, out var segmentId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid segment ID format"));
+        }
+
+        if (!Guid.TryParse(request.TenantId, out var tenantId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid tenant ID format"));
+        }
+
+        var segment = await _segmentRepository.GetByIdAsync(tenantId, segmentId, context.CancellationToken);
+        if (segment is null)
+        {
+            throw new RpcException(new Status(StatusCode.NotFound, $"Segment with ID {segmentId} not found for tenant {tenantId}"));
+        }
+
+        const int batchSize = 500;
+        var page = 1;
+        var contactCount = 0;
+
+        while (!context.CancellationToken.IsCancellationRequested)
+        {
+            var batch = await _segmentRepository.GetContactsInSegmentAsync(segment, page, batchSize, context.CancellationToken);
+
+            foreach (var c in batch.Items)
+            {
+                if (context.CancellationToken.IsCancellationRequested)
+                    break;
+
+                var contact = new Contact
+                {
+                    Id = c.Id.ToString(),
+                    TenantId = c.TenantId.ToString(),
+                    Email = c.Email,
+                    FirstName = c.FirstName ?? string.Empty,
+                    LastName = c.LastName ?? string.Empty,
+                    CreatedAt = Timestamp.FromDateTime(DateTime.SpecifyKind(c.CreatedAt, DateTimeKind.Utc)),
+                    LastModifiedAt = c.LastModifiedAt.HasValue
+                        ? Timestamp.FromDateTime(DateTime.SpecifyKind(c.LastModifiedAt.Value, DateTimeKind.Utc))
+                        : null
+                };
+
+                await responseStream.WriteAsync(contact, context.CancellationToken);
+                contactCount++;
+            }
+
+            if (batch.Items.Count < batchSize || contactCount >= batch.TotalCount)
+                break;
+
+            page++;
+        }
+
+        _logger.LogInformation(
+            "Streamed {Count} contacts for segment {SegmentId}",
+            contactCount,
+            request.SegmentId);
+    }
 }

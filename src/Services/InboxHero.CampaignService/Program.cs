@@ -19,9 +19,6 @@ builder.Services.AddDbContextPool<CampaignDbContext>((sp, options) =>
     options.AddInterceptors(sp.GetRequiredService<PublishDomainEventInterceptor>());
 });
 
-// Repositories
-builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
-
 // MediatR
 builder.Services.AddMediatR(config =>
 {

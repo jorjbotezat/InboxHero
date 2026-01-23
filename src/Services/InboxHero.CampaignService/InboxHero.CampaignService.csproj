@@ -39,4 +39,8 @@
     <Protobuf Include="Grpc/Protos/EmailTemplates/getHtmlEmailTemplate.proto" GrpcServices="Client" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Infrastructure\Repositories\" />
+  </ItemGroup>
+
 </Project>

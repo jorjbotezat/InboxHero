@@ -11,39 +11,39 @@ namespace InboxHero.CampaignService.EventHandlers;
 
 public sealed class CampaignStartingDomainEventHandler(
     ILogger<CampaignStartingDomainEventHandler> logger,
-    ICampaignRepository campaignRepository,
+    CampaignDbContext dbContext,
     ListSegmentContactsService.ListSegmentContactsServiceClient listCampaignServiceClient,
     IConnectionMultiplexer redisConnection
     ) : IRequestHandler<CampaignStartingDomainEvent>
 {
-    private readonly ILogger<CampaignStartingDomainEventHandler> _logger = logger;
-    private readonly ICampaignRepository _campaignRepository = campaignRepository;
-    private readonly ListSegmentContactsService.ListSegmentContactsServiceClient _listCampaignServiceClient = listCampaignServiceClient;
     private readonly IDatabase _redisDb = redisConnection.GetDatabase();
 
     private const string CacheKeyPrefix = "campaign:contacts";
 
     public async Task Handle(CampaignStartingDomainEvent request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Handling CampaignStartingDomainEvent for CampaignId: {CampaignId}, TenantId: {TenantId}",
+        logger.LogInformation("Handling CampaignStartingDomainEvent for CampaignId: {CampaignId}, TenantId: {TenantId}",
             request.CampaignId, request.TenantId);
 
-        var campaign = await _campaignRepository.GetByIdAsync(request.CampaignId, request.TenantId, cancellationToken);
+        var campaign = await dbContext.Campaigns
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == request.CampaignId && c.TenantId == request.TenantId, cancellationToken);
+
         if (campaign is null)
         {
-            _logger.LogWarning("Campaign with ID: {CampaignId} not found for TenantId: {TenantId}", request.CampaignId, request.TenantId);
+            logger.LogWarning("Campaign with ID: {CampaignId} not found for TenantId: {TenantId}", request.CampaignId, request.TenantId);
             return;
 
         }
 
         //  campaign.Starting();
-        //  await _campaignRepository.UpdateAsync(campaign, cancellationToken);
+        //  await dbContext.SaveChangesAsync(cancellationToken);
 
         var cacheKey = GetCacheKey(campaign.TenantId, campaign.Id);
         var ttl = CalculateCacheTtl(campaign.ScheduledAt);
         var contactCount = 0;
 
-        using var streamingCall = _listCampaignServiceClient.StreamSegmentContacts(
+        using var streamingCall = listCampaignServiceClient.StreamSegmentContacts(
             new StreamSegmentContactsRequest
             {
                 SegmentId = campaign.SegmentId.ToString(),
@@ -70,12 +70,12 @@ public sealed class CampaignStartingDomainEventHandler(
 
         if (contactCount > 0)
         {
-            await _redisDb.KeyExpireAsync(cacheKey, ttl);
-        }
+                    await _redisDb.KeyExpireAsync(cacheKey, ttl);
+                }
 
-        _logger.LogInformation("Resolved and cached {Count} contacts for CampaignId: {CampaignId}, SegmentId: {SegmentId} with TTL: {Ttl}",
-            contactCount, request.CampaignId, campaign.SegmentId, ttl);
-    }
+                logger.LogInformation("Resolved and cached {Count} contacts for CampaignId: {CampaignId}, SegmentId: {SegmentId} with TTL: {Ttl}",
+                    contactCount, request.CampaignId, campaign.SegmentId, ttl);
+            }
 
     private static string GetCacheKey(Guid tenantId, Guid campaignId)
         => $"{CacheKeyPrefix}:{tenantId}:{campaignId}";

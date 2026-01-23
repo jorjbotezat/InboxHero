@@ -3,7 +3,6 @@
 global using InboxHero.CampaignService;
 global using InboxHero.CampaignService.Domain;
 global using InboxHero.CampaignService.Infrastructure.DbContexts;
-global using InboxHero.CampaignService.Infrastructure.Repositories;
 global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
@@ -13,6 +12,7 @@ global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.TenantContext;
 
 global using MediatR;
+global using Microsoft.EntityFrameworkCore;
 
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.AspNetCore.Mvc;

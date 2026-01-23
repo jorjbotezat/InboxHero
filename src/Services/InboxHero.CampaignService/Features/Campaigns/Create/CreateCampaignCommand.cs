@@ -10,12 +10,9 @@ string FromEmail,
 string Subject) : IRequest<Campaign>;
 
 public sealed class CreateCampaignCommandHandler(
-    ICampaignRepository campaignRepository,
+    CampaignDbContext dbContext,
     ILogger<CreateCampaignCommandHandler> logger) : IRequestHandler<CreateCampaignCommand, Campaign>
 {
-    private readonly ICampaignRepository _campaignRepository = campaignRepository;
-    private readonly ILogger<CreateCampaignCommandHandler> _logger = logger;
-
     public async Task<Campaign> Handle(CreateCampaignCommand request, CancellationToken cancellationToken)
     {
         var campaign = new Campaign(
@@ -28,9 +25,10 @@ public sealed class CreateCampaignCommandHandler(
             subject: request.Subject
         );
 
-        await _campaignRepository.AddAsync(campaign, cancellationToken);
+        await dbContext.Campaigns.AddAsync(campaign, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Campaign created. CampaignId={CampaignId}, TenantId={TenantId}",
+        logger.LogInformation("Campaign created. CampaignId={CampaignId}, TenantId={TenantId}",
             campaign.Id, campaign.TenantId);
 
         return campaign;

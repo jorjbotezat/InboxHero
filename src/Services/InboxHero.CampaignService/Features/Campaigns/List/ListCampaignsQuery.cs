@@ -9,20 +9,31 @@ public sealed record ListCampaignsQuery(
     DateTime? ToDate) : IRequest<PaginatedResult<Campaign>>;
 
 public sealed class ListCampaignsQueryHandler(
-    ICampaignRepository campaignRepository) : IRequestHandler<ListCampaignsQuery, PaginatedResult<Campaign>>
+    CampaignDbContext dbContext) : IRequestHandler<ListCampaignsQuery, PaginatedResult<Campaign>>
 {
-    private readonly ICampaignRepository _campaignRepository = campaignRepository;
-
     public async Task<PaginatedResult<Campaign>> Handle(ListCampaignsQuery request, CancellationToken cancellationToken)
     {
-        return await _campaignRepository.GetPagedAsync(
-            tenantId: request.TenantId,
-            page: request.Page,
-            pageSize: request.PageSize,
-            status: request.Status,
-            fromDate: request.FromDate,
-            toDate: request.ToDate,
-            cancellationToken: cancellationToken
-        );
+        var query = dbContext.Campaigns
+            .AsNoTracking()
+            .Where(c => c.TenantId == request.TenantId);
+
+        if (request.Status.HasValue)
+            query = query.Where(c => c.Status == request.Status.Value);
+
+        if (request.FromDate.HasValue)
+            query = query.Where(c => c.CreatedAt >= request.FromDate.Value);
+
+        if (request.ToDate.HasValue)
+            query = query.Where(c => c.CreatedAt <= request.ToDate.Value);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderByDescending(c => c.CreatedAt)
+            .Skip((request.Page - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return new PaginatedResult<Campaign>(items, request.Page, request.PageSize, totalCount);
     }
 }

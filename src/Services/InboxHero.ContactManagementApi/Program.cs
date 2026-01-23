@@ -21,7 +21,6 @@ builder.Services.AddMediatR(config =>
     config.RegisterServicesFromAssembly(typeof(IContactManagementApiMarker).Assembly);
     config.Lifetime = ServiceLifetime.Scoped;
 });
-builder.Services.AddScoped<IContactRepository, ContactRepository>();
 
 builder.AddKafkaConsumer<string, string>("kafka", builder =>
 {

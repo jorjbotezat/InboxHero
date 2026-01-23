@@ -2,13 +2,13 @@
 
 public sealed record GetContactQuery(Guid TenantId, Guid Id) : IRequest<Contact?>;
 
-public sealed class GetContactQueryHandler(IContactRepository contactRepository) : IRequestHandler<GetContactQuery, Contact?>
+public sealed class GetContactQueryHandler(ContactManagementDbContext dbContext) : IRequestHandler<GetContactQuery, Contact?>
 {
-    private readonly IContactRepository _contactRepository = contactRepository;
-
     public async Task<Contact?> Handle(GetContactQuery request, CancellationToken cancellationToken)
     {
-        var contact = await _contactRepository.GetByIdAsync(request.TenantId, request.Id);
+        var contact = await dbContext.Contacts
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == request.Id && c.TenantId == request.TenantId, cancellationToken);
 
         if (contact is null)
         {

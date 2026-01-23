@@ -2,10 +2,8 @@
 
 public sealed record CreateContactCommand(Guid TenantId, string Email, string? FirstName, string? LastName) : IRequest<Contact>;
 
-public sealed class CreateContactCommandHandler(IContactRepository contactRepository) : IRequestHandler<CreateContactCommand, Contact>
+public sealed class CreateContactCommandHandler(ContactManagementDbContext dbContext) : IRequestHandler<CreateContactCommand, Contact>
 {
-    private readonly IContactRepository _contactRepository = contactRepository;
-
     public async Task<Contact> Handle(CreateContactCommand request, CancellationToken cancellationToken)
     {
         var contact = new Contact
@@ -16,7 +14,8 @@ public sealed class CreateContactCommandHandler(IContactRepository contactReposi
                 lastName: request.LastName
             );
 
-        await _contactRepository.AddAsync(contact, cancellationToken);
+        await dbContext.Contacts.AddAsync(contact, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return contact;
     }

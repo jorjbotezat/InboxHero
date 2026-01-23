@@ -9,7 +9,6 @@ global using Elastic.Clients.Elasticsearch.Mapping;
 
 global using InboxHero.ContactManagement.Domain.ContactAggregate;
 global using InboxHero.ContactManagement.Features.Contacts.Get;
-global using InboxHero.ContactManagement.Infrastructure.Repositories;
 global using InboxHero.ContactManagementApi;
 global using InboxHero.ContactManagementApi.Events;
 global using InboxHero.ContactManagementApi.Infrastructure.DbContexts;

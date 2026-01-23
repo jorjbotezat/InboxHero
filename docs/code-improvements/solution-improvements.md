@@ -280,7 +280,40 @@ builder.Services.Configure<CampaignProcessingOptions>(
 
 ## 6. Domain & Architecture
 
-### 6.1 Add Private Parameterless Constructors for EF Core
+### 6.1 Remove Repository Pattern Over EF Core ✅ COMPLETED
+
+**Rationale:** EF Core already implements Repository (DbSet) + Unit of Work (DbContext) patterns. Adding a repository layer creates unnecessary abstraction.
+
+**Completed:**
+- ✅ **CampaignService** - Refactored to use DbContext directly
+  - 2 files removed (ICampaignRepository, CampaignRepository)
+  - 6 handlers refactored
+  - See: `docs/refactorings/campaign-service-repository-removal.md`
+
+- ✅ **ContactManagementApi** - Refactored to use DbContext directly
+  - 2 files removed (IContactRepository, ContactRepository)
+  - 5 handlers refactored
+  - Cosmos DB composite key optimizations
+  - See: `docs/refactorings/contact-management-api-repository-removal.md`
+
+- ✅ **EmailTemplateService** - Verified already compliant
+  - Built correctly from start - no repository pattern
+  - 9 handlers verified (all use DbContext directly)
+  - 2 handlers updated for style consistency (primary constructors)
+  - See: `docs/refactorings/email-template-service-verification.md`
+
+**Benefits Achieved:**
+- ✅ ~230 lines of repository code removed
+- ✅ 20 handlers total verified/refactored across 3 services
+- ✅ Better performance with explicit AsNoTracking() in queries
+- ✅ Clearer code - query logic visible in handlers
+- ✅ Follows modern .NET best practices
+- 📄 Summary: `docs/refactorings/repository-pattern-removal-summary.md`
+
+**Remaining:**
+- SegmentationService - Keep repository as domain service (coordinates Cosmos + Elasticsearch)
+
+### 6.2 Add Private Parameterless Constructors for EF Core
 
 **Issue:** Some entities have it, others don't.
 
@@ -292,7 +325,19 @@ builder.Services.Configure<CampaignProcessingOptions>(
 private Contact() { } // Required for EF Core materialization
 ```
 
-### 6.2 Use Value Objects for Validation
+### 6.2 Add Private Parameterless Constructors for EF Core
+
+**Issue:** Some entities have it, others don't.
+
+**Entities to Update:**
+- `Contact.cs` - missing private constructor
+- `Segment.cs` - verify
+
+```csharp
+private Contact() { } // Required for EF Core materialization
+```
+
+### 6.3 Use Value Objects for Validation
 
 **Good Example:** `EmailAddress` in ContactManagementApi
 
@@ -413,7 +458,7 @@ activity?.SetTag("tenant.id", tenantId);
 - [x] Fix file naming typos (SegmentEntityTyeConfiguration, GlobaluUsings, CreateSegementCommand)
 - [ ] Add gRPC error handling across all clients
 - [ ] Batch Redis operations in CampaignStartingDomainEventHandler
-- [ ] Add `AsNoTracking()` to read-only repository methods
+- [x] Add `AsNoTracking()` to read-only repository methods
 - [ ] Extract magic numbers to configuration
 
 ### Medium Priority
@@ -437,7 +482,7 @@ activity?.SetTag("tenant.id", tenantId);
 1. **Phase 1: Quick Wins** (1-2 hours) ✅ COMPLETED
    - ✅ Fix typos in filenames
    - ✅ Add `sealed` modifiers
-   - Add `AsNoTracking()`
+   - ✅ Add `AsNoTracking()`
 
 2. **Phase 2: Reliability** (2-4 hours)
    - gRPC error handling

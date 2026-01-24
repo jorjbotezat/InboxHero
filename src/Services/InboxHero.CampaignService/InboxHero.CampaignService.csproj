@@ -40,7 +40,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Infrastructure\Repositories\" />
+    <Folder Include="Infrastructure\Redis\" />
   </ItemGroup>
 
 </Project>

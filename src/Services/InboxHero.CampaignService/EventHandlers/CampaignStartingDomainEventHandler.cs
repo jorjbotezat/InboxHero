@@ -4,6 +4,9 @@ using Grpc.Core;
 
 using InboxHero.CampaignService.Events;
 using InboxHero.SegmentationService.Grpc.Protos.Segments;
+using InboxHero.Shared.Contracts.Contacts;
+
+using InboxHeroInboxHero.CampaignService.Grpc.Protos.EmailTemplate;
 
 using StackExchange.Redis;
 
@@ -13,20 +16,21 @@ public sealed class CampaignStartingDomainEventHandler(
     ILogger<CampaignStartingDomainEventHandler> logger,
     CampaignDbContext dbContext,
     ListSegmentContactsService.ListSegmentContactsServiceClient listCampaignServiceClient,
+    GetHtmlEmailTemplateService.GetHtmlEmailTemplateServiceClient getHtmlEmailTemplateClient,
     IConnectionMultiplexer redisConnection
     ) : IRequestHandler<CampaignStartingDomainEvent>
 {
     private readonly IDatabase _redisDb = redisConnection.GetDatabase();
 
-    private const string CacheKeyPrefix = "campaign:contacts";
+    private const string CacheContactsKeyPrefix = "campaign:contacts";
+    private const string CacheHtmlTemplateKeyPrefix = "campaign:htmltemplate";
 
     public async Task Handle(CampaignStartingDomainEvent request, CancellationToken cancellationToken)
     {
         logger.LogInformation("Handling CampaignStartingDomainEvent for CampaignId: {CampaignId}, TenantId: {TenantId}",
             request.CampaignId, request.TenantId);
 
-        var campaign = await dbContext.Campaigns
-            //.AsNoTracking()
+        Campaign? campaign = await dbContext.Campaigns
             .FirstOrDefaultAsync(c => c.Id == request.CampaignId && c.TenantId == request.TenantId, cancellationToken);
 
         if (campaign is null)
@@ -35,12 +39,44 @@ public sealed class CampaignStartingDomainEventHandler(
             return;
 
         }
+        try
+        {
+            campaign.Starting();
+            await dbContext.SaveChangesAsync(cancellationToken);
 
-        campaign.Starting();
-        await dbContext.SaveChangesAsync(cancellationToken);
+            var cacheKey = GetCacheKey(campaign.TenantId, campaign.Id);
+            var ttl = TimeSpan.FromDays(30);
+            await CacheContacts(request, campaign, cacheKey, ttl, cancellationToken);
 
-        var cacheKey = GetCacheKey(campaign.TenantId, campaign.Id);
-        var ttl = CalculateCacheTtl(campaign.ScheduledAt);
+            await CacheHtmlTemplate(campaign, ttl, cancellationToken);
+
+            campaign.Start();
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error in campaign {campaignId} processing", campaign.Id);
+            campaign.Failed();
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private async Task CacheHtmlTemplate(Campaign campaign, TimeSpan ttl, CancellationToken cancellationToken)
+    {
+        var htmlTemplateCacheKey = $"{CacheHtmlTemplateKeyPrefix}:{campaign.TenantId}:{campaign.Id}";
+        var htmlTemplate = await getHtmlEmailTemplateClient.GetHtmlEmailTemplateAsync(
+            new GetHtmlEmailTemplateRequest
+            {
+                TemplateId = campaign.TemplateId.ToString(),
+                TenantId = campaign.TenantId.ToString()
+            },
+            deadline: DateTime.UtcNow.AddMinutes(2),
+            cancellationToken: cancellationToken);
+        await _redisDb.StringSetAsync(htmlTemplateCacheKey, JsonSerializer.Serialize(htmlTemplate), ttl);
+    }
+
+    private async Task CacheContacts(CampaignStartingDomainEvent request, Campaign campaign, string cacheKey, TimeSpan ttl, CancellationToken cancellationToken)
+    {
         var contactCount = 0;
 
         using var streamingCall = listCampaignServiceClient.StreamSegmentContacts(
@@ -78,39 +114,6 @@ public sealed class CampaignStartingDomainEventHandler(
     }
 
     private static string GetCacheKey(Guid tenantId, Guid campaignId)
-        => $"{CacheKeyPrefix}:{tenantId}:{campaignId}";
+        => $"{CacheContactsKeyPrefix}:{tenantId}:{campaignId}";
 
-    private static TimeSpan CalculateCacheTtl(DateTime? scheduledAt)
-    {
-        // Default TTL of 24 hours if no scheduled time, otherwise calculate from scheduled time
-        // Adding buffer time for campaign processing
-        const int DefaultTtlHours = 24;
-        const int BufferHours = 2;
-
-        if (scheduledAt is null || scheduledAt <= DateTime.UtcNow)
-        {
-            return TimeSpan.FromHours(DefaultTtlHours);
-        }
-
-        var timeUntilScheduled = scheduledAt.Value - DateTime.UtcNow;
-        return timeUntilScheduled.Add(TimeSpan.FromHours(BufferHours));
-    }
-
-    private sealed class CachedContact
-    {
-        public string Id { get; set; } = default!;
-        public string TenantId { get; set; } = default!;
-        public string Email { get; set; } = default!;
-        public string FirstName { get; set; } = default!;
-        public string LastName { get; set; } = default!;
-        public ContactProcessingStatus Status { get; set; }
-    }
-
-    private enum ContactProcessingStatus
-    {
-        NotProcessed,
-        Processing,
-        Processed,
-        Failed
-    }
 }

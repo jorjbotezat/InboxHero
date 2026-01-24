@@ -31,3 +31,11 @@ public sealed record CampaignCompletedDomainEvent(
 public sealed record CampaignCancelledDomainEvent(
     Guid Id,
     Guid TenantId) : DomainEvent, IRequest;
+
+public sealed record CampaignFailedDomainEvent(
+    Guid Id,
+    Guid TenantId) : DomainEvent, IRequest;
+
+public sealed record CampaignStartedDomainEvent(
+    Guid Id,
+    Guid TenantId) : DomainEvent, IRequest;

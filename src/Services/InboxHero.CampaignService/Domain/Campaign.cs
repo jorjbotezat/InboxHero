@@ -135,21 +135,28 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
         ));
     }
 
-    public void UpdateStatistics(int totalRecipients)
+    public void Start()
     {
-        TotalRecipients = totalRecipients;
+        if (Status != CampaignStatus.Starting)
+            throw new BadRequestException("Cannot start a campaign that is not in the starting state.");
+
+        Status = CampaignStatus.Running;
         LastModifiedAt = DateTime.UtcNow;
+
+        AddDomainEvent(new CampaignStartedDomainEvent(
+            Id: Id,
+            TenantId: TenantId
+        ));
     }
 
-    public void IncrementEmailsSent()
+    public void Failed()
     {
-        EmailsSent++;
+        Status = CampaignStatus.Failed;
         LastModifiedAt = DateTime.UtcNow;
-    }
 
-    public void IncrementEmailsFailed()
-    {
-        EmailsFailed++;
-        LastModifiedAt = DateTime.UtcNow;
+        AddDomainEvent(new CampaignFailedDomainEvent(
+            Id: Id,
+            TenantId: TenantId
+        ));
     }
 }

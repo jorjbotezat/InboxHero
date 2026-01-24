@@ -26,7 +26,7 @@ public sealed class CampaignStartingDomainEventHandler(
             request.CampaignId, request.TenantId);
 
         var campaign = await dbContext.Campaigns
-            .AsNoTracking()
+            //.AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == request.CampaignId && c.TenantId == request.TenantId, cancellationToken);
 
         if (campaign is null)
@@ -36,8 +36,8 @@ public sealed class CampaignStartingDomainEventHandler(
 
         }
 
-        //  campaign.Starting();
-        //  await dbContext.SaveChangesAsync(cancellationToken);
+        campaign.Starting();
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         var cacheKey = GetCacheKey(campaign.TenantId, campaign.Id);
         var ttl = CalculateCacheTtl(campaign.ScheduledAt);
@@ -70,12 +70,12 @@ public sealed class CampaignStartingDomainEventHandler(
 
         if (contactCount > 0)
         {
-                    await _redisDb.KeyExpireAsync(cacheKey, ttl);
-                }
+            await _redisDb.KeyExpireAsync(cacheKey, ttl);
+        }
 
-                logger.LogInformation("Resolved and cached {Count} contacts for CampaignId: {CampaignId}, SegmentId: {SegmentId} with TTL: {Ttl}",
-                    contactCount, request.CampaignId, campaign.SegmentId, ttl);
-            }
+        logger.LogInformation("Resolved and cached {Count} contacts for CampaignId: {CampaignId}, SegmentId: {SegmentId} with TTL: {Ttl}",
+            contactCount, request.CampaignId, campaign.SegmentId, ttl);
+    }
 
     private static string GetCacheKey(Guid tenantId, Guid campaignId)
         => $"{CacheKeyPrefix}:{tenantId}:{campaignId}";

@@ -35,12 +35,14 @@ var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "
     .WithEnvironment("ELASTICSEARCH_HOSTS", elasticsearch.GetEndpoint("http"))
     .WithHttpEndpoint(targetPort: 5601, name: "http")
     .WaitFor(elasticsearch)
-    .WithLifetime(ContainerLifetime.Persistent);
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithParentRelationship(elasticsearch);
 
 // Redis for caching
 var redis = builder.AddRedis("redis")
     .WithDataVolume("inboxHero-redis")
-    .WithLifetime(ContainerLifetime.Persistent);
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithRedisInsight();
 
 // SQL Server for EmailTemplateService
 var sqlServer = builder.AddSqlServer("sqlserver")

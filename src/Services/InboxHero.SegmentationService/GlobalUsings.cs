@@ -6,6 +6,7 @@ global using Elastic.Clients.Elasticsearch;
 global using Elastic.Clients.Elasticsearch.QueryDsl;
 
 global using InboxHero.SegmentationService.Domain;
+global using InboxHero.SegmentationService.Events;
 global using InboxHero.SegmentationService.Infrastructure.DbContexts;
 global using InboxHero.SegmentationService.Infrastructure.Elasticsearch.Strategies;
 global using InboxHero.SegmentationService.Infrastructure.Services;

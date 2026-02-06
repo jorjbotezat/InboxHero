@@ -2,7 +2,7 @@
 
 namespace InboxHero.EmailTemplateService.Infrastructure.DbContexts;
 
-public class EmailTemplateDbContext(DbContextOptions<EmailTemplateDbContext> options) : DbContext(options)
+public class EmailTemplateDbContext(DbContextOptions<EmailTemplateDbContext> options) : DbContext(options), IOutboxDbContext
 {
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
@@ -38,20 +38,8 @@ public class EmailTemplateDbContext(DbContextOptions<EmailTemplateDbContext> opt
             entity.HasIndex(e => new { e.TenantId, e.IsDeleted });
         });
 
-        // OutboxMessage configuration
-        modelBuilder.Entity<OutboxMessage>(entity =>
-        {
-            entity.HasKey(e => e.Id);
-
-            entity.Property(e => e.Type)
-                .IsRequired()
-                .HasMaxLength(200);
-
-            entity.Property(e => e.Payload)
-                .IsRequired();
-
-            entity.HasIndex(e => new { e.Processed, e.OccurredOn });
-            entity.HasIndex(e => e.TenantId);
-        });
+        // OutboxMessage configuration — shared schema + indexes
+        new OutboxMessageEntitySqlTypeConfiguration().Configure(
+            modelBuilder.Entity<OutboxMessage>());
     }
 }

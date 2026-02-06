@@ -7,15 +7,15 @@ import "google/protobuf/timestamp.proto";
 package Campaigns;
 
 service ListCampaignsService{
-    rpc ListCampaigns (ListCampaignsRequest) returns (ListCampaignsResponse);
+    rpc ListCampaigns (ListCampaignsRequest) returns (stream ListCampaignsBatch);
 }
 
 message ListCampaignsRequest {
   google.protobuf.Timestamp scheduledBefore = 1;
+  int32 pageSize = 2;
 }
 
-
-message ListCampaignsResponse {
+message ListCampaignsBatch {
   repeated Campaign campaigns = 1;
 }
 

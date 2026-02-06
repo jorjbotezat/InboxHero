@@ -9,7 +9,7 @@ public sealed class DeleteContactCommandHandler(ContactManagementDbContext dbCon
         var contact = await dbContext.Contacts.FindAsync([request.Id, request.TenantId], cancellationToken)
             ?? throw new NotFoundException($"Contact with ID {request.Id} not found.");
 
-        contact.RemoveDomainEvent(new ContactDeletedDomainEvent(contact));
+        contact.AddDomainEvent(new ContactDeletedDomainEvent(contact));
 
         dbContext.Contacts.Remove(contact);
         await dbContext.SaveChangesAsync(cancellationToken);

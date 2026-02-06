@@ -1,6 +1,6 @@
 ﻿namespace InboxHero.CampaignService.Infrastructure.DbContexts;
 
-public sealed class CampaignDbContext(DbContextOptions<CampaignDbContext> options) : DbContext(options)
+public sealed class CampaignDbContext(DbContextOptions<CampaignDbContext> options) : DbContext(options), IOutboxDbContext
 {
     public DbSet<Campaign> Campaigns => Set<Campaign>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();

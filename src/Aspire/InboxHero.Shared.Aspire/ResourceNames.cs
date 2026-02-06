@@ -1,0 +1,48 @@
+﻿namespace InboxHero.Shared.Aspire;
+
+/// <summary>
+/// Aspire resource / connection string names shared between the AppHost and services.
+/// </summary>
+public static class ResourceNames
+{
+    public const string Kafka = "kafka";
+    public const string Cosmos = "cosmos";
+    public const string Elasticsearch = "elasticsearch";
+    public const string Redis = "redis";
+
+    public const string ContactManagementDb = "inboxHero-ContactManagementdb";
+    public const string SegmentationDb = "inboxHero-SegmentationServicedb";
+    public const string EmailTemplateDb = "inboxHero-EmailTemplatesdb";
+    public const string CampaignDb = "inboxHero-CampaignDb";
+    public const string TemplateStorage = "inboxHero-template-storage";
+
+    /// <summary>
+    /// Cosmos DB logical database names (the second arg to <c>AddCosmosDatabase</c>
+    /// and the <c>databaseName</c> in EF Core <c>UseCosmos</c>).
+    /// </summary>
+    public static class CosmosDatabase
+    {
+        public const string Contacts = "InboxHero.ContactsApi";
+        public const string Segmentation = "InboxHero.Segmentation";
+    }
+
+    /// <summary>
+    /// Cosmos DB container names used in EF Core <c>HasDefaultContainer</c>
+    /// and Azure Function bindings.
+    /// </summary>
+    public static class CosmosContainer
+    {
+        public const string Contacts = "Contacts";
+        public const string Segments = "Segments";
+    }
+
+    /// <summary>
+    /// Aspire project resource names used in <c>AddProject</c> and gRPC service URLs.
+    /// The URL is <c>https://{ServiceName}</c> when using Aspire service discovery.
+    /// </summary>
+    public static class Services
+    {
+        public const string SegmentationService = "inboxhero-segmentationservice";
+        public const string CampaignService = "inboxhero-campaignservice";
+    }
+}

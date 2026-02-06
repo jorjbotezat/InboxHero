@@ -1,4 +1,6 @@
-﻿namespace InboxHero.SegmentationService.Domain;
+﻿using InboxHero.SegmentationService.Events;
+
+namespace InboxHero.SegmentationService.Domain;
 
 public sealed class Segment : AuditableEntity
 {
@@ -12,6 +14,8 @@ public sealed class Segment : AuditableEntity
         TenantId = tenantId;
         Name = name;
         Criteria = criteria;
+
+        AddDomainEvent(new SegmentCreatedDomainEvent(this));
     }
 
     internal void Update(string name, Criteria criteria)
@@ -19,6 +23,8 @@ public sealed class Segment : AuditableEntity
         Name = name;
         Criteria = criteria;
         LastModifiedAt = DateTime.UtcNow;
+
+        AddDomainEvent(new SegmentUpdatedDomainEvent(this));
     }
 
     internal void SetContactCount(long count)

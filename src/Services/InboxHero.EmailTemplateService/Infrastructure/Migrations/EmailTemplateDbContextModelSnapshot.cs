@@ -89,6 +89,10 @@ namespace InboxHero.EmailTemplateService.Infrastructure.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("Error")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<DateTime>("OccurredOn")
                         .HasColumnType("datetime2");
 
@@ -99,8 +103,17 @@ namespace InboxHero.EmailTemplateService.Infrastructure.Migrations
                     b.Property<bool>("Processed")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("ProcessedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("TimeToLive")
+                        .HasColumnType("int");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -109,9 +122,14 @@ namespace InboxHero.EmailTemplateService.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("OccurredOn")
+                        .HasFilter("Processed = 0")
+                        .HasDatabaseName("IX_OutboxMessages_Unprocessed_OccurredOn");
 
-                    b.HasIndex("Processed", "OccurredOn");
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("OccurredOn"), new[] { "Type", "Payload", "TenantId", "Processed", "ProcessedOn", "Error", "RetryCount", "TimeToLive" });
+
+                    b.HasIndex("Processed", "ProcessedOn")
+                        .HasDatabaseName("IX_OutboxMessages_Processed_ProcessedOn");
 
                     b.ToTable("OutboxMessages");
                 });

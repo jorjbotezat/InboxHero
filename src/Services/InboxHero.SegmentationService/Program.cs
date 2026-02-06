@@ -1,8 +1,10 @@
 ﻿using InboxHero.SegmentationService;
 using InboxHero.SegmentationService.Grpc.Services;
 using InboxHero.SegmentationService.Infrastructure;
+using InboxHero.Shared.Aspire;
 using InboxHero.Shared.Ef;
 using InboxHero.Shared.Kafka;
+using InboxHero.Shared.Outbox;
 
 using Microsoft.Azure.Cosmos;
 
@@ -14,7 +16,7 @@ builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 
 builder.Services.AddDbContextPool<SegmentationServiceDbContext>((sp, options) =>
 {
-    options.UseCosmos(builder.Configuration.GetConnectionString("inboxHero-SegmentationServicedb")!, "InboxHero.Segmentation", op =>
+    options.UseCosmos(builder.Configuration.GetConnectionString(ResourceNames.SegmentationDb)!, ResourceNames.CosmosDatabase.Segmentation, op =>
     {
         op.ConnectionMode(ConnectionMode.Gateway);
         op.LimitToEndpoint(true);
@@ -45,16 +47,40 @@ builder.Services.AddSingleton<ElasticQueryFactory>();
 
 builder.AddElasticsearchClient("elasticsearch");
 
-builder.AddKafkaConsumer<string, string>("kafka", b =>
+builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, b =>
 {
     b.Config.GroupId = "segmentation-contact-events-consumer";
 });
 
-builder.Services.AddSingleton(_ => new OutboxEventTypeResolver());
+// Second consumer for segment domain events (keyed to avoid conflicting with the contact-events consumer).
+builder.AddKeyedKafkaConsumer<string, string>("segment-events-consumer", b =>
+{
+    b.Config.GroupId = "segment-events-consumer";
+});
 
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+
+builder.Services.AddSingleton(_ =>
+{
+    var resolver = new OutboxEventTypeResolver();
+    resolver.RegisterFromAssembly(typeof(ISegmentationServiceApiMarker).Assembly);
+    return resolver;
+});
+
+// Consumer: contact-events (default IConsumer)
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, "contact-events"));
+        sp, TopicNames.ContactEvents));
+
+// Consumer: segment-events (keyed IConsumer)
+builder.Services.AddHostedService(sp =>
+{
+    var segmentConsumer = sp.GetRequiredKeyedService<Confluent.Kafka.IConsumer<string, string>>("segment-events-consumer");
+    return ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
+        sp,
+        segmentConsumer,
+        TopicNames.SegmentEvents);
+});
 
 builder.Services.AddOpenApi();
 

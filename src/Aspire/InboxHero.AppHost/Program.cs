@@ -1,11 +1,12 @@
 ﻿using InboxHero.AppHost.Kafka;
+using InboxHero.Shared.Aspire;
 
 using Microsoft.Extensions.DependencyInjection;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 #pragma warning disable ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
-var cosmos = builder.AddAzureCosmosDB("cosmos")
+var cosmos = builder.AddAzureCosmosDB(ResourceNames.Cosmos)
     .RunAsPreviewEmulator(options =>
     {
         options.WithDataExplorer();
@@ -14,17 +15,17 @@ var cosmos = builder.AddAzureCosmosDB("cosmos")
     });
 #pragma warning restore ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
-var contactDb = cosmos.AddCosmosDatabase("inboxHero-ContactManagementdb", "InboxHero.ContactsApi");
+var contactDb = cosmos.AddCosmosDatabase(ResourceNames.ContactManagementDb, ResourceNames.CosmosDatabase.Contacts);
 
 // Register eventing subscriber to create Kafka topics
 builder.Eventing.Subscribe<AfterResourcesCreatedEvent>((e, ct) => KafkaTopicLifecycleHook.HandleAsync(e, ct));
 
-var kafka = builder.AddKafka("kafka")
+var kafka = builder.AddKafka(ResourceNames.Kafka)
     .WithKafkaUI()
     .WithDataVolume("inboxHero-kafka")
     .WithLifetime(ContainerLifetime.Persistent);
 
-var elasticsearch = builder.AddElasticsearch("elasticsearch")
+var elasticsearch = builder.AddElasticsearch(ResourceNames.Elasticsearch)
     .WithDataVolume("inboxHero-elasticsearch")
      .WithEnvironment("xpack.security.enabled", "false")
      .WithLifetime(ContainerLifetime.Persistent);
@@ -39,7 +40,7 @@ var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "
     .WithParentRelationship(elasticsearch);
 
 // Redis for caching
-var redis = builder.AddRedis("redis")
+var redis = builder.AddRedis(ResourceNames.Redis)
     .WithDataVolume("inboxHero-redis")
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRedisInsight();
@@ -49,20 +50,21 @@ var sqlServer = builder.AddSqlServer("sqlserver")
     .WithDataVolume("inboxHero-sqlserver")
     .WithLifetime(ContainerLifetime.Persistent);
 
-var emailTemplateDb = sqlServer.AddDatabase("inboxHero-EmailTemplatesdb");
+var emailTemplateDb = sqlServer.AddDatabase(ResourceNames.EmailTemplateDb);
 
 // Azure Storage (used by both Azure Functions and EmailTemplateService)
 var storage = builder.AddAzureStorage("inboxHero-storage")
                      .RunAsEmulator();
 
-var blobs = storage.AddBlobs("inboxHero-template-storage");
+var blobs = storage.AddBlobs(ResourceNames.TemplateStorage);
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
     .WithReference(contactDb)
     .WaitFor(contactDb)
     .WithReference(kafka)
     .WaitFor(kafka)
-    .EnsureTopicExists(kafka, "contact-events")
+    .EnsureTopicExists(kafka, TopicNames.ContactEvents)
+    .EnsureTopicExists(kafka, TopicNames.ContactEventsDlq)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch);
 
@@ -76,7 +78,7 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-a
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch);
 
-var segmentDb = cosmos.AddCosmosDatabase("inboxHero-SegmentationServicedb", "InboxHero.Segmentation");
+var segmentDb = cosmos.AddCosmosDatabase(ResourceNames.SegmentationDb, ResourceNames.CosmosDatabase.Segmentation);
 
 var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>("inboxhero-segmentationservice")
     .WithReference(segmentDb)
@@ -84,7 +86,9 @@ var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationServ
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
     .WithReference(kafka)
-    .WaitFor(kafka);
+    .WaitFor(kafka)
+    .EnsureTopicExists(kafka, TopicNames.SegmentEvents)
+    .EnsureTopicExists(kafka, TopicNames.SegmentEventsDlq);
 
 var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateService>("inboxhero-emailtemplateservice")
     .WithReference(emailTemplateDb)
@@ -93,10 +97,11 @@ var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateSe
     .WaitFor(blobs)
     .WithReference(kafka)
     .WaitFor(kafka)
-    .EnsureTopicExists(kafka, "template-events");
+    .EnsureTopicExists(kafka, TopicNames.TemplateEvents)
+    .EnsureTopicExists(kafka, TopicNames.TemplateEventsDlq);
 
 var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>("inboxhero-campaignservice")
-    .WithReference(sqlServer.AddDatabase("inboxHero-CampaignDb"))
+    .WithReference(sqlServer.AddDatabase(ResourceNames.CampaignDb))
     .WaitFor(sqlServer)
     .WithReference(kafka)
     .WaitFor(kafka)
@@ -129,6 +134,7 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctio
     .WaitFor(campaignService)
     .WithReference(kafka)
     .WaitFor(kafka)
-    .EnsureTopicExists(kafka, "campaigns-events");
+    .EnsureTopicExists(kafka, TopicNames.CampaignEvents)
+    .EnsureTopicExists(kafka, TopicNames.CampaignEventsDlq);
 
 builder.Build().Run();

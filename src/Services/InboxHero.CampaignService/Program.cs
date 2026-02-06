@@ -1,6 +1,6 @@
-﻿using InboxHero.CampaignService.Events;
-using InboxHero.CampaignService.Grpc.Services;
+﻿using InboxHero.CampaignService.Grpc.Services;
 using InboxHero.SegmentationService.Grpc.Protos.Segments;
+using InboxHero.Shared.Aspire;
 using InboxHero.Shared.Kafka;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,7 +15,7 @@ builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 // SQL Server DbContext
 builder.Services.AddDbContextPool<CampaignDbContext>((sp, options) =>
 {
-    options.UseSqlServer(builder.Configuration.GetConnectionString("inboxHero-CampaignDb")!);
+    options.UseSqlServer(builder.Configuration.GetConnectionString(ResourceNames.CampaignDb)!);
     options.AddInterceptors(sp.GetRequiredService<PublishDomainEventInterceptor>());
 });
 
@@ -29,22 +29,29 @@ builder.Services.AddMediatR(config =>
 builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
-    resolver.Register<CampaignStartingDomainEvent>();
+    resolver.RegisterFromAssembly(typeof(ICampaignServiceApiMarker).Assembly);
     return resolver;
 });
 
-builder.AddKafkaConsumer<string, string>("kafka", builder =>
+builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, builder =>
 {
     builder.Config.GroupId = "campaigns-events";
 });
 
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, "campaigns-events"));
+        sp, TopicNames.CampaignEvents));
 
+builder.Services.AddHostedService(sp =>
+    ActivatorUtilities.CreateInstance<SqlOutboxProcessor<CampaignDbContext>>(
+        sp, TopicNames.CampaignEvents));
+
+builder.Services.AddHostedService<SqlOutboxCleaner<CampaignDbContext>>();
 
 builder.Services.AddGrpcClient<ListSegmentContactsService.ListSegmentContactsServiceClient>(client =>
-    client.Address = new Uri("https://inboxhero-segmentationservice"));
+    client.Address = new Uri($"https://{ResourceNames.Services.SegmentationService}"));
 
 // Endpoints
 builder.Services.AddEndpoints(typeof(ICampaignServiceApiMarker));

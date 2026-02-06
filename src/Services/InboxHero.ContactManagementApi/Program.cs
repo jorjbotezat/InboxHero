@@ -1,4 +1,6 @@
-﻿var builder = WebApplication.CreateBuilder(args);
+﻿using InboxHero.Shared.Aspire;
+
+var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
@@ -6,7 +8,7 @@ builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 
 builder.Services.AddDbContextPool<ContactManagementDbContext>((sp, options) =>
 {
-    options.UseCosmos(builder.Configuration.GetConnectionString("inboxHero-ContactManagementdb")!, "InboxHero.ContactsApi", (op) =>
+    options.UseCosmos(builder.Configuration.GetConnectionString(ResourceNames.ContactManagementDb)!, ResourceNames.CosmosDatabase.Contacts, (op) =>
     {
         op.ConnectionMode(ConnectionMode.Gateway);
         op.LimitToEndpoint(true);
@@ -22,20 +24,20 @@ builder.Services.AddMediatR(config =>
     config.Lifetime = ServiceLifetime.Scoped;
 });
 
-builder.AddKafkaConsumer<string, string>("kafka", builder =>
+builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, builder =>
 {
     builder.Config.GroupId = "contact-events-indexer";
 });
 
-builder.AddElasticsearchClient("elasticsearch");
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 
-// Event type resolver registrations for this service
+builder.AddElasticsearchClient(ResourceNames.Elasticsearch);
+
+// Event type resolver — auto-register all domain events in this assembly
 builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
-    resolver.Register<ContactCreatedDomainEvent>();
-    resolver.Register<ContactDeletedDomainEvent>();
-    resolver.Register<ContactUpdatedDomainEvent>();
+    resolver.RegisterFromAssembly(typeof(IContactManagementApiMarker).Assembly);
     return resolver;
 });
 
@@ -45,7 +47,7 @@ builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
 // Use the shared Kafka indexer; get topic from config
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, "contact-events"));
+        sp, TopicNames.ContactEvents));
 
 var app = builder.Build();
 

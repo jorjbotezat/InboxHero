@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace InboxHero.Shared.Ef;
 
-public class PublishDomainEventInterceptor() : SaveChangesInterceptor
+public sealed class PublishDomainEventInterceptor() : SaveChangesInterceptor
 {
     private static readonly JsonSerializerOptions jsonSerializerOptions = new(JsonSerializerDefaults.Web);
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)

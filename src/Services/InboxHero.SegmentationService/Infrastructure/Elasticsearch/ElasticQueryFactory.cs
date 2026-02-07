@@ -1,6 +1,6 @@
 ﻿namespace InboxHero.SegmentationService.Infrastructure;
 
-public class ElasticQueryFactory
+public sealed class ElasticQueryFactory
 {
     private readonly CriteriaQueryStrategyResolver _strategyResolver;
 

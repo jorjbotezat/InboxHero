@@ -1,6 +1,6 @@
 ﻿namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 
-public class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Contact>
+public sealed class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Contact>
 {
     public void Configure(EntityTypeBuilder<Contact> builder)
     {

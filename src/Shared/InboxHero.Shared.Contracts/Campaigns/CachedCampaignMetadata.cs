@@ -1,8 +1,8 @@
 ﻿namespace InboxHero.Shared.Contracts.Campaigns;
 
-public sealed class CachedCampaignMetadata
+public sealed record CachedCampaignMetadata
 {
-    public string FromName { get; set; } = default!;
-    public string FromEmail { get; set; } = default!;
-    public string Subject { get; set; } = default!;
+    public string FromName { get; init; } = default!;
+    public string FromEmail { get; init; } = default!;
+    public string Subject { get; init; } = default!;
 }

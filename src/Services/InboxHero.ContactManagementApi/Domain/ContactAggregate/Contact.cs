@@ -1,6 +1,6 @@
 ﻿namespace InboxHero.ContactManagement.Domain.ContactAggregate;
 
-public class Contact : AuditableEntity, IAggregateRoot
+public sealed class Contact : AuditableEntity, IAggregateRoot
 {
     [DisallowNull] public EmailAddress Email { get; } = null!;
 

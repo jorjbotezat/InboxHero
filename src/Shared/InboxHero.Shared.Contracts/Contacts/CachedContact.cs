@@ -1,11 +1,11 @@
 ﻿namespace InboxHero.Shared.Contracts.Contacts;
 
-public sealed class CachedContact
+public sealed record CachedContact
 {
-    public string Id { get; set; } = default!;
-    public string TenantId { get; set; } = default!;
-    public string Email { get; set; } = default!;
-    public string FirstName { get; set; } = default!;
-    public string LastName { get; set; } = default!;
-    public ContactProcessingStatus Status { get; set; }
+    public string Id { get; init; } = default!;
+    public string TenantId { get; init; } = default!;
+    public string Email { get; init; } = default!;
+    public string FirstName { get; init; } = default!;
+    public string LastName { get; init; } = default!;
+    public ContactProcessingStatus Status { get; init; }
 }

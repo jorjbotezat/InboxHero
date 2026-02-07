@@ -2,7 +2,7 @@
 
 namespace InboxHero.EmailTemplateService.Infrastructure.DbContexts;
 
-public class EmailTemplateDbContext(DbContextOptions<EmailTemplateDbContext> options) : DbContext(options)
+public sealed class EmailTemplateDbContext(DbContextOptions<EmailTemplateDbContext> options) : DbContext(options)
 {
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();

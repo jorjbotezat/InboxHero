@@ -1,5 +1,6 @@
 ﻿namespace InboxHero.Shared.Contracts.Contacts;
-public sealed class ContactSearchDocument
+
+public sealed record ContactSearchDocument
 {
     public Guid TenantId { get; init; }
     public Guid Id { get; init; }

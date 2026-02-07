@@ -2,6 +2,7 @@
 using System.Text.Json.Serialization;
 
 namespace InboxHero.Shared.Kernel.SeedWork;
+
 public abstract class HasDomainEventsBase
 {
     private readonly List<DomainEvent> _domainEvents = [];
@@ -10,7 +11,7 @@ public abstract class HasDomainEventsBase
     [JsonIgnore]
     public IReadOnlyCollection<DomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 
-    protected void AddDomainEvent(DomainEvent domainEvent)
+    public void AddDomainEvent(DomainEvent domainEvent)
     {
         ArgumentNullException.ThrowIfNull(domainEvent);
         _domainEvents.Add(domainEvent);

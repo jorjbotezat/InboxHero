@@ -12,7 +12,6 @@ global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.TenantContext;
 
 global using MediatR;
-global using Microsoft.EntityFrameworkCore;
 
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.AspNetCore.Mvc;

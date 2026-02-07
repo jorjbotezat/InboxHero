@@ -1,6 +1,0 @@
-@baseUrl = http://localhost:7251/api
-@tenantId = 08fa3a83-ceec-411c-90f8-fff7b98f27af
-
-### Sync tenant contacts to Elasticsearch
-POST {{baseUrl}}/SyncTenantContactsToElasticSearchFunction?tenantId={{tenantId}}
-Content-Type: application/json

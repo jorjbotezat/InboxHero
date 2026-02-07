@@ -1,0 +1,19 @@
+﻿namespace InboxHero.Shared.Aspire;
+
+/// <summary>
+/// Kafka topic names shared between the Aspire AppHost and all services.
+/// </summary>
+public static class TopicNames
+{
+    public const string ContactEvents = "contact-events";
+    public const string ContactEventsDlq = "contact-events-dlq";
+
+    public const string SegmentEvents = "segment-events";
+    public const string SegmentEventsDlq = "segment-events-dlq";
+
+    public const string TemplateEvents = "template-events";
+    public const string TemplateEventsDlq = "template-events-dlq";
+
+    public const string CampaignEvents = "campaigns-events";
+    public const string CampaignEventsDlq = "campaigns-events-dlq";
+}

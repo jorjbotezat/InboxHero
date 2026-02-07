@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Events;
+﻿namespace InboxHero.CampaignService.Events;
 
 public record CampaignStartingDomainEvent : DomainEvent, IRequest
 {

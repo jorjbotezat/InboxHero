@@ -14,5 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
+    <ProjectReference Include="..\InboxHero.Shared.Aspire\InboxHero.Shared.Aspire.csproj" />
   </ItemGroup>
 </Project>

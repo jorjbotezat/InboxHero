@@ -1,4 +1,6 @@
-﻿namespace InboxHero.SegmentationService.Infrastructure.DbContexts;
+﻿using InboxHero.Shared.Aspire;
+
+namespace InboxHero.SegmentationService.Infrastructure.DbContexts;
 
 public sealed class SegmentationServiceDbContext(DbContextOptions<SegmentationServiceDbContext> options) : DbContext(options)
 {
@@ -6,7 +8,7 @@ public sealed class SegmentationServiceDbContext(DbContextOptions<SegmentationSe
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasDefaultContainer("Segments");
+        modelBuilder.HasDefaultContainer(ResourceNames.CosmosContainer.Segments);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SegmentationServiceDbContext).Assembly);
 

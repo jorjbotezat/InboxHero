@@ -1,4 +1,5 @@
 ﻿using InboxHero.CampaignService.AzureFunctions.Grpc.Protos.Campaign;
+using InboxHero.Shared.Aspire;
 
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Builder;
@@ -16,8 +17,8 @@ builder.Services
     .ConfigureFunctionsApplicationInsights();
 
 builder.Services.AddGrpcClient<ListCampaignsService.ListCampaignsServiceClient>(client =>
-    client.Address = new Uri("https://inboxhero-campaignservice"));
+    client.Address = new Uri($"https://{ResourceNames.Services.CampaignService}"));
 
-builder.AddKafkaProducer<string, string>("kafka");
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 
 builder.Build().Run();

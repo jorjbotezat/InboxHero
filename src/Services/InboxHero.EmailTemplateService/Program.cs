@@ -1,4 +1,6 @@
-using InboxHero.EmailTemplateService.Infrastructure.Storage;
+﻿using InboxHero.EmailTemplateService.Infrastructure.Storage;
+using InboxHero.Shared.Aspire;
+using InboxHero.Shared.Outbox;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,7 +11,7 @@ builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 // SQL Server DbContext
 builder.Services.AddDbContextPool<EmailTemplateDbContext>((sp, options) =>
 {
-    options.UseSqlServer(builder.Configuration.GetConnectionString("inboxHero-EmailTemplatesdb")!);
+    options.UseSqlServer(builder.Configuration.GetConnectionString(ResourceNames.EmailTemplateDb)!);
     options.AddInterceptors(sp.GetRequiredService<PublishDomainEventInterceptor>());
 });
 
@@ -26,16 +28,29 @@ builder.Services.AddMediatR(config =>
 });
 
 // Kafka Consumer for outbox pattern
-builder.AddKafkaConsumer<string, string>("kafka", b =>
+builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, b =>
 {
     b.Config.GroupId = "template-events-consumer";
 });
 
-builder.Services.AddSingleton(_ => new OutboxEventTypeResolver());
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+
+builder.Services.AddSingleton(_ =>
+{
+    var resolver = new OutboxEventTypeResolver();
+    resolver.RegisterFromAssembly(typeof(IEmailTemplateServiceApiMarker).Assembly);
+    return resolver;
+});
 
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, "template-events"));
+        sp, TopicNames.TemplateEvents));
+
+builder.Services.AddHostedService(sp =>
+    ActivatorUtilities.CreateInstance<SqlOutboxProcessor<EmailTemplateDbContext>>(
+        sp, TopicNames.TemplateEvents));
+
+builder.Services.AddHostedService<SqlOutboxCleaner<EmailTemplateDbContext>>();
 
 builder.Services.AddOpenApi();
 

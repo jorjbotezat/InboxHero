@@ -1,4 +1,6 @@
-﻿using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
+﻿using InboxHero.EmailTemplateService.Events;
+
+using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
 
 namespace InboxHero.EmailTemplateService.Domain;
 
@@ -43,7 +45,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         // Build blob paths
         HtmlBlobPath = BuildHtmlBlobPath(tenantId, Id);
 
-        //AddDomainEvent(new EmailTemplateCreatedDomainEvent(this));
+        AddDomainEvent(new EmailTemplateCreatedDomainEvent(this));
     }
 
     // Factory: HTML-only (user-provided template)
@@ -76,7 +78,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         LastModifiedAt = DateTime.UtcNow;
 
-        //AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
+        AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
     }
 
     public void MarkAsHtmlOnlyTemplate()
@@ -85,7 +87,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         {
             BeeFreeJsonBlobPath = null;
             LastModifiedAt = DateTime.UtcNow;
-            //AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
+            AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
         }
     }
 
@@ -95,7 +97,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         {
             BeeFreeJsonBlobPath = BuildBeeFreeJsonBlobPath(TenantId, Id);
             LastModifiedAt = DateTime.UtcNow;
-            //AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
+            AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
         }
     }
 
@@ -103,7 +105,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
     public void MarkContentUpdated()
     {
         LastModifiedAt = DateTime.UtcNow;
-        //AddDomainEvent(new EmailTemplateContentUpdatedDomainEvent(this));
+        AddDomainEvent(new EmailTemplateContentUpdatedDomainEvent(this));
     }
 
     public void Publish()
@@ -114,7 +116,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         PublishedAt = DateTime.UtcNow;
         LastModifiedAt = DateTime.UtcNow;
 
-        //AddDomainEvent(new EmailTemplatePublishedDomainEvent(this));
+        AddDomainEvent(new EmailTemplatePublishedDomainEvent(this));
     }
 
     public void Unpublish()
@@ -134,7 +136,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         DeletedAt = DateTime.UtcNow;
         LastModifiedAt = DateTime.UtcNow;
 
-        //AddDomainEvent(new EmailTemplateDeletedDomainEvent(this));
+        AddDomainEvent(new EmailTemplateDeletedDomainEvent(this));
     }
 
     public void Restore()

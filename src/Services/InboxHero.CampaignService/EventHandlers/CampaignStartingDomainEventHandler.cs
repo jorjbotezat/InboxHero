@@ -4,6 +4,7 @@ using Grpc.Core;
 
 using InboxHero.CampaignService.Events;
 using InboxHero.SegmentationService.Grpc.Protos.Segments;
+using InboxHero.Shared.Contracts.Campaigns;
 using InboxHero.Shared.Contracts.Contacts;
 
 using InboxHeroInboxHero.CampaignService.Grpc.Protos.EmailTemplate;
@@ -24,6 +25,7 @@ public sealed class CampaignStartingDomainEventHandler(
 
     private const string CacheContactsKeyPrefix = "campaign:contacts";
     private const string CacheHtmlTemplateKeyPrefix = "campaign:htmltemplate";
+    private const string CacheMetadataKeyPrefix = "campaign:metadata";
 
     public async Task Handle(CampaignStartingDomainEvent request, CancellationToken cancellationToken)
     {
@@ -49,6 +51,8 @@ public sealed class CampaignStartingDomainEventHandler(
             await CacheContacts(request, campaign, cacheKey, ttl, cancellationToken);
 
             await CacheHtmlTemplate(campaign, ttl, cancellationToken);
+
+            await CacheCampaignMetadata(campaign, ttl);
 
             campaign.Start();
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -115,5 +119,19 @@ public sealed class CampaignStartingDomainEventHandler(
 
     private static string GetCacheKey(Guid tenantId, Guid campaignId)
         => $"{CacheContactsKeyPrefix}:{tenantId}:{campaignId}";
+
+    private async Task CacheCampaignMetadata(Campaign campaign, TimeSpan ttl)
+    {
+        var metadataKey = $"{CacheMetadataKeyPrefix}:{campaign.TenantId}:{campaign.Id}";
+        var metadata = new CachedCampaignMetadata
+        {
+            FromName = campaign.FromName,
+            FromEmail = campaign.FromEmail,
+            Subject = campaign.Subject
+        };
+        await _redisDb.StringSetAsync(metadataKey, JsonSerializer.Serialize(metadata), ttl);
+
+        logger.LogInformation("Cached campaign metadata for CampaignId: {CampaignId}", campaign.Id);
+    }
 
 }

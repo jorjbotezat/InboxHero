@@ -13,6 +13,7 @@ global using InboxHero.ContactManagementApi;
 global using InboxHero.ContactManagementApi.Events;
 global using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 global using InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
+global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.ElasticSearch;

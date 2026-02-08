@@ -1,8 +1,15 @@
 ﻿using InboxHero.Shared.Aspire;
+using InboxHero.Shared.Contracts.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.TypeInfoResolverChain.Add(InboxHero.ContactManagementApi.Serialization.ContactManagementJsonContext.Default);
+    options.SerializerOptions.TypeInfoResolverChain.Add(SharedContractsJsonContext.Default);
+});
 
 builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 

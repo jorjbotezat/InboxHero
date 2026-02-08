@@ -10,6 +10,7 @@ global using InboxHero.SegmentationService.Events;
 global using InboxHero.SegmentationService.Infrastructure.DbContexts;
 global using InboxHero.SegmentationService.Infrastructure.Elasticsearch.Strategies;
 global using InboxHero.SegmentationService.Infrastructure.Services;
+global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;

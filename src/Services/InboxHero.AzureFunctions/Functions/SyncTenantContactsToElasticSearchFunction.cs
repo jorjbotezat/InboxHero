@@ -1,6 +1,7 @@
 ﻿using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.Core.Bulk;
 
+using InboxHero.Shared.Aspire;
 using InboxHero.Shared.Contracts.Contacts;
 
 using Microsoft.AspNetCore.Http;
@@ -20,9 +21,6 @@ public sealed class SyncTenantContactsToElasticSearchFunction(
     private readonly CosmosClient _cosmosClient = cosmosClient;
     private readonly ElasticsearchClient _elasticsearchClient = elasticsearchClient;
 
-    private const string DatabaseName = "InboxHero.ContactsApi";
-    private const string ContainerName = "Contacts";
-
     private const int BatchSize = 1_000;
 
     [Function("SyncTenantContactsToElasticSearchFunction")]
@@ -39,7 +37,7 @@ public sealed class SyncTenantContactsToElasticSearchFunction(
             return new BadRequestObjectResult("The tenantId query parameter is not a valid GUID.");
         }
 
-        var container = _cosmosClient.GetContainer(DatabaseName, ContainerName);
+        var container = _cosmosClient.GetContainer(ResourceNames.CosmosDatabase.Contacts, ResourceNames.CosmosContainer.Contacts);
 
 
 
@@ -76,7 +74,7 @@ public sealed class SyncTenantContactsToElasticSearchFunction(
             .ToList<IBulkOperation>();
 
         var bulkResponse = await _elasticsearchClient.BulkAsync(b => b
-                       .Index("contacts")
+                       .Index(ResourceNames.ElasticsearchIndex.Contacts)
                        .IndexMany(contacts, (descriptor, doc) =>
                            descriptor.Id(ContactSearchDocument.ComposeEsId(doc.TenantId, doc.Id))));
 

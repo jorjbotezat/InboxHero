@@ -1,10 +1,18 @@
 ﻿using InboxHero.EmailTemplateService.Infrastructure.Storage;
+using InboxHero.EmailTemplateService.Serialization;
 using InboxHero.Shared.Aspire;
+using InboxHero.Shared.Contracts.Serialization;
 using InboxHero.Shared.Outbox;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.TypeInfoResolverChain.Add(EmailTemplateServiceJsonContext.Default);
+    options.SerializerOptions.TypeInfoResolverChain.Add(SharedContractsJsonContext.Default);
+});
 
 builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 
@@ -17,7 +25,7 @@ builder.Services.AddDbContextPool<EmailTemplateDbContext>((sp, options) =>
 
 // Azure Blob Storage
 builder.Services.AddSingleton(x =>
-    new BlobServiceClient(builder.Configuration.GetConnectionString("inboxHero-template-storage")));
+    new BlobServiceClient(builder.Configuration.GetConnectionString(ResourceNames.TemplateStorage)));
 builder.Services.AddScoped<ITemplateStorageService, AzureBlobTemplateStorage>();
 
 builder.Services.AddEndpoints(typeof(IEmailTemplateServiceApiMarker));

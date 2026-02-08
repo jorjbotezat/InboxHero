@@ -3,7 +3,7 @@ namespace InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
 
 public sealed class ContactEventIndex : IEventIndex
 {
-    public const string IndexNameConst = "contacts";
+    public const string IndexNameConst = ResourceNames.ElasticsearchIndex.Contacts;
     public string IndexName => IndexNameConst;
 
     public Action<CreateIndexRequestDescriptor> Selector =>

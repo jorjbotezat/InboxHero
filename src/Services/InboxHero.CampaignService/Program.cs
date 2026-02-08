@@ -1,11 +1,20 @@
 ﻿using InboxHero.CampaignService.Grpc.Services;
+using InboxHero.CampaignService.Serialization;
 using InboxHero.SegmentationService.Grpc.Protos.Segments;
 using InboxHero.Shared.Aspire;
+using InboxHero.Shared.Contracts.Serialization;
 using InboxHero.Shared.Kafka;
+using InboxHeroInboxHero.CampaignService.Grpc.Protos.EmailTemplate;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.TypeInfoResolverChain.Add(CampaignServiceJsonContext.Default);
+    options.SerializerOptions.TypeInfoResolverChain.Add(SharedContractsJsonContext.Default);
+});
 
 // Redis for caching campaign contacts
 builder.AddRedisClient("redis");
@@ -52,6 +61,9 @@ builder.Services.AddHostedService<SqlOutboxCleaner<CampaignDbContext>>();
 
 builder.Services.AddGrpcClient<ListSegmentContactsService.ListSegmentContactsServiceClient>(client =>
     client.Address = new Uri($"https://{ResourceNames.Services.SegmentationService}"));
+
+builder.Services.AddGrpcClient<GetHtmlEmailTemplateService.GetHtmlEmailTemplateServiceClient>(client =>
+    client.Address = new Uri($"https://{ResourceNames.Services.EmailTemplateService}"));
 
 // Endpoints
 builder.Services.AddEndpoints(typeof(ICampaignServiceApiMarker));

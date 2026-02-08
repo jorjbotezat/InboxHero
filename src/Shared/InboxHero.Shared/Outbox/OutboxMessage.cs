@@ -1,5 +1,5 @@
 ﻿namespace InboxHero.Shared.Outbox;
-public class OutboxMessage
+public sealed class OutboxMessage
 {
     /// <summary>
     /// 90 days in seconds. Applied to processed outbox messages in Cosmos DB.

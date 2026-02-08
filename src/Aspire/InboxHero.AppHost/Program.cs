@@ -108,7 +108,9 @@ var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>("in
     .WithReference(redis)
     .WaitFor(redis)
     .WithReference(segmentationService)
-    .WaitFor(segmentationService);
+    .WaitFor(segmentationService)
+    .WithReference(emailTemplateService)
+    .WaitFor(emailTemplateService);
 
 // API Gateway - aggregates all services with YARP and Scalar UI
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
@@ -122,7 +124,7 @@ var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-ap
     .WaitFor(campaignService);
 
 // Angular Web Frontend
-builder.AddNpmApp("inboxhero-web", "../../Web/InboxHero.Web")
+builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start")
     .WithReference(apiGateway)
     .WaitFor(apiGateway)
     .WithHttpEndpoint(targetPort: 4200)

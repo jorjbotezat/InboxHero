@@ -8,7 +8,7 @@ public sealed class SegmentSearchService(
     ElasticsearchClient elasticsearchClient,
     ElasticQueryFactory elasticQueryFactory) : ISegmentSearchService
 {
-    private const string ContactsIndexName = "contacts";
+    private const string ContactsIndexName = ResourceNames.ElasticsearchIndex.Contacts;
 
     public async Task<IReadOnlyCollection<ContactSearchDocument>> GetContactsAsync(
         Segment segment,

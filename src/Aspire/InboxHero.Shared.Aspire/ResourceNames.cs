@@ -43,6 +43,15 @@ public static class ResourceNames
     public static class Services
     {
         public const string SegmentationService = "inboxhero-segmentationservice";
+        public const string EmailTemplateService = "inboxhero-emailtemplateservice";
         public const string CampaignService = "inboxhero-campaignservice";
+    }
+
+    /// <summary>
+    /// Elasticsearch index names shared across services and Azure Functions.
+    /// </summary>
+    public static class ElasticsearchIndex
+    {
+        public const string Contacts = "contacts";
     }
 }

@@ -1,7 +1,9 @@
 ﻿using InboxHero.SegmentationService;
 using InboxHero.SegmentationService.Grpc.Services;
 using InboxHero.SegmentationService.Infrastructure;
+using InboxHero.SegmentationService.Serialization;
 using InboxHero.Shared.Aspire;
+using InboxHero.Shared.Contracts.Serialization;
 using InboxHero.Shared.Ef;
 using InboxHero.Shared.Kafka;
 using InboxHero.Shared.Outbox;
@@ -11,6 +13,12 @@ using Microsoft.Azure.Cosmos;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.TypeInfoResolverChain.Add(SegmentationServiceJsonContext.Default);
+    options.SerializerOptions.TypeInfoResolverChain.Add(SharedContractsJsonContext.Default);
+});
 
 builder.Services.AddSingleton<PublishDomainEventInterceptor>();
 
@@ -53,9 +61,10 @@ builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, b =>
 });
 
 // Second consumer for segment domain events (keyed to avoid conflicting with the contact-events consumer).
-builder.AddKeyedKafkaConsumer<string, string>("segment-events-consumer", b =>
+builder.AddKeyedKafkaConsumer<string, string>("segment-events-consumer", settings =>
 {
-    b.Config.GroupId = "segment-events-consumer";
+    settings.ConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
+    settings.Config.GroupId = "segment-events-consumer";
 });
 
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);

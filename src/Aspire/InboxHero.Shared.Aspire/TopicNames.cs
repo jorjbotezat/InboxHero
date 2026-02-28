@@ -16,4 +16,7 @@ public static class TopicNames
 
     public const string CampaignEvents = "campaigns-events";
     public const string CampaignEventsDlq = "campaigns-events-dlq";
+
+    public const string AnalyticsEvents = "analytics-events";
+    public const string AnalyticsEventsDlq = "analytics-events-dlq";
 }

@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AngleSharp" />
     <PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Aspire.Confluent.Kafka" />
     <PackageReference Include="Aspire.StackExchange.Redis" />
@@ -32,6 +33,7 @@
   <ItemGroup>
     <Protobuf Include="Grpc/Protos/Campaign/listCampaigns.proto" GrpcServices="Server" />
     <Protobuf Include="Grpc/Protos/Segments/listSegmentContacts.proto" GrpcServices="Client" />
+    <Protobuf Include="Grpc/Protos/Segments/getSegment.proto" GrpcServices="Client" />
     <Protobuf Include="Grpc/Protos/EmailTemplates/getHtmlEmailTemplate.proto" GrpcServices="Client" />
   </ItemGroup>
 

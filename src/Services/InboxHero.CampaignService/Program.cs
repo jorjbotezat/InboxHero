@@ -1,12 +1,4 @@
-﻿using InboxHero.CampaignService.Grpc.Services;
-using InboxHero.CampaignService.Serialization;
-using InboxHero.SegmentationService.Grpc.Protos.Segments;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Serialization;
-using InboxHero.Shared.Kafka;
-using InboxHeroInboxHero.CampaignService.Grpc.Protos.EmailTemplate;
-
-var builder = WebApplication.CreateBuilder(args);
+﻿var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
@@ -60,6 +52,9 @@ builder.Services.AddHostedService(sp =>
 builder.Services.AddHostedService<SqlOutboxCleaner<CampaignDbContext>>();
 
 builder.Services.AddGrpcClient<ListSegmentContactsService.ListSegmentContactsServiceClient>(client =>
+    client.Address = new Uri($"https://{ResourceNames.Services.SegmentationService}"));
+
+builder.Services.AddGrpcClient<GetSegmentService.GetSegmentServiceClient>(client =>
     client.Address = new Uri($"https://{ResourceNames.Services.SegmentationService}"));
 
 builder.Services.AddGrpcClient<GetHtmlEmailTemplateService.GetHtmlEmailTemplateServiceClient>(client =>

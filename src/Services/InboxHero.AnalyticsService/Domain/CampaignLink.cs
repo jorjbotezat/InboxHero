@@ -4,7 +4,7 @@ public sealed class CampaignLink : Entity
 {
     public CampaignLink(Guid id, Guid tenantId, Guid campaignId, string originalUrl, int position)
     {
-        if (Id == Guid.Empty)
+        if (id == Guid.Empty)
             throw new ValidationException(nameof(Id), "Id cannot be empty");
 
         if (tenantId == Guid.Empty)

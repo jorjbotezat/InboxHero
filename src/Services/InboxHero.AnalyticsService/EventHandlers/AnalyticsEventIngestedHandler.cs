@@ -17,7 +17,7 @@ public sealed class AnalyticsEventIngestedHandler(
             INSERT INTO \"AnalyticsEvents\"
                 (\"Id\", \"EventType\", \"CampaignId\", \"ContactId\", \"TenantId\", \"Timestamp\", \"LinkId\", \"Url\", \"UserAgent\", \"IpHash\")
             VALUES
-                ({request.Id}, {request.EventType}, {request.CampaignId}, {request.ContactId}, {request.TenantId}, {request.Timestamp}, {request.LinkId}, {request.Url}, {request.UserAgent}, {request.IpHash})
+                ({request.Id}, {request.EventType.ToString()}, {request.CampaignId}, {request.ContactId}, {request.TenantId}, {request.Timestamp}, {request.LinkId}, {request.Url}, {request.UserAgent}, {request.IpHash})
             ON CONFLICT (\"Id\") DO NOTHING
             """, cancellationToken);
 

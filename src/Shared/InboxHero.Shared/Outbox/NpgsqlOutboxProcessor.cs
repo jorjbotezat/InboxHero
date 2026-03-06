@@ -106,36 +106,24 @@ public sealed class NpgsqlOutboxProcessor<TContext>(
 
             try
             {
-                producer.Produce(
+                await producer.ProduceAsync(
                     _topicName,
                     new Message<string, string>
                     {
                         Key = $"{message.TenantId}:{message.Id}",
                         Value = JsonSerializer.Serialize(envelope)
                     },
-                    report =>
-                    {
-                        if (report.Error.IsError)
-                        {
-                            logger.LogError(
-                                "Kafka delivery failed for outbox (id={Id}): {Reason}",
-                                message.Id, report.Error.Reason);
-                            failed.Add(message.Id);
-                            message.Error = report.Error.Reason;
-                            message.RetryCount++;
-                        }
-                    });
+                    ct);
             }
             catch (ProduceException<string, string> ex)
             {
-                logger.LogError(ex, "Failed enqueuing outbox message (id={Id}).", message.Id);
+                logger.LogError(ex, "Kafka delivery failed for outbox (id={Id}): {Reason}",
+                    message.Id, ex.Error.Reason);
                 failed.Add(message.Id);
                 message.Error = ex.Error.Reason;
                 message.RetryCount++;
             }
         }
-
-        producer.Flush(ct);
 
         var now = DateTime.UtcNow;
         foreach (var message in messages)

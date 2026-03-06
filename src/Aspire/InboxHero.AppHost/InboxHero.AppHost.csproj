@@ -13,11 +13,13 @@
     <PackageReference Include="Aspire.Hosting.Elasticsearch" />
     <PackageReference Include="Aspire.Hosting.Kafka" />
     <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Redis" />
     <PackageReference Include="Aspire.Hosting.SqlServer" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Services\InboxHero.AnalyticsService\InboxHero.AnalyticsService.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.ApiGateway\InboxHero.ApiGateway.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.AzureFunctions\InboxHero.AzureFunctions.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.CampaignService.AzureFunctions\InboxHero.CampaignService.AzureFunctions.csproj" />
@@ -25,7 +27,7 @@
     <ProjectReference Include="..\..\Services\InboxHero.ContactManagementApi\InboxHero.ContactManagementApi.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.EmailTemplateService\InboxHero.EmailTemplateService.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.SegmentationService\InboxHero.SegmentationService.csproj" />
-    <ProjectReference Include="..\InboxHero.Shared.Aspire\InboxHero.Shared.Aspire.csproj"   IsAspireProjectResource="false"/>
+    <ProjectReference Include="..\InboxHero.Shared.Aspire\InboxHero.Shared.Aspire.csproj" IsAspireProjectResource="false" />
   </ItemGroup>
 
   <!-- Run npm install for the Angular project before build -->

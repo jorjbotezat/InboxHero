@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-option csharp_namespace = "InboxHeroInboxHero.CampaignService.Grpc.Protos.EmailTemplate";
+option csharp_namespace = "InboxHero.CampaignService.Grpc.Protos.EmailTemplate";
 
 package EmailTemplate;
 

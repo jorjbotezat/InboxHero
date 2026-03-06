@@ -38,4 +38,9 @@ public sealed record CampaignFailedDomainEvent(
 
 public sealed record CampaignStartedDomainEvent(
     Guid Id,
-    Guid TenantId) : DomainEvent, IRequest;
+    Guid TenantId,
+    string CacheMetadataKey,
+    string CacheContactsKey,
+    string CacheSegmentedKey,
+    string CacheHtmlTemplateKey,
+    string CacheLinksKey) : DomainEvent, IRequest;

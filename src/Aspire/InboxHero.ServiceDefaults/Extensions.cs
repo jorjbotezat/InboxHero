@@ -1,4 +1,5 @@
-﻿using InboxHero.Shared.Exceptions;
+﻿using InboxHero.Shared.Contracts.Serialization;
+using InboxHero.Shared.Exceptions;
 using InboxHero.Shared.Extensions;
 
 using Microsoft.AspNetCore.Builder;
@@ -6,6 +7,8 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
+
+using System.Text.Json.Serialization;
 
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
@@ -23,6 +26,12 @@ public static class Extensions
         builder.ConfigureOpenTelemetry();
 
         builder.AddDefaultHealthChecks();
+
+        builder.Services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.TypeInfoResolverChain.Add(SharedContractsJsonContext.Default);
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        });
 
         builder.Services.AddServiceDiscovery();
 

@@ -43,6 +43,7 @@ var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "
 var redis = builder.AddRedis(ResourceNames.Redis)
     .WithDataVolume("inboxHero-redis")
     .WithLifetime(ContainerLifetime.Persistent)
+    .WithPersistence(TimeSpan.FromSeconds(10))
     .WithRedisInsight();
 
 // SQL Server for EmailTemplateService
@@ -52,13 +53,20 @@ var sqlServer = builder.AddSqlServer("sqlserver")
 
 var emailTemplateDb = sqlServer.AddDatabase(ResourceNames.EmailTemplateDb);
 
+var postgres = builder.AddPostgres("postgres")
+    .WithPgWeb()
+    .WithDataVolume("inboxHero-postgres")
+    .WithLifetime(ContainerLifetime.Persistent);
+
+var analyticsDb = postgres.AddDatabase(ResourceNames.AnalyticsDb);
+
 // Azure Storage (used by both Azure Functions and EmailTemplateService)
 var storage = builder.AddAzureStorage("inboxHero-storage")
                      .RunAsEmulator();
 
 var blobs = storage.AddBlobs(ResourceNames.TemplateStorage);
 
-var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>("inboxhero-contactmanagement")
+var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService)
     .WithReference(contactDb)
     .WaitFor(contactDb)
     .WithReference(kafka)
@@ -66,7 +74,8 @@ var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi
     .EnsureTopicExists(kafka, TopicNames.ContactEvents)
     .EnsureTopicExists(kafka, TopicNames.ContactEventsDlq)
     .WithReference(elasticsearch)
-    .WaitFor(elasticsearch);
+    .WaitFor(elasticsearch)
+    .WithIconName("BookContacts", IconVariant.Filled);
 
 builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions")
     .WithHostStorage(storage)
@@ -80,7 +89,7 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-a
 
 var segmentDb = cosmos.AddCosmosDatabase(ResourceNames.SegmentationDb, ResourceNames.CosmosDatabase.Segmentation);
 
-var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>("inboxhero-segmentationservice")
+var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>(ResourceNames.Services.SegmentationService)
     .WithReference(segmentDb)
     .WaitFor(segmentDb)
     .WithReference(elasticsearch)
@@ -88,9 +97,10 @@ var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationServ
     .WithReference(kafka)
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.SegmentEvents)
-    .EnsureTopicExists(kafka, TopicNames.SegmentEventsDlq);
+    .EnsureTopicExists(kafka, TopicNames.SegmentEventsDlq)
+    .WithIconName("Filter", IconVariant.Filled);
 
-var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateService>("inboxhero-emailtemplateservice")
+var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateService>(ResourceNames.Services.EmailTemplateService)
     .WithReference(emailTemplateDb)
     .WaitFor(emailTemplateDb)
     .WithReference(blobs)
@@ -98,9 +108,21 @@ var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateSe
     .WithReference(kafka)
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.TemplateEvents)
-    .EnsureTopicExists(kafka, TopicNames.TemplateEventsDlq);
+    .EnsureTopicExists(kafka, TopicNames.TemplateEventsDlq)
+    .WithIconName("ContentView", IconVariant.Filled);
 
-var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>("inboxhero-campaignservice")
+var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(ResourceNames.Services.AnalyticsService)
+    .WithReference(analyticsDb)
+    .WaitFor(analyticsDb)
+    .WithReference(kafka)
+    .WaitFor(kafka)
+    .WithReference(redis)
+    .WaitFor(redis)
+    .EnsureTopicExists(kafka, TopicNames.AnalyticsEvents)
+    .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
+    .WithIconName("ChartMultiple", IconVariant.Filled);
+
+var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(ResourceNames.Services.CampaignService)
     .WithReference(sqlServer.AddDatabase(ResourceNames.CampaignDb))
     .WaitFor(sqlServer)
     .WithReference(kafka)
@@ -108,9 +130,8 @@ var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>("in
     .WithReference(redis)
     .WaitFor(redis)
     .WithReference(segmentationService)
-    .WaitFor(segmentationService)
     .WithReference(emailTemplateService)
-    .WaitFor(emailTemplateService);
+    .WithIconName("Calendar", IconVariant.Filled);
 
 // API Gateway - aggregates all services with YARP and Scalar UI
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
@@ -118,10 +139,12 @@ var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-ap
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
     .WithReference(campaignService)
+    .WithReference(analyticsService)
     .WaitFor(contactServices)
     .WaitFor(segmentationService)
     .WaitFor(emailTemplateService)
-    .WaitFor(campaignService);
+    .WaitFor(campaignService)
+    .WaitFor(analyticsService);
 
 // Angular Web Frontend
 builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start")
@@ -133,7 +156,6 @@ builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start")
 
 builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions")
     .WithReference(campaignService)
-    .WaitFor(campaignService)
     .WithReference(kafka)
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.CampaignEvents)

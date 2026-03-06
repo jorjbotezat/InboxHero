@@ -97,22 +97,48 @@ public sealed class CampaignStartedDomainEventHandler(
                 "Segment snapshot missing in Redis (key={Key}). Snapshot created with empty fields. CampaignId={CampaignId}",
                 request.CacheSegmentedKey, request.Id);
 
-        var htmlTemplate = await _redisDb.StringGetAsync(request.CacheHtmlTemplateKey);
+        var templateId = Guid.Empty;
+        var htmlTemplate = string.Empty;
+
+        var cachedTemplateValue = await _redisDb.StringGetAsync(request.CacheHtmlTemplateKey);
+        if (cachedTemplateValue.HasValue)
+        {
+            try
+            {
+                var cachedTemplate = JsonSerializer.Deserialize<CachedCampaignTemplate>(
+                    cachedTemplateValue.ToString(),
+                    JsonOptions);
+
+                if (cachedTemplate is not null)
+                {
+                    templateId = cachedTemplate.TemplateId;
+                    htmlTemplate = cachedTemplate.HtmlTemplate;
+                }
+                else
+                {
+                    htmlTemplate = cachedTemplateValue.ToString();
+                }
+            }
+            catch (JsonException)
+            {
+                htmlTemplate = cachedTemplateValue.ToString();
+            }
+        }
 
         return new CampaignSnapshot
         {
             Id = Guid.CreateVersion7(),
             CampaignId = request.Id,
             TenantId = request.TenantId,
-            CampaignName = string.Empty,
+            CampaignName = metadata?.Name ?? string.Empty,
             FromName = metadata?.FromName ?? string.Empty,
             FromEmail = metadata?.FromEmail ?? string.Empty,
             Subject = metadata?.Subject ?? string.Empty,
             SegmentId = segment is not null && Guid.TryParse(segment.SegmentId, out var segId) ? segId : Guid.Empty,
             SegmentName = segment?.Name ?? string.Empty,
             SegmentCriteriaJson = segment?.CriteriaJson ?? "{}",
-            TemplateId = Guid.Empty,
-            HtmlTemplate = htmlTemplate.HasValue ? htmlTemplate.ToString() : string.Empty,
+            TemplateId = templateId,
+            HtmlTemplate = htmlTemplate,
             RecipientCount = 0,
             CreatedAt = now
         };

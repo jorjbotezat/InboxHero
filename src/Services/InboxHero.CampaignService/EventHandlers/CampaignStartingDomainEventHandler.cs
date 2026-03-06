@@ -67,7 +67,16 @@ public sealed class CampaignStartingDomainEventHandler(
 
         (var htmlTemplate, var extractedLinks) = HtmlLinkExtractor.ExtractAndReplace(htmlContent.HtmlContent);
 
-        await _redisDb.StringSetAsync(campaign.CacheHtmlTemplateKey, htmlTemplate, ttl);
+        var cachedTemplate = new CachedCampaignTemplate
+        {
+            TemplateId = campaign.TemplateId,
+            HtmlTemplate = htmlTemplate
+        };
+
+        await _redisDb.StringSetAsync(
+            campaign.CacheHtmlTemplateKey,
+            JsonSerializer.Serialize(cachedTemplate, JsonOptions),
+            ttl);
         await _redisDb.StringSetAsync(campaign.CacheLinksKey, JsonSerializer.Serialize(extractedLinks, JsonOptions), ttl);
     }
 
@@ -113,7 +122,8 @@ public sealed class CampaignStartingDomainEventHandler(
         {
             FromName = campaign.FromName,
             FromEmail = campaign.FromEmail,
-            Subject = campaign.Subject
+            Subject = campaign.Subject,
+            Name =  campaign.Name
         };
         await _redisDb.StringSetAsync(campaign.CacheMetadataKey, JsonSerializer.Serialize(metadata, JsonOptions), ttl);
 

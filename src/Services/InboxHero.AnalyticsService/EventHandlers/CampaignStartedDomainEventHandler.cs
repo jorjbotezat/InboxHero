@@ -5,6 +5,7 @@ using System.Linq;
 using InboxHero.AnalyticsService.Domain;
 using InboxHero.AnalyticsService.Events;
 using InboxHero.AnalyticsService.Infrastructure.DbContexts;
+using InboxHero.Shared.Contracts.Contacts;
 using InboxHero.Shared.Contracts.Campaigns;
 using InboxHero.Shared.Contracts.Segments;
 
@@ -138,15 +139,11 @@ public sealed class CampaignStartedDomainEventHandler(
                 if (string.IsNullOrWhiteSpace(rawContact))
                     continue;
 
-                using var doc = JsonDocument.Parse(rawContact);
-                var root = doc.RootElement;
-
-                if (!root.TryGetProperty("id", out var idProp))
+                var contact = JsonSerializer.Deserialize<ContactSearchDocument>(rawContact, JsonOptions);
+                if (contact is null)
                     continue;
 
-                var contactId = Guid.TryParse(idProp.GetString(), out var parsedId)
-                    ? parsedId
-                    : Guid.Empty;
+                var contactId = contact.Id;
 
                 if (contactId == Guid.Empty)
                     continue;
@@ -156,7 +153,7 @@ public sealed class CampaignStartedDomainEventHandler(
                 await importer.WriteAsync(request.Id, cancellationToken);
                 await importer.WriteAsync(request.TenantId, cancellationToken);
                 await importer.WriteAsync(contactId, cancellationToken);
-                await importer.WriteAsync(rawContact, NpgsqlDbType.Jsonb, cancellationToken);
+                await importer.WriteAsync(JsonSerializer.Serialize(contact, JsonOptions), NpgsqlDbType.Jsonb, cancellationToken);
                 await importer.WriteAsync(now, NpgsqlDbType.TimestampTz, cancellationToken);
 
                 count++;

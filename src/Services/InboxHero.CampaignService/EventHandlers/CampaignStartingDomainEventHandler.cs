@@ -87,11 +87,14 @@ public sealed class CampaignStartingDomainEventHandler(
         await foreach (var contact in streamingCall.ResponseStream.ReadAllAsync(cancellationToken))
         {
             
-            await _redisDb.HashSetAsync(campaign.CacheContactsKey, contact.Id,JsonSerializer.Serialize(new
-            {
-                ContactContent= contact,
-                Status = ContactProcessingStatus.NotProcessed
-            }, JsonOptions));
+            var contactDocument = JsonSerializer.Deserialize<ContactSearchDocument>(contact.ContentJson, JsonOptions);
+            if (contactDocument is null)
+                continue;
+
+            await _redisDb.HashSetAsync(
+                campaign.CacheContactsKey,
+                contactDocument.Id.ToString(),
+                JsonSerializer.Serialize(contactDocument, JsonOptions));
             contactCount++;
         }
 

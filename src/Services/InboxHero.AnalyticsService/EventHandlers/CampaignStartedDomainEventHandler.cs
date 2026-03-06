@@ -157,7 +157,7 @@ public sealed class CampaignStartedDomainEventHandler(
                 await importer.WriteAsync(request.TenantId, cancellationToken);
                 await importer.WriteAsync(contactId, cancellationToken);
                 await importer.WriteAsync(rawContact, NpgsqlDbType.Jsonb, cancellationToken);
-                await importer.WriteAsync(now.UtcDateTime, cancellationToken);
+                await importer.WriteAsync(now, NpgsqlDbType.TimestampTz, cancellationToken);
 
                 count++;
             }

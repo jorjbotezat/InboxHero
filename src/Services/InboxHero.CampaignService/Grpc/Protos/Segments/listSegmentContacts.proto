@@ -7,27 +7,12 @@ import "google/protobuf/timestamp.proto";
 package Segments;
 
 service ListSegmentContactsService {
-    rpc ListSegmentContacts (ListSegmentContactsRequest) returns (ListSegmentContactsResponse);
     rpc StreamSegmentContacts (StreamSegmentContactsRequest) returns (stream ContactContent);
-}
-
-message ListSegmentContactsRequest {
-    string segmentId = 1;
-    string tenantId = 2;
-    int32 page = 3;
-    int32 pageSize = 4;
 }
 
 message StreamSegmentContactsRequest {
     string segmentId = 1;
     string tenantId = 2;
-}
-
-message ListSegmentContactsResponse {
-    repeated ContactContent contacts = 1;
-    int64 totalCount = 2;
-    int32 page = 3;
-    int32 pageSize = 4;
 }
 
 message ContactContent {

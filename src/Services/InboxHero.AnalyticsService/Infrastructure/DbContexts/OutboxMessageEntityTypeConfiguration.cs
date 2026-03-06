@@ -19,8 +19,10 @@ public sealed class OutboxMessageEntityTypeConfiguration : IEntityTypeConfigurat
             .HasMaxLength(2000);
 
         // Processor poll: WHERE "Processed" = false ORDER BY "OccurredOn" FOR UPDATE SKIP LOCKED
+        // The filter also excludes rows with an active processing lease so idle processors
+        // skip them without needing row-level locks.
         builder.HasIndex(o => o.OccurredOn)
-            .HasFilter("\"Processed\" = false")
+            .HasFilter("\"Processed\" = false AND (\"ProcessingLeaseExpiresAt\" IS NULL OR \"ProcessingLeaseExpiresAt\" <= now())")
             .HasDatabaseName("IX_OutboxMessages_Unprocessed_OccurredOn");
 
         // Cleaner purge: WHERE "Processed" = true AND "ProcessedOn" < @cutoff

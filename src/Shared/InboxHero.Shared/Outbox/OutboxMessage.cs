@@ -33,4 +33,11 @@ public sealed class OutboxMessage
     /// Set to <see cref="DefaultTtlSeconds"/> when the message is processed.
     /// </summary>
     public int? TimeToLive { get; set; }
+
+    /// <summary>
+    /// When set, indicates that a processor has claimed this message and will publish it
+    /// before this timestamp. Other processors skip rows where this value is in the future.
+    /// Cleared once the row is marked processed or after a publish failure.
+    /// </summary>
+    public DateTime? ProcessingLeaseExpiresAt { get; set; }
 }

@@ -15,7 +15,16 @@ namespace InboxHero.Shared.Outbox;
 /// <summary>
 /// Background service that polls unprocessed <see cref="OutboxMessage"/> rows from a
 /// PostgreSQL-backed <see cref="DbContext"/> and publishes them to Kafka.
-/// Uses <c>FOR UPDATE SKIP LOCKED</c> so concurrent instances never claim the same rows.
+/// <para>
+/// Uses a two-phase approach to minimise DB lock contention:
+/// <list type="number">
+///   <item>Claim rows by setting a short-lived <see cref="OutboxMessage.ProcessingLeaseExpiresAt"/>
+///         and committing immediately, so the <c>FOR UPDATE SKIP LOCKED</c> row locks are released
+///         before any Kafka I/O begins.</item>
+///   <item>Publish the claimed messages to Kafka (no DB transaction held).</item>
+///   <item>Mark each row as processed (or record the failure) in a second, lightweight transaction.</item>
+/// </list>
+/// </para>
 /// </summary>
 /// <typeparam name="TContext">
 /// A <see cref="DbContext"/> that implements <see cref="IOutboxDbContext"/>.
@@ -26,12 +35,15 @@ public sealed class NpgsqlOutboxProcessor<TContext>(
     ILogger<NpgsqlOutboxProcessor<TContext>> logger,
     string topicName,
     int batchSize = 50,
-    int pollingIntervalMs = 5_000) : BackgroundService
+    int pollingIntervalMs = 5_000,
+    int leaseDurationSeconds = 30) : BackgroundService
     where TContext : DbContext, IOutboxDbContext
 {
     private readonly string _topicName = string.IsNullOrWhiteSpace(topicName)
         ? throw new ArgumentException("Topic name must be provided.", nameof(topicName))
         : topicName;
+
+    private readonly TimeSpan _leaseDuration = TimeSpan.FromSeconds(leaseDurationSeconds);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -64,33 +76,51 @@ public sealed class NpgsqlOutboxProcessor<TContext>(
 
     private async Task<int> ProcessBatchAsync(CancellationToken ct)
     {
-        await using var scope = serviceProvider.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<TContext>();
+        // Phase 1 – Claim rows.
+        // Select unprocessed rows that have no active lease, stamp a short-lived lease on them,
+        // and commit immediately. The FOR UPDATE SKIP LOCKED row locks are held only for the
+        // duration of this lightweight claim transaction, not for the Kafka publish.
+        List<OutboxMessage> messages;
 
-        // FOR UPDATE SKIP LOCKED ensures concurrent instances skip rows already locked by another.
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
-
-        var messages = await Microsoft.EntityFrameworkCore.RelationalQueryableExtensions
-            .FromSqlRaw(
-                dbContext.OutboxMessages,
-                """
-                SELECT * FROM "OutboxMessages"
-                WHERE "Processed" = false
-                ORDER BY "OccurredOn"
-                LIMIT {0}
-                FOR UPDATE SKIP LOCKED
-                """,
-                batchSize)
-            .AsTracking()
-            .ToListAsync(ct);
-
-        if (messages.Count == 0)
         {
-            await transaction.CommitAsync(ct);
-            return 0;
+            await using var claimScope = serviceProvider.CreateAsyncScope();
+            var claimCtx = claimScope.ServiceProvider.GetRequiredService<TContext>();
+            await using var claimTx = await claimCtx.Database.BeginTransactionAsync(ct);
+
+            messages = await Microsoft.EntityFrameworkCore.RelationalQueryableExtensions
+                .FromSqlRaw(
+                    claimCtx.OutboxMessages,
+                    """
+                    SELECT * FROM "OutboxMessages"
+                    WHERE "Processed" = false
+                      AND ("ProcessingLeaseExpiresAt" IS NULL OR "ProcessingLeaseExpiresAt" <= now())
+                    ORDER BY "OccurredOn"
+                    LIMIT {0}
+                    FOR UPDATE SKIP LOCKED
+                    """,
+                    batchSize)
+                .AsTracking()
+                .ToListAsync(ct);
+
+            if (messages.Count == 0)
+            {
+                await claimTx.CommitAsync(ct);
+                return 0;
+            }
+
+            // Calculate the lease expiry after acquiring the rows to give the full lease
+            // duration from the point of claim rather than from when the method started.
+            var leaseExpiry = DateTime.UtcNow.Add(_leaseDuration);
+            foreach (var message in messages)
+                message.ProcessingLeaseExpiresAt = leaseExpiry;
+
+            await claimCtx.SaveChangesAsync(ct);
+            await claimTx.CommitAsync(ct); // Commit immediately – no Kafka I/O inside this transaction.
         }
 
-        var failed = new HashSet<string>();
+        // Phase 2 – Publish to Kafka.
+        // No DB connection or transaction is held here, so Kafka back-pressure cannot block DB locks.
+        var failed = new Dictionary<string, string>();
 
         foreach (var message in messages)
         {
@@ -119,25 +149,54 @@ public sealed class NpgsqlOutboxProcessor<TContext>(
             {
                 logger.LogError(ex, "Kafka delivery failed for outbox (id={Id}): {Reason}",
                     message.Id, ex.Error.Reason);
-                failed.Add(message.Id);
-                message.Error = ex.Error.Reason;
-                message.RetryCount++;
+                failed[message.Id] = ex.Error.Reason;
             }
         }
 
-        var now = DateTime.UtcNow;
-        foreach (var message in messages)
+        // Phase 3 – Mark rows processed or release their lease on failure.
+        // Uses ExecuteUpdateAsync to avoid loading entities into a new tracking context.
         {
-            if (failed.Contains(message.Id))
-                continue;
+            await using var markScope = serviceProvider.CreateAsyncScope();
+            var markCtx = markScope.ServiceProvider.GetRequiredService<TContext>();
 
-            message.Processed = true;
-            message.ProcessedOn = now;
-            message.Error = null;
+            var now = DateTime.UtcNow;
+            var successIds = messages
+                .Where(m => !failed.ContainsKey(m.Id))
+                .Select(m => m.Id)
+                .ToList();
+
+            if (successIds.Count > 0)
+            {
+                await markCtx.OutboxMessages
+                    .Where(m => successIds.Contains(m.Id))
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(m => m.Processed, true)
+                        .SetProperty(m => m.ProcessedOn, now)
+                        .SetProperty(m => m.Error, (string?)null)
+                        .SetProperty(m => m.ProcessingLeaseExpiresAt, (DateTime?)null),
+                        ct);
+            }
+
+            var failedIds = failed.Keys.ToList();
+            if (failedIds.Count > 0)
+            {
+                // Batch: increment RetryCount and release the lease for all failed rows.
+                await markCtx.OutboxMessages
+                    .Where(m => failedIds.Contains(m.Id))
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(m => m.RetryCount, m => m.RetryCount + 1)
+                        .SetProperty(m => m.ProcessingLeaseExpiresAt, (DateTime?)null),
+                        ct);
+
+                // Individual: record each row's error message (values differ per row).
+                foreach (var (id, error) in failed)
+                {
+                    await markCtx.OutboxMessages
+                        .Where(m => m.Id == id)
+                        .ExecuteUpdateAsync(s => s.SetProperty(m => m.Error, error), ct);
+                }
+            }
         }
-
-        await dbContext.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
 
         var successCount = messages.Count - failed.Count;
         logger.LogInformation(

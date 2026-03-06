@@ -222,6 +222,9 @@ namespace InboxHero.AnalyticsService.Infrastructure.Migrations
                     b.Property<DateTime?>("ProcessedOn")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("ProcessingLeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("RetryCount")
                         .HasColumnType("integer");
 
@@ -240,7 +243,7 @@ namespace InboxHero.AnalyticsService.Infrastructure.Migrations
 
                     b.HasIndex("OccurredOn")
                         .HasDatabaseName("IX_OutboxMessages_Unprocessed_OccurredOn")
-                        .HasFilter("\"Processed\" = false");
+                        .HasFilter("\"Processed\" = false AND (\"ProcessingLeaseExpiresAt\" IS NULL OR \"ProcessingLeaseExpiresAt\" <= now())");
 
                     b.HasIndex("Processed", "ProcessedOn")
                         .HasDatabaseName("IX_OutboxMessages_Processed_ProcessedOn");

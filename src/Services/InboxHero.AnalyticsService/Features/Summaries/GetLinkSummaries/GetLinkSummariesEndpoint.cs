@@ -36,7 +36,7 @@ public sealed class GetLinkSummariesEndpoint : IEndpoint
         var query = new GetLinkSummariesQuery(campaignId, tenantContext.TenantId, normalizedPage, normalizedPageSize);
         var result = await sender.Send(query, cancellationToken);
 
-        httpContext.Response.Headers.CacheControl = "public, max-age=30";
+        httpContext.Response.Headers.CacheControl = "private, max-age=30";
         return TypedResults.Ok(result);
     }
 }

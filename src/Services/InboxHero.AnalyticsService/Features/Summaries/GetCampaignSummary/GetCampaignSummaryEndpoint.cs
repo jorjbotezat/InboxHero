@@ -27,7 +27,7 @@ public sealed class GetCampaignSummaryEndpoint : IEndpoint
 
         if (result is null) return TypedResults.NotFound();
 
-        httpContext.Response.Headers.CacheControl = "public, max-age=30";
+        httpContext.Response.Headers.CacheControl = "private, max-age=30";
         return TypedResults.Ok(result);
     }
 }

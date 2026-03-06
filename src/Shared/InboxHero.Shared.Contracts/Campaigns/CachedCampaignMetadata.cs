@@ -2,7 +2,8 @@
 
 public sealed record CachedCampaignMetadata
 {
-    public string FromName { get; init; } = default!;
-    public string FromEmail { get; init; } = default!;
-    public string Subject { get; init; } = default!;
+    public required string FromName { get; init; }
+    public required string FromEmail { get; init; }
+    public required string Subject { get; init; }
+    public required string Name { get; init; }
 }

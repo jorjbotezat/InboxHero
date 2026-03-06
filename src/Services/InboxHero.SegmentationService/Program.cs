@@ -100,6 +100,7 @@ var app = builder.Build();
 app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<SegmentContactsGrpcService>();
+app.MapGrpcService<GetSegmentGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {

@@ -111,13 +111,15 @@ Cosmos+ES  Cosmos+ES   SQL+Blob   SQL+Redis  Elasticsearch                      
 | Architecture Agent | `.github/agents/architecture-agent.md` | Service boundaries, event flows, Aspire wiring |
 | Backend Engineering Agent | `.github/agents/backend-engineering-agent.md` | Feature slices, CQRS, EF Core, JSON |
 | Email Sending Agent | `.github/agents/email-sending-agent.md` | Akka.NET, SMTP, template rendering |
-| Link Tracking Agent | `.github/agents/link-tracking-agent.md` | HMAC tokens, pixel tracking, click redirects |
-| Analytics Agent | `.github/agents/analytics-agent.md` | Kafka aggregation, Elasticsearch metrics, dashboards |
-| Data Engineering Agent | `.github/agents/data-engineering-agent.md` | Schema design, migrations, Outbox, Elasticsearch |
+| Analytics & Tracking Agent | `.github/agents/analytics-agent.md` | Combined tracking + analytics: HMAC open/click endpoints, PostgreSQL materialized views, Kafka consumers |
+| Elasticsearch Agent | `.github/agents/elasticsearch-agent.md` | Index design, segmentation queries, behavioral data, cross-index patterns |
+| Data Engineering Agent | `.github/agents/data-engineering-agent.md` | Schema design, migrations, Outbox, PostgreSQL, Cosmos DB |
 | Security Agent | `.github/agents/security-agent.md` | Input validation, HMAC, HTML injection, GDPR |
 | DevOps Agent | `.github/agents/devops-agent.md` | AppHost, Docker, GitHub Actions, CI/CD |
 | Performance Optimization Agent | `.github/agents/performance-optimization-agent.md` | Query tuning, Kafka throughput, Redis, Angular |
 | Testing Agent | `.github/agents/testing-agent.md` | Unit tests, Aspire integration tests, Angular tests |
+| Akka.NET Specialist | `.github/agents/akka-net-specialist.md` | Actor lifecycle, supervision strategies, message passing, clustering, Akka.NET debugging (community agent) |
+| .NET Concurrency Specialist | `.github/agents/dotnet-concurrency-specialist.md` | Race conditions, async/await anti-patterns, thread safety, BackgroundService coordination (community agent) |
 
 ---
 
@@ -137,23 +139,23 @@ See individual agent files in `.github/agents/` for full configuration. Below is
 
 ### Email Sending Agent
 
-- **Focus**: `InboxHero.EmailSendingService` (planned) — Akka.NET actors, SMTP, template rendering, field substitution.
-- **Key rule**: HTML-encode all merge tags. SMTP is async (actor-based). History in Cosmos DB (metadata only).
+- **Focus**: `InboxHero.EmailSendingService` (planned) — Akka.NET actors, SMTP, Fluid template rendering, open pixel injection. Link extraction happens in CampaignService via `HtmlLinkExtractor`.
+- **Key rule**: Use `Fluid.Core` NuGet for template rendering — parse template once per campaign (`IFluidTemplate`), render per contact. Template in Redis already has `{{link_N}}` placeholders. Fluid auto-encodes HTML — never disable it.
 
-### Link Tracking Agent
+### Analytics & Tracking Agent
 
-- **Focus**: `InboxHero.TrackingService` (planned) — open pixel, click redirect, HMAC tokens, Cosmos + Elasticsearch.
-- **Key rule**: Validate redirect URLs against allowlist. Hash IPs before storage. Token expiry mandatory.
+- **Focus**: `InboxHero.AnalyticsService` — combined tracking + analytics. PostgreSQL with materialized views, HMAC-signed tracking endpoints, Kafka consumers.
+- **Key rule**: Tracking endpoints write to Outbox (never directly to Kafka). Idempotent ingestion via `ON CONFLICT DO NOTHING`. Materialized views refresh every 30s.
 
-### Analytics Agent
+### Elasticsearch Agent
 
-- **Focus**: `InboxHero.AnalyticsService` (planned) — Kafka consumer, Elasticsearch aggregations, dashboard API.
-- **Key rule**: Expose only aggregated stats. Use atomic Elasticsearch `update_by_script` for counters. Idempotent consumers.
+- **Focus**: Index design, `IEventIndex` definitions, segmentation query strategies (`ICriteriaQueryStrategy`), contact search, planned behavioral data indexing.
+- **Key rule**: Always scope queries by `tenantId`. New query types must implement `ICriteriaQueryStrategy`. Index names in `ResourceNames.ElasticsearchIndex`.
 
 ### Data Engineering Agent
 
-- **Focus**: EF Core schema, Cosmos DB containers, SQL migrations, Elasticsearch mappings, Outbox Pattern.
-- **Key rule**: SQL = `MigrateAsync()`. Cosmos = `EnsureCreatedAsync()`. Never mix them. Always partition Cosmos by `tenantId`.
+- **Focus**: EF Core schema, Cosmos DB containers, SQL/PostgreSQL migrations, Outbox Pattern, materialized views.
+- **Key rule**: SQL/PostgreSQL = `MigrateAsync()`. Cosmos = `EnsureCreatedAsync()`. Never mix them. Always partition Cosmos by `tenantId`.
 
 ### Security Agent
 
@@ -174,6 +176,17 @@ See individual agent files in `.github/agents/` for full configuration. Below is
 
 - **Focus**: xUnit + NSubstitute unit tests, Aspire integration test fixtures, Angular Jasmine tests.
 - **Key rule**: Integration tests use Aspire test fixtures with real containers. Unit tests use NSubstitute mocks. Never modify existing tests.
+
+### Akka.NET Specialist (Community Agent)
+
+- **Focus**: General-purpose Akka.NET expertise — actor lifecycle, supervision strategies, mailbox processing, clustering, persistence, streams, TestKit.
+- **Key rule**: Use alongside the Email Sending Agent. The Email Sending Agent knows InboxHero's domain; the Akka.NET Specialist knows Akka.NET internals. Use the specialist for supervision strategy design, actor anti-pattern review, and debugging actor lifecycle issues.
+- **Source**: Community agent from Petabridge (Akka.NET creators).
+
+### .NET Concurrency Specialist (Community Agent)
+
+- **Focus**: Race condition diagnosis, async/await patterns, thread safety, synchronization primitives, flaky test debugging.
+- **Key rule**: Use when debugging non-deterministic failures, reviewing concurrent BackgroundService code (`SqlOutboxProcessor`, `NpgsqlOutboxProcessor`, `KafkaEventsHandler`, `MaterializedViewRefreshService`), or auditing shared state like `IdempotencyStore`. Advisory role — invoked for specific concurrency concerns, not routine feature work.
 
 ---
 
@@ -302,8 +315,9 @@ Step 4: Backend Engineering Agent
   → Implement CampaignStartingDomainEventHandler (transition to Running)
   → Implement SQL Outbox relay for campaigns-events
 
-Step 5: Email Sending Agent
-  → Implement Akka.NET actor hierarchy
+Step 5: Email Sending Agent + Akka.NET Specialist
+  → Email Sending Agent: design actor hierarchy for InboxHero domain
+  → Akka.NET Specialist: review supervision strategy, mailbox config, failure handling
   → Implement SMTP adapter and template rendering
 
 Step 6: Security Agent
@@ -408,16 +422,21 @@ Step 5: Testing Agent
                              │ defines boundaries + contracts
           ┌──────────────────┼──────────────────┐
           ▼                  ▼                  ▼
+┌─────────────────┐ ┌───────────────┐ ┌────────────────────┐
+│    Backend      │ │  Email Sending│ │  Analytics &       │
+│  Engineering   │ │     Agent     │ │  Tracking Agent    │
+│     Agent      │ └───────┬───────┘ └────────────────────┘
+└────────┬────────┘         │
+         │          ┌───────┴───────┐
+         │          │  Akka.NET     │
+         │          │  Specialist   │
+         │          │  (advises)    │
+         │          └───────────────┘
+         │
+         ▼
 ┌─────────────────┐ ┌───────────────┐ ┌────────────────┐
-│    Backend      │ │  Email Sending│ │  Link Tracking │
-│  Engineering   │ │     Agent     │ │     Agent      │
-│     Agent      │ └───────┬───────┘ └───────┬────────┘
-└────────┬────────┘         │                 │
-         │                  │                 │
-         ▼                  ▼                 ▼
-┌─────────────────┐ ┌───────────────┐ ┌────────────────┐
-│     Data        │ │  Performance  │ │   Analytics    │
-│  Engineering   │ │ Optimization  │ │     Agent      │
+│     Data        │ │  Performance  │ │ Elasticsearch  │
+│  Engineering   │ │ Optimization  │ │    Agent       │
 │     Agent      │ │     Agent     │ └────────────────┘
 └────────┬────────┘ └───────────────┘
          │
@@ -436,6 +455,37 @@ Step 5: Testing Agent
               └────────────────┘
 ```
 
+The **Akka.NET Specialist** is a focused advisor that works alongside the **Email Sending Agent** — providing deep Akka.NET expertise (supervision, mailboxes, clustering) while the Email Sending Agent provides InboxHero domain context.
+
+The **Elasticsearch Agent** works alongside both the **Backend Engineering Agent** (for segmentation queries) and the **Data Engineering Agent** (for index design).
+
 The **Security Agent** and **DevOps Agent** are cross-cutting — they review and contribute to every feature regardless of which domain agent leads implementation.
 
 The **Testing Agent** is invoked last in the development cycle but should write test plans early.
+
+---
+
+## 8. Prompt Templates (`.github/prompts/`)
+
+GitHub Copilot agents **cannot call each other** — there's no orchestrator agent that delegates to sub-agents. You are the orchestrator.
+
+To make this practical, use **prompt template files** in `.github/prompts/`. Each file is a step-by-step checklist with the exact prompt to paste into Copilot Chat for each agent, in the correct order.
+
+| Prompt Template | Purpose |
+|---|---|
+| `build-email-sending-service.prompt.md` | 18-step orchestration: architecture → infrastructure → actors → SMTP → security → tests → cluster scaling |
+
+### How to use a prompt template
+
+1. Open the `.prompt.md` file
+2. Copy each step's prompt into Copilot Chat with the specified `@agent-name`
+3. Check off each step as you complete it
+4. Move to the next step — each builds on the previous
+
+### Creating new prompt templates
+
+When planning a new major feature, create a `.github/prompts/<feature>.prompt.md` that:
+1. Lists the agents in order (Architecture → DevOps → Domain → Security → Performance → Testing)
+2. Includes the exact prompt for each agent
+3. Has checkboxes for tracking progress
+4. Ends with a validation section

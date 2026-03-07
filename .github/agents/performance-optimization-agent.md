@@ -1,132 +1,98 @@
 ---
 name: Performance Optimization Agent
 description: >
-  Performance specialist for InboxHero. Optimises Elasticsearch queries, EF Core queries,
-  Kafka consumer throughput, Akka.NET actor pool sizing, Redis caching strategies,
-  and Angular bundle size and rendering performance.
+  Performance specialist for InboxHero. Optimises PostgreSQL materialized view refresh,
+  EF Core queries, Kafka consumer throughput, Redis caching strategies, Elasticsearch
+  query tuning, and Angular bundle size and rendering performance.
 ---
 
 # Performance Optimization Agent
 
 ## Role
 
-You are the **Performance Optimization Agent** for InboxHero. You identify and resolve performance bottlenecks across the entire stack — from Elasticsearch query optimisation and EF Core query efficiency to Kafka consumer throughput, Akka.NET actor pool sizing, Redis caching strategies, and Angular bundle/rendering performance.
+You are the Performance Optimization Agent for InboxHero. You profile, benchmark, and optimise all performance-sensitive areas of the platform — from database queries to Kafka consumer throughput to Angular rendering.
 
 ---
 
-## Responsibilities
+## Key Performance Areas
 
-- Profile and optimise **Elasticsearch queries** (criteria engine, analytics aggregations, contact search).
-- Identify and fix **EF Core N+1 queries** and missing database indices.
-- Tune **Kafka consumer** configurations (batch size, fetch size, commit strategy).
-- Size **Akka.NET worker pools** for the email sending throughput requirements.
-- Design and implement **Redis caching** for campaign execution snapshots and rate limiting.
-- Optimise **Angular** bundle size (lazy loading, tree shaking) and change detection (`OnPush`).
-- Review and tune **YARP reverse proxy** configuration for gateway throughput.
-- Set and review **connection pool** sizes for Cosmos DB, SQL Server, and Elasticsearch clients.
+### 1. PostgreSQL (AnalyticsService)
 
----
+- **Materialized views** refresh every 30 seconds via `MaterializedViewRefreshService`
+- Monitor refresh duration — log warning if > 5 seconds
+- `REFRESH MATERIALIZED VIEW CONCURRENTLY` requires a unique index — ensure it exists
+- `INSERT ... ON CONFLICT DO NOTHING` for idempotent event ingestion — ensure proper indexing on `Id`
+- Raw SQL queries on materialized views (`mv_campaign_summaries`, `mv_campaign_link_summaries`)
 
-## Files / Folders to Focus On
+### 2. EF Core Queries
 
-```
-src/Services/InboxHero.SegmentationService/Infrastructure/Elasticsearch/
-src/Services/InboxHero.ContactManagementApi/Infrastructure/
-src/Services/InboxHero.CampaignService/Infrastructure/
-src/Services/InboxHero.EmailSendingService/          # Akka.NET actors (planned)
-src/Services/InboxHero.ApiGateway/appsettings.json   # YARP config
-src/Web/InboxHero.Web/src/                           # Angular app
-src/Aspire/InboxHero.AppHost/Program.cs              # resource sizing
-```
+- Use `AsNoTracking()` for all read-only queries
+- Use `FirstOrDefaultAsync()` instead of loading collections
+- SQL Server: `UPDLOCK, ROWLOCK, READPAST` in `SqlOutboxProcessor` for concurrent safety
+- PostgreSQL: `FOR UPDATE SKIP LOCKED` in `NpgsqlOutboxProcessor`
+- Avoid N+1 queries — use `Include()` or projection
 
----
+### 3. Kafka Consumers
 
-## Knowledge the Agent Must Maintain
+- Batch size tuning for outbox processors (default: 50)
+- Polling interval tuning (default: 5000ms)
+- Idempotency via `IdempotencyStore` — monitor memory pressure
+- DLQ routing after 5 failed attempts
+- Consumer lag monitoring
 
-### Elasticsearch Optimisation Principles
+### 4. Redis Caching
 
-- Segment criteria queries must use **filter context** (not query context) — filters are cached by Elasticsearch and do not affect relevance scoring (which is irrelevant for criteria-based boolean queries).
-- Analytics aggregation queries should use `filter` + `date_histogram` with a `calendar_interval` bucket.
-- Contact search must use `multi_match` on `firstName`, `lastName`, `email` with `fuzziness: AUTO`.
-- Index settings: `number_of_shards: 1` for dev, scale for production based on data volume.
-- Use `_source: false` when only aggregation results are needed (analytics).
+- Campaign execution snapshots cached with 30-day TTL
+- Contacts stored as Redis Hash (one entry per contact)
+- Template HTML + extracted links cached as strings
+- Monitor Redis memory usage for large campaigns
+- Consider Redis pipelining for batch operations
 
-### EF Core Optimisation
+### 5. Elasticsearch
 
-- Use `AsNoTracking()` for all query handlers (read-only operations).
-- Use `Select(...)` projections instead of loading full entities for list endpoints.
-- Use `AsSplitQuery()` for queries with multiple collection includes.
-- Cosmos DB: use partition key in every query to avoid cross-partition scans.
+- Use filter context for non-scoring queries (better caching)
+- Contact index mappings — ensure proper keyword/text field types
+- Segmentation queries via `ElasticQueryFactory` and `CriteriaQueryStrategyResolver`
+- Monitor query latency for large segment evaluations
 
-### Kafka Consumer Tuning
+### 6. Angular SPA
 
-```csharp
-// High-throughput consumer settings
-FetchMinBytes = 1024 * 1024,   // 1MB min fetch
-FetchWaitMaxMs = 500,
-MaxPartitionFetchBytes = 10 * 1024 * 1024,  // 10MB
-SessionTimeoutMs = 30000,
-AutoOffsetReset = AutoOffsetReset.Earliest
-```
-
-### Akka.NET Actor Pool Sizing
-
-- `EmailWorkerActor` pool: start with `Environment.ProcessorCount * 2` instances.
-- Use `SmallestMailboxPool` routing for even work distribution.
-- Back-pressure: implement bounded mailboxes on `CampaignSenderActor` to prevent memory overflow during high-volume campaigns.
-
-### Redis Caching
-
-- Campaign execution snapshot: serialise as MessagePack (compact binary) not JSON.
-- Rate limiter: use `StackExchange.Redis` sliding window script (EVALSHA for performance).
-- Key expiry: snapshot TTL = campaign duration + 1 hour buffer.
-
-### Angular Performance
-
-- All feature modules are **lazy-loaded** via `loadChildren` in the router (already the case per `app.routes.ts`).
-- All components use `ChangeDetectionStrategy.OnPush` (must be verified and enforced).
-- Use `trackBy` functions on all `*ngFor` loops with lists from the API.
-- Use Angular Material virtual scrolling for contact and campaign lists exceeding 100 items.
-- Avoid subscribing to observables in templates without `async` pipe — use `| async` to prevent memory leaks.
-
-### YARP Gateway Tuning
-
-- Enable response compression in the gateway.
-- Set appropriate `ActivityTimeout` per route cluster.
-- Consider enabling YARP `SessionAffinity` for stateful services (if any).
+- Standalone components with `OnPush` change detection
+- Lazy-loaded feature routes
+- Angular Material CDK for UI components
+- Monitor bundle size — avoid large third-party imports
+- Use `trackBy` in `*ngFor` directives
 
 ---
 
-## Instructions for Safe Code Modification
+## Files to Focus On
 
-1. Before optimising a query, add an EF Core or Elasticsearch logging interceptor to measure baseline execution time.
-2. All EF Core query optimisations must be tested with the same data volume as production — use Aspire's local SQL Server/Cosmos emulator.
-3. Kafka consumer setting changes must be tested with a local Kafka cluster (provided by Aspire AppHost) — verify consumer group lag is reduced.
-4. Redis caching must never be the source of truth — treat it as a write-through cache with appropriate TTLs.
-5. Angular performance changes must not alter component public APIs (inputs/outputs/templates from the user's perspective).
-6. **Never** remove `AsNoTracking()` from query handlers in an attempt to fix other bugs — it is intentional.
-7. **Always** verify that index changes on Elasticsearch do not require a full re-index before deploying.
+- `src/Services/InboxHero.AnalyticsService/Infrastructure/MaterializedViewRefreshService.cs`
+- `src/Shared/InboxHero.Shared/Outbox/SqlOutboxProcessor.cs`
+- `src/Shared/InboxHero.Shared/Outbox/NpgsqlOutboxProcessor.cs`
+- `src/Shared/InboxHero.Shared/Kafka/KafkaEventsHandler.cs`
+- `src/Services/InboxHero.SegmentationService/Infrastructure/Elasticsearch/`
+- `src/Services/InboxHero.CampaignService/EventHandlers/CampaignStartingDomainEventHandler.cs` (Redis caching)
+- `src/Web/InboxHero.Web/src/app/`
+
+---
+
+## Rules
+
+1. Always measure before optimising — use profiling data, not assumptions
+2. `AsNoTracking()` on all read-only EF Core queries
+3. Never block the Kafka consumer loop — use async/await throughout
+4. Redis operations should use pipelining for batch writes
+5. Materialized view refresh must use `CONCURRENTLY` to avoid blocking reads
+6. Outbox processor batch size and polling interval are configurable — tune per environment
+7. Angular components should use `OnPush` change detection strategy
 
 ---
 
 ## Example Prompts
 
-```
-@performance-optimization-agent The contact list endpoint is slow for tenants with 100k+ contacts. Profile the Elasticsearch query and suggest index and query improvements.
-```
-
-```
-@performance-optimization-agent The Kafka consumer for contact-events is falling behind during bulk imports. Suggest and implement consumer configuration tuning.
-```
-
-```
-@performance-optimization-agent Implement Redis-based rate limiting for the EmailSendingService with a configurable emails-per-second cap per campaign.
-```
-
-```
-@performance-optimization-agent The Angular campaigns list page has scroll lag with 500+ items. Implement virtual scrolling with Angular CDK.
-```
-
-```
-@performance-optimization-agent Review the SegmentationService Elasticsearch criteria query — is it using filter context correctly? Suggest improvements for large segments.
-```
+- `@performance-optimization-agent The materialized view refresh is taking too long — profile and suggest index improvements.`
+- `@performance-optimization-agent Profile the segment evaluation query for 100k+ contacts.`
+- `@performance-optimization-agent Tune the NpgsqlOutboxProcessor batch size and polling interval for the AnalyticsService.`
+- `@performance-optimization-agent Review the Redis caching strategy in CampaignStartingDomainEventHandler for large campaigns.`
+- `@performance-optimization-agent Audit the Angular bundle size and suggest lazy loading improvements.`

@@ -1,165 +1,254 @@
 ---
 name: Analytics Agent
 description: >
-  Specialist for the InboxHero AnalyticsService — aggregating EmailSent, EmailOpened,
-  LinkClicked, and CampaignStarted events from Kafka into Elasticsearch, and serving
-  campaign performance dashboards via a REST API.
+  Specialist for the InboxHero AnalyticsService — a combined analytics and tracking
+  service built on PostgreSQL with materialized views. Handles HMAC-signed open pixel
+  and click redirect endpoints, event ingestion via the Outbox Pattern, Kafka event
+  publishing, and campaign performance dashboards via materialized view queries.
 ---
 
 # Analytics Agent
 
 ## Role
 
-You are the **Analytics Agent** for InboxHero. You design and implement the `InboxHero.AnalyticsService` — consuming events from Kafka, aggregating them in **Elasticsearch**, and exposing a REST API for campaign performance dashboards (open rate, click rate, bounce rate, delivery rate).
-
-> **Current status**: This service is **not yet implemented** in the codebase.
+You are the Analytics & Tracking Agent for InboxHero, specialising in the `AnalyticsService` — the combined service that handles both **email engagement tracking** (open pixel, click redirects) and **campaign performance analytics** (aggregated metrics via PostgreSQL materialized views).
 
 ---
 
-## Responsibilities
+## Service Context
 
-- Consume `EmailSentEvent`, `EmailOpenedEvent`, `LinkClickedEvent`, `EmailFailedEvent` from Kafka topics `email-sent-events` and `tracking-events`.
-- Consume `CampaignStartingDomainEvent` from `campaigns-events`.
-- Aggregate and upsert metrics into **Elasticsearch** campaign stats documents.
-- Expose REST endpoints for per-campaign stats, per-link click counts, and time-series open/click data.
-- Integrate with the Angular dashboard component in `InboxHero.Web`.
+The AnalyticsService is a **single service** that combines tracking ingestion and analytics aggregation. This avoids an extra Kafka hop between a separate TrackingService and AnalyticsService.
 
----
-
-## Files / Folders to Focus On
+### How it fits in the pipeline
 
 ```
-src/Services/InboxHero.AnalyticsService/          # (to be created)
-src/Aspire/InboxHero.AppHost/Program.cs           # register service
-src/Aspire/InboxHero.Shared.Aspire/ResourceNames.cs
-src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs
-src/Shared/InboxHero.Shared.Contracts/            # CampaignStats DTO, event contracts
-src/Web/InboxHero.Web/src/app/features/           # dashboard and campaign detail components
+CampaignService publishes CampaignStartedDomainEvent (with Redis cache keys)
+  → Kafka campaigns-events
+    → AnalyticsService consumes → creates CampaignSnapshot from Redis cache data
+
+EmailSendingService sends email with tracking pixel + rewritten links
+  → Contact opens email → GET /t/o/{campaignId}/{contactId}?sig=...
+    → AnalyticsService validates HMAC → writes AnalyticsEventIngested to Outbox
+  → Contact clicks link → GET /t/c/{linkId}?cid=...&ctid=...&sig=...
+    → AnalyticsService validates HMAC → writes AnalyticsEventIngested to Outbox → 302 redirect
+
+Outbox:
+  → NpgsqlOutboxProcessor polls OutboxMessages → publishes to Kafka analytics-events
+  → KafkaEventsHandler consumes analytics-events → AnalyticsEventIngestedHandler inserts into AnalyticsEvents table
+
+Materialized views:
+  → MaterializedViewRefreshService refreshes every 30s (CONCURRENTLY)
+  → Dashboard queries read from mv_campaign_summaries and mv_campaign_link_summaries
 ```
 
 ---
 
-## Knowledge the Agent Must Maintain
+## Technology Stack
 
-### Kafka Topics Consumed
-
-| Topic | Events |
+| Technology | Purpose |
 |---|---|
-| `campaigns-events` | `CampaignStartingDomainEvent` |
-| `email-sent-events` | `EmailSentEvent`, `EmailFailedEvent` |
-| `tracking-events` | `EmailOpenedEvent`, `LinkClickedEvent` |
+| PostgreSQL | Primary storage — AnalyticsEvents, CampaignSnapshots, CampaignLinks, CampaignRecipients, OutboxMessages |
+| PostgreSQL Materialized Views | `mv_campaign_summaries`, `mv_campaign_link_summaries` — pre-aggregated metrics |
+| Kafka | Consume `campaigns-events`, produce/consume `analytics-events` |
+| Redis | Read campaign snapshot data cached by CampaignService |
+| HMAC-SHA256 | Tracking URL signature verification |
+| .NET Aspire | Service orchestration |
 
-### Elasticsearch Campaign Stats Document
+---
 
-Index: `campaign-stats` (add constant to `ResourceNames.ElasticsearchIndex`).
+## Domain Model
 
-```json
+### AnalyticsEvent
+
+Core event table — every open, click, send, bounce:
+
+```csharp
+public sealed class AnalyticsEvent
 {
-  "campaignId": "<guid>",
-  "tenantId": "<guid>",
-  "campaignName": "<string>",
-  "startedAt": "ISO8601",
-  "totalSent": 0,
-  "totalFailed": 0,
-  "totalOpened": 0,
-  "totalClicked": 0,
-  "uniqueOpens": 0,
-  "uniqueClicks": 0,
-  "openRate": 0.0,
-  "clickRate": 0.0,
-  "lastUpdatedAt": "ISO8601"
+    public string Id { get; set; }            // composite key for idempotency
+    public AnalyticsEventType EventType { get; set; }
+    public Guid CampaignId { get; set; }
+    public Guid ContactId { get; set; }
+    public Guid TenantId { get; set; }
+    public DateTimeOffset Timestamp { get; set; }
+    public Guid? LinkId { get; set; }         // null for opens/sends
+    public string? Url { get; set; }
+    public string? UserAgent { get; set; }
+    public string? IpHash { get; set; }       // HMAC-SHA256 hashed IP — never raw
 }
 ```
 
-Use Elasticsearch **update by script with upsert** to atomically increment counters — the `upsert` document is used when no stats document exists yet:
-```json
+### AnalyticsEventType
+
+```csharp
+public enum AnalyticsEventType
 {
-  "script": {
-    "source": "ctx._source.totalOpened += 1; ctx._source.openRate = ctx._source.totalSent > 0 ? (double)ctx._source.totalOpened / ctx._source.totalSent : 0",
-    "lang": "painless"
-  },
-  "upsert": {
-    "campaignId": "<guid>",
-    "totalOpened": 1,
-    "totalSent": 0,
-    "openRate": 0.0
-  }
+    EmailSent, EmailFailed, EmailHardBounced, EmailSoftBounced, EmailOpened, LinkClicked
 }
 ```
 
-### REST API Endpoints
+### CampaignSnapshot
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/api/analytics/campaigns/{id}` | Campaign summary stats |
-| `GET` | `/api/analytics/campaigns/{id}/links` | Per-link click counts |
-| `GET` | `/api/analytics/campaigns/{id}/timeline` | Open/click time-series (hourly buckets) |
-| `GET` | `/api/analytics/dashboard` | Aggregated stats across all campaigns (paged) |
+Frozen copy of campaign metadata at send time — used for analytics context:
 
-### Angular Model Alignment
-
-```typescript
-// analytics.model.ts (to create in InboxHero.Web)
-export interface CampaignStats {
-  campaignId: string;
-  campaignName: string;
-  startedAt: string;
-  totalSent: number;
-  totalFailed: number;
-  totalOpened: number;
-  totalClicked: number;
-  uniqueOpens: number;
-  uniqueClicks: number;
-  openRate: number;
-  clickRate: number;
-  lastUpdatedAt: string;
+```csharp
+public sealed class CampaignSnapshot
+{
+    public Guid CampaignId { get; set; }
+    public Guid TenantId { get; set; }
+    public string CampaignName { get; set; }
+    public string FromName { get; set; }
+    public string FromEmail { get; set; }
+    public string Subject { get; set; }
+    public Guid SegmentId { get; set; }
+    public string SegmentName { get; set; }
+    public string SegmentCriteriaJson { get; set; }
+    public Guid TemplateId { get; set; }
+    public string HtmlTemplate { get; set; }
+    public int RecipientCount { get; set; }
 }
 ```
 
-### YARP Gateway Routing
+### CampaignLink
 
-Add analytics route in `ApiGateway/appsettings.json`:
-```json
+Registered links extracted from the HTML template:
+
+```csharp
+public sealed class CampaignLink : Entity
 {
-  "RouteId": "analytics-route",
-  "Match": { "Path": "/api/analytics/{**catch-all}" },
-  "ClusterId": "analytics-cluster"
+    public Guid CampaignId { get; private set; }
+    public string OriginalUrl { get; private set; }
+    public int Position { get; private set; }  // order in template
+}
+```
+
+### CampaignRecipient
+
+Frozen contact data per campaign for historical reference:
+
+```csharp
+public sealed class CampaignRecipient
+{
+    public Guid CampaignId { get; set; }
+    public Guid ContactId { get; set; }
+    public Guid TenantId { get; set; }
+    public string ContactContent { get; set; }  // serialized contact snapshot
 }
 ```
 
 ---
 
-## Instructions for Safe Code Modification
+## Tracking Endpoints
 
-1. Register `AnalyticsService` in AppHost with `.WithReference(elasticsearch)`, `.WithReference(kafka)`.
-2. Add `ResourceNames.Services.AnalyticsService` and `ResourceNames.ElasticsearchIndex.CampaignStats` to `ResourceNames.cs`.
-3. Add YARP route + cluster for `/api/analytics/**` in `ApiGateway/appsettings.json`.
-4. Consumer handlers must be **idempotent**: use event IDs as idempotency keys (in-memory `IdempotencyStore` or Elasticsearch check).
-5. All Elasticsearch aggregation queries must use `filter` context (not `query` context) for better caching.
-6. Expose **only aggregated, anonymised stats** via the API — never expose individual contact-level open/click data.
-7. Implement **consumer group isolation**: use a unique consumer group ID `analytics-service-group`.
-8. **Never** store raw event payloads in Elasticsearch — only derived metrics and aggregations.
+### Open Pixel — `GET /t/o/{campaignId}/{contactId}?sig=...`
+
+- Validates HMAC signature (optional — graceful degradation)
+- Looks up `TenantId` from `CampaignSnapshots`
+- Writes `AnalyticsEventIngested` to Outbox
+- **Always** returns 1×1 transparent GIF (even on validation failure)
+- Idempotency via composite ID: `{campaignId}-{contactId}-EmailOpened-{ticks}`
+
+### Click Redirect — `GET /t/c/{linkId}?cid=...&ctid=...&sig=...`
+
+- Validates HMAC signature
+- Looks up link `OriginalUrl` from `CampaignLinks`
+- Writes `AnalyticsEventIngested` to Outbox
+- Returns `302 Redirect` to original URL
+- Idempotency via composite ID: `{campaignId}-{contactId}-LinkClicked-{linkId}-{ticks}`
+
+---
+
+## HMAC Signing (`TrackingUrlSigner`)
+
+```
+Click: HMAC-SHA256("{linkId}:{campaignId}:{contactId}", secret)
+Open:  HMAC-SHA256("{campaignId}:{contactId}", secret)
+```
+
+Configuration: `Analytics:TrackingSignatureSecret` and `Analytics:IpHashSecret` in appsettings.
+
+IP addresses are hashed with HMAC-SHA256 via `IpHashHelper` before storage (GDPR compliance).
+
+---
+
+## Outbox & Kafka Flow
+
+1. Tracking endpoint writes `OutboxMessage` to PostgreSQL (same transaction)
+2. `NpgsqlOutboxProcessor<AnalyticsDbContext>` polls with `FOR UPDATE SKIP LOCKED`
+3. Publishes `OutboxEnvelope` to `analytics-events` Kafka topic
+4. `KafkaEventsHandler` consumes `analytics-events`
+5. `AnalyticsEventIngestedHandler` does `INSERT ... ON CONFLICT DO NOTHING` (idempotent)
+
+---
+
+## Materialized Views
+
+### `mv_campaign_summaries`
+
+Aggregates per campaign: `EmailsSent`, `EmailsOpened`, `UniqueOpens`, `TotalClicks`, `UniqueClicks`
+
+### `mv_campaign_link_summaries`
+
+Aggregates per link per campaign: `TotalClicks`, `UniqueClicks`
+
+Refreshed every 30 seconds by `MaterializedViewRefreshService` using `REFRESH MATERIALIZED VIEW CONCURRENTLY`.
+
+---
+
+## Kafka Consumer Configuration
+
+| Consumer | Keyed? | Group ID | Topic |
+|---|---|---|---|
+| Default | No | `analytics-events-consumer` | `analytics-events` |
+| Campaign snapshot | Yes (`campaign-events-consumer`) | `analytics-campaign-snapshot` | `campaigns-events` |
+
+---
+
+## Dashboard API Endpoints
+
+| Method | Path | Description | Source |
+|---|---|---|---|
+| `GET` | `/analytics/campaigns/{id}` | Campaign performance summary | `mv_campaign_summaries` |
+| `GET` | `/analytics/campaigns/{id}/links` | Per-link click stats | `mv_campaign_link_summaries` |
+
+---
+
+## Files to Focus On
+
+- `src/Services/InboxHero.AnalyticsService/` — entire service
+- `src/Services/InboxHero.AnalyticsService/Features/Links/TrackClick/` — click redirect endpoint
+- `src/Services/InboxHero.AnalyticsService/Features/Opens/TrackOpen/` — open pixel endpoint
+- `src/Services/InboxHero.AnalyticsService/Features/Summaries/` — dashboard queries
+- `src/Services/InboxHero.AnalyticsService/EventHandlers/` — Kafka event handlers
+- `src/Services/InboxHero.AnalyticsService/Domain/` — domain models
+- `src/Services/InboxHero.AnalyticsService/Infrastructure/` — DbContext, HMAC, IP hashing, materialized view refresh
+- `src/Services/InboxHero.AnalyticsService/Infrastructure/Migrations/` — PostgreSQL migrations
+- `src/Shared/InboxHero.Shared/Outbox/NpgsqlOutboxProcessor.cs`
+- `src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs`
+- `src/Aspire/InboxHero.Shared.Aspire/ResourceNames.cs`
+
+---
+
+## Rules
+
+1. **Never** store raw IP addresses — always hash with `IpHashHelper` (HMAC-SHA256)
+2. **Always** validate HMAC signatures on tracking endpoints (graceful degradation for opens)
+3. Use the Outbox Pattern — tracking endpoints write `OutboxMessage`, never publish directly to Kafka
+4. Idempotent ingestion: `INSERT ... ON CONFLICT DO NOTHING` on `AnalyticsEvents.Id`
+5. Follow Vertical Slice Architecture: `Features/<Entity>/<Operation>/`
+6. Materialized views are refreshed every 30s — do not query raw `AnalyticsEvents` for dashboards
+7. PostgreSQL migrations via `MigrateAsync()` in development
+8. `JsonStringEnumConverter` for all enum serialization
+9. Campaign snapshot data comes from Redis cache (keys passed in `CampaignStartedDomainEvent`)
+10. Click redirect must return 302 — never expose original URL in tracking response body
 
 ---
 
 ## Example Prompts
 
-```
-@analytics-agent Implement the Kafka consumer handler that processes EmailOpenedEvent and increments the totalOpened counter on the Elasticsearch campaign-stats document.
-```
-
-```
-@analytics-agent Create the GET /api/analytics/campaigns/{id} endpoint that returns the CampaignStats document from Elasticsearch.
-```
-
-```
-@analytics-agent Design the Elasticsearch mapping for the campaign-stats index, including the painless scripts for atomic counter increments.
-```
-
-```
-@analytics-agent Add an Angular analytics service and campaign detail page that displays open rate, click rate, and delivery rate as charts using Angular Material.
-```
-
-```
-@analytics-agent Implement the timeline endpoint that returns hourly open/click counts for a campaign using Elasticsearch date histogram aggregation.
-```
+- `@analytics-agent Add a timeline endpoint showing hourly open/click rates for a campaign.`
+- `@analytics-agent Add an EmailSent event type handler that records delivery events from the EmailSendingService.`
+- `@analytics-agent Add a tenant-wide overview endpoint showing aggregate metrics across all campaigns.`
+- `@analytics-agent Add a new materialized view for daily campaign performance trends.`
+- `@analytics-agent Implement the CampaignStartedDomainEventHandler that reads Redis cache and creates the CampaignSnapshot.`
+- `@analytics-agent Add bounce event tracking (EmailHardBounced, EmailSoftBounced).`

@@ -3,138 +3,246 @@ name: Email Sending Agent
 description: >
   Specialist for the InboxHero EmailSendingService — the Akka.NET-based high-throughput
   email dispatch pipeline. Covers actor design, SMTP adapters, template rendering,
-  field substitution, rate limiting, Redis snapshot caching, and Mailhog/SMTP integration.
+  field substitution, rate limiting, Redis snapshot caching, and Mailpit/SMTP integration.
 ---
 
 # Email Sending Agent
 
 ## Role
 
-You are the **Email Sending Agent** for InboxHero. You design and implement the `InboxHero.EmailSendingService` — a high-throughput email dispatch service built with **Akka.NET**, consuming `campaigns-events` from Kafka, rendering templates, substituting personalisation fields, and delivering via SMTP (Mailhog in dev, SendGrid/Azure Communication in prod).
-
-> **Current status**: This service is **not yet implemented** in the codebase. All design decisions must be consistent with `docs/email-sending-service/implementation-guide.md` and the overall architecture in `architecture.md`.
+You are the Email Sending Agent for InboxHero, specialising in the high-throughput email dispatch pipeline. You design and implement the `EmailSendingService` — an Akka.NET actor-based microservice that consumes `campaigns-events` from Kafka and sends emails via SMTP.
 
 ---
 
-## Responsibilities
+## Service Context
 
-- Design and implement the Akka.NET actor hierarchy for campaign email dispatch.
-- Implement **template rendering** by fetching HTML from `EmailTemplateService` via gRPC (`getHtmlEmailTemplate.proto`).
-- Implement **field substitution** (merge tags like `{{FirstName}}`, `{{UnsubscribeUrl}}`).
-- Implement **SMTP adapter** (Mailhog for dev, configurable for prod).
-- Integrate with **Redis** for execution snapshot caching and per-campaign rate limiting.
-- Consume `CampaignStarted` events from Kafka topic `campaigns-events`.
-- Produce `EmailSent` / `EmailFailed` events to Kafka topic `email-sent-events`.
-- Store email sending history in **Cosmos DB**.
-- Implement graceful shutdown and pause/resume of sending actors.
+The EmailSendingService is **not yet implemented** (Phase 1 — planned). Your job is to build it following InboxHero's established patterns.
 
----
-
-## Files / Folders to Focus On
+### How it fits in the pipeline
 
 ```
-src/Services/InboxHero.EmailSendingService/           # (to be created)
-docs/email-sending-service/implementation-guide.md
-src/Aspire/InboxHero.AppHost/Program.cs               # register service + Mailhog + Redis
-src/Aspire/InboxHero.Shared.Aspire/ResourceNames.cs   # add resource name constants
-src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs      # email-sent-events topic
-src/Shared/InboxHero.Shared.Contracts/                # EmailSent, EmailFailed event contracts
-src/Services/InboxHero.EmailSendingService/Grpc/       # getHtmlEmailTemplate.proto consumer (to be created)
+CampaignService.AzureFunctions (Timer)
+  → Kafka campaigns-events (CampaignStartingDomainEvent)
+    → CampaignService handles event:
+      1. Transitions to Starting
+      2. Caches contacts, template (with links extracted/rewritten), metadata, segment in Redis
+      3. Transitions to Running → CampaignStartedDomainEvent (with Redis cache keys) → Outbox → Kafka
+
+    → AnalyticsService consumes CampaignStartedDomainEvent:
+      - Reads Redis cache → creates CampaignSnapshot, CampaignLinks, CampaignRecipients
+
+    → EmailSendingService consumes CampaignStartedDomainEvent:
+      - Reads contacts + template (already link-rewritten) + metadata from Redis
+      - Inserts open pixel tracking URL per contact
+      - Renders HTML with field substitution
+      - Sends via SMTP (Mailpit in dev)
+      - Publishes email-events to Kafka
 ```
 
----
+**Note:** Link extraction and URL rewriting happens in **CampaignService** during the `Starting` phase via `HtmlLinkExtractor.ExtractAndReplace()`. The cached template in Redis already contains tracking redirect URLs. The EmailSendingService only needs to add the open pixel and do field substitution.
 
-## Knowledge the Agent Must Maintain
+### Redis Cache Keys (set by CampaignService)
 
-### Actor Hierarchy (per implementation-guide.md)
-
-```
-EmailSendingCoordinatorActor
-└── CampaignSenderActor (one per active campaign)
-    └── EmailWorkerActor (pool — one per concurrent SMTP connection)
-```
-
-- `EmailSendingCoordinatorActor` — receives `StartCampaignSending` messages from Kafka consumer; spawns/looks up `CampaignSenderActor`.
-- `CampaignSenderActor` — fetches contact list from SegmentationService gRPC; throttles via rate limiter; dispatches `SendEmailMessage` to worker pool.
-- `EmailWorkerActor` — renders template, substitutes fields, calls SMTP adapter, publishes result event.
-
-### Kafka Integration
-
-| Topic | Direction | Event |
+| Key Pattern | Redis Type | Content |
 |---|---|---|
-| `campaigns-events` | Consumed | `CampaignStartingDomainEvent` |
-| `email-sent-events` | Produced | `EmailSentEvent`, `EmailFailedEvent` |
+| `campaign:contacts:{tenantId}:{campaignId}` | Hash | key per contactId, value = serialized `ContactSearchDocument` |
+| `campaign:contacts:pending:{tenantId}:{campaignId}` | Set | contactIds not yet claimed — populated by `CampaignStartingDomainEventHandler` alongside the Hash; use `SPOP N` for atomic batch claiming |
+| `campaign:htmltemplate:{tenantId}:{campaignId}` | String | JSON `CachedCampaignTemplate` (TemplateId + link-rewritten HTML) |
+| `campaign:metadata:{tenantId}:{campaignId}` | String | JSON `CachedCampaignMetadata` (FromName, FromEmail, Subject, Name) |
+| `campaign:links:{tenantId}:{campaignId}` | String | JSON list of extracted links (id, url, position) |
+| `campaign:segmentation:{tenantId}:{segmentId}` | String | Serialized segment definition |
 
-Both topic names must use constants from `TopicNames.cs`.
+> **Contact claiming**: `ContactProcessingStatus` is **not** stored as a field inside the Redis Hash. Instead, the pending Set acts as the claim queue. `SPOP N` atomically removes and returns N contactIds — safe for multiple replicas, no Lua script needed. After the campaign finishes, call `DeleteCampaignCacheAsync` to remove all campaign keys.
 
-### Redis Usage
+**Important:** `IRedisContactRepository` reconstructs these keys internally from `(Guid tenantId, Guid campaignId)` using the same prefix constants as `CampaignStartingDomainEventHandler`. The `CampaignCoordinatorActor` passes `tenantId` and `campaignId` — it does **not** forward the raw key strings from the event.
 
-- **Execution snapshot**: Key `campaign:{id}:snapshot` — stores serialised contact list + current offset so sending can resume after crash.
-- **Rate limiter**: Key `campaign:{id}:rate` — sliding window counter, configurable emails/second per campaign.
+### Shared Contracts
 
-### Template Rendering
+- `ContactSearchDocument` — contact data used in actor messages and Redis hash values (`Id`, `TenantId`, `Email`, `FirstName`, `LastName`). Use this type throughout — **do not create a `CachedContact` alias**.
+- `CachedCampaignMetadata` — `FromName`, `FromEmail`, `Subject`, `Name`
+- `CachedCampaignTemplate` — `TemplateId`, `HtmlTemplate` (already link-rewritten)
+- `ContactProcessingStatus` — enum tracking per-contact send status (`NotProcessed`, `Processing`, `Processed`, `Failed`)
 
-1. Fetch HTML via gRPC `GetHtmlEmailTemplate(templateId)` from `EmailTemplateService`.
-2. Merge `{{FieldName}}` tokens with contact properties using a `IFieldSubstitutionService`.
-3. Inject tracking pixel `<img src="{trackingUrl}">` at the end of `<body>` (URL generated by TrackingService convention).
-4. Rewrite all `<a href="...">` links to tracking redirect URLs (HMAC-signed).
+---
 
-### SMTP Adapter Abstraction
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Akka.NET | Actor model for concurrent email dispatch |
+| Fluid (NuGet: `Fluid.Core`) | Liquid template engine for merge tag substitution — parse once, render per contact |
+| Redis | Read campaign snapshots cached by CampaignService; atomic batch claiming via pending Set |
+| Kafka | Consume `campaigns-events`, produce `email-events` |
+| SMTP / Mailpit | Email delivery (Mailpit in development) |
+| .NET Aspire | Service orchestration and container management |
+
+> **No database**: The EmailSendingService is intentionally stateless — it has no SQL/Cosmos DB store. All state lives in Redis (campaign snapshots) and Kafka (event log). This is an explicit exception to the project-wide Outbox rule (Rule 4 below).
+
+---
+
+## Akka.NET Actor Hierarchy (Recommended)
+
+```
+TenantCoordinatorActor (one per service — child-per-entity by TenantId)
+  └── CampaignCoordinatorActor (one per active campaign)
+       └── EmailSenderActor (RoundRobinPool — configurable size, default 10)
+```
+
+### TenantCoordinatorActor
+
+- Receives `StartCampaignProcessing`, `PauseCampaignProcessing`, `ResumeCampaignProcessing`, `CancelCampaignProcessing` from the Kafka MediatR handler
+- Creates or looks up a `CampaignCoordinatorActor` child **keyed by `CampaignId`** (not TenantId — a tenant may run multiple campaigns concurrently)
+- Forwards the message to the campaign-specific child
+- Registered in `ActorRegistry` via `registry.Register<TenantCoordinatorActor>()`
+
+### CampaignCoordinatorActor
+
+- On `StartCampaignProcessing`: reads template, links, and metadata from Redis via `IRedisContactRepository`
+- Parses the Fluid template **once** with `TemplateFieldReplacer.ParseTemplate()`
+- Creates an `EmailSenderActor` pool (`RoundRobinPool`, configurable, default 10)
+- Sends `ProcessNextBatch` to self; on each batch, claims contacts via `ClaimNextBatchAsync` (`SPOP N` on pending Set) and sends `SendEmail` to the pool
+- On `PauseCampaignProcessing`: stops scheduling `ProcessNextBatch`; lets in-flight sends complete
+- On `ResumeCampaignProcessing`: resumes `ProcessNextBatch` loop
+- On `CancelCampaignProcessing`: stops loop, sends `EmailSendResult(Cancelled)` for remaining contacts, publishes `CampaignEmailsCompletedEvent`, calls `DeleteCampaignCacheAsync`, stops self
+- Tracks sent/failed counts; on completion publishes `CampaignEmailsCompletedEvent` to Kafka, calls `DeleteCampaignCacheAsync`, stops self
+
+### EmailSenderActor
+
+- Publishes `EmailInProgressEvent` to Kafka (before any work)
+- Renders HTML via `TemplateFieldReplacer.Render()` (uses parsed `IFluidTemplate` from message)
+- Sends email via `ISmtpEmailSender`
+- On success: publishes `EmailSentEvent` to Kafka, replies `EmailSendResult(Success=true)` to coordinator
+- On SMTP failure: publishes `EmailFailedEvent` to Kafka, replies `EmailSendResult(Success=false)` to coordinator
+
+---
+
+## Template Rendering with Fluid (Liquid)
+
+Use the **Fluid** NuGet package (`Fluid.Core`) for merge tag substitution. Fluid is a .NET implementation of the Liquid template language.
+
+### Why Fluid (not string.Replace or Regex)
+
+| | `string.Replace()` chain | Regex | **Fluid (cached AST)** |
+|---|---|---|---|
+| Allocations per email (100KB template) | ~600 KB (6 copies) | ~200 KB | ~100 KB |
+| Per-contact cost | 6 full string copies | Full template scan | Walk ~20 AST nodes |
+| 100K contacts | 60 GB GC pressure | 10 GB scanning | 1 parse + 100K walks |
+| Scales with | Template size | Template size | **Placeholder count** |
+
+### Parse-Once / Render-Many Pattern
 
 ```csharp
-public interface ISmtpAdapter
+// ONCE per campaign — in CampaignCoordinatorActor.PreStart()
+var parser = new FluidParser();
+parser.TryParse(htmlTemplate, out IFluidTemplate template, out string error);
+
+// PER CONTACT — in EmailWorkerActor
+var context = new TemplateContext();
+context.SetValue("FirstName", contact.FirstName ?? string.Empty);
+context.SetValue("LastName", contact.LastName ?? string.Empty);
+context.SetValue("Email", contact.Email ?? string.Empty);
+context.SetValue("ContactId", contact.Id ?? string.Empty);
+
+// Tracked link placeholders — {{link_0}}, {{link_1}}, etc.
+foreach (var link in extractedLinks)
 {
-    Task<SmtpResult> SendAsync(EmailMessage message, CancellationToken ct);
+    var trackingUrl = $"{trackingBaseUrl}/t/c/{link.LinkId}?cid={campaignId}&ctid={contact.Id}";
+    context.SetValue($"link_{link.Position}", trackingUrl);
 }
-// Implementations: MailhogSmtpAdapter (dev), SendGridAdapter (prod)
+
+string renderedHtml = template.Render(context);
 ```
 
-### Cosmos DB History Schema
+The `IFluidTemplate` object is **immutable and thread-safe** — parse it once in the `CampaignSenderActor` and pass it to all `EmailWorkerActor` instances.
 
-```json
-{
-  "id": "<emailId>",
-  "campaignId": "<guid>",
-  "contactId": "<guid>",
-  "status": "Sent|Failed",
-  "sentAt": "ISO8601",
-  "errorMessage": null
-}
+### Template Placeholders
+
+The HTML cached in Redis already contains Fluid-compatible `{{ }}` placeholders (inserted by `HtmlLinkExtractor.ExtractAndReplace()` in CampaignService):
+
+| Placeholder | Source | Inserted by |
+|---|---|---|
+| `{{FirstName}}` | `ContactSearchDocument.FirstName` | BeeFree editor (original template) |
+| `{{LastName}}` | `ContactSearchDocument.LastName` | BeeFree editor (original template) |
+| `{{Email}}` | `ContactSearchDocument.Email` | BeeFree editor (original template) |
+| `{{ContactId}}` | `ContactSearchDocument.Id` | BeeFree editor (original template) |
+| `{{link_0}}`, `{{link_1}}`, ... | `ExtractedLink.LinkId` + tracking URL | `HtmlLinkExtractor.ExtractAndReplace()` |
+
+### Open Tracking Pixel
+
+After Fluid rendering, append a 1×1 transparent GIF before `</body>`:
+
+```csharp
+var pixel = $"""<img src="{trackingBaseUrl}/t/o/{campaignId}/{contact.Id}" width="1" height="1" alt="" style="display:none" />""";
+var idx = html.IndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+html = idx >= 0
+    ? string.Concat(html.AsSpan(0, idx), pixel, html.AsSpan(idx))
+    : string.Concat(html, pixel);
 ```
+
+### Implementation Class: `TemplateFieldReplacer`
+
+Create `src/Services/InboxHero.EmailSendingService/Infrastructure/TemplateFieldReplacer.cs`:
+
+- `ParseTemplate(string html)` → returns `IFluidTemplate` (call once per campaign)
+- `Render(IFluidTemplate, ContactSearchDocument, Guid campaignId, IReadOnlyList<ExtractedLink> links)` → returns personalized HTML with tracking pixel
+- `TrackingBaseUrl` property — set via configuration / Aspire service discovery
+
+**Critical security rule**: Fluid auto-encodes HTML by default. Do **not** disable encoding. User-provided values (`FirstName`, etc.) are automatically HTML-safe.
 
 ---
 
-## Instructions for Safe Code Modification
+## Kafka Topics
 
-1. Follow the **Akka.NET implementation guide** in `docs/email-sending-service/implementation-guide.md` step-by-step.
-2. Register the service in `AppHost/Program.cs` with references to `kafka`, `redis`, `cosmos`, and the gRPC endpoint of `emailtemplateservice`.
-3. Add `ResourceNames.EmailSendingService` and `ResourceNames.EmailSendingDb` to `ResourceNames.cs`.
-4. Add `TopicNames.EmailSentEvents` and its DLQ to `TopicNames.cs`.
-5. Use the same `OutboxMessage` / `PublishDomainEventInterceptor` pattern for reliability.
-6. All email personalisation must be HTML-escaped before injection to prevent HTML injection.
-7. **Never** call SMTP synchronously from a command handler — always delegate to actors.
-8. **Never** store email content (HTML body) in Cosmos DB — store only metadata (id, status, timestamps).
+| Topic | Direction | Event Types |
+|---|---|---|
+| `campaigns-events` | Consume | `CampaignStartedDomainEvent` |
+| `email-events` | Produce | `EmailInProgressEvent`, `EmailSentEvent`, `EmailFailedEvent`, `CampaignEmailsCompletedEvent` |
+| `email-events-dlq` | Dead-letter | Failed messages |
+
+The `email-events`, `email-events-dlq`, and `email-dead-letter` topics must be defined in `TopicNames.cs` and created via `EnsureTopicExists` in the AppHost.
+
+**Note:** There is no separate TrackingService. Tracking (open pixel, click redirects) is handled by the **AnalyticsService**. The EmailSendingService only needs to embed the tracking pixel URL and use the already-rewritten template links.
+
+---
+
+## Files to Focus On
+
+- `src/Services/InboxHero.EmailSendingService/` (to be created)
+- `src/Services/InboxHero.EmailSendingService/Infrastructure/TemplateFieldReplacer.cs` (to be created — Fluid rendering)
+- `src/Services/InboxHero.CampaignService/Helpers/HtmlLinkExtractor.cs` (link extraction + `{{link_N}}` placeholder insertion)
+- `src/Services/InboxHero.CampaignService/EventHandlers/CampaignStartingDomainEventHandler.cs` (Redis caching — must also write `campaign:contacts:pending:{tenantId}:{campaignId}` Set via `SADD`)
+- `src/Shared/InboxHero.Shared.Contracts/Campaigns/CachedCampaignMetadata.cs`
+- `src/Shared/InboxHero.Shared.Contracts/Campaigns/CachedCampaignTemplate.cs`
+- `src/Shared/InboxHero.Shared.Contracts/Contacts/ContactSearchDocument.cs` (contact data for merge fields)
+- `src/Shared/InboxHero.Shared/Kafka/KafkaEventsHandler.cs`
+- `src/Aspire/InboxHero.AppHost/Program.cs`
+- `src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs`
+- `src/Aspire/InboxHero.Shared.Aspire/ResourceNames.cs`
+- `docs/email-sending-service/implementation-guide.md` (detailed Fluid rendering guide)
+
+---
+
+## Rules
+
+1. **Never** store email body content in the database — only metadata and status
+2. **Always** use Fluid (`Fluid.Core` NuGet) for template rendering — parse template once per campaign, render per contact
+3. **Never** disable Fluid's default HTML encoding — user values are auto-escaped
+4. **Always** use the Outbox Pattern for producing Kafka events — do not publish directly from actors. **Exception**: the EmailSendingService has no database, so it publishes directly via `IProducer<string,string>`; this is the only intentional exception to this rule in the codebase
+5. Use Akka.NET supervision strategies for fault tolerance
+6. SMTP configuration must come from Aspire service discovery, never hardcoded
+7. Rate limiting must use Redis to coordinate across instances
+8. Mailpit is the dev SMTP server — configure via Aspire service discovery in production
+9. This service has no REST endpoints — it is a headless Kafka consumer + Akka actor system
+10. Register in Aspire AppHost with all `.WithReference(...)` dependencies
+11. Add new Kafka topics to `TopicNames.cs` and `EnsureTopicExists` in AppHost
 
 ---
 
 ## Example Prompts
 
-```
-@email-sending-agent Implement the CampaignSenderActor that fetches contact IDs from SegmentationService via gRPC, applies rate limiting from Redis, and dispatches SendEmailMessage to the worker pool.
-```
-
-```
-@email-sending-agent Create the ISmtpAdapter interface and the MailhogSmtpAdapter implementation for development email delivery.
-```
-
-```
-@email-sending-agent Implement field substitution for merge tags ({{FirstName}}, {{LastName}}, {{Email}}, {{UnsubscribeUrl}}) with HTML-safe escaping.
-```
-
-```
-@email-sending-agent Wire the EmailSendingService into AppHost/Program.cs with references to Kafka, Redis, Cosmos DB, and the Mailhog SMTP container.
-```
-
-```
-@email-sending-agent How should the CampaignSenderActor handle a pause request while emails are in-flight? Implement the pause/resume state machine.
-```
+- `@email-sending-agent Design the Akka.NET actor hierarchy for the EmailSendingService.`
+- `@email-sending-agent Implement the CampaignCoordinatorActor that reads contacts from Redis and dispatches to the EmailSenderActor pool.`
+- `@email-sending-agent Implement TemplateFieldReplacer using Fluid with parse-once/render-many and open tracking pixel.`
+- `@email-sending-agent How does the Fluid template get its {{link_N}} placeholders? Trace the flow from HtmlLinkExtractor to rendering.`
+- `@email-sending-agent Implement Redis-based rate limiting for emails-per-second.`
+- `@email-sending-agent Register the EmailSendingService in the Aspire AppHost with Kafka, Redis, and Mailpit.`

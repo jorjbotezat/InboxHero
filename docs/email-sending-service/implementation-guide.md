@@ -12,14 +12,15 @@ CampaignService                        EmailSendingService
 │ Campaign.Start()                      │                                   │
 │ → CampaignStartedDomainEvent ───────► │ KafkaEventsHandler                │
 │   (campaigns-events topic)  │         │   ↓                               │
-└──────────────┘              │         │ CampaignCoordinatorActor          │
-                              │         │   ├── EmailSenderActor[1]         │
-                              │         │   ├── EmailSenderActor[2]         │
-                              │         │   └── EmailSenderActor[N]         │
-                              │         │         ↓                         │
-                              │         │   Redis (contact locking)         │
+└──────────────┘              │         │ TenantCoordinatorActor            │
+                              │         │   └── CampaignCoordinatorActor    │
+                              │         │         ├── EmailSenderActor[1]   │
+                              │         │         ├── EmailSenderActor[2]   │
+                              │         │         └── EmailSenderActor[N]   │
+                              │         │               ↓                   │
+                              │         │   Redis (SPOP contact claiming)   │
                               │         │   Mailpit (SMTP)                  │
-                              │         │         ↓                         │
+                              │         │               ↓                   │
                               │         │   Kafka (email-events topic)      │
                               │         └───────────────────────────────────┘
 ```
@@ -27,13 +28,15 @@ CampaignService                        EmailSendingService
 ### Key Improvements Over the Original Idea
 
 1. **Batch contact fetching** — The coordinator reads contacts from Redis in configurable batches instead of one-by-one, reducing Redis round-trips.
-2. **Redis atomic locking with TTL** — Uses `HSETNX` (or Lua script) with a TTL-based lease so that if a service crashes mid-processing, the lock auto-expires and another instance can pick up.
+2. **Redis atomic claiming with SPOP** — Uses `SPOP N` on a `campaign:contacts:pending` Redis Set to atomically claim contact IDs. Two replicas never claim the same contact — no Lua scripts, no locks, no status fields.
 3. **Backpressure via bounded mailbox** — Akka's bounded mailbox on each `EmailSenderActor` naturally applies backpressure to the coordinator, preventing memory pressure.
 4. **Circuit breaker on SMTP** — An Akka circuit breaker wraps the SMTP send call; when Mailpit is down, actors fast-fail instead of queueing thousands of doomed sends.
-5. **Campaign completion detection** — The coordinator tracks sent/failed counts and publishes `CampaignCompletedEvent` or `CampaignFailedEvent` when all contacts are processed, closing the loop for the Campaign service.
+5. **Campaign completion detection** — The coordinator tracks sent/failed counts and publishes `CampaignEmailsCompletedEvent` when all contacts are processed. CampaignService consumes this to call `Campaign.Complete()`.
 6. **Poison pill / dead-letter handling** — After N retries a contact is moved to a `email-dead-letter` Kafka topic for manual inspection.
 7. **Graceful shutdown** — `CoordinatedShutdown` drains in-flight actors before the host stops.
-8. **Idempotency** — Before sending, the actor checks Redis status; if already `Processed`, it skips (handles redelivery from Kafka).
+8. **Idempotency** — If Kafka redelivers `CampaignStartedDomainEvent`, the coordinator re-reads Redis. Contacts already removed from the pending Set via `SPOP` won't be claimed again.
+9. **Pause/Resume/Cancel** — Reacts to `CampaignPausedDomainEvent`, `CampaignResumedDomainEvent`, and `CampaignCancelledDomainEvent` to control the batch processing loop.
+10. **Redis cleanup after completion** — `DeleteCampaignCacheAsync` removes all campaign keys immediately after sending completes, instead of relying on 30-day TTL.
 
 ### Skills Applied
 
@@ -135,6 +138,14 @@ var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingServ
     .EnsureTopicExists(kafka, "email-dead-letter");
 ```
 
+**Also add** the new topic constants to `src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs`:
+
+```csharp
+public const string EmailEvents = "email-events";
+public const string EmailEventsDlq = "email-events-dlq";
+public const string EmailDeadLetter = "email-dead-letter";
+```
+
 ---
 
 ### Step 3 — Define the Actor Messages
@@ -148,6 +159,9 @@ Messages/
 ├── SendEmail.cs                   // Coordinator → EmailSenderActor
 ├── EmailResult.cs                 // EmailSenderActor → Coordinator (sent/failed)
 ├── CampaignProgress.cs            // Internal tracking record
+├── PauseCampaignProcessing.cs     // Pause the batch loop (in-flight sends complete)
+├── ResumeCampaignProcessing.cs    // Resume the batch loop
+├── CancelCampaignProcessing.cs    // Cancel campaign, publish completion, clean up Redis
 ```
 
 #### `StartCampaignProcessing.cs`
@@ -177,20 +191,27 @@ public sealed record ProcessNextBatch(Guid CampaignId);
 ```csharp
 using Fluid;
 using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.LinkTracking;
+using InboxHero.Shared.Contracts.Campaigns;
 
 namespace InboxHero.EmailSendingService.Actors.Messages;
 
 public sealed record SendEmail(
     Guid CampaignId,
     Guid TenantId,
-    CachedContact Contact,
+    ContactSearchDocument Contact,
     string FromName,
     string FromEmail,
     string Subject,
     IFluidTemplate ParsedTemplate,
     IReadOnlyList<ExtractedLink> Links);
 ```
+
+> **⚠️ Serialization constraint:** `IFluidTemplate` is NOT wire-serializable. This works because
+> `SendEmail` is only sent from the coordinator to its co-located child sender pool — messages never
+> cross the network. Do NOT route `SendEmail` to remote actors in cluster mode.
+
+> **Note:** `ExtractedLink` is currently in `InboxHero.CampaignService.Helpers.HtmlLinkExtractor`.
+> It should be moved to `InboxHero.Shared.Contracts.Campaigns/` to avoid a cross-service project reference.
 
 #### `EmailResult.cs`
 
@@ -204,6 +225,30 @@ public sealed record EmailSendResult(
     string Email,
     bool Success,
     string? ErrorMessage = null);
+```
+
+#### `PauseCampaignProcessing.cs`
+
+```csharp
+namespace InboxHero.EmailSendingService.Actors.Messages;
+
+public sealed record PauseCampaignProcessing(Guid CampaignId);
+```
+
+#### `ResumeCampaignProcessing.cs`
+
+```csharp
+namespace InboxHero.EmailSendingService.Actors.Messages;
+
+public sealed record ResumeCampaignProcessing(Guid CampaignId);
+```
+
+#### `CancelCampaignProcessing.cs`
+
+```csharp
+namespace InboxHero.EmailSendingService.Actors.Messages;
+
+public sealed record CancelCampaignProcessing(Guid CampaignId);
 ```
 
 ---
@@ -295,13 +340,25 @@ public sealed class KafkaEmailEventPublisher(
 
 Create `src/Services/InboxHero.EmailSendingService/Infrastructure/RedisContactRepository.cs`:
 
-This encapsulates all Redis interactions — reading contacts, locking, and status updates.
+This encapsulates all Redis interactions — claiming contacts via `SPOP`, reading contact data, and cleanup.
+
+> **Why SPOP instead of HGETALL + status filtering?**
+>
+> `ContactSearchDocument` (the type stored in the Redis Hash by `CampaignStartingDomainEventHandler`)
+> has NO `Status` field — its fields are: `TenantId`, `Id`, `Email`, `FirstName`, `LastName`,
+> `CreatedAt`, `LastModifiedAt`. Status-based claiming cannot work.
+>
+> `SPOP N` atomically removes and returns N random members from a Set. Two replicas calling `SPOP`
+> simultaneously will never receive the same contact ID. No Lua scripts, no locks, no race conditions.
+>
+> **⚠️ Prerequisite:** `CampaignStartingDomainEventHandler` must be updated to write a
+> `campaign:contacts:pending:{tenantId}:{campaignId}` Set via `SADD` alongside the existing Hash.
+> See the `CacheContactsPendingKey` note in the Codebase Context section below.
 
 ```csharp
 using System.Text.Json;
 using InboxHero.Shared.Contracts.Campaigns;
 using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.LinkTracking;
 using StackExchange.Redis;
 
 namespace InboxHero.EmailSendingService.Infrastructure;
@@ -309,57 +366,71 @@ namespace InboxHero.EmailSendingService.Infrastructure;
 public interface IRedisContactRepository
 {
     /// <summary>
-    /// Reads a batch of contacts with status <see cref="ContactProcessingStatus.NotProcessed"/>
-    /// and atomically marks them as <see cref="ContactProcessingStatus.Processing"/>.
-    /// Returns an empty list when there are no more contacts to process.
+    /// Atomically claims a batch of contact IDs from the pending Set using SPOP,
+    /// then reads the full ContactSearchDocument for each from the contacts Hash.
+    /// Returns an empty list when the pending Set is exhausted.
     /// </summary>
-    Task<IReadOnlyList<CachedContact>> ClaimNextBatchAsync(
+    Task<IReadOnlyList<ContactSearchDocument>> ClaimNextBatchAsync(
         Guid tenantId, Guid campaignId, int batchSize);
 
-    Task MarkProcessedAsync(Guid tenantId, Guid campaignId, string contactId);
-    Task MarkFailedAsync(Guid tenantId, Guid campaignId, string contactId);
+    /// <summary>
+    /// Returns the number of contacts remaining in the pending Set (SCARD).
+    /// Used for completion detection.
+    /// </summary>
+    Task<long> GetRemainingCountAsync(Guid tenantId, Guid campaignId);
+
     Task<string?> GetHtmlTemplateAsync(Guid tenantId, Guid campaignId);
     Task<CachedCampaignMetadata?> GetCampaignMetadataAsync(Guid tenantId, Guid campaignId);
     Task<IReadOnlyList<ExtractedLink>?> GetExtractedLinksAsync(Guid tenantId, Guid campaignId);
+
+    /// <summary>
+    /// Deletes ALL campaign keys from Redis (contacts Hash, pending Set,
+    /// template, metadata, links). Call after campaign completion or cancellation.
+    /// </summary>
+    Task DeleteCampaignCacheAsync(Guid tenantId, Guid campaignId);
 }
 
 public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedisContactRepository
 {
     private readonly IDatabase _db = redis.GetDatabase();
     private const string ContactsKeyPrefix = "campaign:contacts";
+    private const string PendingKeyPrefix = "campaign:contacts:pending";
     private const string TemplateKeyPrefix = "campaign:htmltemplate";
     private const string MetadataKeyPrefix = "campaign:metadata";
     private const string LinksKeyPrefix = "campaign:links";
 
-    public async Task<IReadOnlyList<CachedContact>> ClaimNextBatchAsync(
+    public async Task<IReadOnlyList<ContactSearchDocument>> ClaimNextBatchAsync(
         Guid tenantId, Guid campaignId, int batchSize)
     {
-        var key = $"{ContactsKeyPrefix}:{tenantId}:{campaignId}";
-        var allEntries = await _db.HashGetAllAsync(key);
-        var claimed = new List<CachedContact>();
+        var pendingKey = $"{PendingKeyPrefix}:{tenantId}:{campaignId}";
+        var contactsKey = $"{ContactsKeyPrefix}:{tenantId}:{campaignId}";
 
-        foreach (var entry in allEntries)
+        // SPOP N — atomically removes and returns N random members
+        var claimedIds = await _db.SetPopAsync(pendingKey, batchSize);
+
+        if (claimedIds.Length == 0)
+            return [];
+
+        var claimed = new List<ContactSearchDocument>(claimedIds.Length);
+
+        foreach (var contactId in claimedIds)
         {
-            if (claimed.Count >= batchSize) break;
+            var raw = await _db.HashGetAsync(contactsKey, contactId);
+            if (!raw.HasValue) continue;
 
-            var contact = JsonSerializer.Deserialize<CachedContact>(entry.Value!);
-            if (contact is null || contact.Status != ContactProcessingStatus.NotProcessed)
-                continue;
-
-            // Atomically claim: update status to Processing
-            contact.Status = ContactProcessingStatus.Processing;
-            await _db.HashSetAsync(key, entry.Name, JsonSerializer.Serialize(contact));
-            claimed.Add(contact);
+            var contact = JsonSerializer.Deserialize<ContactSearchDocument>(raw!);
+            if (contact is not null)
+                claimed.Add(contact);
         }
 
         return claimed;
     }
 
-    public async Task MarkProcessedAsync(Guid tenantId, Guid campaignId, string contactId)
-        => await UpdateStatusAsync(tenantId, campaignId, contactId, ContactProcessingStatus.Processed);
-
-    public async Task MarkFailedAsync(Guid tenantId, Guid campaignId, string contactId)
-        => await UpdateStatusAsync(tenantId, campaignId, contactId, ContactProcessingStatus.Failed);
+    public async Task<long> GetRemainingCountAsync(Guid tenantId, Guid campaignId)
+    {
+        var pendingKey = $"{PendingKeyPrefix}:{tenantId}:{campaignId}";
+        return await _db.SetLengthAsync(pendingKey);
+    }
 
     public async Task<string?> GetHtmlTemplateAsync(Guid tenantId, Guid campaignId)
     {
@@ -386,25 +457,24 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
             : null;
     }
 
-    private async Task UpdateStatusAsync(
-        Guid tenantId, Guid campaignId, string contactId, ContactProcessingStatus status)
+    public async Task DeleteCampaignCacheAsync(Guid tenantId, Guid campaignId)
     {
-        var key = $"{ContactsKeyPrefix}:{tenantId}:{campaignId}";
-        var raw = await _db.HashGetAsync(key, contactId);
-        if (!raw.HasValue) return;
+        var keys = new RedisKey[]
+        {
+            $"{ContactsKeyPrefix}:{tenantId}:{campaignId}",
+            $"{PendingKeyPrefix}:{tenantId}:{campaignId}",
+            $"{TemplateKeyPrefix}:{tenantId}:{campaignId}",
+            $"{MetadataKeyPrefix}:{tenantId}:{campaignId}",
+            $"{LinksKeyPrefix}:{tenantId}:{campaignId}"
+        };
 
-        var contact = JsonSerializer.Deserialize<CachedContact>(raw!);
-        if (contact is null) return;
-
-        contact.Status = status;
-        await _db.HashSetAsync(key, contactId, JsonSerializer.Serialize(contact));
+        await _db.KeyDeleteAsync(keys);
     }
 }
 ```
 
-> **Improvement**: For production, replace the scan-and-set with a Lua script that does
-> `HSETNX`-like status transitions atomically in one round-trip.
-> This prevents two competing instances from claiming the same contact.
+> **Multi-replica safety:** `SPOP` is atomic — two replicas calling `SPOP 50` simultaneously
+> will each get a disjoint set of 50 contact IDs. No contact is ever sent twice.
 
 ---
 
@@ -504,7 +574,7 @@ This utility handles three responsibilities:
 ```csharp
 using Fluid;
 using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.LinkTracking;
+using InboxHero.Shared.Contracts.Campaigns;
 
 namespace InboxHero.EmailSendingService.Infrastructure;
 
@@ -541,7 +611,7 @@ public sealed class TemplateFieldReplacer
     /// </summary>
     public string Render(
         IFluidTemplate template,
-        CachedContact contact,
+        ContactSearchDocument contact,
         Guid campaignId,
         IReadOnlyList<ExtractedLink> links)
     {
@@ -585,7 +655,7 @@ public sealed class TemplateFieldReplacer
 
 | Before | After |
 |--------|-------|
-| `Replace(string htmlTemplate, CachedContact contact)` | `ParseTemplate()` once + `Render()` per contact |
+| `Replace(string htmlTemplate, ContactSearchDocument contact)` | `ParseTemplate()` once + `Render()` per contact |
 | Only replaced merge fields | Also replaces `{{link_N}}` with tracking redirect URLs |
 | No tracking pixel | Appends 1×1 GIF `<img>` before `</body>` |
 | `static class` | Instance class (holds `TrackingBaseUrl` config) |
@@ -634,7 +704,6 @@ public sealed class EmailSenderActor : ReceiveActor
 
     private readonly ISmtpEmailSender _smtpSender;
     private readonly IEmailEventPublisher _publisher;
-    private readonly IRedisContactRepository _redis;
     private readonly TemplateFieldReplacer _replacer;
 
     // Skill §10: Actor-scoped CancellationTokenSource — cancelled in PostStop
@@ -643,12 +712,10 @@ public sealed class EmailSenderActor : ReceiveActor
     public EmailSenderActor(
         ISmtpEmailSender smtpSender,
         IEmailEventPublisher publisher,
-        IRedisContactRepository redis,
         TemplateFieldReplacer replacer)
     {
         _smtpSender = smtpSender;
         _publisher = publisher;
-        _redis = redis;
         _replacer = replacer;
 
         ReceiveAsync<SendEmail>(HandleSendEmail);
@@ -684,16 +751,12 @@ public sealed class EmailSenderActor : ReceiveActor
                 msg.FromName, msg.FromEmail, msg.Contact.Email,
                 msg.Subject, personalizedHtml, ct);
 
-            // 4. Mark processed in Redis
-            await _redis.MarkProcessedAsync(
-                msg.TenantId, msg.CampaignId, msg.Contact.Id);
-
-            // 5. Publish EmailSent
+            // 4. Publish EmailSent
             await _publisher.PublishAsync(key, new EmailSentEvent(
                 msg.CampaignId, msg.TenantId, msg.Contact.Id,
                 msg.Contact.Email, DateTime.UtcNow), ct);
 
-            // 6. Report success to coordinator
+            // 5. Report success to coordinator
             sender.Tell(new EmailSendResult(
                 msg.CampaignId, msg.TenantId, msg.Contact.Id,
                 msg.Contact.Email, Success: true));
@@ -741,7 +804,6 @@ public sealed class EmailSenderActor : ReceiveActor
     private async Task HandleExpectedFailure(
         SendEmail msg, string key, string reason, CancellationToken ct)
     {
-        await _redis.MarkFailedAsync(msg.TenantId, msg.CampaignId, msg.Contact.Id);
         await _publisher.PublishAsync(key, new EmailFailedEvent(
             msg.CampaignId, msg.TenantId, msg.Contact.Id,
             msg.Contact.Email, reason, DateTime.UtcNow), ct);
@@ -837,6 +899,9 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
         ReceiveAsync<StartCampaignProcessing>(HandleStartCampaign);
         ReceiveAsync<ProcessNextBatch>(HandleProcessNextBatch);
         ReceiveAsync<EmailSendResult>(HandleEmailResult);
+        Receive<PauseCampaignProcessing>(HandlePause);
+        Receive<ResumeCampaignProcessing>(HandleResume);
+        ReceiveAsync<CancelCampaignProcessing>(HandleCancel);
     }
 
     protected override void PostStop()
@@ -889,13 +954,18 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
         if (!_progress.TryGetValue(msg.CampaignId, out var progress))
             return;
 
+        // Don't fetch new batches while paused — in-flight sends will still complete
+        if (progress.IsPaused)
+            return;
+
         var contacts = await _redis.ClaimNextBatchAsync(
             progress.TenantId, msg.CampaignId, BatchSize);
 
         if (contacts.Count == 0 && progress.InFlight == 0)
         {
-            // All done — publish completion
+            // All done — publish completion and clean up
             await PublishCampaignCompletion(progress);
+            await _redis.DeleteCampaignCacheAsync(progress.TenantId, msg.CampaignId);
             _progress.Remove(msg.CampaignId);
             return;
         }
@@ -944,6 +1014,38 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
         Self.Tell(new ProcessNextBatch(result.CampaignId));
     }
 
+    private void HandlePause(PauseCampaignProcessing msg)
+    {
+        if (_progress.TryGetValue(msg.CampaignId, out var progress))
+        {
+            progress.IsPaused = true;
+            _log.Info("Campaign {0} paused. In-flight sends will complete.", msg.CampaignId);
+        }
+    }
+
+    private void HandleResume(ResumeCampaignProcessing msg)
+    {
+        if (_progress.TryGetValue(msg.CampaignId, out var progress))
+        {
+            progress.IsPaused = false;
+            _log.Info("Campaign {0} resumed.", msg.CampaignId);
+            Self.Tell(new ProcessNextBatch(msg.CampaignId));
+        }
+    }
+
+    private async Task HandleCancel(CancelCampaignProcessing msg)
+    {
+        if (_progress.TryGetValue(msg.CampaignId, out var progress))
+        {
+            _log.Info("Campaign {0} cancelled. Sent={1}, Failed={2}",
+                msg.CampaignId, progress.Sent, progress.Failed);
+
+            await PublishCampaignCompletion(progress);
+            await _redis.DeleteCampaignCacheAsync(progress.TenantId, msg.CampaignId);
+            _progress.Remove(msg.CampaignId);
+        }
+    }
+
     private async Task PublishCampaignCompletion(CampaignProgress progress)
     {
         _log.Info(
@@ -981,6 +1083,7 @@ internal sealed class CampaignProgress(
     public int Sent { get; set; }
     public int Failed { get; set; }
     public int InFlight { get; set; }
+    public bool IsPaused { get; set; }
 }
 ```
 
@@ -995,7 +1098,7 @@ This bridges the Kafka consumer → Akka actor system:
 ```csharp
 using Akka.Actor;
 using Akka.Hosting;
-using InboxHero.CampaignService.Domain;
+using InboxHero.Shared.Contracts.Campaigns;
 using InboxHero.EmailSendingService.Actors;
 using InboxHero.EmailSendingService.Actors.Messages;
 using MediatR;
@@ -1022,6 +1125,51 @@ public sealed class CampaignStartedEventHandler(
 }
 ```
 
+> **⚠️ Cross-service note:** `CampaignStartedDomainEvent` must be in `InboxHero.Shared.Contracts.Campaigns/`
+> (NOT in `InboxHero.CampaignService.Domain`). EmailSendingService must NOT have a project reference to
+> CampaignService — that violates microservice isolation. Similarly, `CampaignPausedDomainEvent`,
+> `CampaignResumedDomainEvent`, and `CampaignCancelledDomainEvent` must also be in Shared.Contracts.
+
+Create additional handlers for Pause/Resume/Cancel in the same folder:
+
+```csharp
+// CampaignPausedEventHandler.cs
+public sealed class CampaignPausedEventHandler(
+    IRequiredActor<TenantCoordinatorActor> tenantCoordinatorAccessor)
+    : IRequestHandler<CampaignPausedDomainEvent>
+{
+    public Task Handle(CampaignPausedDomainEvent request, CancellationToken cancellationToken)
+    {
+        tenantCoordinatorAccessor.ActorRef.Tell(new PauseCampaignProcessing(request.Id));
+        return Task.CompletedTask;
+    }
+}
+
+// CampaignResumedEventHandler.cs
+public sealed class CampaignResumedEventHandler(
+    IRequiredActor<TenantCoordinatorActor> tenantCoordinatorAccessor)
+    : IRequestHandler<CampaignResumedDomainEvent>
+{
+    public Task Handle(CampaignResumedDomainEvent request, CancellationToken cancellationToken)
+    {
+        tenantCoordinatorAccessor.ActorRef.Tell(new ResumeCampaignProcessing(request.Id));
+        return Task.CompletedTask;
+    }
+}
+
+// CampaignCancelledEventHandler.cs
+public sealed class CampaignCancelledEventHandler(
+    IRequiredActor<TenantCoordinatorActor> tenantCoordinatorAccessor)
+    : IRequestHandler<CampaignCancelledDomainEvent>
+{
+    public Task Handle(CampaignCancelledDomainEvent request, CancellationToken cancellationToken)
+    {
+        tenantCoordinatorAccessor.ActorRef.Tell(new CancelCampaignProcessing(request.Id));
+        return Task.CompletedTask;
+    }
+}
+```
+
 ---
 
 ### Step 12 — Wire Up `Program.cs`
@@ -1035,7 +1183,7 @@ using InboxHero.EmailSendingService.Actors;
 using InboxHero.EmailSendingService.Infrastructure;
 using InboxHero.Shared.Kafka;
 using InboxHero.Shared.Outbox;
-using InboxHero.CampaignService.Domain;
+using InboxHero.Shared.Contracts.Campaigns;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -1074,6 +1222,9 @@ builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
     resolver.Register<CampaignStartedDomainEvent>();
+    resolver.Register<CampaignPausedDomainEvent>();
+    resolver.Register<CampaignResumedDomainEvent>();
+    resolver.Register<CampaignCancelledDomainEvent>();
     return resolver;
 });
 
@@ -1102,9 +1253,12 @@ app.MapDefaultEndpoints();
 app.Run();
 ```
 
----
+> **⚠️ Outbox Pattern exception:** EmailSendingService publishes events directly to Kafka via
+> `IProducer<string,string>` instead of using the Outbox Pattern. This is the only intentional
+> exception to the project-wide Rule 4 ("Always use Outbox Pattern") — the service has no database,
+> so there is no transaction to wrap with an outbox write.
 
-### Step 13 — Configuration (`appsettings.json`)
+---
 
 Create `src/Services/InboxHero.EmailSendingService/appsettings.json`:
 
@@ -1129,13 +1283,16 @@ Create `src/Services/InboxHero.EmailSendingService/appsettings.json`:
 
 ---
 
-### Step 14 — Campaign Metadata in Redis (✅ Already Implemented)
+### Step 14 — Campaign Metadata in Redis (Codebase Context)
 
-The `CampaignStartingDomainEventHandler` now caches campaign metadata to Redis alongside contacts and the HTML template.
+> This section documents what `CampaignStartingDomainEventHandler` already writes to Redis,
+> plus the **new `campaign:contacts:pending` Set** that must be added for SPOP-based claiming.
 
-**What was added:**
+The `CampaignStartingDomainEventHandler` caches campaign data to Redis alongside contacts and the HTML template.
 
-1. **`CachedCampaignMetadata`** — new shared contract at `src/Shared/InboxHero.Shared.Contracts/Campaigns/CachedCampaignMetadata.cs`:
+**What exists today:**
+
+1. **`CachedCampaignMetadata`** — shared contract at `src/Shared/InboxHero.Shared.Contracts/Campaigns/CachedCampaignMetadata.cs`:
 
 ```csharp
 public sealed class CachedCampaignMetadata
@@ -1146,18 +1303,25 @@ public sealed class CachedCampaignMetadata
 }
 ```
 
-2. **`CacheCampaignMetadata()`** — added to `CampaignStartingDomainEventHandler`, writing to `campaign:metadata:{tenantId}:{campaignId}`.
+2. **`CacheCampaignMetadata()`** — writes to `campaign:metadata:{tenantId}:{campaignId}`.
 
-3. **`GetCampaignMetadataAsync()`** — added to the `IRedisContactRepository` interface (Step 6) so the coordinator actor reads it on startup.
+3. **`GetCampaignMetadataAsync()`** — added to `IRedisContactRepository` (Step 6) so the coordinator reads it.
+
+**⚠️ Must be added to `CampaignStartingDomainEventHandler`:**
+
+4. **`campaign:contacts:pending:{tenantId}:{campaignId}`** — a Redis **Set** containing all contact IDs for the campaign. Created via `SADD` alongside the contacts Hash. This is what `ClaimNextBatchAsync` uses via `SPOP`.
+
+5. **`CacheContactsPendingKey`** — must be added as a property on `CampaignStartedDomainEvent` so that the EmailSendingService knows the key name. Currently `CampaignStartedDomainEvent` carries: `CacheMetadataKey`, `CacheContactsKey`, `CacheSegmentedKey`, `CacheHtmlTemplateKey`, `CacheLinksKey`.
 
 **Redis keys summary after `CampaignStartingDomainEventHandler` runs:**
 
 | Redis Key | Type | Data |
 |---|---|---|
-| `campaign:contacts:{tenantId}:{campaignId}` | Hash | `CachedContact` per contact (Id, Email, FirstName, LastName, Status) |
+| `campaign:contacts:{tenantId}:{campaignId}` | Hash | `ContactSearchDocument` per contact (Id, Email, FirstName, LastName) |
+| `campaign:contacts:pending:{tenantId}:{campaignId}` | Set | Contact IDs — `SPOP` claims, `SCARD` checks remaining |
 | `campaign:htmltemplate:{tenantId}:{campaignId}` | String | Modified HTML with `{{link_N}}` Fluid placeholders |
 | `campaign:metadata:{tenantId}:{campaignId}` | String | Serialized `CachedCampaignMetadata` (FromName, FromEmail, Subject) |
-| `campaign:links:{tenantId}:{campaignId}` | String | Serialized `List<ExtractedLink>` (position→linkId mapping for Fluid rendering) |
+| `campaign:links:{tenantId}:{campaignId}` | String | Serialized `List<ExtractedLink>` (position→linkId mapping) |
 
 ---
 
@@ -1176,7 +1340,8 @@ dotnet run --project src/Aspire/InboxHero.AppHost
 - [ ] Mailpit UI at `http://localhost:8025` shows sent emails
 - [ ] Emails contain **tracking redirect URLs** (not original URLs) in all `<a href>` tags
 - [ ] Emails contain a **tracking pixel** `<img>` tag before `</body>`
-- [ ] Redis Insight shows contacts transitioning: `NotProcessed` → `Processing` → `Processed`
+- [ ] Redis `campaign:contacts:pending` Set shrinks as batches are claimed (check `SCARD`)
+- [ ] Redis campaign keys are deleted after completion (`DeleteCampaignCacheAsync`)
 - [ ] Kafka `email-events` topic receives `EmailInProgress`, `EmailSent`, `EmailFailed` messages
 - [ ] Kafka `campaigns-events` topic delivers `CampaignStartedDomainEvent` to the new service
 
@@ -1191,7 +1356,10 @@ src/Services/InboxHero.EmailSendingService/
 │   │   ├── StartCampaignProcessing.cs
 │   │   ├── ProcessNextBatch.cs
 │   │   ├── SendEmail.cs
-│   │   └── EmailResult.cs
+│   │   ├── EmailResult.cs
+│   │   ├── PauseCampaignProcessing.cs
+│   │   ├── ResumeCampaignProcessing.cs
+│   │   └── CancelCampaignProcessing.cs
 │   ├── TenantCoordinatorActor.cs
 │   ├── CampaignCoordinatorActor.cs
 │   └── EmailSenderActor.cs
@@ -1204,7 +1372,10 @@ src/Services/InboxHero.EmailSendingService/
 │   ├── EmailFailedEvent.cs
 │   └── CampaignEmailsCompletedEvent.cs
 ├── EventHandlers/
-│   └── CampaignStartedEventHandler.cs
+│   ├── CampaignStartedEventHandler.cs
+│   ├── CampaignPausedEventHandler.cs
+│   ├── CampaignResumedEventHandler.cs
+│   └── CampaignCancelledEventHandler.cs
 ├── Infrastructure/
 │   ├── KafkaEmailEventPublisher.cs
 │   ├── RedisContactRepository.cs
@@ -1222,16 +1393,22 @@ src/Services/InboxHero.EmailSendingService/
 ```
 /user
   └── tenant-coordinator (TenantCoordinatorActor)
-        ├── {tenant-id-1} (CampaignCoordinatorActor)
+        ├── {campaign-id-1} (CampaignCoordinatorActor)
         │     └── email-sender-pool (RoundRobinPool)
         │           ├── $a (EmailSenderActor)
         │           ├── $b ... $N
-        ├── {tenant-id-2} (CampaignCoordinatorActor)
+        ├── {campaign-id-2} (CampaignCoordinatorActor)
         │     └── email-sender-pool (RoundRobinPool)
         │           ├── $a (EmailSenderActor)
         │           ├── $b ... $N
         └── ...
 ```
+
+> **Key design decision:** Children are keyed by `CampaignId`, NOT `TenantId`.
+> Each campaign gets its own coordinator + sender pool. This ensures:
+> - Two campaigns from the same tenant have independent failure domains
+> - No shared sender pool contention between concurrent campaigns
+> - A crash in Campaign-1 doesn't restart Campaign-2's coordinator
 
 ---
 
@@ -1250,7 +1427,7 @@ sequenceDiagram
 
     Kafka->>Handler: CampaignStartedDomainEvent
     Handler->>Tenant: StartCampaignProcessing
-    Tenant->>Tenant: GetOrCreateChild(TenantId)
+    Tenant->>Tenant: GetOrCreateChild(CampaignId)
     Tenant->>Coord: Forward(StartCampaignProcessing)
 
     Coord->>Redis: GetHtmlTemplate (contains {{link_N}} Fluid placeholders)
@@ -1260,8 +1437,8 @@ sequenceDiagram
     Coord->>Coord: ParseTemplate() → IFluidTemplate (cached AST, parsed ONCE)
 
     loop Batch processing
-        Coord->>Redis: ClaimNextBatch (50 contacts)
-        Redis-->>Coord: CachedContact[]
+        Coord->>Redis: ClaimNextBatch (SPOP 50 from pending Set)
+        Redis-->>Coord: ContactSearchDocument[]
 
         loop For each contact
             Coord->>Pool: SendEmail(contact, template)
@@ -1281,6 +1458,7 @@ sequenceDiagram
     end
 
     Coord->>KOut: CampaignEmailsCompletedEvent
+    Coord->>Redis: DeleteCampaignCacheAsync (DEL all campaign keys)
 ```
 
 ---
@@ -1291,10 +1469,10 @@ sequenceDiagram
 |---|-------------|-----------------|-----------|
 | 1 | **Batch fetching from Redis** | `akka-best-practices` §5 | Reduces round-trips; coordinator fetches 50 contacts at once instead of 1 |
 | 2 | **Actor pool with router** | — | `RoundRobinPool(10)` provides configurable parallelism without manual thread management |
-| 3 | **Redis atomic claiming** | — | Status transitions (NotProcessed → Processing) prevent duplicate sends across service instances |
-| 4 | **Campaign completion event** | — | Coordinator publishes `CampaignEmailsCompletedEvent` — Campaign service can consume this to call `Campaign.Complete()` |
+| 3 | **Redis atomic claiming via SPOP** | — | `SPOP N` on a pending Set atomically claims contact IDs; safe across multiple replicas with zero coordination |
+| 4 | **Campaign completion event** | — | Coordinator publishes `CampaignEmailsCompletedEvent` — CampaignService consumes this to call `Campaign.Complete()` |
 | 5 | **Self-scheduling batch loop** | — | Each `EmailSendResult` triggers a check for the next batch; no timer polling, natural backpressure |
-| 6 | **Idempotency** | — | If Kafka redelivers `CampaignStartedDomainEvent`, the coordinator re-reads Redis; already-processed contacts are skipped |
+| 6 | **Idempotency** | — | If Kafka redelivers `CampaignStartedDomainEvent`, the coordinator re-reads Redis; contacts already removed via SPOP won't be claimed again |
 | 7 | **Separation of integration events** | — | `EmailInProgress`, `EmailSent`, `EmailFailed` are published to `email-events` topic — consumed by future Analytics/Tracking services |
 | 8 | **MailKit over System.Net.Mail** | `aspire-mailpit-integration` | Modern, async, cross-platform SMTP library; works seamlessly with Mailpit |
 | 9 | **Campaign metadata caching** ✅ | — | `CachedCampaignMetadata` (FromName, FromEmail, Subject) now cached by `CampaignStartingDomainEventHandler`; coordinator reads it from Redis |
@@ -1306,7 +1484,7 @@ sequenceDiagram
 | 15 | **Actor-scoped `CancellationTokenSource`** | `akka-best-practices` §10 | `_cts` created per actor, cancelled in `PostStop()`, passed to all async operations |
 | 16 | **Strongly-typed `SmtpSettings`** | `aspire-mailpit-integration` | `IOptions<SmtpSettings>` instead of raw `IConfiguration["Smtp:Host"]` |
 | 17 | **Horizontal scaling via Akka.Cluster** | `akka-aspire-configuration`, `akka-management`, `akka-best-practices` §8 | Multi-replica with Azure Table discovery, `AkkaExecutionMode` abstraction for local/cluster toggle |
-| 18 | **`TenantCoordinatorActor`** | `akka-hosting-actor-patterns`, `akka-best-practices` §2 | Child-per-entity pattern: per-tenant actor isolation, future subscription limits hook |
+| 18 | **`TenantCoordinatorActor`** | `akka-hosting-actor-patterns`, `akka-best-practices` §2 | Child-per-entity pattern: per-**campaign** actor isolation, future subscription limits hook |
 | 19 | **Link tracking via URL rewriting + Fluid** | — | `HtmlLinkExtractor` inserts `{{link_N}}` Fluid placeholders; `TemplateFieldReplacer` renders per-contact tracking URLs via cached Fluid AST; AnalyticsService logs clicks and 302-redirects to original URL |
 | 20 | **Open tracking via pixel** | — | `TemplateFieldReplacer.Render()` appends a 1×1 transparent GIF `<img>` before `</body>`; AnalyticsService logs `EmailOpenedEvent` on image load |
 | 21 | **Fluid template caching** | — | Template parsed ONCE per campaign into `IFluidTemplate` AST; reused for all contacts; rendering scales with placeholder count, not template size |
@@ -1317,7 +1495,7 @@ sequenceDiagram
 
 > **Skills**: `akka-aspire-configuration`, `akka-management`, `akka-best-practices` §8
 
-This step enables running **multiple replicas** of `InboxHero.EmailSendingService` that form a single Akka cluster. Each replica runs its own `CampaignCoordinatorActor` + sender pool, and Redis atomic claiming (Step 6) ensures no contact is sent twice across replicas.
+This step enables running **multiple replicas** of `InboxHero.EmailSendingService` that form a single Akka cluster. Each replica runs its own `CampaignCoordinatorActor` + sender pool, and Redis `SPOP`-based claiming (Step 6) ensures no contact is sent twice across replicas.
 
 ### Why Akka.Cluster for this service?
 
@@ -1326,9 +1504,14 @@ This step enables running **multiple replicas** of `InboxHero.EmailSendingServic
 | Single replica — one coordinator, 10 senders | N replicas — N coordinators, 10×N senders |
 | Bottleneck on SMTP throughput | Linear SMTP throughput scaling |
 | Single point of failure | Any replica can crash; others continue |
-| Redis claiming already prevents duplicates | Same Redis claiming — no code change |
+| Redis SPOP already prevents duplicates | Same SPOP claiming — no code change |
 
-The coordinator actor does **not** need Cluster Sharding because it does not own entity state — it reads disposable batches from Redis. Multiple coordinators consuming from the same Redis hash is safe by design (atomic claim). Cluster membership is needed only so Aspire can run `WithReplicas(N)` and all replicas share a single logical actor system.
+The coordinator actor does **not** need Cluster Sharding because it does not own entity state — it reads disposable batches from Redis. Multiple coordinators consuming from the same Redis pending Set is safe by design (SPOP is atomic). Cluster membership is needed only so Aspire can run `WithReplicas(N)` and all replicas share a single logical actor system.
+
+> **⚠️ Serialization constraint:** `SendEmail` messages carry `IFluidTemplate` which is NOT
+> wire-serializable by Akka's cluster serializer. This works because `SendEmail` is only sent
+> from the coordinator to its co-located child sender pool (RoundRobinPool) — messages never
+> cross the network boundary. Do NOT route `SendEmail` to remote actors.
 
 ---
 
@@ -1583,7 +1766,7 @@ using InboxHero.EmailSendingService.Config;
 using InboxHero.EmailSendingService.Infrastructure;
 using InboxHero.Shared.Kafka;
 using InboxHero.Shared.Outbox;
-using InboxHero.CampaignService.Domain;
+using InboxHero.Shared.Contracts.Campaigns;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -1776,10 +1959,11 @@ When `replicas: 1`, the extension does nothing — the service runs in `LocalTes
           │           │           │
           └─────────┬─┴───────────┘
                     ▼
-           Redis (atomic claiming)
+           Redis (SPOP claiming)
            ┌────────────────────┐
            │ campaign:contacts  │
-           │ Status: NotProcessed → Processing  ← Only ONE replica claims each contact
+           │   :pending Set     │
+           │ SPOP N ← atomically claims N contacts per replica
            └────────────────────┘
                     │
                     ▼
@@ -1788,9 +1972,9 @@ When `replicas: 1`, the extension does nothing — the service runs in `LocalTes
 
 **Key points:**
 - All replicas share the same Kafka consumer group (`email-sending-service`), so Kafka distributes `CampaignStartedDomainEvent` to **one** replica per partition.
-- However, the same `CampaignId` might be re-processed after Kafka rebalancing. Redis atomic claiming (Step 6) ensures contacts are only sent once.
+- However, the same `CampaignId` might be re-processed after Kafka rebalancing. Redis `SPOP` claiming (Step 6) ensures contacts are only sent once.
 - Each replica has its own `RoundRobinPool(10)`, giving 30 concurrent senders across 3 replicas.
-- The coordinator's `CampaignEmailsCompletedEvent` fires when **its** claimed contacts are done. Since contacts are distributed, you may want to detect campaign completion via Redis (check if all contacts are `Processed` or `Failed`) rather than relying on a single coordinator's count.
+- **Completion detection:** The coordinator checks `SCARD` on the pending Set. When `SPOP` returns empty AND `InFlight == 0`, the pending Set is exhausted and the campaign is complete. Only the coordinator that sees this condition publishes `CampaignEmailsCompletedEvent`.
 
 ### 16.9 — Verify Cluster Formation
 
@@ -1812,45 +1996,49 @@ After running `dotnet run --project src/Aspire/InboxHero.AppHost`:
 
 ### Why Add a Tenant Coordinator?
 
-Currently, a single `CampaignCoordinatorActor` handles campaigns for **all tenants**. This works, but limits you:
+The `TenantCoordinatorActor` is the top-level entry point that creates per-**campaign** children:
 
-| Current (flat) | With TenantCoordinatorActor |
+| Without TenantCoordinatorActor | With TenantCoordinatorActor |
 |---|---|
-| One coordinator, one shared sender pool | Per-tenant coordinator, per-tenant sender pool |
-| No tenant isolation | Tenant A's slow SMTP doesn't block Tenant B |
+| One coordinator, one shared sender pool | Per-campaign coordinator, per-campaign sender pool |
+| No campaign isolation | Campaign A's slow SMTP doesn't block Campaign B |
 | No place to enforce limits | Natural hook for subscription limits (max emails/month) |
-| Single supervision boundary | One tenant's crash doesn't restart another's coordinator |
+| Single supervision boundary | One campaign's crash doesn't restart another's coordinator |
 
-### The Pattern: Child-Per-Entity
+### The Pattern: Child-Per-Entity (keyed by CampaignId)
 
 This is the **"child per entity"** pattern from the `akka-hosting-actor-patterns` skill. The core idea:
 
-1. A **parent actor** receives messages that contain an entity ID (here: `TenantId`)
+1. A **parent actor** receives messages that contain an entity ID (here: `CampaignId`)
 2. It keeps a `Dictionary<entityId, IActorRef>` of child actors
 3. On first message for a new entity, it **creates a child actor** on the fly
 4. It **forwards** the message to the correct child
 
+> **⚠️ Critical:** Children are keyed by `CampaignId`, NOT `TenantId`. If keyed by TenantId,
+> two concurrent campaigns from the same tenant would share one coordinator — causing shared
+> failure domains, resource contention, and state loss on restart.
+
 ```
-StartCampaignProcessing { TenantId = ABC, CampaignId = ... }
+StartCampaignProcessing { TenantId = ABC, CampaignId = 111 }
                 │
                 ▼
 ┌──────────────────────────────────┐
 │     TenantCoordinatorActor       │
 │                                  │
-│  _tenantChildren:                │
-│    ABC → CampaignCoordinator-1   │  ← already exists → Forward
-│    DEF → CampaignCoordinator-2   │
-│    (GHI not seen yet)            │
+│  _campaignChildren:              │
+│    111 → CampaignCoordinator-1   │  ← already exists → Forward
+│    222 → CampaignCoordinator-2   │
+│    (333 not seen yet)            │
 └──────────────────────────────────┘
 ```
 
-When `TenantId = GHI` arrives for the first time, the parent creates a new child:
+When `CampaignId = 333` arrives for the first time, the parent creates a new child:
 
 ```
-_tenantChildren:
-  ABC → CampaignCoordinator-1
-  DEF → CampaignCoordinator-2
-  GHI → CampaignCoordinator-3      ← just created, message forwarded
+_campaignChildren:
+  111 → CampaignCoordinator-1
+  222 → CampaignCoordinator-2
+  333 → CampaignCoordinator-3      ← just created, message forwarded
 ```
 
 This is a very common Akka pattern. The `akka-hosting-actor-patterns` skill provides a generic `GenericChildPerEntityParent` for this, but since we want **custom logic** (future subscription limits), we build a dedicated actor.
@@ -1869,29 +2057,32 @@ using InboxHero.EmailSendingService.Actors.Messages;
 namespace InboxHero.EmailSendingService.Actors;
 
 /// <summary>
-/// Top-level actor that routes messages to per-tenant CampaignCoordinatorActor children.
-/// Each tenant gets its own coordinator (and its own sender pool), providing:
-///   - Tenant isolation (one tenant's failures don't affect another)
-///   - A natural hook for future subscription limits
-///   - Per-tenant supervision boundaries
+/// Top-level actor that routes messages to per-campaign CampaignCoordinatorActor children.
+/// Each campaign gets its own coordinator (and its own sender pool), providing:
+///   - Campaign isolation (one campaign's failures don't affect another)
+///   - A natural hook for future subscription limits (check per-tenant before forwarding)
+///   - Per-campaign supervision boundaries
 /// </summary>
 public sealed class TenantCoordinatorActor : ReceiveActor
 {
     // Skill §9: ILoggingAdapter, not ILogger<T>
     private readonly ILoggingAdapter _log = Context.GetLogger();
 
-    // TenantId → per-tenant CampaignCoordinatorActor child
-    private readonly Dictionary<Guid, IActorRef> _tenantChildren = new();
+    // CampaignId → per-campaign CampaignCoordinatorActor child
+    private readonly Dictionary<Guid, IActorRef> _campaignChildren = new();
 
     public TenantCoordinatorActor()
     {
         Receive<StartCampaignProcessing>(HandleStartCampaignProcessing);
+        Receive<PauseCampaignProcessing>(msg => ForwardToCampaign(msg.CampaignId, msg));
+        Receive<ResumeCampaignProcessing>(msg => ForwardToCampaign(msg.CampaignId, msg));
+        Receive<CancelCampaignProcessing>(msg => ForwardToCampaign(msg.CampaignId, msg));
         Receive<Terminated>(HandleTerminated);
     }
 
     private void HandleStartCampaignProcessing(StartCampaignProcessing msg)
     {
-        var child = GetOrCreateTenantChild(msg.TenantId);
+        var child = GetOrCreateCampaignChild(msg.CampaignId);
 
         // ──────────────────────────────────────────────────────────
         // FUTURE: Subscription limit check
@@ -1914,39 +2105,45 @@ public sealed class TenantCoordinatorActor : ReceiveActor
         child.Forward(msg);
     }
 
+    private void ForwardToCampaign(Guid campaignId, object msg)
+    {
+        if (_campaignChildren.TryGetValue(campaignId, out var child))
+            child.Forward(msg);
+        else
+            _log.Warning("No active coordinator for Campaign {0}, ignoring {1}",
+                campaignId, msg.GetType().Name);
+    }
+
     private void HandleTerminated(Terminated msg)
     {
-        // A child CampaignCoordinatorActor was stopped or crashed
-        // beyond retry limits. Remove from dictionary so a fresh
-        // one is created on next message.
-        var tenantId = _tenantChildren
+        var campaignId = _campaignChildren
             .FirstOrDefault(kvp => kvp.Value.Equals(msg.ActorRef)).Key;
 
-        if (tenantId != Guid.Empty)
+        if (campaignId != Guid.Empty)
         {
-            _tenantChildren.Remove(tenantId);
+            _campaignChildren.Remove(campaignId);
             _log.Warning(
-                "CampaignCoordinatorActor for tenant {0} terminated. " +
-                "Will recreate on next message.", tenantId);
+                "CampaignCoordinatorActor for campaign {0} terminated. " +
+                "Will recreate on next message.", campaignId);
         }
     }
 
-    private IActorRef GetOrCreateTenantChild(Guid tenantId)
+    private IActorRef GetOrCreateCampaignChild(Guid campaignId)
     {
-        if (_tenantChildren.TryGetValue(tenantId, out var existing))
+        if (_campaignChildren.TryGetValue(campaignId, out var existing))
             return existing;
 
         // Skill §4: resolver.Props<T>() for DI-resolved child creation
         var resolver = Akka.DependencyInjection.DependencyResolver.For(Context.System);
         var child = Context.ActorOf(
             resolver.Props<CampaignCoordinatorActor>(),
-            tenantId.ToString());
+            campaignId.ToString());
 
         // Watch the child — we receive Terminated if it stops
         Context.Watch(child);
-        _tenantChildren[tenantId] = child;
+        _campaignChildren[campaignId] = child;
 
-        _log.Info("Created CampaignCoordinatorActor for tenant {0}", tenantId);
+        _log.Info("Created CampaignCoordinatorActor for campaign {0}", campaignId);
         return child;
     }
 }
@@ -1958,29 +2155,29 @@ public sealed class TenantCoordinatorActor : ReceiveActor
 
 Let's break down each section so you understand the "why" behind every line:
 
-#### 1. The dictionary — `_tenantChildren`
+#### 1. The dictionary — `_campaignChildren`
 
 ```csharp
-private readonly Dictionary<Guid, IActorRef> _tenantChildren = new();
+private readonly Dictionary<Guid, IActorRef> _campaignChildren = new();
 ```
 
-Maps `TenantId` → child actor reference. Since actors process **one message at a time** (the actor model guarantee), there are zero concurrency issues with this mutable dictionary — no locks needed.
+Maps `CampaignId` → child actor reference. Since actors process **one message at a time** (the actor model guarantee), there are zero concurrency issues with this mutable dictionary — no locks needed.
 
-#### 2. `GetOrCreateTenantChild` — lazy child creation
+#### 2. `GetOrCreateCampaignChild` — lazy child creation
 
 ```csharp
-private IActorRef GetOrCreateTenantChild(Guid tenantId)
+private IActorRef GetOrCreateCampaignChild(Guid campaignId)
 {
-    if (_tenantChildren.TryGetValue(tenantId, out var existing))
+    if (_campaignChildren.TryGetValue(campaignId, out var existing))
         return existing;
 
     var resolver = Akka.DependencyInjection.DependencyResolver.For(Context.System);
     var child = Context.ActorOf(
         resolver.Props<CampaignCoordinatorActor>(),
-        tenantId.ToString());
+        campaignId.ToString());
 
     Context.Watch(child);
-    _tenantChildren[tenantId] = child;
+    _campaignChildren[campaignId] = child;
     return child;
 }
 ```
@@ -1990,7 +2187,7 @@ private IActorRef GetOrCreateTenantChild(Guid tenantId)
 | Line | What it does |
 |------|-------------|
 | `Context.ActorOf(...)` | Creates a **child actor** — the `TenantCoordinatorActor` becomes its **parent/supervisor** |
-| `tenantId.ToString()` | Actor name → makes the path readable: `/user/tenant-coordinator/{tenant-guid}/email-sender-pool/...` |
+| `campaignId.ToString()` | Actor name → makes the path readable: `/user/tenant-coordinator/{campaign-guid}/email-sender-pool/...` |
 | `Context.Watch(child)` | Subscribes to `Terminated` — if the child stops (crashes beyond retry limits), we get notified |
 | `resolver.Props<T>()` | Uses DI to resolve `CampaignCoordinatorActor`'s constructor dependencies (Skill §4) |
 
@@ -2012,17 +2209,17 @@ Here `Forward` is correct because the `TenantCoordinatorActor` is a pure router 
 ```csharp
 private void HandleTerminated(Terminated msg)
 {
-    var tenantId = _tenantChildren
+    var campaignId = _campaignChildren
         .FirstOrDefault(kvp => kvp.Value.Equals(msg.ActorRef)).Key;
 
-    if (tenantId != Guid.Empty)
+    if (campaignId != Guid.Empty)
     {
-        _tenantChildren.Remove(tenantId);
+        _campaignChildren.Remove(campaignId);
     }
 }
 ```
 
-When a child dies (e.g., exceeded the supervision retry limit), we clean it from the dictionary. The next message for that tenant will create a **fresh** child actor — a clean slate.
+When a child dies (e.g., exceeded the supervision retry limit), we clean it from the dictionary. The next message for that campaign will create a **fresh** child actor — a clean slate.
 
 #### 5. Why `Receive<T>` (sync) and not `ReceiveAsync<T>`?
 
@@ -2091,13 +2288,38 @@ builder.WithActors((system, registry, resolver) =>
 
 ---
 
+## Downstream Consumers (Required)
+
+### CampaignService — Completion Loop
+
+CampaignService must consume the `email-events` Kafka topic to close the campaign lifecycle:
+
+1. Add a `KafkaEventsHandler` subscribed to `email-events`
+2. Create `CampaignEmailsCompletedEventHandler` that:
+   - Loads the `Campaign` aggregate by `CampaignId`
+   - Calls `campaign.SetStats(totalRecipients, emailsSent, emailsFailed)` (new method needed on `Campaign`)
+   - Calls `campaign.Complete()` (already exists, requires `Status == Running`)
+   - Saves the aggregate
+
+Without this, all campaigns remain in `Running` status permanently.
+
+### AnalyticsService — Email Event Recording
+
+AnalyticsService must consume the `email-events` Kafka topic to record delivery metrics:
+
+1. Add a third `KafkaEventsHandler` (keyed consumer, matching the existing pattern)
+2. Create `EmailSentEventHandler` → records `AnalyticsEventType.EmailSent`
+3. Create `EmailFailedEventHandler` → records `AnalyticsEventType.EmailFailed`
+
+Without this, the analytics dashboard shows no email delivery data despite `AnalyticsEventType.EmailSent` and `EmailFailed` existing in the enum.
+
+---
+
 ## Future Enhancements (Out of Scope)
 
 - **Subscription Limits** — In `TenantCoordinatorActor`, query tenant's subscription tier + usage from Redis before forwarding; reject campaigns that exceed the monthly limit.
 - **Akka Circuit Breaker** — Wrap SMTP calls in `Akka.Pattern.CircuitBreaker` for production resilience.
 - **Dead Letter Topic** — After 3 retries, publish to `email-dead-letter` Kafka topic.
 - **Rate Limiting** — Add a configurable send-rate limiter (e.g., 100 emails/sec) via Akka scheduler.
-- **Pause/Resume** — React to `CampaignPausedDomainEvent` / `CampaignResumedDomainEvent` by pausing the batch loop.
-- **Cluster Singleton Completion Detector** — A singleton actor that polls Redis to emit a single `CampaignEmailsCompletedEvent` when all contacts across all replicas are processed.
-- **Lua Script for Redis** — Replace individual `HGET`/`HSET` with a Lua script that atomically claims a batch.
+- **Cluster Singleton Completion Detector** — For multi-replica scenarios where `SCARD`-based detection needs additional coordination, a singleton actor that polls Redis to emit a single `CampaignEmailsCompletedEvent`.
 - **Kubernetes Deployment** — `DiscoveryMethod.Kubernetes` with headless service + RBAC (see `akka-management` skill).

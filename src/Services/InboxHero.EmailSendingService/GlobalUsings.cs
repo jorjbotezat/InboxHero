@@ -1,5 +1,6 @@
 global using InboxHero.EmailSendingService;
 global using InboxHero.EmailSendingService.Events;
+global using InboxHero.EmailSendingService.Infrastructure;
 
 global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Kafka;

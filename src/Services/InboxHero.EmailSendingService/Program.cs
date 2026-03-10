@@ -31,6 +31,8 @@ builder.Services.AddSingleton(sp =>
     return resolver;
 });
 
+builder.Services.AddSingleton<IRedisContactRepository, RedisContactRepository>();
+
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<KafkaEventsHandler>(sp, TopicNames.CampaignEvents));
 

@@ -1,6 +1,8 @@
 ﻿using AngleSharp.Html;
 using AngleSharp.Html.Parser;
 
+using InboxHero.Shared.Contracts.Campaigns;
+
 namespace InboxHero.CampaignService.Helpers;
 
 public static class HtmlLinkExtractor
@@ -53,7 +55,3 @@ public static class HtmlLinkExtractor
     }
 }
 
-public sealed record ExtractedLink(
-    Guid LinkId,
-    string OriginalUrl,
-    int Position);

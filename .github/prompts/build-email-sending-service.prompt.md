@@ -100,7 +100,7 @@ does the EmailSendingService need?
 
 **Expected output:** Validated event flow, confirmed Aspire resource list.
 
-- [ ] Done — event flow validated, no gaps found
+- [x] Done — event flow validated, no gaps found
 
 ---
 
@@ -143,7 +143,7 @@ are registered). Use EnsureTopicExists (not manual topic creation).
 dotnet build src/Aspire/InboxHero.AppHost
 ```
 
-- [ ] Done — AppHost builds, Mailpit container reference added
+- [x] Done — AppHost builds, Mailpit container reference added
 
 ---
 
@@ -185,7 +185,7 @@ dotnet run --project src/Aspire/InboxHero.AppHost
 # Check Aspire dashboard: EmailSendingService should appear (may not be healthy yet)
 ```
 
-- [ ] Done — project scaffolded, builds, shows in Aspire
+- [x] Done — project scaffolded, builds, shows in Aspire
 
 ---
 

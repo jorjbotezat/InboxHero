@@ -5,6 +5,7 @@ public sealed record CampaignStartedDomainEvent(
     Guid TenantId,
     string CacheMetadataKey,
     string CacheContactsKey,
+    string CacheContactsPendingKey,
     string CacheSegmentedKey,
     string CacheHtmlTemplateKey,
     string CacheLinksKey) : DomainEvent, IRequest;

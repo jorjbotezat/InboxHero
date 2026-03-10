@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "InboxHero.EmailSendingService": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:62496;http://localhost:62497"
+    }
+  }
+}

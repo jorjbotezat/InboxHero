@@ -104,12 +104,14 @@ public sealed class CampaignStartingDomainEventHandler(
                 campaign.CacheContactsKey,
                 contactDocument.Id.ToString(),
                 JsonSerializer.Serialize(contactDocument, JsonOptions));
+            await _redisDb.SetAddAsync(campaign.CachePendingContactsKey, contactDocument.Id.ToString());
             contactCount++;
         }
 
         if (contactCount > 0)
         {
             await _redisDb.KeyExpireAsync(campaign.CacheContactsKey, ttl);
+            await _redisDb.KeyExpireAsync(campaign.CachePendingContactsKey, ttl);
         }
 
         logger.LogInformation("Resolved and cached {Count} contacts for CampaignId: {CampaignId}, SegmentId: {SegmentId} with TTL: {Ttl}",

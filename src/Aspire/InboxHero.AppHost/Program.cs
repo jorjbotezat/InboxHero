@@ -133,6 +133,24 @@ var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(Res
     .WithReference(emailTemplateService)
     .WithIconName("Calendar", IconVariant.Filled);
 
+// Mailpit — local SMTP sink for development email testing
+var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "latest")
+    .WithHttpEndpoint(port: 8025, targetPort: 8025, name: "http")
+    .WithEndpoint(port: 1025, targetPort: 1025, name: "smtp", scheme: "tcp")
+    .WithLifetime(ContainerLifetime.Persistent);
+
+var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingService>(ResourceNames.Services.EmailSendingService)
+    .WithReference(kafka)
+    .WaitFor(kafka)
+    .WithReference(redis)
+    .WaitFor(redis)
+    .WithReference(mailpit.GetEndpoint("smtp"))
+    .WaitFor(mailpit)
+    .EnsureTopicExists(kafka, TopicNames.EmailEvents)
+    .EnsureTopicExists(kafka, TopicNames.EmailEventsDlq)
+    .EnsureTopicExists(kafka, TopicNames.EmailDeadLetter)
+    .WithIconName("Mail", IconVariant.Filled);
+
 // API Gateway - aggregates all services with YARP and Scalar UI
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
     .WithReference(contactServices)

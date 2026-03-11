@@ -1,12 +1,5 @@
 using Fluid;
 
-using InboxHero.Shared.Contracts.Campaigns;
-using InboxHero.Shared.Contracts.Contacts;
-
-using Microsoft.Extensions.Configuration;
-
-using System.Text.RegularExpressions;
-
 namespace InboxHero.EmailSendingService.Infrastructure;
 
 public sealed partial class TemplateFieldReplacer

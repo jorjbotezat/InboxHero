@@ -1,9 +1,3 @@
-using Akka.Actor;
-using Akka.DependencyInjection;
-using Akka.Event;
-
-using InboxHero.EmailSendingService.Actors.Messages;
-
 namespace InboxHero.EmailSendingService.Actors;
 
 public sealed class TenantCoordinatorActor : ReceiveActor

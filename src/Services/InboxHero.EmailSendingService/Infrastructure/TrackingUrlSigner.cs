@@ -1,9 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-
 namespace InboxHero.EmailSendingService.Infrastructure;
 
 /// <summary>

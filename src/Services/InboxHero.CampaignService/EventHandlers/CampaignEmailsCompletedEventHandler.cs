@@ -1,5 +1,3 @@
-using InboxHero.CampaignService.Domain;
-using InboxHero.CampaignService.Events;
 using CampaignEmailsCompletedEvent = InboxHero.CampaignService.Events.CampaignEmailsCompletedEvent;
 
 namespace InboxHero.CampaignService.EventHandlers;

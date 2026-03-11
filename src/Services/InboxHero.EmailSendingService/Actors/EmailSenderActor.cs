@@ -1,15 +1,12 @@
-﻿using Akka.Pattern;
+using Akka.Pattern;
 
 using MailKit.Net.Smtp;
 using MailKit.Security;
-
-using Microsoft.Extensions.Options;
 
 using MimeKit;
 using MimeKit.Text;
 
 using System.Net.Sockets;
-using System.Text.RegularExpressions;
 
 namespace InboxHero.EmailSendingService.Actors;
 

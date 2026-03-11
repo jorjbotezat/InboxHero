@@ -1,6 +1,3 @@
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-
 namespace InboxHero.EmailSendingService.Infrastructure;
 
 /// <summary>

@@ -1,10 +1,3 @@
-using System.Text.Json;
-
-using InboxHero.Shared.Contracts.Campaigns;
-using InboxHero.Shared.Contracts.Contacts;
-
-using StackExchange.Redis;
-
 namespace InboxHero.EmailSendingService.Infrastructure;
 
 public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedisContactRepository

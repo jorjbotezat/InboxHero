@@ -19,4 +19,12 @@ global using InboxHero.Shared.Outbox;
 
 global using MediatR;
 
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.Hosting;
+global using Microsoft.Extensions.Options;
+
+global using StackExchange.Redis;
+
+global using System.Text.Json;
 global using System.Text.Json.Serialization;
+global using System.Text.RegularExpressions;

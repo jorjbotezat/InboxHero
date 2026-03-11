@@ -1,16 +1,3 @@
-﻿using Akka.Actor;
-using Akka.DependencyInjection;
-using Akka.Event;
-using Akka.Routing;
-
-using InboxHero.EmailSendingService.Actors.Messages;
-using InboxHero.EmailSendingService.Infrastructure;
-
-using InboxHero.Shared.Contracts.Campaigns;
-using InboxHero.Shared.Contracts.Contacts;
-
-using Microsoft.Extensions.Options;
-
 namespace InboxHero.EmailSendingService.Actors;
 
 public sealed class CampaignCoordinatorActor : ReceiveActor

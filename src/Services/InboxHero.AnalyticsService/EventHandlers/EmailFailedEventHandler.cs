@@ -1,5 +1,3 @@
-using InboxHero.AnalyticsService.Events;
-
 namespace InboxHero.AnalyticsService.EventHandlers;
 
 public sealed class EmailFailedEventHandler(

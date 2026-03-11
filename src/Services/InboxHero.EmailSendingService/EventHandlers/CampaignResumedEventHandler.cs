@@ -1,5 +1,3 @@
-using Akka.Hosting;
-
 namespace InboxHero.EmailSendingService.EventHandlers;
 
 public sealed class CampaignResumedEventHandler(IRequiredActor<TenantCoordinatorActor> actor)

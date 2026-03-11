@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using Confluent.Kafka;
 
 using InboxHero.Shared.Contracts.Messaging;

@@ -120,6 +120,7 @@ var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(R
     .WaitFor(redis)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEvents)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
+    .EnsureTopicExists(kafka, TopicNames.EmailEvents)
     .WithIconName("ChartMultiple", IconVariant.Filled);
 
 var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(ResourceNames.Services.CampaignService)
@@ -131,6 +132,7 @@ var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(Res
     .WaitFor(redis)
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
+    .EnsureTopicExists(kafka, TopicNames.EmailEvents)
     .WithIconName("Calendar", IconVariant.Filled);
 
 // Mailpit — local SMTP sink for development email testing
@@ -146,6 +148,10 @@ var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingServ
     .WaitFor(redis)
     .WithReference(mailpit.GetEndpoint("smtp"))
     .WaitFor(mailpit)
+    .WithEnvironment("Smtp__Host", mailpit.GetEndpoint("smtp").Property(EndpointProperty.Host))
+    .WithEnvironment("Smtp__Port", mailpit.GetEndpoint("smtp").Property(EndpointProperty.Port))
+    .WithReference(analyticsService)
+    .WithEnvironment("TrackingBaseUrl", analyticsService.GetEndpoint("http"))
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
     .EnsureTopicExists(kafka, TopicNames.EmailEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.EmailDeadLetter)

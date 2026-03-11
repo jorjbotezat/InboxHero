@@ -38,11 +38,10 @@ public sealed class TrackClickEndpoint : IEndpoint
         AnalyticsDbContext db,
         TrackingUrlSigner signer)
     {
-        if (signer.IsConfigured)
-        {
-            if (string.IsNullOrEmpty(sig) || !signer.VerifyClickSignature(linkId, campaignId, contactId, sig))
-                return TypedResults.BadRequest();
-        }
+        // Always reject when signature is absent — no anonymous click tracking allowed.
+        // When signer is configured, also verify the HMAC.
+        if (string.IsNullOrEmpty(sig) || (signer.IsConfigured && !signer.VerifyClickSignature(linkId, campaignId, contactId, sig)))
+            return TypedResults.BadRequest();
 
         var link = await db.CampaignLinks
             .Where(l => l.Id == linkId)

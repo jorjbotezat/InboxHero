@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 
+using Microsoft.Extensions.Hosting;
+
 namespace InboxHero.AnalyticsService.Infrastructure;
 
 /// <summary>
@@ -14,12 +16,19 @@ public sealed class TrackingUrlSigner
 
     public byte[]? IpHashKey { get; }
 
-    public TrackingUrlSigner(IConfiguration configuration)
+    public TrackingUrlSigner(IConfiguration configuration, IHostEnvironment environment)
     {
         var secret = configuration["Analytics:TrackingSignatureSecret"];
         _keyBytes = string.IsNullOrWhiteSpace(secret)
             ? []
             : Encoding.UTF8.GetBytes(secret);
+
+        // Fail fast in non-development so a misconfigured deployment is caught at startup
+        // rather than silently accepting forged tracking events.
+        if (!IsConfigured && !environment.IsDevelopment())
+            throw new InvalidOperationException(
+                "Analytics:TrackingSignatureSecret must be configured in non-development environments. " +
+                "Set this secret to enable HMAC-signed tracking URLs.");
 
         var ipHashSecret = configuration["Analytics:IpHashSecret"];
         IpHashKey = string.IsNullOrWhiteSpace(ipHashSecret)

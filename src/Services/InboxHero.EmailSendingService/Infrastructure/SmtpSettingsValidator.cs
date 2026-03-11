@@ -15,6 +15,9 @@ public sealed class SmtpSettingsValidator(IHostEnvironment environment)
         if (environment.IsDevelopment())
             return ValidateOptionsResult.Success;
 
+        if (string.IsNullOrWhiteSpace(options.Host))
+            return ValidateOptionsResult.Fail("Smtp:Host must be configured.");
+
         // Treat localhost as the Mailpit dev sink — no credentials required.
         // Any other host in non-dev must have credentials configured.
         var isLocalhost = options.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)

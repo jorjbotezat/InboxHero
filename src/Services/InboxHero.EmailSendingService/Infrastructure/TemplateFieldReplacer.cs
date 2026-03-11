@@ -5,9 +5,11 @@ using InboxHero.Shared.Contracts.Contacts;
 
 using Microsoft.Extensions.Configuration;
 
+using System.Text.RegularExpressions;
+
 namespace InboxHero.EmailSendingService.Infrastructure;
 
-public sealed class TemplateFieldReplacer
+public sealed partial class TemplateFieldReplacer
 {
     // FluidParser is immutable and thread-safe — one instance shared across all renders.
     private static readonly FluidParser _parser = new();
@@ -33,13 +35,23 @@ public sealed class TemplateFieldReplacer
         // Reject templates containing executable HTML before Fluid parsing.
         // The template originates from CampaignService/Redis, but defence-in-depth ensures
         // a compromised template store cannot inject scripts into outgoing emails.
-        foreach (var pattern in ForbiddenHtmlPatterns)
-        {
-            if (html.Contains(pattern, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(
-                    $"Template contains forbidden HTML pattern '{pattern}'. " +
-                    "Templates must not include script tags, javascript: URIs, or inline event handlers.");
-        }
+        if (html.Contains("<script", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                "Template contains forbidden HTML pattern '<script'. " +
+                "Templates must not include script tags.");
+
+        if (html.Contains("javascript:", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                "Template contains forbidden HTML pattern 'javascript:'. " +
+                "Templates must not include javascript: URIs.");
+
+        // Match inline event-handler attributes (onclick=, onload=, onerror=, etc.).
+        // Uses a regex rather than " on" substring to avoid false positives on
+        // normal prose such as "Click on the link" or attribute values containing "on".
+        if (InlineEventHandlerPattern().IsMatch(html))
+            throw new InvalidOperationException(
+                "Template contains an inline event-handler attribute (e.g. onclick=, onload=). " +
+                "Templates must not include inline event handlers.");
 
         if (!_parser.TryParse(html, out var template, out var error))
             throw new InvalidOperationException($"Failed to parse email template: {error}");
@@ -47,9 +59,9 @@ public sealed class TemplateFieldReplacer
         return template;
     }
 
-    // Patterns that indicate executable content — rejected regardless of context.
-    // Intentionally conservative: BeeFree-generated HTML never needs these patterns.
-    private static readonly string[] ForbiddenHtmlPatterns = ["<script", "javascript:", " on"];
+    // Matches HTML inline event-handler attributes: whitespace + "on" + letters + "=" (e.g. onclick=, onload=)
+    [GeneratedRegex(@"\bon[a-z]+\s*=", RegexOptions.IgnoreCase)]
+    private static partial Regex InlineEventHandlerPattern();
 
     /// <summary>
     /// Renders the pre-parsed template for a single contact.

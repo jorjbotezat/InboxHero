@@ -221,13 +221,14 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
 
     private void HandleCancel()
     {
-        _log.Info("Campaign {CampaignId} cancelled — sent {Sent}, failed {Failed}", _campaignId, _emailsSent, _emailsFailed);
+        _log.Info("Campaign {CampaignId} cancelled — draining {InFlight} in-flight sends", _campaignId, InFlight);
         _paused = true;
         _allDispatched = true;
 
-        FinishCampaignAsync()
-            .PipeTo(Self,
-                success: () => PoisonPill.Instance,
-                failure: ex => new Status.Failure(ex));
+        // Do NOT call FinishCampaignAsync() immediately — in-flight SendEmail messages may
+        // still be processing. Setting _allDispatched=true means HandleEmailSendResult will
+        // call CheckCompletion() after each result, which triggers FinishCampaignAsync() only
+        // once _totalCompleted == _totalDispatched (all in-flight work has drained).
+        CheckCompletion();
     }
 }

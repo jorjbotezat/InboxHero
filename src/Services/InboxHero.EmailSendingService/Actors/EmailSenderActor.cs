@@ -89,8 +89,27 @@ public sealed partial class EmailSenderActor : ReceiveActor
         }
         catch (OperationCanceledException)
         {
-            // Actor is stopping — graceful exit, do not report to coordinator
-            return null;
+            // Only treat as graceful exit when the actor itself is stopping.
+            // Cancellation from a circuit-breaker timeout or a linked token is not actor shutdown —
+            // in that case we must reply to the coordinator so it doesn't hang indefinitely.
+            if (_cts.IsCancellationRequested)
+                return null;
+
+            const string cancelReason = "Operation cancelled";
+            _log.Warning("OperationCanceledException from external source. ContactId={ContactId} CampaignId={CampaignId}",
+                msg.Contact.Id, msg.CampaignId);
+
+            try
+            {
+                await _eventPublisher.PublishEmailFailedAsync(
+                    new EmailFailedEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, cancelReason, DateTime.UtcNow));
+            }
+            catch (Exception kafkaEx)
+            {
+                _log.Warning(kafkaEx, "Failed to publish EmailFailedEvent for contact {ContactId}", msg.Contact.Id);
+            }
+
+            return new EmailSendResult(msg.CampaignId, msg.TenantId, msg.Contact.Id, Success: false, cancelReason);
         }
         catch (Exception ex) when (ex is SmtpCommandException
                                        or SmtpProtocolException

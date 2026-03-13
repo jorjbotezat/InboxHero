@@ -37,6 +37,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
         _templateReplacer = templateReplacer;
         _eventPublisher = eventPublisher;
         _breaker = breaker;
+        _smtp.Timeout = _settings.ConnectTimeoutMs;
 
         BecomeDisconnected();
     }
@@ -143,17 +144,22 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
 
     private async Task ConnectAsync()
     {
-        var ct = _cts.Token;
         var socketOptions = _settings.Port == 465
             ? SecureSocketOptions.SslOnConnect
             : _settings.UseSsl
                 ? SecureSocketOptions.StartTls
                 : SecureSocketOptions.None;
 
-        await _smtp.ConnectAsync(_settings.Host, _settings.Port, socketOptions, ct);
+        await _breaker.WithCircuitBreaker(
+            _cts.Token,
+            async (actorToken, breakerToken) =>
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(actorToken, breakerToken);
+                await _smtp.ConnectAsync(_settings.Host, _settings.Port, socketOptions, linked.Token);
 
-        if (!string.IsNullOrWhiteSpace(_settings.Username))
-            await _smtp.AuthenticateAsync(_settings.Username, _settings.Password, ct);
+                if (!string.IsNullOrWhiteSpace(_settings.Username))
+                    await _smtp.AuthenticateAsync(_settings.Username, _settings.Password, linked.Token);
+            });
 
         _log.Info("SMTP connected to {Host}:{Port}", _settings.Host, _settings.Port);
     }

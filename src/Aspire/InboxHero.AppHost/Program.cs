@@ -156,7 +156,7 @@ var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(Res
 // Mailpit — local SMTP sink for development email testing
 var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "latest")
     .WithHttpEndpoint(port: 8025, targetPort: 8025, name: "http")
-    .WithEndpoint(port: 1025, targetPort: 1025, name: "smtp", scheme: "tcp")
+    .WithEndpoint(port: 1025, targetPort: 1025, name: "smtp", scheme: "tcp", isProxied: false)
     .WithLifetime(ContainerLifetime.Persistent);
 
 var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingService>(ResourceNames.Services.EmailSendingService)

@@ -8,4 +8,6 @@ public sealed class SmtpSettings
     // Required in non-development environments when Host is not localhost
     public string? Username { get; set; }
     public string? Password { get; set; }
+    // MailKit default is 120 000 ms — keep short so failures surface quickly
+    public int ConnectTimeoutMs { get; set; } = 10_000;
 }

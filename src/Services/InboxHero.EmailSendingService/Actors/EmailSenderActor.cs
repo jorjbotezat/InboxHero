@@ -48,8 +48,10 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
     // stash without triggering a second ConnectAsync.
     private void BecomeDisconnected()
     {
-        // Dispose the old client and create a fresh one — MailKit's SmtpClient
-        // does not support reconnecting after a disconnection.
+        // Send QUIT before disposing — without it, Mailpit's side stays in TIME_WAIT
+        // and accumulates zombie connections that prevent new greeting responses.
+        // Synchronous Disconnect is fine here; it's a single-packet exchange.
+        try { _smtp.Disconnect(quit: true); } catch { /* already dead */ }
         try { _smtp.Dispose(); } catch { /* ignore */ }
         _smtp = new SmtpClient { Timeout = _settings.ConnectTimeoutMs };
 

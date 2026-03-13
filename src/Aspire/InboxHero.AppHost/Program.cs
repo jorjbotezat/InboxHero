@@ -22,12 +22,12 @@ builder.Eventing.Subscribe<AfterResourcesCreatedEvent>((e, ct) => KafkaTopicLife
 
 var kafka = builder.AddKafka(ResourceNames.Kafka)
     .WithKafkaUI(k => k.WithHostPort(8080))
-    .WithEndpoint(port: 9092, targetPort: 9092, name: "tcp")
+    .WithEndpoint("tcp", e => e.Port = 9092)
     .WithDataVolume("inboxHero-kafka")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var elasticsearch = builder.AddElasticsearch(ResourceNames.Elasticsearch)
-    .WithEndpoint(port: 9200, targetPort: 9200, name: "http")
+    .WithEndpoint("http", e => e.Port = 9200)
     .WithDataVolume("inboxHero-elasticsearch")
      .WithEnvironment("xpack.security.enabled", "false")
      .WithLifetime(ContainerLifetime.Persistent);
@@ -43,7 +43,7 @@ var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "
 
 // Redis for caching
 var redis = builder.AddRedis(ResourceNames.Redis)
-    .WithEndpoint(port: 6379, targetPort: 6379, name: "tcp")
+    .WithEndpoint("tcp", e => e.Port = 6379)
     .WithDataVolume("inboxHero-redis")
     .WithLifetime(ContainerLifetime.Persistent)
     .WithPersistence(TimeSpan.FromSeconds(10))
@@ -51,14 +51,14 @@ var redis = builder.AddRedis(ResourceNames.Redis)
 
 // SQL Server for EmailTemplateService
 var sqlServer = builder.AddSqlServer("sqlserver")
-    .WithEndpoint(port: 1433, targetPort: 1433, name: "tcp")
+    .WithEndpoint("tcp", e => e.Port = 1433)
     .WithDataVolume("inboxHero-sqlserver")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var emailTemplateDb = sqlServer.AddDatabase(ResourceNames.EmailTemplateDb);
 
 var postgres = builder.AddPostgres("postgres")
-    .WithEndpoint(port: 5432, targetPort: 5432, name: "tcp")
+    .WithEndpoint("tcp", e => e.Port = 5432)
     .WithPgWeb(p => p.WithHostPort(8082))
     .WithDataVolume("inboxHero-postgres")
     .WithLifetime(ContainerLifetime.Persistent);
@@ -80,8 +80,8 @@ var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi
     .EnsureTopicExists(kafka, TopicNames.ContactEventsDlq)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
-    .WithHttpEndpoint(port: 5100, name: "http")
-    .WithHttpsEndpoint(port: 5101, name: "https")
+    .WithEndpoint("http", e => e.Port = 5100)
+    .WithEndpoint("https", e => e.Port = 5101)
     .WithIconName("BookContacts", IconVariant.Filled);
 
 builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions")
@@ -93,7 +93,7 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-a
     .WaitFor(kafka)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
-    .WithHttpEndpoint(port: 7071, name: "http");
+    .WithEndpoint("http", e => e.Port = 7071);
 
 var segmentDb = cosmos.AddCosmosDatabase(ResourceNames.SegmentationDb, ResourceNames.CosmosDatabase.Segmentation);
 
@@ -106,8 +106,8 @@ var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationServ
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.SegmentEvents)
     .EnsureTopicExists(kafka, TopicNames.SegmentEventsDlq)
-    .WithHttpEndpoint(port: 5102, name: "http")
-    .WithHttpsEndpoint(port: 5103, name: "https")
+    .WithEndpoint("http", e => e.Port = 5102)
+    .WithEndpoint("https", e => e.Port = 5103)
     .WithIconName("Filter", IconVariant.Filled);
 
 var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateService>(ResourceNames.Services.EmailTemplateService)
@@ -119,8 +119,8 @@ var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateSe
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.TemplateEvents)
     .EnsureTopicExists(kafka, TopicNames.TemplateEventsDlq)
-    .WithHttpEndpoint(port: 5104, name: "http")
-    .WithHttpsEndpoint(port: 5105, name: "https")
+    .WithEndpoint("http", e => e.Port = 5104)
+    .WithEndpoint("https", e => e.Port = 5105)
     .WithIconName("ContentView", IconVariant.Filled);
 
 var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(ResourceNames.Services.AnalyticsService)
@@ -133,8 +133,8 @@ var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(R
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEvents)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
-    .WithHttpEndpoint(port: 5106, name: "http")
-    .WithHttpsEndpoint(port: 5107, name: "https")
+    .WithEndpoint("http", e => e.Port = 5106)
+    .WithEndpoint("https", e => e.Port = 5107)
     .WithIconName("ChartMultiple", IconVariant.Filled);
 
 var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(ResourceNames.Services.CampaignService)
@@ -147,8 +147,8 @@ var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(Res
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
-    .WithHttpEndpoint(port: 5108, name: "http")
-    .WithHttpsEndpoint(port: 5109, name: "https")
+    .WithEndpoint("http", e => e.Port = 5108)
+    .WithEndpoint("https", e => e.Port = 5109)
     .WithIconName("Calendar", IconVariant.Filled);
 
 // Mailpit — local SMTP sink for development email testing
@@ -171,8 +171,8 @@ var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingServ
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
     .EnsureTopicExists(kafka, TopicNames.EmailEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.EmailDeadLetter)
-    .WithHttpEndpoint(port: 5110, name: "http")
-    .WithHttpsEndpoint(port: 5111, name: "https")
+    .WithEndpoint("http", e => e.Port = 5110)
+    .WithEndpoint("https", e => e.Port = 5111)
     .WithIconName("Mail", IconVariant.Filled);
 
 // API Gateway - aggregates all services with YARP and Scalar UI
@@ -187,14 +187,14 @@ var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-ap
     .WaitFor(emailTemplateService)
     .WaitFor(campaignService)
     .WaitFor(analyticsService)
-    .WithHttpEndpoint(port: 5000, name: "http")
-    .WithHttpsEndpoint(port: 5001, name: "https");
+    .WithEndpoint("http", e => e.Port = 5000)
+    .WithEndpoint("https", e => e.Port = 5001);
 
 // Angular Web Frontend
 builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start")
     .WithReference(apiGateway)
     .WaitFor(apiGateway)
-    .WithHttpEndpoint(port: 4200, targetPort: 4200)
+    .WithEndpoint("http", e => e.Port = 4200)
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
 
@@ -204,6 +204,6 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctio
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.CampaignEvents)
     .EnsureTopicExists(kafka, TopicNames.CampaignEventsDlq)
-    .WithHttpEndpoint(port: 7072, name: "http");
+    .WithEndpoint("http", e => e.Port = 7072);
 
 builder.Build().Run();

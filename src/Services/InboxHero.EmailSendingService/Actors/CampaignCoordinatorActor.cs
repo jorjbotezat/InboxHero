@@ -4,7 +4,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
 {
     private readonly IRedisContactRepository _repository;
     private readonly TemplateFieldReplacer _templateReplacer;
-    private readonly IDependencyResolver _resolver;
+    private readonly DependencyResolver _resolver;
     private readonly IEmailEventPublisher _eventPublisher;
     private readonly EmailSendingSettings _settings;
     private readonly ILoggingAdapter _log;
@@ -44,14 +44,13 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
     public CampaignCoordinatorActor(
         IRedisContactRepository repository,
         TemplateFieldReplacer templateReplacer,
-        IDependencyResolver resolver,
         IEmailEventPublisher eventPublisher,
         IOptions<EmailSendingSettings> options)
     {
         _log = Context.GetLogger();
         _repository = repository;
         _templateReplacer = templateReplacer;
-        _resolver = resolver;
+        _resolver = DependencyResolver.For(Context.System);
         _eventPublisher = eventPublisher;
         _settings = options.Value;
 

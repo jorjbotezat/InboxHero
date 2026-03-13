@@ -2,13 +2,13 @@ namespace InboxHero.EmailSendingService.Actors;
 
 public sealed class TenantCoordinatorActor : ReceiveActor
 {
-    private readonly IDependencyResolver _resolver;
+    private readonly DependencyResolver _resolver;
     private readonly ILoggingAdapter _log;
 
-    public TenantCoordinatorActor(IDependencyResolver resolver)
+    public TenantCoordinatorActor()
     {
         _log = Context.GetLogger();
-        _resolver = resolver;
+        _resolver = DependencyResolver.For(Context.System);
 
         Receive<StartCampaignProcessing>(msg => Forward(msg.CampaignId, msg));
         Receive<PauseCampaignProcessing>(msg => Forward(msg.CampaignId, msg));

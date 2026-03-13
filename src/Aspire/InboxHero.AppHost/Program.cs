@@ -93,7 +93,7 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-a
     .WaitFor(kafka)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
-    .WithEndpoint("http", e => e.Port = 7071);
+    .WithEndpoint("http", e => { e.Port = 7071; e.TargetPort = 7071; });
 
 var segmentDb = cosmos.AddCosmosDatabase(ResourceNames.SegmentationDb, ResourceNames.CosmosDatabase.Segmentation);
 
@@ -204,6 +204,6 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctio
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.CampaignEvents)
     .EnsureTopicExists(kafka, TopicNames.CampaignEventsDlq)
-    .WithEndpoint("http", e => e.Port = 7072);
+    .WithEndpoint("http", e => { e.Port = 7072; e.TargetPort = 7072; });
 
 builder.Build().Run();

@@ -67,7 +67,9 @@ var analyticsDb = postgres.AddDatabase(ResourceNames.AnalyticsDb);
 
 // Azure Storage (used by both Azure Functions and EmailTemplateService)
 var storage = builder.AddAzureStorage("inboxHero-storage")
-                     .RunAsEmulator();
+                     .RunAsEmulator(e => e
+                         .WithDataVolume("inboxHero-azurite")
+                         .WithLifetime(ContainerLifetime.Persistent));
 
 var blobs = storage.AddBlobs(ResourceNames.TemplateStorage);
 

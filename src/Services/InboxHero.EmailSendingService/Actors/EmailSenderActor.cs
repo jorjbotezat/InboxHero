@@ -18,7 +18,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
     private readonly CircuitBreaker _breaker;
     private readonly ILoggingAdapter _log;
     private readonly CancellationTokenSource _cts = new();
-    private readonly SmtpClient _smtp = new();
+    private SmtpClient _smtp = new();
 
     public IStash Stash { get; set; } = null!;
 
@@ -37,7 +37,6 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
         _templateReplacer = templateReplacer;
         _eventPublisher = eventPublisher;
         _breaker = breaker;
-        _smtp.Timeout = _settings.ConnectTimeoutMs;
 
         BecomeDisconnected();
     }
@@ -49,6 +48,11 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
     // stash without triggering a second ConnectAsync.
     private void BecomeDisconnected()
     {
+        // Dispose the old client and create a fresh one — MailKit's SmtpClient
+        // does not support reconnecting after a disconnection.
+        try { _smtp.Dispose(); } catch { /* ignore */ }
+        _smtp = new SmtpClient { Timeout = _settings.ConnectTimeoutMs };
+
         Become(() =>
         {
             Receive<SendEmail>(_ =>
@@ -256,7 +260,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
     {
         _cts.Cancel();
         _cts.Dispose();
-        try { if (_smtp.IsConnected) _smtp.Disconnect(quit: true); } catch { /* ignore */ }
+        try { _smtp.Disconnect(quit: true); } catch { /* ignore */ }
         _smtp.Dispose();
         base.PostStop();
     }

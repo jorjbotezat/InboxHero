@@ -21,11 +21,13 @@ var contactDb = cosmos.AddCosmosDatabase(ResourceNames.ContactManagementDb, Reso
 builder.Eventing.Subscribe<AfterResourcesCreatedEvent>((e, ct) => KafkaTopicLifecycleHook.HandleAsync(e, ct));
 
 var kafka = builder.AddKafka(ResourceNames.Kafka)
-    .WithKafkaUI()
+    .WithKafkaUI(k => k.WithHostPort(8080))
+    .WithEndpoint(port: 9092, targetPort: 9092, name: "tcp")
     .WithDataVolume("inboxHero-kafka")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var elasticsearch = builder.AddElasticsearch(ResourceNames.Elasticsearch)
+    .WithEndpoint(port: 9200, targetPort: 9200, name: "http")
     .WithDataVolume("inboxHero-elasticsearch")
      .WithEnvironment("xpack.security.enabled", "false")
      .WithLifetime(ContainerLifetime.Persistent);
@@ -34,27 +36,30 @@ var elasticsearch = builder.AddElasticsearch(ResourceNames.Elasticsearch)
 var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "8.14.1")
     .WithReference(elasticsearch)
     .WithEnvironment("ELASTICSEARCH_HOSTS", elasticsearch.GetEndpoint("http"))
-    .WithHttpEndpoint(targetPort: 5601, name: "http")
+    .WithHttpEndpoint(port: 5601, targetPort: 5601, name: "http")
     .WaitFor(elasticsearch)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithParentRelationship(elasticsearch);
 
 // Redis for caching
 var redis = builder.AddRedis(ResourceNames.Redis)
+    .WithEndpoint(port: 6379, targetPort: 6379, name: "tcp")
     .WithDataVolume("inboxHero-redis")
     .WithLifetime(ContainerLifetime.Persistent)
     .WithPersistence(TimeSpan.FromSeconds(10))
-    .WithRedisInsight();
+    .WithRedisInsight(r => r.WithHostPort(5540));
 
 // SQL Server for EmailTemplateService
 var sqlServer = builder.AddSqlServer("sqlserver")
+    .WithEndpoint(port: 1433, targetPort: 1433, name: "tcp")
     .WithDataVolume("inboxHero-sqlserver")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var emailTemplateDb = sqlServer.AddDatabase(ResourceNames.EmailTemplateDb);
 
 var postgres = builder.AddPostgres("postgres")
-    .WithPgWeb()
+    .WithEndpoint(port: 5432, targetPort: 5432, name: "tcp")
+    .WithPgWeb(p => p.WithHostPort(8082))
     .WithDataVolume("inboxHero-postgres")
     .WithLifetime(ContainerLifetime.Persistent);
 
@@ -87,7 +92,8 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-a
     .WithReference(kafka)
     .WaitFor(kafka)
     .WithReference(elasticsearch)
-    .WaitFor(elasticsearch);
+    .WaitFor(elasticsearch)
+    .WithHttpEndpoint(port: 7071, name: "http");
 
 var segmentDb = cosmos.AddCosmosDatabase(ResourceNames.SegmentationDb, ResourceNames.CosmosDatabase.Segmentation);
 
@@ -188,7 +194,7 @@ var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-ap
 builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start")
     .WithReference(apiGateway)
     .WaitFor(apiGateway)
-    .WithHttpEndpoint(targetPort: 4200)
+    .WithHttpEndpoint(port: 4200, targetPort: 4200)
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
 
@@ -197,6 +203,7 @@ builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctio
     .WithReference(kafka)
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.CampaignEvents)
-    .EnsureTopicExists(kafka, TopicNames.CampaignEventsDlq);
+    .EnsureTopicExists(kafka, TopicNames.CampaignEventsDlq)
+    .WithHttpEndpoint(port: 7072, name: "http");
 
 builder.Build().Run();

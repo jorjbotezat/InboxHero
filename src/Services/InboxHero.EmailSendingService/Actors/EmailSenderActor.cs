@@ -42,8 +42,10 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
     }
 
     // ── State: Disconnected ─────────────────────────────────────────────────
-    // No SMTP connection established. On first SendEmail, connect async and
-    // stash the message — it will be replayed once Connected.
+    // No SMTP connection. On the first SendEmail, stash it and start ConnectAsync
+    // exactly once, then transition to Connecting. Additional SendEmail messages
+    // that arrive before ConnectAsync completes are handled by Connecting — they
+    // stash without triggering a second ConnectAsync.
     private void BecomeDisconnected()
     {
         Become(() =>
@@ -51,21 +53,39 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
             Receive<SendEmail>(_ =>
             {
                 Stash.Stash();
+                BecomeConnecting();
+
                 ConnectAsync()
                     .PipeTo(Self,
                         success: () => new SmtpConnected(),
                         failure: ex =>
                         {
-                            _log.Error(ex, "SMTP connection failed");
-                            // Stay disconnected — next SendEmail will retry
-                            return new SmtpConnected(); // unstash so the message re-enters Disconnected
+                            _log.Error(ex, "SMTP connection failed — will retry on next message");
+                            return new SmtpConnected(); // triggers unstash so messages re-enter Disconnected
                         });
             });
+        });
+    }
+
+    // ── State: Connecting ───────────────────────────────────────────────────
+    // ConnectAsync is in-flight. Stash all incoming SendEmail messages.
+    // On SmtpConnected (success or failure), unstash everything and transition:
+    // - success → Connected
+    // - failure → Disconnected (so the next unstashed SendEmail retries connect)
+    private void BecomeConnecting()
+    {
+        Become(() =>
+        {
+            Receive<SendEmail>(_ => Stash.Stash());
 
             Receive<SmtpConnected>(_ =>
             {
                 Stash.UnstashAll();
-                BecomeConnected();
+
+                if (_smtp.IsConnected)
+                    BecomeConnected();
+                else
+                    BecomeDisconnected(); // connect failed — retry on next message
             });
         });
     }

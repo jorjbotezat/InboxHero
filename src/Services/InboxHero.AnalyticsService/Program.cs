@@ -14,12 +14,14 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, config =>
 {
     config.Config.GroupId = "analytics-events-consumer";
+    config.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
 });
 
 builder.AddKeyedKafkaConsumer<string, string>("campaign-events-consumer", settings =>
 {
     settings.ConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
     settings.Config.GroupId = "analytics-campaign-snapshot";
+    settings.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
 });
 
 builder.AddKeyedKafkaConsumer<string, string>("email-events-consumer", settings =>

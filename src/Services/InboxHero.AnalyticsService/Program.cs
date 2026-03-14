@@ -26,6 +26,7 @@ builder.AddKeyedKafkaConsumer<string, string>("email-events-consumer", settings 
 {
     settings.ConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
     settings.Config.GroupId = "analytics-email-events-consumer";
+    settings.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
 });
 
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
@@ -46,6 +47,8 @@ builder.Services.AddSingleton(sp =>
     var resolver = new OutboxEventTypeResolver();
     resolver.RegisterFromAssembly(typeof(IAnalyticsServiceApiMarker).Assembly);
     resolver.Register<AnalyticsEventIngested>();
+    resolver.Register<EmailSentEvent>();
+    resolver.Register<EmailFailedEvent>();
     return resolver;
 });
 

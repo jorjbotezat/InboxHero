@@ -1,6 +1,3 @@
-using InboxHero.Shared.Contracts.Campaigns;
-using InboxHero.Shared.Contracts.Contacts;
-
 namespace InboxHero.EmailSendingService.Infrastructure;
 
 public interface IRedisContactRepository

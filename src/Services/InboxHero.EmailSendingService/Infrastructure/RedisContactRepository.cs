@@ -5,12 +5,13 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
     private readonly IDatabase _db = redis.GetDatabase();
 
     private static readonly JsonSerializerOptions JsonOptions =
-        new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+        new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     public async Task<IReadOnlyList<ContactSearchDocument>> ClaimNextBatchAsync(
         string contactsKey, string pendingKey, int batchSize, CancellationToken ct = default)
     {
-        // SPOP N — atomically removes and returns up to batchSize members from the pending Set.
+        ct.ThrowIfCancellationRequested();
+        // SPOP N— atomically removes and returns up to batchSize members from the pending Set.
         // Safe for multiple replicas; no Lua script needed.
         var claimed = await _db.SetPopAsync(pendingKey, batchSize);
         if (claimed.Length == 0)
@@ -39,6 +40,7 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
 
     public async Task<string?> GetHtmlTemplateAsync(string htmlTemplateKey, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         var raw = await _db.StringGetAsync(htmlTemplateKey);
         if (raw.IsNullOrEmpty)
             return null;
@@ -50,6 +52,7 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
     public async Task<CachedCampaignMetadata?> GetCampaignMetadataAsync(
         string metadataKey, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         var raw = await _db.StringGetAsync(metadataKey);
         if (raw.IsNullOrEmpty)
             return null;
@@ -60,6 +63,7 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
     public async Task<IReadOnlyList<ExtractedLink>?> GetExtractedLinksAsync(
         string linksKey, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         var raw = await _db.StringGetAsync(linksKey);
         if (raw.IsNullOrEmpty)
             return null;
@@ -71,6 +75,7 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         string contactsKey, string pendingKey, string htmlTemplateKey,
         string metadataKey, string linksKey, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         await _db.KeyDeleteAsync([
             contactsKey,
             pendingKey,

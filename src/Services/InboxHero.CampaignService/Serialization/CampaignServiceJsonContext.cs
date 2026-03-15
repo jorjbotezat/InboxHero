@@ -1,8 +1,4 @@
-﻿using System.Text.Json.Serialization;
-
-using InboxHero.CampaignService.Domain;
-using InboxHero.CampaignService.Events;
-using InboxHero.CampaignService.Features.Campaigns;
+﻿using InboxHero.CampaignService.Features.Campaigns;
 using InboxHero.CampaignService.Features.Campaigns.Create;
 using InboxHero.CampaignService.Features.Campaigns.Schedule;
 

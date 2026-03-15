@@ -150,7 +150,7 @@ public sealed class CampaignStartingDomainEventHandler(
             FromName = campaign.FromName,
             FromEmail = campaign.FromEmail,
             Subject = campaign.Subject,
-            Name =  campaign.Name
+            Name = campaign.Name
         };
         await _redisDb.StringSetAsync(campaign.CacheMetadataKey, JsonSerializer.Serialize(metadata, JsonOptions), ttl);
 

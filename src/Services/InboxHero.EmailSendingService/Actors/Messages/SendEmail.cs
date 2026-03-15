@@ -1,8 +1,5 @@
 using Fluid;
 
-using InboxHero.Shared.Contracts.Campaigns;
-using InboxHero.Shared.Contracts.Contacts;
-
 namespace InboxHero.EmailSendingService.Actors.Messages;
 
 // IFluidTemplate is the parsed Fluid AST — immutable and thread-safe.

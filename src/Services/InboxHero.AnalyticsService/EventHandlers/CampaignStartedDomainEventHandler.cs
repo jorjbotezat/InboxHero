@@ -1,14 +1,5 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Linq;
-
-using InboxHero.AnalyticsService.Domain;
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Contracts.Campaigns;
+﻿using InboxHero.Shared.Contracts.Contacts;
 using InboxHero.Shared.Contracts.Segments;
-
-using StackExchange.Redis;
 
 namespace InboxHero.AnalyticsService.EventHandlers;
 

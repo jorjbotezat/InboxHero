@@ -196,7 +196,7 @@ var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-ap
 builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start")
     .WithReference(apiGateway)
     .WaitFor(apiGateway)
-    .WithEndpoint("http", e => { e.Port = 4200; e.TargetPort = 4200; })
+    .WithHttpEndpoint(targetPort: 4200)
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
 

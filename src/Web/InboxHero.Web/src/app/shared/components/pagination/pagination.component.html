@@ -2,7 +2,7 @@
   [length]="totalItems"
   [pageSize]="pageSize"
   [pageIndex]="pageIndex"
-  [pageSizeOptions]="pageSizeOptions"
+  [pageSizeOptions]="pageSizeOptions()"
   (page)="onPageChange($event)"
   showFirstLastButtons>
 </mat-paginator>

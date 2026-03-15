@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgClass, DecimalPipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,7 +19,8 @@ import { CampaignFormDialogComponent } from '../form/campaign-form-dialog.compon
   selector: 'app-campaign-list',
   standalone: true,
   imports: [
-    CommonModule,
+    NgClass,
+    DecimalPipe,
     MatTableModule,
     MatButtonModule,
     MatIconModule,

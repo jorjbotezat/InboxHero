@@ -1,5 +1,4 @@
-import { Component, Inject, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -17,7 +16,6 @@ export interface TemplateFormDialogData {
   selector: 'app-template-form-dialog',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -31,9 +29,17 @@ export interface TemplateFormDialogData {
 export class TemplateFormDialogComponent {
   private fb = inject(FormBuilder);
   private templatesService = inject(TemplatesService);
+  dialogRef = inject(MatDialogRef<TemplateFormDialogComponent>);
+  data = inject<TemplateFormDialogData>(MAT_DIALOG_DATA);
 
-  form: FormGroup;
-  isSubmitting = false;
+  isSubmitting = signal(false);
+
+  form: FormGroup = this.fb.group({
+    name: [this.data.template?.name ?? '', [Validators.required, Validators.maxLength(200)]],
+    subject: [this.data.template?.subject ?? '', [Validators.maxLength(500)]],
+    description: [this.data.template?.description ?? '', [Validators.maxLength(1000)]],
+    isDraft: [this.data.template?.isDraft ?? true]
+  });
 
   get isEditMode(): boolean {
     return !!this.data.template;
@@ -43,29 +49,17 @@ export class TemplateFormDialogComponent {
     return this.isEditMode ? 'Edit Template' : 'Add New Template';
   }
 
-  constructor(
-    public dialogRef: MatDialogRef<TemplateFormDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: TemplateFormDialogData
-  ) {
-    this.form = this.fb.group({
-      name: [data.template?.name || '', [Validators.required, Validators.maxLength(200)]],
-      subject: [data.template?.subject || '', [Validators.maxLength(500)]],
-      description: [data.template?.description || '', [Validators.maxLength(1000)]],
-      isDraft: [data.template?.isDraft ?? true]
-    });
-  }
-
   onCancel(): void {
     this.dialogRef.close();
   }
 
   onSubmit(): void {
-    if (this.form.invalid || this.isSubmitting) {
+    if (this.form.invalid || this.isSubmitting()) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     if (this.isEditMode && this.data.template) {
       const request: UpdateTemplateRequest = {
@@ -75,13 +69,11 @@ export class TemplateFormDialogComponent {
       };
 
       this.templatesService.updateTemplate(this.data.template.id, request).subscribe({
-        next: (template) => {
-          this.isSubmitting = false;
+        next: template => {
+          this.isSubmitting.set(false);
           this.dialogRef.close(template);
         },
-        error: () => {
-          this.isSubmitting = false;
-        }
+        error: () => this.isSubmitting.set(false)
       });
     } else {
       const request: CreateTemplateRequest = {
@@ -92,13 +84,11 @@ export class TemplateFormDialogComponent {
       };
 
       this.templatesService.createTemplate(request).subscribe({
-        next: (template) => {
-          this.isSubmitting = false;
+        next: template => {
+          this.isSubmitting.set(false);
           this.dialogRef.close(template);
         },
-        error: () => {
-          this.isSubmitting = false;
-        }
+        error: () => this.isSubmitting.set(false)
       });
     }
   }

@@ -1,3 +1,7 @@
+using InboxHero.Shared.Kernel.SeedWork;
+
+using MediatR;
+
 namespace InboxHero.Shared.Contracts.Campaigns;
 
 public sealed record CampaignEmailsCompletedEvent(
@@ -6,4 +10,4 @@ public sealed record CampaignEmailsCompletedEvent(
     int TotalRecipients,
     int EmailsSent,
     int EmailsFailed,
-    DateTime CompletedAt);
+    DateTime CompletedAt) : DomainEvent, IRequest;

@@ -176,10 +176,6 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
 
         try
         {
-            await _eventPublisher.PublishEmailInProgressAsync(
-                new EmailInProgressEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, DateTime.UtcNow),
-                ct);
-
             var html = _templateReplacer.Render(msg.ParsedTemplate, msg.Contact, msg.CampaignId, msg.Links);
 
             await _breaker.WithCircuitBreaker(
@@ -190,9 +186,18 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
                     await _smtp.SendAsync(BuildMimeMessage(msg, html), linked.Token);
                 });
 
-            await _eventPublisher.PublishEmailSentAsync(
-                new EmailSentEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, DateTime.UtcNow),
-                ct);
+            // Best-effort event publish — a Kafka outage must not mark the email as failed
+            // since the SMTP send already succeeded.
+            try
+            {
+                await _eventPublisher.PublishEmailSentAsync(
+                    new EmailSentEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, DateTime.UtcNow),
+                    ct);
+            }
+            catch (Exception kafkaEx)
+            {
+                _log.Warning(kafkaEx, "Failed to publish EmailSentEvent for contact {ContactId}", msg.Contact.Id);
+            }
 
             _log.Debug("Email sent. ContactId={ContactId} CampaignId={CampaignId}", msg.Contact.Id, msg.CampaignId);
 

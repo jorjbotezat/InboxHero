@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 using System.Linq;
 
 using InboxHero.AnalyticsService.Domain;
-using InboxHero.AnalyticsService.Events;
 using InboxHero.AnalyticsService.Infrastructure.DbContexts;
 using InboxHero.Shared.Contracts.Contacts;
 using InboxHero.Shared.Contracts.Campaigns;

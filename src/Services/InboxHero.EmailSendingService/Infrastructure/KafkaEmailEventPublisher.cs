@@ -9,9 +9,6 @@ public sealed class KafkaEmailEventPublisher(IProducer<string, string> producer)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public Task PublishEmailInProgressAsync(EmailInProgressEvent evt, CancellationToken ct = default) =>
-        PublishAsync(evt.CampaignId, evt.TenantId, evt, ct);
-
     public Task PublishEmailSentAsync(EmailSentEvent evt, CancellationToken ct = default) =>
         PublishAsync(evt.CampaignId, evt.TenantId, evt, ct);
 

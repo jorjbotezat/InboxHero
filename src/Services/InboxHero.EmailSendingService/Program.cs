@@ -38,6 +38,7 @@ builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
     resolver.RegisterFromAssembly(typeof(IEmailSendingServiceMarker).Assembly);
+    resolver.RegisterFromAssembly(typeof(CampaignStartedDomainEvent).Assembly);
     return resolver;
 });
 
@@ -66,6 +67,8 @@ builder.Services.AddAkka("EmailSendingSystem", akkaBuilder =>
 // maxFailures=10: allows ~20% of the pool (50 actors) to fail before declaring the server
 // unhealthy. The original value of 5 was too aggressive for a pool this size — a single
 // brief Mailpit restart would trip it and halt all sends for the 60s resetTimeout.
+// Intentionally shared: this service targets a single SMTP server. If multiple SMTP
+// endpoints are introduced, each should get its own CircuitBreaker instance.
 // Registered after AddAkka so the ActorSystem is available in the factory.
 builder.Services.AddSingleton<Akka.Pattern.CircuitBreaker>(sp =>
 {

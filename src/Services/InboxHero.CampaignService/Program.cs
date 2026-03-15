@@ -30,7 +30,12 @@ builder.Services.AddMediatR(config =>
 builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
-    resolver.RegisterFromAssembly(typeof(ICampaignServiceApiMarker).Assembly);
+    // Only register events this service actually handles from Kafka consumers.
+    // CampaignService publishes campaign lifecycle events to campaigns-events and receives
+    // them back — those self-echo events are intentionally NOT registered so they are
+    // silently skipped instead of requiring no-op passthrough handlers.
+    resolver.Register<CampaignStartingDomainEvent>(); // from Azure Functions → campaigns-events
+    resolver.Register<CampaignEmailsCompletedEvent>(); // from EmailSendingService → email-events
     return resolver;
 });
 

@@ -34,9 +34,7 @@ builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
     resolver.RegisterFromAssembly(typeof(IAnalyticsServiceApiMarker).Assembly);
-    resolver.Register<AnalyticsEventIngested>();
-    resolver.Register<EmailSentEvent>();
-    resolver.Register<EmailFailedEvent>();
+    resolver.RegisterFromAssembly(typeof(CampaignStartedDomainEvent).Assembly);
     return resolver;
 });
 

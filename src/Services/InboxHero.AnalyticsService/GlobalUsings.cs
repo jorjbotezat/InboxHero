@@ -4,6 +4,8 @@ global using InboxHero.AnalyticsService.Events;
 global using InboxHero.AnalyticsService.Infrastructure.DbContexts;
 
 global using InboxHero.Shared.Aspire;
+global using InboxHero.Shared.Contracts.Campaigns;
+global using InboxHero.Shared.Contracts.Emails;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Kafka;

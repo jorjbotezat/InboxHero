@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,7 +18,7 @@ import { ContactFormDialogComponent } from '../form/contact-form-dialog.componen
   selector: 'app-contact-list',
   standalone: true,
   imports: [
-    CommonModule,
+    DatePipe,
     MatTableModule,
     MatButtonModule,
     MatIconModule,

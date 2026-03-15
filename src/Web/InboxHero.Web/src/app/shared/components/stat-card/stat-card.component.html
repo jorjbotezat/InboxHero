@@ -2,18 +2,18 @@
   <mat-card-content>
     <div class="stat-header">
       <div class="stat-info">
-        <span class="stat-title">{{ title }}</span>
-        <span class="stat-value">{{ value }}</span>
+        <span class="stat-title">{{ title() }}</span>
+        <span class="stat-value">{{ value() }}</span>
       </div>
-      @if (badgeText) {
-        <mat-chip [color]="badgeColor" selected>{{ badgeText }}</mat-chip>
+      @if (badgeText()) {
+        <mat-chip [color]="badgeColor()" selected>{{ badgeText() }}</mat-chip>
       }
     </div>
-    @if (subtitle) {
-      <span class="stat-subtitle">{{ subtitle }}</span>
+    @if (subtitle()) {
+      <span class="stat-subtitle">{{ subtitle() }}</span>
     }
     <div class="stat-icon">
-      <mat-icon>{{ icon }}</mat-icon>
+      <mat-icon>{{ icon() }}</mat-icon>
     </div>
   </mat-card-content>
 </mat-card>

@@ -1,5 +1,4 @@
-import { Component, Inject, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -22,7 +21,6 @@ export interface CampaignFormDialogData {
   selector: 'app-campaign-form-dialog',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -39,13 +37,22 @@ export class CampaignFormDialogComponent implements OnInit {
   private campaignsService = inject(CampaignsService);
   private templatesService = inject(TemplatesService);
   private segmentsService = inject(SegmentsService);
+  dialogRef = inject(MatDialogRef<CampaignFormDialogComponent>);
+  data = inject<CampaignFormDialogData>(MAT_DIALOG_DATA);
 
-  form: FormGroup;
-  isSubmitting = false;
+  isSubmitting = signal(false);
   isLoadingData = signal(true);
-
   templates = signal<EmailTemplate[]>([]);
   segments = signal<Segment[]>([]);
+
+  form: FormGroup = this.fb.group({
+    name: [this.data.campaign?.name ?? '', [Validators.required, Validators.maxLength(200)]],
+    templateId: [this.data.campaign?.templateId ?? '', Validators.required],
+    segmentId: [this.data.campaign?.segmentId ?? '', Validators.required],
+    fromName: [this.data.campaign?.fromName ?? '', [Validators.required, Validators.maxLength(200)]],
+    fromEmail: [this.data.campaign?.fromEmail ?? '', [Validators.required, Validators.email, Validators.maxLength(200)]],
+    subject: [this.data.campaign?.subject ?? '', [Validators.required, Validators.maxLength(300)]]
+  });
 
   get isEditMode(): boolean {
     return !!this.data.campaign;
@@ -53,20 +60,6 @@ export class CampaignFormDialogComponent implements OnInit {
 
   get dialogTitle(): string {
     return this.isEditMode ? 'Edit Campaign' : 'Create New Campaign';
-  }
-
-  constructor(
-    public dialogRef: MatDialogRef<CampaignFormDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: CampaignFormDialogData
-  ) {
-    this.form = this.fb.group({
-      name: [data.campaign?.name || '', [Validators.required, Validators.maxLength(200)]],
-      templateId: [data.campaign?.templateId || '', Validators.required],
-      segmentId: [data.campaign?.segmentId || '', Validators.required],
-      fromName: [data.campaign?.fromName || '', [Validators.required, Validators.maxLength(200)]],
-      fromEmail: [data.campaign?.fromEmail || '', [Validators.required, Validators.email, Validators.maxLength(200)]],
-      subject: [data.campaign?.subject || '', [Validators.required, Validators.maxLength(300)]]
-    });
   }
 
   ngOnInit(): void {
@@ -84,7 +77,7 @@ export class CampaignFormDialogComponent implements OnInit {
     };
 
     this.templatesService.getTemplates(1, 100).subscribe({
-      next: (result) => {
+      next: result => {
         this.templates.set(result.items.filter(t => !t.isDraft));
         templatesLoaded = true;
         checkComplete();
@@ -96,7 +89,7 @@ export class CampaignFormDialogComponent implements OnInit {
     });
 
     this.segmentsService.getSegments(1, 100).subscribe({
-      next: (result) => {
+      next: result => {
         this.segments.set(result.items);
         segmentsLoaded = true;
         checkComplete();
@@ -113,12 +106,12 @@ export class CampaignFormDialogComponent implements OnInit {
   }
 
   onSubmit(): void {
-    if (this.form.invalid || this.isSubmitting) {
+    if (this.form.invalid || this.isSubmitting()) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     const request: CreateCampaignRequest = {
       name: this.form.value.name,
@@ -130,13 +123,11 @@ export class CampaignFormDialogComponent implements OnInit {
     };
 
     this.campaignsService.createCampaign(request).subscribe({
-      next: (campaign) => {
-        this.isSubmitting = false;
+      next: campaign => {
+        this.isSubmitting.set(false);
         this.dialogRef.close(campaign);
       },
-      error: () => {
-        this.isSubmitting = false;
-      }
+      error: () => this.isSubmitting.set(false)
     });
   }
 }

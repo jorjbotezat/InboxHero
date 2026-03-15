@@ -1,5 +1,4 @@
-import { Component, Inject, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -18,7 +17,6 @@ export interface SegmentFormDialogData {
   selector: 'app-segment-form-dialog',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -33,9 +31,10 @@ export interface SegmentFormDialogData {
 export class SegmentFormDialogComponent {
   private fb = inject(FormBuilder);
   private segmentsService = inject(SegmentsService);
+  dialogRef = inject(MatDialogRef<SegmentFormDialogComponent>);
+  data = inject<SegmentFormDialogData>(MAT_DIALOG_DATA);
 
-  form: FormGroup;
-  isSubmitting = false;
+  isSubmitting = signal(false);
 
   fieldOptions = [
     { value: 'email', label: 'Email' },
@@ -50,6 +49,16 @@ export class SegmentFormDialogComponent {
     { value: 'EndsWith', label: 'ends with' }
   ];
 
+  form: FormGroup = this.fb.group({
+    name: [this.data.segment?.name ?? '', [Validators.required, Validators.maxLength(200)]],
+    segmentOperation: [this.data.segment?.criteria?.segmentOperation ?? 'And' as SegmentOperation],
+    criteria: this.fb.array([])
+  });
+
+  constructor() {
+    this.initCriteria();
+  }
+
   get isEditMode(): boolean {
     return !!this.data.segment;
   }
@@ -60,19 +69,6 @@ export class SegmentFormDialogComponent {
 
   get criteriaArray(): FormArray {
     return this.form.get('criteria') as FormArray;
-  }
-
-  constructor(
-    public dialogRef: MatDialogRef<SegmentFormDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: SegmentFormDialogData
-  ) {
-    this.form = this.fb.group({
-      name: [data.segment?.name || '', [Validators.required, Validators.maxLength(200)]],
-      segmentOperation: [data.segment?.criteria?.segmentOperation || 'And' as SegmentOperation],
-      criteria: this.fb.array([])
-    });
-
-    this.initCriteria();
   }
 
   private initCriteria(): void {
@@ -88,9 +84,9 @@ export class SegmentFormDialogComponent {
 
   addCriteria(criteria?: Criteria): void {
     const group = this.fb.group({
-      field: [criteria?.field || 'email', Validators.required],
-      operation: [criteria?.operation || 'Equals', Validators.required],
-      value: [criteria?.value || '', Validators.required]
+      field: [criteria?.field ?? 'email', Validators.required],
+      operation: [criteria?.operation ?? 'Equals', Validators.required],
+      value: [criteria?.value ?? '', Validators.required]
     });
     this.criteriaArray.push(group);
   }
@@ -106,12 +102,12 @@ export class SegmentFormDialogComponent {
   }
 
   onSubmit(): void {
-    if (this.form.invalid || this.isSubmitting) {
+    if (this.form.invalid || this.isSubmitting()) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     const formValue = this.form.value;
     const criteria: Criteria = {
@@ -124,34 +120,24 @@ export class SegmentFormDialogComponent {
     };
 
     if (this.isEditMode && this.data.segment) {
-      const request: UpdateSegmentRequest = {
-        name: formValue.name,
-        criteria
-      };
+      const request: UpdateSegmentRequest = { name: formValue.name, criteria };
 
       this.segmentsService.updateSegment(this.data.segment.id, request).subscribe({
-        next: (segment) => {
-          this.isSubmitting = false;
+        next: segment => {
+          this.isSubmitting.set(false);
           this.dialogRef.close(segment);
         },
-        error: () => {
-          this.isSubmitting = false;
-        }
+        error: () => this.isSubmitting.set(false)
       });
     } else {
-      const request: CreateSegmentRequest = {
-        name: formValue.name,
-        criteria
-      };
+      const request: CreateSegmentRequest = { name: formValue.name, criteria };
 
       this.segmentsService.createSegment(request).subscribe({
-        next: (segment) => {
-          this.isSubmitting = false;
+        next: segment => {
+          this.isSubmitting.set(false);
           this.dialogRef.close(segment);
         },
-        error: () => {
-          this.isSubmitting = false;
-        }
+        error: () => this.isSubmitting.set(false)
       });
     }
   }

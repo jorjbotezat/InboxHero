@@ -1,6 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
@@ -12,8 +10,6 @@ import { DashboardService, DashboardStats } from './dashboard.service';
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    CommonModule,
-    RouterModule,
     MatCardModule,
     MatIconModule,
     MatListModule,
@@ -25,15 +21,15 @@ import { DashboardService, DashboardStats } from './dashboard.service';
 })
 export class DashboardComponent implements OnInit {
   private dashboardService = inject(DashboardService);
-  
-  stats: DashboardStats = {
+
+  stats = signal<DashboardStats>({
     totalContacts: 0,
     contactGrowthPercentage: 0,
     contactsLastUpdated: '',
     activeCampaigns: 0,
     totalSegments: 0,
     totalTemplates: 0
-  };
+  });
 
   recentActivities = [
     {
@@ -61,48 +57,41 @@ export class DashboardComponent implements OnInit {
   }
 
   get contactGrowthBadge(): string {
-    const growth = this.stats.contactGrowthPercentage;
-    if (growth > 0) {
-      return `+${growth}%`;
-    } else if (growth < 0) {
-      return `${growth}%`;
-    }
+    const growth = this.stats().contactGrowthPercentage;
+    if (growth > 0) return `+${growth}%`;
+    if (growth < 0) return `${growth}%`;
     return '0%';
   }
 
   get contactGrowthColor(): 'primary' | 'accent' | 'warn' {
-    const growth = this.stats.contactGrowthPercentage;
+    const growth = this.stats().contactGrowthPercentage;
     if (growth > 0) return 'primary';
     if (growth < 0) return 'warn';
     return 'accent';
   }
 
   get contactsLastUpdatedText(): string {
-    if (!this.stats.contactsLastUpdated) return 'Not available';
-    
-    const lastUpdated = new Date(this.stats.contactsLastUpdated);
+    if (!this.stats().contactsLastUpdated) return 'Not available';
+
+    const lastUpdated = new Date(this.stats().contactsLastUpdated);
     const now = new Date();
     const diffMs = now.getTime() - lastUpdated.getTime();
     const diffMinutes = Math.floor(diffMs / 60000);
-    
+
     if (diffMinutes < 1) return 'Updated just now';
     if (diffMinutes < 60) return `Updated ${diffMinutes} min ago`;
-    
+
     const diffHours = Math.floor(diffMinutes / 60);
     if (diffHours < 24) return `Updated ${diffHours}h ago`;
-    
+
     const diffDays = Math.floor(diffHours / 24);
     return `Updated ${diffDays}d ago`;
   }
 
   private loadStats(): void {
     this.dashboardService.getStats().subscribe({
-      next: (stats) => {
-        this.stats = stats;
-      },
-      error: (error) => {
-        console.error('Failed to load dashboard stats:', error);
-      }
+      next: stats => this.stats.set(stats),
+      error: error => console.error('Failed to load dashboard stats:', error)
     });
   }
 }

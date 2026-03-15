@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, NgClass } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,7 +18,8 @@ import { TemplateFormDialogComponent } from '../form/template-form-dialog.compon
   selector: 'app-template-list',
   standalone: true,
   imports: [
-    CommonModule,
+    DatePipe,
+    NgClass,
     MatTableModule,
     MatButtonModule,
     MatIconModule,

@@ -60,13 +60,6 @@ builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, b =>
     b.Config.GroupId = "segmentation-contact-events-consumer";
 });
 
-// Second consumer for segment domain events (keyed to avoid conflicting with the contact-events consumer).
-builder.AddKeyedKafkaConsumer<string, string>("segment-events-consumer", settings =>
-{
-    settings.ConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
-    settings.Config.GroupId = "segment-events-consumer";
-});
-
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 
 builder.Services.AddSingleton(_ =>
@@ -76,20 +69,13 @@ builder.Services.AddSingleton(_ =>
     return resolver;
 });
 
-// Consumer: contact-events (default IConsumer)
-builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, TopicNames.ContactEvents));
+// Use AddKafkaEventsHandler (not AddHostedService) to avoid TryAddEnumerable deduplication.
+builder.Services.AddKafkaEventsHandler(TopicNames.ContactEvents);
 
-// Consumer: segment-events (keyed IConsumer)
-builder.Services.AddHostedService(sp =>
-{
-    var segmentConsumer = sp.GetRequiredKeyedService<Confluent.Kafka.IConsumer<string, string>>("segment-events-consumer");
-    return ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp,
-        segmentConsumer,
-        TopicNames.SegmentEvents);
-});
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "segment-events-consumer",
+    topicName: TopicNames.SegmentEvents);
 
 builder.Services.AddOpenApi();
 

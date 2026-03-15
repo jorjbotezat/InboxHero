@@ -14,11 +14,11 @@ public sealed class AnalyticsEventIngestedHandler(
         }
 
         await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO \"AnalyticsEvents\"
-                (\"Id\", \"EventType\", \"CampaignId\", \"ContactId\", \"TenantId\", \"Timestamp\", \"LinkId\", \"Url\", \"UserAgent\", \"IpHash\")
+            INSERT INTO "AnalyticsEvents"
+                ("Id", "EventType", "CampaignId", "ContactId", "TenantId", "Timestamp", "LinkId", "Url", "UserAgent", "IpHash")
             VALUES
                 ({request.Id}, {request.EventType.ToString()}, {request.CampaignId}, {request.ContactId}, {request.TenantId}, {request.Timestamp}, {request.LinkId}, {request.Url}, {request.UserAgent}, {request.IpHash})
-            ON CONFLICT (\"Id\") DO NOTHING
+            ON CONFLICT ("Id") DO NOTHING
             """, cancellationToken);
 
         logger.LogDebug(

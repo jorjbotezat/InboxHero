@@ -39,25 +39,14 @@ builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, builder =>
     builder.Config.GroupId = "campaigns-events";
 });
 
-// Keyed consumer for email-events — separate group so offset tracking is independent
-builder.AddKeyedKafkaConsumer<string, string>("email-events-consumer", settings =>
-{
-    settings.ConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
-    settings.Config.GroupId = "campaign-email-events-consumer";
-});
-
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 
-builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, TopicNames.CampaignEvents));
+builder.Services.AddKafkaEventsHandler(TopicNames.CampaignEvents);
 
-builder.Services.AddHostedService(sp =>
-{
-    var emailEventsConsumer = sp.GetRequiredKeyedService<Confluent.Kafka.IConsumer<string, string>>("email-events-consumer");
-    return ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, emailEventsConsumer, TopicNames.EmailEvents);
-});
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "campaign-email-events-consumer",
+    topicName: TopicNames.EmailEvents);
 
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<SqlOutboxProcessor<CampaignDbContext>>(

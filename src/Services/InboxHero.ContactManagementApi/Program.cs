@@ -52,9 +52,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
 
 // Use the shared Kafka indexer; get topic from config
-builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, TopicNames.ContactEvents));
+builder.Services.AddKafkaEventsHandler(TopicNames.ContactEvents);
 
 var app = builder.Build();
 

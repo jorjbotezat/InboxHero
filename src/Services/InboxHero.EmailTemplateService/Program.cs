@@ -50,9 +50,7 @@ builder.Services.AddSingleton(_ =>
     return resolver;
 });
 
-builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, TopicNames.TemplateEvents));
+builder.Services.AddKafkaEventsHandler(TopicNames.TemplateEvents);
 
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<SqlOutboxProcessor<EmailTemplateDbContext>>(

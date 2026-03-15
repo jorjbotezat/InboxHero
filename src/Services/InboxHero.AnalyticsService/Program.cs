@@ -17,20 +17,6 @@ builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, config =>
     config.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
 });
 
-builder.AddKeyedKafkaConsumer<string, string>("campaign-events-consumer", settings =>
-{
-    settings.ConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
-    settings.Config.GroupId = "analytics-campaign-snapshot";
-    settings.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
-});
-
-builder.AddKeyedKafkaConsumer<string, string>("email-events-consumer", settings =>
-{
-    settings.ConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
-    settings.Config.GroupId = "analytics-email-events-consumer";
-    settings.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
-});
-
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 
 builder.Services.AddDbContextPool<AnalyticsDbContext>(options =>
@@ -67,27 +53,19 @@ builder.Services.AddHostedService(sp =>
 
 builder.Services.AddHostedService<SqlOutboxCleaner<AnalyticsDbContext>>();
 
-builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, TopicNames.AnalyticsEvents));
+// Use Add() instead of AddHostedService() — AddHostedService uses TryAddEnumerable
+// which deduplicates by implementation type, silently dropping handlers 2 and 3.
+builder.Services.AddKafkaEventsHandler(TopicNames.AnalyticsEvents);
 
-builder.Services.AddHostedService(sp =>
-{
-    var campaignConsumer = sp.GetRequiredKeyedService<Confluent.Kafka.IConsumer<string, string>>("campaign-events-consumer");
-    return ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp,
-        campaignConsumer,
-        TopicNames.CampaignEvents);
-});
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "analytics-campaign-snapshot",
+    topicName: TopicNames.CampaignEvents);
 
-builder.Services.AddHostedService(sp =>
-{
-    var emailEventsConsumer = sp.GetRequiredKeyedService<Confluent.Kafka.IConsumer<string, string>>("email-events-consumer");
-    return ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp,
-        emailEventsConsumer,
-        TopicNames.EmailEvents);
-});
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "analytics-email-events-consumer",
+    topicName: TopicNames.EmailEvents);
 
 var app = builder.Build();
 

@@ -49,8 +49,7 @@ builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"
 builder.Services.AddSingleton<IValidateOptions<SmtpSettings>, SmtpSettingsValidator>();
 builder.Services.AddSingleton<IEmailEventPublisher, KafkaEmailEventPublisher>();
 
-builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(sp, TopicNames.CampaignEvents));
+builder.Services.AddKafkaEventsHandler(TopicNames.CampaignEvents);
 
 builder.Services.AddAkka("EmailSendingSystem", akkaBuilder =>
 {

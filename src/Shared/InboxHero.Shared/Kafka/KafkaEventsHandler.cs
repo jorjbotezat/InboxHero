@@ -74,6 +74,7 @@ public sealed class KafkaEventsHandler(
             try
             {
                 consumer.Close();
+                consumer.Dispose();
             }
             catch (Exception ex)
             {

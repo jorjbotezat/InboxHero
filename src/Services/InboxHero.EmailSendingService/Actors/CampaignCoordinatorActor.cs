@@ -1,6 +1,6 @@
 namespace InboxHero.EmailSendingService.Actors;
 
-public sealed class CampaignCoordinatorActor : ReceiveActor
+public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 {
     private readonly IRedisContactRepository _repository;
     private readonly TemplateFieldReplacer _templateReplacer;
@@ -29,6 +29,11 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
     private int _totalCompleted;
     private int _emailsSent;
     private int _emailsFailed;
+    private int _failureCount;
+
+    private const int MaxFailureRetries = 3;
+
+    public ITimerScheduler Timers { get; set; } = null!;
 
     // Max in-flight SendEmail messages across the pool.
     // Must accommodate at least one full batch so the pipeline never stalls waiting for
@@ -40,6 +45,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
     // Internal async result messages
     private sealed record CampaignDataLoaded(string? HtmlTemplate, IReadOnlyList<ExtractedLink>? Links, CachedCampaignMetadata? Metadata);
     private sealed record BatchClaimed(IReadOnlyList<ContactSearchDocument> Contacts);
+    private sealed record RetryFinish;
 
     public CampaignCoordinatorActor(
         IRedisContactRepository repository,
@@ -66,7 +72,8 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
             Self.Tell(new ProcessNextBatch(_campaignId));
         });
         Receive<CancelCampaignProcessing>(_ => HandleCancel());
-        Receive<Status.Failure>(f => _log.Error(f.Cause, "Async failure in campaign {CampaignId}", _campaignId));
+        Receive<RetryFinish>(_ => CheckCompletion());
+        Receive<Status.Failure>(HandleFailure);
     }
 
     // EmailSenderActor catches everything and always returns a result — Restart is a safety net
@@ -203,6 +210,40 @@ public sealed class CampaignCoordinatorActor : ReceiveActor
         await _eventPublisher.PublishCampaignCompletedAsync(evt);
         await _repository.DeleteCampaignCacheAsync(
             _cacheContactsKey!, _cachePendingKey!, _cacheHtmlTemplateKey!, _cacheMetadataKey!, _cacheLinksKey!);
+    }
+
+    private void HandleFailure(Status.Failure f)
+    {
+        _failureCount++;
+
+        if (_parsedTemplate is null)
+        {
+            _log.Error(f.Cause, "Failed to load campaign data for {CampaignId} — stopping", _campaignId);
+            Context.Stop(Self);
+            return;
+        }
+
+        if (_failureCount > MaxFailureRetries)
+        {
+            _log.Error(f.Cause, "Max retries ({Max}) exceeded for campaign {CampaignId} — stopping", MaxFailureRetries, _campaignId);
+            Context.Stop(Self);
+            return;
+        }
+
+        var delay = TimeSpan.FromSeconds(Math.Pow(2, _failureCount)); // 2s, 4s, 8s
+
+        if (_allDispatched && _totalCompleted >= _totalDispatched)
+        {
+            _log.Warning(f.Cause, "FinishCampaignAsync failed for campaign {CampaignId} — retry {Retry}/{Max} in {Delay}s",
+                _campaignId, _failureCount, MaxFailureRetries, delay.TotalSeconds);
+            Timers.StartSingleTimer("retry-finish", new RetryFinish(), delay);
+        }
+        else
+        {
+            _log.Warning(f.Cause, "Async failure for campaign {CampaignId} — retry {Retry}/{Max} in {Delay}s",
+                _campaignId, _failureCount, MaxFailureRetries, delay.TotalSeconds);
+            Timers.StartSingleTimer("retry-batch", new ProcessNextBatch(_campaignId), delay);
+        }
     }
 
     private void HandleCancel()

@@ -10,7 +10,7 @@ using System.Net.Sockets;
 
 namespace InboxHero.EmailSendingService.Actors;
 
-public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
+public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTimers
 {
     private readonly SmtpSettings _settings;
     private readonly TemplateFieldReplacer _templateReplacer;
@@ -21,10 +21,14 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
     private SmtpClient _smtp = new();
 
     public IStash Stash { get; set; } = null!;
+    public ITimerScheduler Timers { get; set; } = null!;
 
     // Internal state transition messages
     private sealed record SmtpConnected;
     private sealed record SendCompleted(EmailSendResult? Result, IActorRef Coordinator);
+    private sealed record RetryConnect;
+
+    private const int ConnectRetryDelayMs = 5_000;
 
     public EmailSenderActor(
         IOptions<SmtpSettings> settings,
@@ -76,9 +80,10 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
 
     // ── State: Connecting ───────────────────────────────────────────────────
     // ConnectAsync is in-flight. Stash all incoming SendEmail messages.
-    // On SmtpConnected (success or failure), unstash everything and transition:
-    // - success → Connected
-    // - failure → Disconnected (so the next unstashed SendEmail retries connect)
+    // On SmtpConnected (success or failure), check the connection:
+    // - success → unstash all and transition to Connected
+    // - failure → enter WaitingRetry, schedule RetryConnect after a delay to avoid
+    //             a tight reconnect loop when the SMTP server is unavailable
     private void BecomeConnecting()
     {
         Become(() =>
@@ -87,12 +92,34 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash
 
             Receive<SmtpConnected>(_ =>
             {
-                Stash.UnstashAll();
-
                 if (_smtp.IsConnected)
+                {
+                    Stash.UnstashAll();
                     BecomeConnected();
+                }
                 else
-                    BecomeDisconnected(); // connect failed — retry on next message
+                {
+                    _log.Warning("SMTP connection failed — retrying in {DelayMs}ms", ConnectRetryDelayMs);
+                    Timers.StartSingleTimer("retry-connect", new RetryConnect(), TimeSpan.FromMilliseconds(ConnectRetryDelayMs));
+                    BecomeWaitingRetry();
+                }
+            });
+        });
+    }
+
+    // ── State: WaitingRetry ─────────────────────────────────────────────────
+    // Connect failed. Stash any new SendEmail messages and wait for the scheduled
+    // RetryConnect before re-entering Disconnected so the next connect attempt
+    // is separated by at least ConnectRetryDelayMs.
+    private void BecomeWaitingRetry()
+    {
+        Become(() =>
+        {
+            Receive<SendEmail>(_ => Stash.Stash());
+            Receive<RetryConnect>(_ =>
+            {
+                Stash.UnstashAll();
+                BecomeDisconnected();
             });
         });
     }

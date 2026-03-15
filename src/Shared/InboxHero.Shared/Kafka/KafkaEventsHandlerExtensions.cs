@@ -12,8 +12,8 @@ public static class KafkaEventsHandlerExtensions
     /// <see cref="IConsumer{TKey,TValue}"/> resolved from DI.
     /// </summary>
     /// <remarks>
-    /// Uses <see cref="ServiceCollectionDescriptorExtensions"/> directly instead of
-    /// <c>AddHostedService</c> because <c>AddHostedService</c> calls <c>TryAddEnumerable</c>
+    /// Uses <see cref="IServiceCollection"/>.Add(<see cref="ServiceDescriptor"/>.Singleton(...)) directly
+    /// instead of <c>AddHostedService</c> because <c>AddHostedService</c> calls <c>TryAddEnumerable</c>
     /// which deduplicates by implementation type — silently dropping every handler after
     /// the first when multiple <see cref="KafkaEventsHandler"/> instances are registered.
     /// </remarks>

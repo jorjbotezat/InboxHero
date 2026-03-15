@@ -30,9 +30,11 @@ public sealed class TenantCoordinatorActor : ReceiveActor
         child.Forward(message);
     }
 
+    // Stop (not Restart) so in-memory counters are not silently reset.
+    // TenantCoordinatorActor.Forward() recreates the child on the next incoming message.
     protected override SupervisorStrategy SupervisorStrategy() =>
         new OneForOneStrategy(
             maxNrOfRetries: 3,
             withinTimeRange: TimeSpan.FromMinutes(1),
-            decider: Decider.From(_ => Directive.Restart));
+            decider: Decider.From(_ => Directive.Stop));
 }

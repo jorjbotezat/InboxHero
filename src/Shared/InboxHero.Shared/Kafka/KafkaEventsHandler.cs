@@ -74,6 +74,7 @@ public sealed class KafkaEventsHandler(
             try
             {
                 consumer.Close();
+                consumer.Dispose();
             }
             catch (Exception ex)
             {
@@ -105,7 +106,7 @@ public sealed class KafkaEventsHandler(
 
             if (!eventTypeResolver.TryResolve(envelope.Type, out var eventType) || eventType is null)
             {
-                logger.LogWarning("Unregistered event type {Type}. Partition={Partition} Offset={Offset}", envelope.Type, cr.Partition, cr.Offset);
+                logger.LogDebug("Skipping unregistered event type {Type}. Partition={Partition} Offset={Offset}", envelope.Type, cr.Partition, cr.Offset);
                 consumer.Commit(cr);
                 return;
             }

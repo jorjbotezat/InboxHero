@@ -8,6 +8,7 @@ global using Azure.Storage.Blobs;
 
 global using InboxHero.EmailTemplateService;
 global using InboxHero.EmailTemplateService.Domain;
+global using InboxHero.EmailTemplateService.Grpc.Protos.Services;
 global using InboxHero.EmailTemplateService.Infrastructure.DbContexts;
 global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.Endpoints;

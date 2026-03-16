@@ -14,12 +14,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, config =>
 {
     config.Config.GroupId = "analytics-events-consumer";
-});
-
-builder.AddKeyedKafkaConsumer<string, string>("campaign-events-consumer", settings =>
-{
-    settings.ConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
-    settings.Config.GroupId = "analytics-campaign-snapshot";
+    config.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
 });
 
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
@@ -39,7 +34,9 @@ builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
     resolver.RegisterFromAssembly(typeof(IAnalyticsServiceApiMarker).Assembly);
-    resolver.Register<AnalyticsEventIngested>();
+    resolver.Register<CampaignStartedDomainEvent>();
+    resolver.Register<EmailSentEvent>();
+    resolver.Register<EmailFailedEvent>();
     return resolver;
 });
 
@@ -56,18 +53,19 @@ builder.Services.AddHostedService(sp =>
 
 builder.Services.AddHostedService<SqlOutboxCleaner<AnalyticsDbContext>>();
 
-builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, TopicNames.AnalyticsEvents));
+// Use Add() instead of AddHostedService() — AddHostedService uses TryAddEnumerable
+// which deduplicates by implementation type, silently dropping handlers 2 and 3.
+builder.Services.AddKafkaEventsHandler(TopicNames.AnalyticsEvents);
 
-builder.Services.AddHostedService(sp =>
-{
-    var campaignConsumer = sp.GetRequiredKeyedService<Confluent.Kafka.IConsumer<string, string>>("campaign-events-consumer");
-    return ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp,
-        campaignConsumer,
-        TopicNames.CampaignEvents);
-});
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "analytics-campaign-snapshot",
+    topicName: TopicNames.CampaignEvents);
+
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "analytics-email-events-consumer",
+    topicName: TopicNames.EmailEvents);
 
 var app = builder.Build();
 

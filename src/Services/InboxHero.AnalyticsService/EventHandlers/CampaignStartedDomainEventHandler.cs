@@ -1,15 +1,5 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Linq;
-
-using InboxHero.AnalyticsService.Domain;
-using InboxHero.AnalyticsService.Events;
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Contracts.Campaigns;
+﻿using InboxHero.Shared.Contracts.Contacts;
 using InboxHero.Shared.Contracts.Segments;
-
-using StackExchange.Redis;
 
 namespace InboxHero.AnalyticsService.EventHandlers;
 
@@ -41,20 +31,31 @@ public sealed class CampaignStartedDomainEventHandler(
 
         var now = DateTimeOffset.UtcNow;
 
+        // Persist links and snapshot first — independent of the bulk recipient import.
+        // Previously SaveChangesAsync was called only after PersistRecipientsAsync; if the
+        // binary COPY threw, neither links nor snapshot were ever committed.
         await PersistLinksAsync(request);
 
         var snapshot = await BuildSnapshotAsync(request, now);
         db.CampaignSnapshots.Add(snapshot);
 
-        var recipientCount = await PersistRecipientsAsync(request, now, cancellationToken);
-        snapshot.RecipientCount = recipientCount;
-
         await db.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation(
-            "Persisted campaign snapshot for CampaignId: {CampaignId} with {RecipientCount} recipients",
-            request.Id,
-            recipientCount);
+            "Persisted campaign snapshot and links for CampaignId: {CampaignId}",
+            request.Id);
+
+        // Bulk-import recipients separately — uses raw Npgsql binary COPY, outside EF.
+        var recipientCount = await PersistRecipientsAsync(request, now, cancellationToken);
+
+        // Update recipient count on the already-saved snapshot
+        await db.CampaignSnapshots
+            .Where(s => s.CampaignId == request.Id && s.TenantId == request.TenantId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RecipientCount, recipientCount), cancellationToken);
+
+        logger.LogInformation(
+            "Persisted {RecipientCount} recipients for CampaignId: {CampaignId}",
+            recipientCount, request.Id);
     }
 
     private async Task<T?> GetJsonAsync<T>(string key)
@@ -68,17 +69,32 @@ public sealed class CampaignStartedDomainEventHandler(
     {
         var linksJson = await _redisDb.StringGetAsync(request.CacheLinksKey);
 
-        var linkSnapshots = linksJson.HasValue
-            ? JsonSerializer.Deserialize<List<LinkSnapshot>>(linksJson.ToString(), JsonOptions) ?? []
-            : [];
+        if (!linksJson.HasValue)
+        {
+            logger.LogWarning(
+                "No links data in Redis for CampaignId={CampaignId} (key={Key})",
+                request.Id, request.CacheLinksKey);
+            return;
+        }
+
+        var linkSnapshots = JsonSerializer.Deserialize<List<LinkSnapshot>>(linksJson.ToString(), JsonOptions) ?? [];
 
         if (linkSnapshots.Count == 0)
+        {
+            logger.LogInformation(
+                "Template has no extracted links for CampaignId={CampaignId}",
+                request.Id);
             return;
+        }
 
         var campaignLinks = linkSnapshots
             .ConvertAll(link => new CampaignLink(link.LinkId, request.TenantId, request.Id, link.OriginalUrl, link.Position));
 
         db.CampaignLinks.AddRange(campaignLinks);
+
+        logger.LogInformation(
+            "Queued {Count} campaign links for CampaignId={CampaignId}",
+            campaignLinks.Count, request.Id);
     }
 
     private async Task<CampaignSnapshot> BuildSnapshotAsync(

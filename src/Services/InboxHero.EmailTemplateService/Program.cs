@@ -50,9 +50,7 @@ builder.Services.AddSingleton(_ =>
     return resolver;
 });
 
-builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<KafkaEventsHandler>(
-        sp, TopicNames.TemplateEvents));
+builder.Services.AddKafkaEventsHandler(TopicNames.TemplateEvents);
 
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<SqlOutboxProcessor<EmailTemplateDbContext>>(
@@ -61,11 +59,13 @@ builder.Services.AddHostedService(sp =>
 builder.Services.AddHostedService<SqlOutboxCleaner<EmailTemplateDbContext>>();
 
 builder.Services.AddOpenApi();
+builder.Services.AddGrpc();
 
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
 app.MapEndpoints();
+app.MapGrpcService<GetHtmlEmailTemplateRpcService>();
 
 if (app.Environment.IsDevelopment())
 {

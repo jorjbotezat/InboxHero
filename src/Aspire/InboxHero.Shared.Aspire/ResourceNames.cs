@@ -48,6 +48,7 @@ public static class ResourceNames
         public const string CampaignService = "inboxhero-campaignservice";
         public const string AnalyticsService = "inboxhero-analyticsservice";
         public const string ContactManagementService = "inboxhero-contactmanagement";
+        public const string EmailSendingService = "inboxhero-emailsendingservice";
     }
 
     /// <summary>

@@ -19,4 +19,8 @@ public static class TopicNames
 
     public const string AnalyticsEvents = "analytics-events";
     public const string AnalyticsEventsDlq = "analytics-events-dlq";
+
+    public const string EmailEvents = "email-events";
+    public const string EmailEventsDlq = "email-events-dlq";
+    public const string EmailDeadLetter = "email-dead-letter";
 }

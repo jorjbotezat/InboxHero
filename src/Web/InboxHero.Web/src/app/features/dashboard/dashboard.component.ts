@@ -5,6 +5,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatDividerModule } from '@angular/material/divider';
 import { StatCardComponent } from '../../shared/components/stat-card/stat-card.component';
 import { DashboardService, DashboardStats } from './dashboard.service';
+import { NotificationService } from '../../shared/services/notification.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -21,6 +22,7 @@ import { DashboardService, DashboardStats } from './dashboard.service';
 })
 export class DashboardComponent implements OnInit {
   private dashboardService = inject(DashboardService);
+  private notifications = inject(NotificationService);
 
   stats = signal<DashboardStats>({
     totalContacts: 0,
@@ -91,7 +93,7 @@ export class DashboardComponent implements OnInit {
   private loadStats(): void {
     this.dashboardService.getStats().subscribe({
       next: stats => this.stats.set(stats),
-      error: error => console.error('Failed to load dashboard stats:', error)
+      error: () => this.notifications.error('Failed to load dashboard stats')
     });
   }
 }

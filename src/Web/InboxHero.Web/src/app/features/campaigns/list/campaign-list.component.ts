@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
 import { NgClass, DecimalPipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,13 +7,14 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CampaignsService } from '../campaigns.service';
 import { Campaign, CampaignStatus } from '../models/campaign.model';
 import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { CampaignFormDialogComponent } from '../form/campaign-form-dialog.component';
+import { NotificationService } from '../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-campaign-list',
@@ -35,7 +36,8 @@ import { CampaignFormDialogComponent } from '../form/campaign-form-dialog.compon
 export class CampaignListComponent implements OnInit {
   private campaignsService = inject(CampaignsService);
   private dialog = inject(MatDialog);
-  private snackBar = inject(MatSnackBar);
+  private notifications = inject(NotificationService);
+  private destroyRef = inject(DestroyRef);
 
   campaigns = signal<Campaign[]>([]);
   currentPage = signal(1);
@@ -52,17 +54,19 @@ export class CampaignListComponent implements OnInit {
 
   loadCampaigns(): void {
     this.isLoading.set(true);
-    this.campaignsService.getCampaigns(this.currentPage(), this.pageSize()).subscribe({
-      next: (result: PaginatedResult<Campaign>) => {
-        this.campaigns.set(result.items);
-        this.totalItems.set(result.totalCount);
-        this.totalPages.set(result.totalPages);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      }
-    });
+    this.campaignsService.getCampaigns(this.currentPage(), this.pageSize())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result: PaginatedResult<Campaign>) => {
+          this.campaigns.set(result.items);
+          this.totalItems.set(result.totalCount);
+          this.totalPages.set(result.totalPages);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.isLoading.set(false);
+        }
+      });
   }
 
   onPageChange(page: number): void {
@@ -83,7 +87,7 @@ export class CampaignListComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.loadCampaigns();
-        this.snackBar.open('Campaign created successfully', 'Close', { duration: 3000 });
+        this.notifications.success('Campaign created successfully');
       }
     });
   }
@@ -104,10 +108,10 @@ export class CampaignListComponent implements OnInit {
         this.campaignsService.pauseCampaign(campaign.id).subscribe({
           next: () => {
             this.loadCampaigns();
-            this.snackBar.open('Campaign paused', 'Close', { duration: 3000 });
+            this.notifications.success('Campaign paused');
           },
           error: () => {
-            this.snackBar.open('Failed to pause campaign', 'Close', { duration: 3000 });
+            this.notifications.error('Failed to pause campaign');
           }
         });
       }
@@ -118,10 +122,10 @@ export class CampaignListComponent implements OnInit {
     this.campaignsService.resumeCampaign(campaign.id).subscribe({
       next: () => {
         this.loadCampaigns();
-        this.snackBar.open('Campaign resumed', 'Close', { duration: 3000 });
+        this.notifications.success('Campaign resumed');
       },
       error: () => {
-        this.snackBar.open('Failed to resume campaign', 'Close', { duration: 3000 });
+        this.notifications.error('Failed to resume campaign');
       }
     });
   }
@@ -142,10 +146,10 @@ export class CampaignListComponent implements OnInit {
         this.campaignsService.cancelCampaign(campaign.id).subscribe({
           next: () => {
             this.loadCampaigns();
-            this.snackBar.open('Campaign cancelled', 'Close', { duration: 3000 });
+            this.notifications.success('Campaign cancelled');
           },
           error: () => {
-            this.snackBar.open('Failed to cancel campaign', 'Close', { duration: 3000 });
+            this.notifications.error('Failed to cancel campaign');
           }
         });
       }

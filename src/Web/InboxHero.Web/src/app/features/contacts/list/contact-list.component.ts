@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,13 +6,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ContactsService } from '../contacts.service';
 import { Contact } from '../models/contact.model';
 import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ContactFormDialogComponent } from '../form/contact-form-dialog.component';
+import { NotificationService } from '../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-contact-list',
@@ -32,7 +33,8 @@ import { ContactFormDialogComponent } from '../form/contact-form-dialog.componen
 export class ContactListComponent implements OnInit {
   private contactsService = inject(ContactsService);
   private dialog = inject(MatDialog);
-  private snackBar = inject(MatSnackBar);
+  private notifications = inject(NotificationService);
+  private destroyRef = inject(DestroyRef);
 
   contacts = signal<Contact[]>([]);
   currentPage = signal(1);
@@ -49,17 +51,19 @@ export class ContactListComponent implements OnInit {
 
   loadContacts(): void {
     this.isLoading.set(true);
-    this.contactsService.getContacts(this.currentPage(), this.pageSize()).subscribe({
-      next: (result: PaginatedResult<Contact>) => {
-        this.contacts.set(result.items);
-        this.totalItems.set(result.totalCount);
-        this.totalPages.set(result.totalPages);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      }
-    });
+    this.contactsService.getContacts(this.currentPage(), this.pageSize())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result: PaginatedResult<Contact>) => {
+          this.contacts.set(result.items);
+          this.totalItems.set(result.totalCount);
+          this.totalPages.set(result.totalPages);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.isLoading.set(false);
+        }
+      });
   }
 
   onPageChange(page: number): void {
@@ -80,7 +84,7 @@ export class ContactListComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.loadContacts();
-        this.snackBar.open('Contact created successfully', 'Close', { duration: 3000 });
+        this.notifications.success('Contact created successfully');
       }
     });
   }
@@ -94,7 +98,7 @@ export class ContactListComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.loadContacts();
-        this.snackBar.open('Contact updated successfully', 'Close', { duration: 3000 });
+        this.notifications.success('Contact updated successfully');
       }
     });
   }
@@ -115,10 +119,10 @@ export class ContactListComponent implements OnInit {
         this.contactsService.deleteContact(contact.id).subscribe({
           next: () => {
             this.loadContacts();
-            this.snackBar.open('Contact deleted successfully', 'Close', { duration: 3000 });
+            this.notifications.success('Contact deleted successfully');
           },
           error: () => {
-            this.snackBar.open('Failed to delete contact', 'Close', { duration: 3000 });
+            this.notifications.error('Failed to delete contact');
           }
         });
       }

@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { forkJoin } from 'rxjs';
 import { Campaign, CreateCampaignRequest } from '../models/campaign.model';
 import { CampaignsService } from '../campaigns.service';
 import { TemplatesService } from '../../templates/templates.service';
@@ -67,37 +68,17 @@ export class CampaignFormDialogComponent implements OnInit {
   }
 
   private loadDropdownData(): void {
-    let templatesLoaded = false;
-    let segmentsLoaded = false;
-
-    const checkComplete = () => {
-      if (templatesLoaded && segmentsLoaded) {
+    this.isLoadingData.set(true);
+    forkJoin({
+      templates: this.templatesService.getTemplates(1, 100),
+      segments: this.segmentsService.getSegments(1, 100)
+    }).subscribe({
+      next: ({ templates, segments }) => {
+        this.templates.set(templates.items.filter((t: any) => !t.isDraft));
+        this.segments.set(segments.items);
         this.isLoadingData.set(false);
-      }
-    };
-
-    this.templatesService.getTemplates(1, 100).subscribe({
-      next: result => {
-        this.templates.set(result.items.filter(t => !t.isDraft));
-        templatesLoaded = true;
-        checkComplete();
       },
-      error: () => {
-        templatesLoaded = true;
-        checkComplete();
-      }
-    });
-
-    this.segmentsService.getSegments(1, 100).subscribe({
-      next: result => {
-        this.segments.set(result.items);
-        segmentsLoaded = true;
-        checkComplete();
-      },
-      error: () => {
-        segmentsLoaded = true;
-        checkComplete();
-      }
+      error: () => this.isLoadingData.set(false)
     });
   }
 

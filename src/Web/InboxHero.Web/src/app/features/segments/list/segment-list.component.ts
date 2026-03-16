@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -6,13 +6,14 @@ import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SegmentsService } from '../segments.service';
 import { Segment, Criteria } from '../models/segment.model';
 import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SegmentFormDialogComponent } from '../form/segment-form-dialog.component';
+import { NotificationService } from '../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-segment-list',
@@ -32,7 +33,8 @@ import { SegmentFormDialogComponent } from '../form/segment-form-dialog.componen
 export class SegmentListComponent implements OnInit {
   private segmentsService = inject(SegmentsService);
   private dialog = inject(MatDialog);
-  private snackBar = inject(MatSnackBar);
+  private notifications = inject(NotificationService);
+  private destroyRef = inject(DestroyRef);
 
   segments = signal<Segment[]>([]);
   currentPage = signal(1);
@@ -49,17 +51,19 @@ export class SegmentListComponent implements OnInit {
 
   loadSegments(): void {
     this.isLoading.set(true);
-    this.segmentsService.getSegments(this.currentPage(), this.pageSize()).subscribe({
-      next: (result: PaginatedResult<Segment>) => {
-        this.segments.set(result.items);
-        this.totalItems.set(result.totalCount);
-        this.totalPages.set(result.totalPages);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      }
-    });
+    this.segmentsService.getSegments(this.currentPage(), this.pageSize())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result: PaginatedResult<Segment>) => {
+          this.segments.set(result.items);
+          this.totalItems.set(result.totalCount);
+          this.totalPages.set(result.totalPages);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.isLoading.set(false);
+        }
+      });
   }
 
   onPageChange(page: number): void {
@@ -80,7 +84,7 @@ export class SegmentListComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.loadSegments();
-        this.snackBar.open('Segment created successfully', 'Close', { duration: 3000 });
+        this.notifications.success('Segment created successfully');
       }
     });
   }
@@ -94,7 +98,7 @@ export class SegmentListComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.loadSegments();
-        this.snackBar.open('Segment updated successfully', 'Close', { duration: 3000 });
+        this.notifications.success('Segment updated successfully');
       }
     });
   }
@@ -115,10 +119,10 @@ export class SegmentListComponent implements OnInit {
         this.segmentsService.deleteSegment(segment.id).subscribe({
           next: () => {
             this.loadSegments();
-            this.snackBar.open('Segment deleted successfully', 'Close', { duration: 3000 });
+            this.notifications.success('Segment deleted successfully');
           },
           error: () => {
-            this.snackBar.open('Failed to delete segment', 'Close', { duration: 3000 });
+            this.notifications.error('Failed to delete segment');
           }
         });
       }

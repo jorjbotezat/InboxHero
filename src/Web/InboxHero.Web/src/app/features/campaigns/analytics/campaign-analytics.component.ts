@@ -8,6 +8,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { CampaignAnalyticsService, CampaignSummary, LinkSummary } from './analytics.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 
@@ -21,6 +22,7 @@ import { StatCardComponent } from '../../../shared/components/stat-card/stat-car
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    MatTooltipModule,
     StatCardComponent
   ],
   templateUrl: './campaign-analytics.component.html',
@@ -42,6 +44,10 @@ export class CampaignAnalyticsComponent implements OnInit {
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     this.campaignId.set(id);
+    if (!id) {
+      this.hasError.set(true);
+      return;
+    }
     this.loadAnalytics(id);
   }
 
@@ -51,10 +57,16 @@ export class CampaignAnalyticsComponent implements OnInit {
 
     forkJoin({
       summary: this.analyticsService.getCampaignSummary(campaignId).pipe(
-        catchError(() => of(null))
+        catchError(() => {
+          this.hasError.set(true);
+          return of(null);
+        })
       ),
       links: this.analyticsService.getLinkSummaries(campaignId).pipe(
-        catchError(() => of([] as LinkSummary[]))
+        catchError(() => {
+          this.hasError.set(true);
+          return of([] as LinkSummary[]);
+        })
       )
     })
       .pipe(takeUntilDestroyed(this.destroyRef))

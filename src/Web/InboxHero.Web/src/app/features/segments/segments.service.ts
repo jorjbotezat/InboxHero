@@ -43,7 +43,7 @@ export class SegmentsService {
   }
 
   getSegmentContacts(segmentId: string, page = 1, pageSize = 50): Observable<PaginatedResult<SegmentContact>> {
-    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    const params = new HttpParams().set('page', page.toString()).set('pageSize', pageSize.toString());
     return this.http.get<PaginatedResult<SegmentContact>>(`${this.baseUrl}/${segmentId}/contacts`, { params });
   }
 }

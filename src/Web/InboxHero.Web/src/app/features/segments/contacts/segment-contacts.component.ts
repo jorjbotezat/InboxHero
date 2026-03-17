@@ -47,6 +47,7 @@ export class SegmentContactsComponent implements OnInit {
       .subscribe(params => {
         const id = params.get('id') ?? '';
         this.segmentId.set(id);
+        this.currentPage.set(1);
         this.loadContacts();
       });
   }

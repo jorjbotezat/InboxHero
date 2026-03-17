@@ -325,8 +325,34 @@ private notifications = inject(NotificationService);
 // Success
 this.notifications.success('Campaign created successfully');
 
-// Error
+// Error — see rules below before using
 this.notifications.error('Failed to create campaign');
+```
+
+### ⚠️ Avoid duplicate error toasts
+
+The global `errorInterceptor` (`core/interceptors/error.interceptor.ts`) already calls `NotificationService.error(...)` for **every** failed HTTP request and then rethrows. If a component also calls `notifications.error(...)` inside an `error:` callback, the user sees **two** toast notifications for the same failure.
+
+**Rule**: In the `error:` callback of any HTTP subscription, **only reset loading/state signals** — do NOT call `notifications.error(...)`:
+
+```typescript
+// ✅ CORRECT — let errorInterceptor handle the toast
+this.campaignsService.deleteCampaign(id).subscribe({
+  next: () => {
+    this.notifications.success('Campaign deleted');
+    this.load();
+  },
+  error: () => this.isLoading.set(false) // state cleanup only
+});
+
+// ❌ WRONG — duplicate toast alongside errorInterceptor
+this.campaignsService.deleteCampaign(id).subscribe({
+  next: () => { ... },
+  error: () => {
+    this.notifications.error('Failed to delete campaign'); // duplicates interceptor
+    this.isLoading.set(false);
+  }
+});
 ```
 
 ---
@@ -364,10 +390,12 @@ All service base URLs are **relative paths** (e.g., `/campaigns`). The `apiInter
 6. **Always** lazy-load routes with `loadComponent` or `loadChildren`
 7. **Always** use functional interceptors (`HttpInterceptorFn`)
 8. Use `MatDialog` + `ConfirmDialogComponent` for all destructive confirmations
-9. Use `NotificationService` for all user-facing success/error messages — never `MatSnackBar` directly in features
-10. Models are `interface` types — never classes
-11. Keep models in `features/<name>/models/<name>.model.ts`
-12. Shared reusable components go in `shared/components/` — feature-specific components stay in their feature folder
+9. Use `NotificationService` for **success** messages (`next:` callbacks) — never `MatSnackBar` directly; never call `notifications.error()` in `error:` callbacks — the global `errorInterceptor` already shows an error toast for every HTTP failure and rethrows, so a component-level error call produces duplicate toasts
+10. When using `forkJoin` for parallel requests, wrap each observable with `catchError(() => of(fallback))` so one failure doesn't block the others from rendering
+11. Never use `any` in filter/map callbacks — use the explicit typed interface (e.g., `(t: EmailTemplate) => !t.isDraft`) so refactors are caught at compile time
+12. Models are `interface` types — never classes
+13. Keep models in `features/<name>/models/<name>.model.ts`
+14. Shared reusable components go in `shared/components/` — feature-specific components stay in their feature folder
 
 ---
 

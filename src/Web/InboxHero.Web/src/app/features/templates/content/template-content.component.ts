@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -31,6 +31,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
 })
 export class TemplateContentComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private templatesService = inject(TemplatesService);
   private notifications = inject(NotificationService);
   private destroyRef = inject(DestroyRef);
@@ -42,9 +43,17 @@ export class TemplateContentComponent implements OnInit {
   contentControl = new FormControl('', { nonNullable: true, validators: [Validators.required] });
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.templateId.set(id);
-    this.loadContent(id);
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const id = params.get('id') ?? '';
+        if (!id) {
+          this.router.navigate(['/templates']);
+          return;
+        }
+        this.templateId.set(id);
+        this.loadContent(id);
+      });
   }
 
   private loadContent(id: string): void {
@@ -52,8 +61,8 @@ export class TemplateContentComponent implements OnInit {
     this.templatesService.getTemplateContent(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ content }) => {
-          this.contentControl.setValue(content);
+        next: ({ html }) => {
+          this.contentControl.setValue(html);
           this.isLoading.set(false);
         },
         error: () => {

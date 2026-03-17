@@ -121,9 +121,7 @@ export class SegmentListComponent implements OnInit {
             this.loadSegments();
             this.notifications.success('Segment deleted successfully');
           },
-          error: () => {
-            this.notifications.error('Failed to delete segment');
-          }
+          error: () => {}
         });
       }
     });

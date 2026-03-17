@@ -121,9 +121,7 @@ export class ContactListComponent implements OnInit {
             this.loadContacts();
             this.notifications.success('Contact deleted successfully');
           },
-          error: () => {
-            this.notifications.error('Failed to delete contact');
-          }
+          error: () => {}
         });
       }
     });

@@ -93,7 +93,7 @@ export class DashboardComponent implements OnInit {
   private loadStats(): void {
     this.dashboardService.getStats().subscribe({
       next: stats => this.stats.set(stats),
-      error: () => this.notifications.error('Failed to load dashboard stats')
+      error: () => {}
     });
   }
 }

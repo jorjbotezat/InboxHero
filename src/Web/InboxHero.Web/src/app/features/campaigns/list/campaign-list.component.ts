@@ -110,9 +110,7 @@ export class CampaignListComponent implements OnInit {
             this.loadCampaigns();
             this.notifications.success('Campaign paused');
           },
-          error: () => {
-            this.notifications.error('Failed to pause campaign');
-          }
+          error: () => {}
         });
       }
     });
@@ -124,9 +122,7 @@ export class CampaignListComponent implements OnInit {
         this.loadCampaigns();
         this.notifications.success('Campaign resumed');
       },
-      error: () => {
-        this.notifications.error('Failed to resume campaign');
-      }
+      error: () => {}
     });
   }
 
@@ -148,9 +144,7 @@ export class CampaignListComponent implements OnInit {
             this.loadCampaigns();
             this.notifications.success('Campaign cancelled');
           },
-          error: () => {
-            this.notifications.error('Failed to cancel campaign');
-          }
+          error: () => {}
         });
       }
     });

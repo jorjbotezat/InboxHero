@@ -6,7 +6,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { Campaign, CreateCampaignRequest } from '../models/campaign.model';
 import { CampaignsService } from '../campaigns.service';
 import { TemplatesService } from '../../templates/templates.service';
@@ -69,13 +71,17 @@ export class CampaignFormDialogComponent implements OnInit {
 
   private loadDropdownData(): void {
     this.isLoadingData.set(true);
-    forkJoin({
-      templates: this.templatesService.getTemplates(1, 100),
-      segments: this.segmentsService.getSegments(1, 100)
-    }).subscribe({
-      next: ({ templates, segments }) => {
-        this.templates.set(templates.items.filter((t: any) => !t.isDraft));
-        this.segments.set(segments.items);
+
+    const emptyTemplates: PaginatedResult<EmailTemplate> = { items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0, hasPreviousPage: false, hasNextPage: false };
+    const emptySegments: PaginatedResult<Segment> = { items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0, hasPreviousPage: false, hasNextPage: false };
+
+    forkJoin([
+      this.templatesService.getTemplates(1, 100).pipe(catchError(() => of(emptyTemplates))),
+      this.segmentsService.getSegments(1, 100).pipe(catchError(() => of(emptySegments)))
+    ]).subscribe({
+      next: ([templatesResult, segmentsResult]) => {
+        this.templates.set(templatesResult.items.filter((t: EmailTemplate) => !t.isDraft));
+        this.segments.set(segmentsResult.items);
         this.isLoadingData.set(false);
       },
       error: () => this.isLoadingData.set(false)

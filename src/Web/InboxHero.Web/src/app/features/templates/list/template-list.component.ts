@@ -122,9 +122,7 @@ export class TemplateListComponent implements OnInit {
             this.loadTemplates();
             this.notifications.success('Template deleted successfully');
           },
-          error: () => {
-            this.notifications.error('Failed to delete template');
-          }
+          error: () => {}
         });
       }
     });

@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog } from '@angular/material/dialog';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TemplatesService } from '../templates.service';
 import { EmailTemplate } from '../models/template.model';
@@ -26,6 +27,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
     MatIconModule,
     MatCardModule,
     MatProgressSpinnerModule,
+    MatTooltipModule,
     PaginationComponent
   ],
   templateUrl: './template-list.component.html',

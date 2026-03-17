@@ -78,8 +78,8 @@
   <button mat-button (click)="onCancel()">Cancel</button>
   <button mat-flat-button color="primary" 
           (click)="onSubmit()" 
-          [disabled]="isSubmitting || isLoadingData()">
-    @if (isSubmitting) {
+          [disabled]="isSubmitting() || isLoadingData()">
+    @if (isSubmitting()) {
       Creating...
     } @else {
       Create Campaign

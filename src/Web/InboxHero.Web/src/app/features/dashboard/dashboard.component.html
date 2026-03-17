@@ -4,7 +4,7 @@
   <div class="stats-grid">
     <app-stat-card
       title="Total Contacts"
-      [value]="stats.totalContacts"
+      [value]="stats().totalContacts"
       [badgeText]="contactGrowthBadge"
       [badgeColor]="contactGrowthColor"
       [subtitle]="contactsLastUpdatedText"
@@ -13,7 +13,7 @@
 
     <app-stat-card
       title="Active Campaigns"
-      [value]="stats.activeCampaigns"
+      [value]="stats().activeCampaigns"
       badgeText="Running"
       badgeColor="accent"
       subtitle="Across all regions"
@@ -22,7 +22,7 @@
 
     <app-stat-card
       title="Total Segments"
-      [value]="stats.totalSegments"
+      [value]="stats().totalSegments"
       badgeText="Stable"
       badgeColor="primary"
       subtitle="Dynamic filters active"

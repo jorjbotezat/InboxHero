@@ -1,18 +1,16 @@
 import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { NotificationService } from '../../shared/services/notification.service';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatCardModule,
     MatFormFieldModule,
@@ -25,7 +23,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 })
 export class SettingsComponent {
   private fb = inject(FormBuilder);
-  private snackBar = inject(MatSnackBar);
+  private notifications = inject(NotificationService);
 
   form: FormGroup = this.fb.group({
     appName: ['InboxHero Platform'],
@@ -33,6 +31,6 @@ export class SettingsComponent {
   });
 
   onSave(): void {
-    this.snackBar.open('Settings saved successfully', 'Close', { duration: 3000 });
+    this.notifications.success('Settings saved successfully');
   }
 }

@@ -1,6 +1,5 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Component, input, output } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,8 +15,8 @@ interface NavItem {
   selector: 'app-sidebar',
   standalone: true,
   imports: [
-    CommonModule,
-    RouterModule,
+    RouterLink,
+    RouterLinkActive,
     MatListModule,
     MatIconModule,
     MatButtonModule,
@@ -27,8 +26,8 @@ interface NavItem {
   styleUrl: './sidebar.component.scss'
 })
 export class SidebarComponent {
-  @Input() isOpen = true;
-  @Output() toggle = new EventEmitter<void>();
+  isOpen = input(true);
+  toggle = output<void>();
 
   navItems: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },

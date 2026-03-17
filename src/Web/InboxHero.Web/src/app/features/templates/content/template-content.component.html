@@ -1,0 +1,44 @@
+<div class="content-editor-page fade-in">
+  <div class="page-header">
+    <div class="page-header-left">
+      <button mat-icon-button routerLink="/templates" aria-label="Back to templates">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <h1 class="page-title">Edit Template Content</h1>
+    </div>
+    <button
+      mat-flat-button
+      color="primary"
+      [disabled]="isSaving() || isLoading()"
+      (click)="save()">
+      @if (isSaving()) {
+        <mat-spinner diameter="20" class="button-spinner"></mat-spinner>
+        Saving…
+      } @else {
+        <mat-icon>save</mat-icon>
+        Save
+      }
+    </button>
+  </div>
+
+  <mat-card class="editor-card">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Loading content…</p>
+      </div>
+    } @else {
+      <mat-form-field appearance="outline" class="content-field">
+        <mat-label>HTML Content</mat-label>
+        <textarea
+          matInput
+          rows="20"
+          [value]="htmlContent()"
+          (input)="htmlContent.set($any($event.target).value)"
+          placeholder="Paste or type your HTML email content here…"
+          class="html-textarea">
+        </textarea>
+      </mat-form-field>
+    }
+  </mat-card>
+</div>

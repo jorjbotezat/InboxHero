@@ -28,7 +28,7 @@ export class TemplatesService {
   }
 
   updateTemplate(id: string, request: UpdateTemplateRequest): Observable<EmailTemplate> {
-    return this.http.put<EmailTemplate>(`${this.baseUrl}/${id}`, request);
+    return this.http.patch<EmailTemplate>(`${this.baseUrl}/${id}`, request);
   }
 
   deleteTemplate(id: string): Observable<void> {
@@ -41,5 +41,13 @@ export class TemplatesService {
 
   unpublishTemplate(id: string): Observable<EmailTemplate> {
     return this.http.post<EmailTemplate>(`${this.baseUrl}/${id}/unpublish`, {});
+  }
+
+  getTemplateContent(id: string): Observable<{ htmlContent: string }> {
+    return this.http.get<{ htmlContent: string }>(`${this.baseUrl}/${id}/content`);
+  }
+
+  updateTemplateContent(id: string, htmlContent: string): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/${id}/content`, { htmlContent });
   }
 }

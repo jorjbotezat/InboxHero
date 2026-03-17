@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CampaignsService } from '../campaigns.service';
@@ -28,6 +29,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
     MatCardModule,
     MatProgressSpinnerModule,
     MatMenuModule,
+    MatTooltipModule,
     PaginationComponent
   ],
   templateUrl: './campaign-list.component.html',

@@ -1,0 +1,90 @@
+<div class="analytics-page fade-in">
+  <div class="page-header">
+    <button mat-icon-button class="back-button" [routerLink]="['/campaigns']" matTooltip="Back to Campaigns">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <h1 class="page-title">Campaign Analytics</h1>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <mat-spinner diameter="48"></mat-spinner>
+      <p>Loading analytics...</p>
+    </div>
+  } @else if (hasError()) {
+    <div class="error-state">
+      <mat-icon>error_outline</mat-icon>
+      <p>Failed to load analytics. Please try again.</p>
+      <button mat-flat-button color="primary" (click)="loadAnalytics(campaignId())">Retry</button>
+    </div>
+  } @else {
+    @if (summary()) {
+      <div class="stat-cards">
+        <app-stat-card
+          title="Emails Sent"
+          [value]="summary()!.emailsSent"
+          icon="send"
+          badgeColor="primary" />
+
+        <app-stat-card
+          title="Opened"
+          [value]="summary()!.emailsOpened"
+          icon="mail_open"
+          badgeColor="accent" />
+
+        <app-stat-card
+          title="Unique Opens"
+          [value]="summary()!.uniqueOpens"
+          icon="person"
+          badgeColor="accent" />
+
+        <app-stat-card
+          title="Total Clicks"
+          [value]="summary()!.totalClicks"
+          icon="mouse"
+          badgeColor="primary" />
+
+        <app-stat-card
+          title="Unique Clicks"
+          [value]="summary()!.uniqueClicks"
+          icon="ads_click"
+          badgeColor="primary" />
+      </div>
+    }
+
+    <mat-card class="links-card">
+      <mat-card-header>
+        <mat-card-title>Link Performance</mat-card-title>
+        <mat-card-subtitle>Click statistics per tracked link</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        @if (links().length === 0) {
+          <div class="empty-links">
+            <p>No link click data available for this campaign.</p>
+          </div>
+        } @else {
+          <table mat-table [dataSource]="links()" class="links-table">
+
+            <ng-container matColumnDef="linkId">
+              <th mat-header-cell *matHeaderCellDef>Link ID</th>
+              <td mat-cell *matCellDef="let link">{{ link.linkId }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalClicks">
+              <th mat-header-cell *matHeaderCellDef>Total Clicks</th>
+              <td mat-cell *matCellDef="let link">{{ link.totalClicks }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="uniqueClicks">
+              <th mat-header-cell *matHeaderCellDef>Unique Clicks</th>
+              <td mat-cell *matCellDef="let link">{{ link.uniqueClicks }}</td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="linkColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: linkColumns;"></tr>
+          </table>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

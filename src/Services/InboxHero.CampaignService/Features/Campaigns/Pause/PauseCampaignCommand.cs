@@ -19,7 +19,6 @@ public sealed class PauseCampaignCommandHandler(
 
         campaign.Pause();
 
-        dbContext.Campaigns.Update(campaign);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Campaign paused. CampaignId={CampaignId}", campaign.Id);

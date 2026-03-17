@@ -51,3 +51,4 @@ export class TemplatesService {
     return this.http.put<void>(`${this.baseUrl}/${id}/content`, { htmlContent });
   }
 }
+

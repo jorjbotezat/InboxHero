@@ -83,6 +83,7 @@ public sealed class CampaignStartingDomainEventHandler(
     private async Task CacheContacts(CampaignStartingDomainEvent request, Campaign campaign, TimeSpan ttl, CancellationToken cancellationToken)
     {
         var contactCount = 0;
+        const int batchSize = 200;
 
         using var streamingCall = listCampaignServiceClient.StreamSegmentContacts(
             new StreamSegmentContactsRequest
@@ -93,27 +94,53 @@ public sealed class CampaignStartingDomainEventHandler(
             deadline: DateTime.UtcNow.AddMinutes(5),
             cancellationToken: cancellationToken);
 
+        var buffer = new List<(string Id, string Json)>(batchSize);
+
         await foreach (var contact in streamingCall.ResponseStream.ReadAllAsync(cancellationToken))
         {
-            
             var contactDocument = JsonSerializer.Deserialize<ContactSearchDocument>(contact.ContentJson, JsonOptions);
             if (contactDocument is null)
                 continue;
 
-            await _redisDb.HashSetAsync(
-                campaign.CacheContactsKey,
-                contactDocument.Id.ToString(),
-                JsonSerializer.Serialize(contactDocument, JsonOptions));
-            contactCount++;
+            buffer.Add((contactDocument.Id.ToString(), JsonSerializer.Serialize(contactDocument, JsonOptions)));
+
+            if (buffer.Count >= batchSize)
+            {
+                await FlushContactBatchAsync(campaign, buffer);
+                contactCount += buffer.Count;
+                buffer.Clear();
+            }
+        }
+
+        if (buffer.Count > 0)
+        {
+            await FlushContactBatchAsync(campaign, buffer);
+            contactCount += buffer.Count;
         }
 
         if (contactCount > 0)
         {
             await _redisDb.KeyExpireAsync(campaign.CacheContactsKey, ttl);
+            await _redisDb.KeyExpireAsync(campaign.CachePendingContactsKey, ttl);
         }
 
         logger.LogInformation("Resolved and cached {Count} contacts for CampaignId: {CampaignId}, SegmentId: {SegmentId} with TTL: {Ttl}",
             contactCount, request.CampaignId, campaign.SegmentId, ttl);
+    }
+
+    private async Task FlushContactBatchAsync(Campaign campaign, List<(string Id, string Json)> contacts)
+    {
+        var batch = _redisDb.CreateBatch();
+        var tasks = new List<Task>(contacts.Count * 2);
+
+        foreach (var (id, json) in contacts)
+        {
+            tasks.Add(batch.HashSetAsync(campaign.CacheContactsKey, id, json));
+            tasks.Add(batch.SetAddAsync(campaign.CachePendingContactsKey, id));
+        }
+
+        batch.Execute();
+        await Task.WhenAll(tasks);
     }
 
     private async Task CacheCampaignMetadata(Campaign campaign, TimeSpan ttl)
@@ -123,7 +150,7 @@ public sealed class CampaignStartingDomainEventHandler(
             FromName = campaign.FromName,
             FromEmail = campaign.FromEmail,
             Subject = campaign.Subject,
-            Name =  campaign.Name
+            Name = campaign.Name
         };
         await _redisDb.StringSetAsync(campaign.CacheMetadataKey, JsonSerializer.Serialize(metadata, JsonOptions), ttl);
 

@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\Services\InboxHero.CampaignService\InboxHero.CampaignService.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.ContactManagementApi\InboxHero.ContactManagementApi.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.EmailTemplateService\InboxHero.EmailTemplateService.csproj" />
+    <ProjectReference Include="..\..\Services\InboxHero.EmailSendingService\InboxHero.EmailSendingService.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.SegmentationService\InboxHero.SegmentationService.csproj" />
     <ProjectReference Include="..\InboxHero.Shared.Aspire\InboxHero.Shared.Aspire.csproj" IsAspireProjectResource="false" />
   </ItemGroup>

@@ -48,12 +48,14 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
     public int EmailsFailed { get; private set; }
 
     public string CacheContactsKey => $"{CacheContactsKeyPrefix}:{TenantId}:{Id}";
+    public string CachePendingContactsKey => $"{CachePendingContactsKeyPrefix}:{TenantId}:{Id}";
     public string CacheHtmlTemplateKey => $"{CacheHtmlTemplateKeyPrefix}:{TenantId}:{Id}";
     public string CacheMetadataKey => $"{CacheMetadataKeyPrefix}:{TenantId}:{Id}";
     public string CacheLinksKey => $"{CacheLinksKeyPrefix}:{TenantId}:{Id}";
     public string CacheSegmentationKey => $"{SegmentationKeyPrefix}:{TenantId}:{SegmentId}";
 
     private const string CacheContactsKeyPrefix = "campaign:contacts";
+    private const string CachePendingContactsKeyPrefix = "campaign:contacts:pending";
     private const string CacheHtmlTemplateKeyPrefix = "campaign:htmltemplate";
     private const string CacheMetadataKeyPrefix = "campaign:metadata";
     private const string CacheLinksKeyPrefix = "campaign:links";
@@ -115,6 +117,13 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
 
     }
 
+    public void SetStats(int totalRecipients, int emailsSent, int emailsFailed)
+    {
+        TotalRecipients = totalRecipients;
+        EmailsSent = emailsSent;
+        EmailsFailed = emailsFailed;
+    }
+
     public void Complete()
     {
         if (Status != CampaignStatus.Running)
@@ -160,6 +169,7 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
             TenantId: TenantId,
             CacheMetadataKey: CacheMetadataKey,
             CacheContactsKey: CacheContactsKey,
+            CacheContactsPendingKey: CachePendingContactsKey,
             CacheSegmentedKey: CacheSegmentationKey,
             CacheHtmlTemplateKey: CacheHtmlTemplateKey,
             CacheLinksKey: CacheLinksKey

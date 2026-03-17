@@ -1,5 +1,10 @@
 ﻿namespace InboxHero.CampaignService.Domain;
 
+// Events consumed only within CampaignService — not shared across services.
+// Cross-service events (CampaignStartedDomainEvent, CampaignPausedDomainEvent,
+// CampaignResumedDomainEvent, CampaignCancelledDomainEvent) live in
+// InboxHero.Shared.Contracts.Campaigns to prevent type duplication.
+
 public sealed record CampaignCreatedDomainEvent(
     Guid Id,
     Guid TenantId,
@@ -13,14 +18,6 @@ public sealed record CampaignScheduledDomainEvent(
     Guid TenantId,
     DateTime ScheduledAt) : DomainEvent, IRequest;
 
-public sealed record CampaignPausedDomainEvent(
-    Guid Id,
-    Guid TenantId) : DomainEvent, IRequest;
-
-public sealed record CampaignResumedDomainEvent(
-    Guid Id,
-    Guid TenantId) : DomainEvent, IRequest;
-
 public sealed record CampaignCompletedDomainEvent(
     Guid Id,
     Guid TenantId,
@@ -28,19 +25,6 @@ public sealed record CampaignCompletedDomainEvent(
     int EmailsSent,
     int EmailsFailed) : DomainEvent, IRequest;
 
-public sealed record CampaignCancelledDomainEvent(
-    Guid Id,
-    Guid TenantId) : DomainEvent, IRequest;
-
 public sealed record CampaignFailedDomainEvent(
     Guid Id,
     Guid TenantId) : DomainEvent, IRequest;
-
-public sealed record CampaignStartedDomainEvent(
-    Guid Id,
-    Guid TenantId,
-    string CacheMetadataKey,
-    string CacheContactsKey,
-    string CacheSegmentedKey,
-    string CacheHtmlTemplateKey,
-    string CacheLinksKey) : DomainEvent, IRequest;

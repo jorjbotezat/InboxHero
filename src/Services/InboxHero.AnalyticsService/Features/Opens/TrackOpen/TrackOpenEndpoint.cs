@@ -40,8 +40,13 @@ public sealed class TrackOpenEndpoint : IEndpoint
         TrackingUrlSigner signer,
         ILogger<TrackOpenEndpoint> logger)
     {
-        // Always return the pixel — email clients must not retry on errors
-        if (signer.IsConfigured && (string.IsNullOrEmpty(sig) || !signer.VerifyOpenSignature(campaignId, contactId, sig)))
+        // Always return the pixel — email clients must not retry on errors.
+        // Absent signature: silently skip recording (no event, no error to email client).
+        if (string.IsNullOrEmpty(sig))
+            return TypedResults.File(TrackingPixel, "image/gif");
+
+        // If signer is configured verify the signature; reject on mismatch.
+        if (signer.IsConfigured && !signer.VerifyOpenSignature(campaignId, contactId, sig))
         {
             logger.LogWarning(
                 "Invalid tracking signature for open event. CampaignId={CampaignId} ContactId={ContactId}",

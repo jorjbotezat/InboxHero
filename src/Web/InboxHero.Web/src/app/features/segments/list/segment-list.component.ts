@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,6 +21,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
   selector: 'app-segment-list',
   standalone: true,
   imports: [
+    RouterLink,
     MatTableModule,
     MatButtonModule,
     MatIconModule,

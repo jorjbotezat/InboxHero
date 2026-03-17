@@ -13,7 +13,7 @@ public sealed class CancelCampaignEndpoint : IEndpoint
             .WithTags("Campaigns")
             .WithName(nameof(CancelCampaignEndpoint))
             .WithSummary("Cancel a campaign")
-            .WithDescription("Cancels a campaign that is not yet completed or already cancelled");
+            .WithDescription("Cancels a campaign only if it is not yet completed and not already cancelled");
     }
 
     private async Task<Ok<CampaignResponse>> HandleAsync(

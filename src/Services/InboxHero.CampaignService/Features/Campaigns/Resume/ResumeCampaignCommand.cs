@@ -19,7 +19,6 @@ public sealed class ResumeCampaignCommandHandler(
 
         campaign.Resume();
 
-        dbContext.Campaigns.Update(campaign);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Campaign resumed. CampaignId={CampaignId}", campaign.Id);

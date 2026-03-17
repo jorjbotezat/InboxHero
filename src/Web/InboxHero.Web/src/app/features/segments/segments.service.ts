@@ -4,6 +4,13 @@ import { Observable } from 'rxjs';
 import { Segment, CreateSegmentRequest, UpdateSegmentRequest } from './models/segment.model';
 import { PaginatedResult } from '../../core/models/paginated-result.model';
 
+export interface SegmentContact {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -33,5 +40,13 @@ export class SegmentsService {
 
   deleteSegment(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  getSegmentContacts(segmentId: string, page = 1, pageSize = 10): Observable<PaginatedResult<SegmentContact>> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('pageSize', pageSize.toString());
+
+    return this.http.get<PaginatedResult<SegmentContact>>(`${this.baseUrl}/${segmentId}/contacts`, { params });
   }
 }

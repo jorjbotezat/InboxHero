@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
 import { NgClass, DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,6 +24,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
   imports: [
     NgClass,
     DecimalPipe,
+    RouterLink,
     MatTableModule,
     MatButtonModule,
     MatIconModule,
@@ -48,7 +50,7 @@ export class CampaignListComponent implements OnInit {
   totalPages = signal(0);
   isLoading = signal(false);
 
-  displayedColumns = ['name', 'status', 'recipients', 'stats', 'actions'];
+  displayedColumns = ['name', 'status', 'recipients', 'stats', 'analytics', 'actions'];
 
   ngOnInit(): void {
     this.loadCampaigns();

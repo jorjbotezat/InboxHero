@@ -28,7 +28,15 @@ export class TemplatesService {
   }
 
   updateTemplate(id: string, request: UpdateTemplateRequest): Observable<EmailTemplate> {
-    return this.http.put<EmailTemplate>(`${this.baseUrl}/${id}`, request);
+    return this.http.patch<EmailTemplate>(`${this.baseUrl}/${id}`, request);
+  }
+
+  getTemplateContent(id: string): Observable<{ content: string }> {
+    return this.http.get<{ content: string }>(`${this.baseUrl}/${id}/content`);
+  }
+
+  updateTemplateContent(id: string, content: string): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/${id}/content`, { content });
   }
 
   deleteTemplate(id: string): Observable<void> {

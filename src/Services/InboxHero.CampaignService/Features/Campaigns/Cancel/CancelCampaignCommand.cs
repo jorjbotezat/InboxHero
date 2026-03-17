@@ -19,7 +19,6 @@ public sealed class CancelCampaignCommandHandler(
 
         campaign.Cancel();
 
-        dbContext.Campaigns.Update(campaign);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Campaign cancelled. CampaignId={CampaignId}", campaign.Id);

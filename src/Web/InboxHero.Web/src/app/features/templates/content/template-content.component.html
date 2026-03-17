@@ -1,0 +1,52 @@
+<div class="template-content-page fade-in">
+  <div class="page-header">
+    <div class="breadcrumb">
+      <button mat-icon-button [routerLink]="['/templates']" matTooltip="Back to templates" aria-label="Back to Templates">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <span class="breadcrumb-label">Templates</span>
+      <mat-icon class="breadcrumb-sep">chevron_right</mat-icon>
+      <span class="breadcrumb-current">Edit Content</span>
+    </div>
+
+    <button
+      mat-flat-button
+      color="primary"
+      (click)="save()"
+      [disabled]="isSaving() || isLoading() || contentControl.invalid">
+      @if (isSaving()) {
+        <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
+        Saving…
+      } @else {
+        <mat-icon>save</mat-icon>
+        Save Content
+      }
+    </button>
+  </div>
+
+  <mat-card class="editor-card">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Loading template content…</p>
+      </div>
+    } @else {
+      <mat-form-field appearance="outline" class="content-field">
+        <mat-label>HTML Content</mat-label>
+        <textarea
+          matInput
+          [formControl]="contentControl"
+          placeholder="Enter HTML content for this template…"
+          class="content-textarea"
+          spellcheck="false"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off">
+        </textarea>
+        @if (contentControl.hasError('required') && contentControl.touched) {
+          <mat-error>Content is required</mat-error>
+        }
+      </mat-form-field>
+    }
+  </mat-card>
+</div>

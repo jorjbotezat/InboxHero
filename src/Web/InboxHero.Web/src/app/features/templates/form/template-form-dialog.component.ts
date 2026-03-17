@@ -69,9 +69,9 @@ export class TemplateFormDialogComponent {
       };
 
       this.templatesService.updateTemplate(this.data.template.id, request).subscribe({
-        next: template => {
+        next: () => {
           this.isSubmitting.set(false);
-          this.dialogRef.close(template);
+          this.dialogRef.close(true);
         },
         error: () => this.isSubmitting.set(false)
       });

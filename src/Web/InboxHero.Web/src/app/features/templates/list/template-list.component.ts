@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,6 +23,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
   imports: [
     DatePipe,
     NgClass,
+    RouterModule,
     MatTableModule,
     MatButtonModule,
     MatIconModule,
@@ -46,7 +48,7 @@ export class TemplateListComponent implements OnInit {
   totalPages = signal(0);
   isLoading = signal(false);
 
-  displayedColumns = ['name', 'subject', 'status', 'lastModified', 'actions'];
+  displayedColumns = ['name', 'subject', 'status', 'lastModified', 'actions', 'content'];
 
   ngOnInit(): void {
     this.loadTemplates();

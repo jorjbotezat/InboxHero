@@ -1,5 +1,4 @@
-import { Component, Inject, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -17,7 +16,6 @@ export interface ContactFormDialogData {
   selector: 'app-contact-form-dialog',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -31,9 +29,19 @@ export interface ContactFormDialogData {
 export class ContactFormDialogComponent {
   private fb = inject(FormBuilder);
   private contactsService = inject(ContactsService);
+  dialogRef = inject(MatDialogRef<ContactFormDialogComponent>);
+  data = inject<ContactFormDialogData>(MAT_DIALOG_DATA);
 
-  form: FormGroup;
-  isSubmitting = false;
+  isSubmitting = signal(false);
+
+  form: FormGroup = this.fb.group({
+    email: [
+      { value: this.data.contact?.email ?? '', disabled: this.isEditMode },
+      [Validators.required, Validators.email, Validators.maxLength(255)]
+    ],
+    firstName: [this.data.contact?.firstName ?? '', [Validators.maxLength(100)]],
+    lastName: [this.data.contact?.lastName ?? '', [Validators.maxLength(100)]]
+  });
 
   get isEditMode(): boolean {
     return !!this.data.contact;
@@ -43,31 +51,17 @@ export class ContactFormDialogComponent {
     return this.isEditMode ? 'Edit Contact' : 'Add New Contact';
   }
 
-  constructor(
-    public dialogRef: MatDialogRef<ContactFormDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: ContactFormDialogData
-  ) {
-    this.form = this.fb.group({
-      email: [
-        { value: data.contact?.email || '', disabled: this.isEditMode },
-        [Validators.required, Validators.email, Validators.maxLength(255)]
-      ],
-      firstName: [data.contact?.firstName || '', [Validators.maxLength(100)]],
-      lastName: [data.contact?.lastName || '', [Validators.maxLength(100)]]
-    });
-  }
-
   onCancel(): void {
     this.dialogRef.close();
   }
 
   onSubmit(): void {
-    if (this.form.invalid || this.isSubmitting) {
+    if (this.form.invalid || this.isSubmitting()) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     if (this.isEditMode && this.data.contact) {
       const request: UpdateContactRequest = {
@@ -76,13 +70,11 @@ export class ContactFormDialogComponent {
       };
 
       this.contactsService.updateContact(this.data.contact.id, request).subscribe({
-        next: (contact) => {
-          this.isSubmitting = false;
+        next: contact => {
+          this.isSubmitting.set(false);
           this.dialogRef.close(contact);
         },
-        error: () => {
-          this.isSubmitting = false;
-        }
+        error: () => this.isSubmitting.set(false)
       });
     } else {
       const request: CreateContactRequest = {
@@ -92,13 +84,11 @@ export class ContactFormDialogComponent {
       };
 
       this.contactsService.createContact(request).subscribe({
-        next: (contact) => {
-          this.isSubmitting = false;
+        next: contact => {
+          this.isSubmitting.set(false);
           this.dialogRef.close(contact);
         },
-        error: () => {
-          this.isSubmitting = false;
-        }
+        error: () => this.isSubmitting.set(false)
       });
     }
   }

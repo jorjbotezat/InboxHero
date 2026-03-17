@@ -31,8 +31,8 @@
 
 <mat-dialog-actions align="end">
   <button mat-button (click)="onCancel()">Cancel</button>
-  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="isSubmitting">
-    @if (isSubmitting) {
+  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="isSubmitting()">
+    @if (isSubmitting()) {
       Saving...
     } @else {
       Save Template

@@ -5,7 +5,6 @@ import { MatListModule } from '@angular/material/list';
 import { MatDividerModule } from '@angular/material/divider';
 import { StatCardComponent } from '../../shared/components/stat-card/stat-card.component';
 import { DashboardService, DashboardStats } from './dashboard.service';
-import { NotificationService } from '../../shared/services/notification.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -22,7 +21,6 @@ import { NotificationService } from '../../shared/services/notification.service'
 })
 export class DashboardComponent implements OnInit {
   private dashboardService = inject(DashboardService);
-  private notifications = inject(NotificationService);
 
   stats = signal<DashboardStats>({
     totalContacts: 0,

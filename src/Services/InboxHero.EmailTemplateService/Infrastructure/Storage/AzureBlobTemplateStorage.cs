@@ -8,6 +8,21 @@ public sealed class AzureBlobTemplateStorage : ITemplateStorageService
     private const string HtmlFileName = "template.html";
     private const string JsonFileName = "template.json";
 
+    /// <summary>
+    /// Maps validated MIME types to safe file extensions.
+    /// Extensions are derived from the server-validated content type, never from the
+    /// client-supplied filename, to prevent storing blobs with executable extensions
+    /// (e.g. .aspx, .php, .exe) that could be misinterpreted by CDNs or storage proxies.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, string> MimeToExtension =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["image/jpeg"] = ".jpg",
+            ["image/png"]  = ".png",
+            ["image/gif"]  = ".gif",
+            ["image/webp"] = ".webp"
+        };
+
     private readonly BlobContainerClient _containerClient;
     private readonly ILogger<AzureBlobTemplateStorage> _logger;
 
@@ -75,7 +90,10 @@ public sealed class AzureBlobTemplateStorage : ITemplateStorageService
 
     public async Task<string> UploadImageAsync(Guid tenantId, Stream imageStream, string originalFileName, string contentType, CancellationToken ct = default)
     {
-        var extension = Path.GetExtension(originalFileName).ToLowerInvariant();
+        // Derive the extension from the server-validated MIME type, not from the
+        // client-supplied filename. This prevents storing blobs with dangerous extensions
+        // such as .aspx, .php, or .exe that could be misinterpreted by CDNs or proxies.
+        var extension = MimeToExtension.GetValueOrDefault(contentType, ".bin");
         var imageId = Guid.NewGuid();
         var blobPath = $"{tenantId}/images/{imageId}{extension}";
 

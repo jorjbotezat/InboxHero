@@ -4,6 +4,7 @@ using InboxHero.EmailTemplateService.Events;
 using InboxHero.EmailTemplateService.Features.Templates;
 using InboxHero.EmailTemplateService.Features.Templates.Create;
 using InboxHero.EmailTemplateService.Features.Templates.GetContent;
+using InboxHero.EmailTemplateService.Features.Templates.Images;
 using InboxHero.EmailTemplateService.Features.Templates.Update;
 using InboxHero.EmailTemplateService.Features.Templates.UploadContent;
 using InboxHero.Shared.Kernel.Results;
@@ -24,6 +25,9 @@ namespace InboxHero.EmailTemplateService.Serialization;
 [JsonSerializable(typeof(CreateTemplateRequest))]
 [JsonSerializable(typeof(UpdateTemplateRequest))]
 [JsonSerializable(typeof(UploadContentRequest))]
+[JsonSerializable(typeof(UploadImageResult))]
+[JsonSerializable(typeof(TenantImageResponse))]
+[JsonSerializable(typeof(IReadOnlyList<TenantImageResponse>))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

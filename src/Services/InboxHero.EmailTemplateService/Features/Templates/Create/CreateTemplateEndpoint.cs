@@ -29,7 +29,7 @@ public sealed class CreateTemplateEndpoint : IEndpoint
             request.Name,
             request.Subject,
             request.Description,
-            request.IsBeeFreeTemplate,
+            request.IsVisualTemplate,
             request.IsDraft);
 
         var template = await sender.Send(command, cancellationToken);
@@ -50,5 +50,5 @@ public sealed record CreateTemplateRequest(
     string? Subject = null,
     [MaxLength(1000, ErrorMessage = "Description cannot exceed 1000 characters")]
     string? Description = null,
-    bool IsBeeFreeTemplate = false,
+    bool IsVisualTemplate = false,
     bool IsDraft = true);

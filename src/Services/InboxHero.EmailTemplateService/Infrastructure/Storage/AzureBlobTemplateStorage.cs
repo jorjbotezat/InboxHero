@@ -2,29 +2,38 @@
 
 namespace InboxHero.EmailTemplateService.Infrastructure.Storage;
 
-public sealed class AzureBlobTemplateStorage(
-    BlobServiceClient blobServiceClient,
-    ILogger<AzureBlobTemplateStorage> logger) : ITemplateStorageService
+public sealed class AzureBlobTemplateStorage : ITemplateStorageService
 {
     private const string ContainerName = "email-templates";
     private const string HtmlFileName = "template.html";
     private const string JsonFileName = "template.json";
+
+    private readonly BlobContainerClient _containerClient;
+    private readonly ILogger<AzureBlobTemplateStorage> _logger;
+
+    public AzureBlobTemplateStorage(
+        BlobServiceClient blobServiceClient,
+        ILogger<AzureBlobTemplateStorage> logger)
+    {
+        _containerClient = blobServiceClient.GetBlobContainerClient(ContainerName);
+        _logger = logger;
+    }
 
     public async Task<string> SaveHtmlAsync(Guid tenantId, Guid templateId, string htmlContent, CancellationToken cancellationToken = default)
     {
         var blobPath = BuildBlobPath(tenantId, templateId, HtmlFileName);
         await UploadBlobAsync(blobPath, htmlContent, "text/html", cancellationToken);
 
-        logger.LogInformation("Saved HTML to blob: {BlobPath}", blobPath);
+        _logger.LogInformation("Saved HTML to blob: {BlobPath}", blobPath);
         return blobPath;
     }
 
-    public async Task<string> SaveBeeFreeJsonAsync(Guid tenantId, Guid templateId, string jsonContent, CancellationToken cancellationToken = default)
+    public async Task<string> SaveDesignJsonAsync(Guid tenantId, Guid templateId, string jsonContent, CancellationToken cancellationToken = default)
     {
         var blobPath = BuildBlobPath(tenantId, templateId, JsonFileName);
         await UploadBlobAsync(blobPath, jsonContent, "application/json", cancellationToken);
 
-        logger.LogInformation("Saved BeeFree JSON to blob: {BlobPath}", blobPath);
+        _logger.LogInformation("Saved design JSON to blob: {BlobPath}", blobPath);
         return blobPath;
     }
 
@@ -34,12 +43,10 @@ public sealed class AzureBlobTemplateStorage(
         return await DownloadBlobAsync(blobPath, cancellationToken);
     }
 
-    public async Task<string?> GetBeeFreeJsonAsync(Guid tenantId, Guid templateId, CancellationToken cancellationToken = default)
+    public async Task<string?> GetDesignJsonAsync(Guid tenantId, Guid templateId, CancellationToken cancellationToken = default)
     {
         var blobPath = BuildBlobPath(tenantId, templateId, JsonFileName);
-
-        var containerClient = blobServiceClient.GetBlobContainerClient(ContainerName);
-        var blobClient = containerClient.GetBlobClient(blobPath);
+        var blobClient = _containerClient.GetBlobClient(blobPath);
 
         if (!await blobClient.ExistsAsync(cancellationToken))
             return null;
@@ -49,31 +56,90 @@ public sealed class AzureBlobTemplateStorage(
 
     public async Task DeleteTemplateFilesAsync(Guid tenantId, Guid templateId, CancellationToken cancellationToken = default)
     {
-        var containerClient = blobServiceClient.GetBlobContainerClient(ContainerName);
         var prefix = $"{tenantId}/{templateId}/";
 
-        await foreach (var blob in containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: cancellationToken))
+        await foreach (var blob in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: cancellationToken))
         {
-            await containerClient.DeleteBlobIfExistsAsync(blob.Name, cancellationToken: cancellationToken);
-            logger.LogInformation("Deleted blob: {BlobName}", blob.Name);
+            await _containerClient.DeleteBlobIfExistsAsync(blob.Name, cancellationToken: cancellationToken);
+            _logger.LogInformation("Deleted blob: {BlobName}", blob.Name);
         }
     }
 
-    public async Task DeleteBeeFreeJsonAsync(Guid tenantId, Guid templateId, CancellationToken cancellationToken = default)
+    public async Task DeleteDesignJsonAsync(Guid tenantId, Guid templateId, CancellationToken cancellationToken = default)
     {
         var blobPath = BuildBlobPath(tenantId, templateId, JsonFileName);
-        var containerClient = blobServiceClient.GetBlobContainerClient(ContainerName);
 
-        await containerClient.DeleteBlobIfExistsAsync(blobPath, cancellationToken: cancellationToken);
-        logger.LogInformation("Deleted BeeFree JSON blob: {BlobPath}", blobPath);
+        await _containerClient.DeleteBlobIfExistsAsync(blobPath, cancellationToken: cancellationToken);
+        _logger.LogInformation("Deleted design JSON blob: {BlobPath}", blobPath);
+    }
+
+    public async Task<string> UploadImageAsync(Guid tenantId, Stream imageStream, string originalFileName, string contentType, CancellationToken ct = default)
+    {
+        var extension = Path.GetExtension(originalFileName).ToLowerInvariant();
+        var imageId = Guid.NewGuid();
+        var blobPath = $"{tenantId}/images/{imageId}{extension}";
+
+        await _containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: ct);
+
+        var blobClient = _containerClient.GetBlobClient(blobPath);
+        await blobClient.UploadAsync(imageStream, new BlobUploadOptions
+        {
+            HttpHeaders = new BlobHttpHeaders { ContentType = contentType }
+        }, ct);
+
+        _logger.LogInformation("Uploaded image to blob: {BlobPath}", blobPath);
+        return blobClient.Uri.ToString();
+    }
+
+    public async Task<IReadOnlyList<TenantImageInfo>> ListImagesAsync(Guid tenantId, int page, int pageSize, CancellationToken ct = default)
+    {
+        var prefix = $"{tenantId}/images/";
+        var results = new List<TenantImageInfo>();
+        var skip = (page - 1) * pageSize;
+        var skipped = 0;
+        var count = 0;
+
+        await foreach (var blobItem in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
+        {
+            if (skipped < skip) { skipped++; continue; }
+            if (count >= pageSize) break;
+
+            var relativeName = blobItem.Name.Substring(prefix.Length);
+            var blobName = Path.GetFileNameWithoutExtension(relativeName);
+            var fileName = Path.GetFileName(relativeName);
+
+            if (!Guid.TryParse(blobName, out var imageId)) continue;
+
+            var blobClient = _containerClient.GetBlobClient(blobItem.Name);
+            results.Add(new TenantImageInfo(
+                Id: imageId,
+                Url: blobClient.Uri.ToString(),
+                FileName: fileName,
+                SizeBytes: blobItem.Properties.ContentLength ?? 0,
+                UploadedAt: blobItem.Properties.CreatedOn ?? DateTimeOffset.UtcNow));
+            count++;
+        }
+
+        return results;
+    }
+
+    public async Task DeleteImageAsync(Guid tenantId, Guid imageId, CancellationToken ct = default)
+    {
+        var prefix = $"{tenantId}/images/{imageId}";
+
+        await foreach (var blobItem in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
+        {
+            var blobClient = _containerClient.GetBlobClient(blobItem.Name);
+            await blobClient.DeleteIfExistsAsync(cancellationToken: ct);
+            _logger.LogInformation("Deleted image blob: {BlobName}", blobItem.Name);
+        }
     }
 
     private async Task UploadBlobAsync(string blobPath, string content, string contentType, CancellationToken cancellationToken)
     {
-        var containerClient = blobServiceClient.GetBlobContainerClient(ContainerName);
-        await containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+        await _containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
 
-        var blobClient = containerClient.GetBlobClient(blobPath);
+        var blobClient = _containerClient.GetBlobClient(blobPath);
         var bytes = Encoding.UTF8.GetBytes(content);
 
         using var stream = new MemoryStream(bytes);
@@ -88,8 +154,7 @@ public sealed class AzureBlobTemplateStorage(
 
     private async Task<string> DownloadBlobAsync(string blobPath, CancellationToken cancellationToken)
     {
-        var containerClient = blobServiceClient.GetBlobContainerClient(ContainerName);
-        var blobClient = containerClient.GetBlobClient(blobPath);
+        var blobClient = _containerClient.GetBlobClient(blobPath);
 
         var response = await blobClient.DownloadContentAsync(cancellationToken);
         return response.Value.Content.ToString();

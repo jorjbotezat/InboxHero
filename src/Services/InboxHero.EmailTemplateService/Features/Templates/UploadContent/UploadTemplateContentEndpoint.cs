@@ -29,7 +29,7 @@ public sealed class UploadTemplateContentEndpoint : IEndpoint
             tenantContext.TenantId,
             templateId,
             request.Html,
-            request.BeeFreeJson);
+            request.DesignJson);
 
         await sender.Send(command, cancellationToken);
 
@@ -41,6 +41,6 @@ public sealed record UploadContentRequest(
     [Required(ErrorMessage = "HTML content is required")]
     [ValidHtml]
     string Html,
-    
+
     [ValidJson]
-    string? BeeFreeJson = null);
+    string? DesignJson = null);

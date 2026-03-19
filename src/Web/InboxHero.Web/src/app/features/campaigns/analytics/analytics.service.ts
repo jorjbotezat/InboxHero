@@ -15,6 +15,7 @@ export interface CampaignSummary {
 export interface LinkSummary {
   campaignId: string;
   linkId: string;
+  originalUrl: string;
   totalClicks: number;
   uniqueClicks: number;
 }

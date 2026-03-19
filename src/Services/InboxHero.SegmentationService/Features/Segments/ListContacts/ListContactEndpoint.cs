@@ -6,8 +6,8 @@ public class ListContactEndpoint : IEndpoint
     {
         app
             .MapGet("/segments/{segmentId:guid}/contacts",
-                async (Guid segmentId, int? page, int? pageSize, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
-                    await HandleAsync(segmentId, page, pageSize, sender, tenantContext, cancellationToken))
+                async (Guid segmentId, [AsParameters] PaginationRequest pagination, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
+                    await HandleAsync(segmentId, pagination, sender, tenantContext, cancellationToken))
             .Produces<PaginatedResult<ContactSearchDocument>>(StatusCodes.Status200OK)
             .WithTags(nameof(Segment))
             .WithName(nameof(ListContactEndpoint))
@@ -15,16 +15,13 @@ public class ListContactEndpoint : IEndpoint
             .WithDescription("Retrieve paginated contacts from a specific segment");
     }
 
-    private async Task<Ok<PaginatedResult<ContactSearchDocument>>> HandleAsync(Guid segmentId, int? page, int? pageSize, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
+    private async Task<Ok<PaginatedResult<ContactSearchDocument>>> HandleAsync(Guid segmentId, PaginationRequest pagination, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
     {
-        var p = (page is null or < 1) ? 1 : page.Value;
-        var ps = (pageSize is null or < 1) ? 50 : Math.Min(pageSize.Value, 500);
-
         var listSegmentQuery = new ListContactsQuery(
             TenantId: tenantContext.TenantId,
             SegmentId: segmentId,
-            Page: p,
-            PageSize: ps);
+            Page: pagination.Page,
+            PageSize: pagination.PageSize);
 
         var contacts = await sender.Send(listSegmentQuery, cancellationToken);
         return TypedResults.Ok(contacts);

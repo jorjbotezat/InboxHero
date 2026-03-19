@@ -1,0 +1,24 @@
+<h2 mat-dialog-title>Schedule Campaign</h2>
+
+<mat-dialog-content>
+  <p class="campaign-name">{{ data.campaignName }}</p>
+
+  <form [formGroup]="form">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Schedule Date &amp; Time</mat-label>
+      <input
+        matInput
+        type="datetime-local"
+        formControlName="scheduledAt"
+        [min]="minDateTime" />
+      @if (form.get('scheduledAt')?.hasError('required') && form.get('scheduledAt')?.touched) {
+        <mat-error>Please select a date and time.</mat-error>
+      }
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()">Cancel</button>
+  <button mat-flat-button color="primary" (click)="onSubmit()">Schedule</button>
+</mat-dialog-actions>

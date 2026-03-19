@@ -11,7 +11,7 @@ export class ContactsService {
   private http = inject(HttpClient);
   private readonly baseUrl = '/contacts';
 
-  getContacts(page = 1, pageSize = 50): Observable<PaginatedResult<Contact>> {
+  getContacts(page = 1, pageSize = 10): Observable<PaginatedResult<Contact>> {
     const params = new HttpParams()
       .set('page', page.toString())
       .set('pageSize', pageSize.toString());

@@ -6,15 +6,14 @@ public sealed class ListCampaignsEndpoint : IEndpoint
     {
         app.MapGet("/campaigns",
             async (
-                [FromQuery] int page,
-                [FromQuery] int pageSize,
+                [AsParameters] PaginationRequest pagination,
                 [FromQuery] CampaignStatus? status,
                 [FromQuery] DateTime? fromDate,
                 [FromQuery] DateTime? toDate,
                 ISender sender,
                 ITenantContext tenantContext,
                 CancellationToken cancellationToken) =>
-                await HandleAsync(page, pageSize, status, fromDate, toDate, sender, tenantContext, cancellationToken))
+                await HandleAsync(pagination, status, fromDate, toDate, sender, tenantContext, cancellationToken))
             .Produces<PaginatedResult<CampaignResponse>>(StatusCodes.Status200OK)
             .WithTags("Campaigns")
             .WithName(nameof(ListCampaignsEndpoint))
@@ -23,8 +22,7 @@ public sealed class ListCampaignsEndpoint : IEndpoint
     }
 
     private async Task<Ok<PaginatedResult<CampaignResponse>>> HandleAsync(
-        int page,
-        int pageSize,
+        PaginationRequest pagination,
         CampaignStatus? status,
         DateTime? fromDate,
         DateTime? toDate,
@@ -32,14 +30,10 @@ public sealed class ListCampaignsEndpoint : IEndpoint
         ITenantContext tenantContext,
         CancellationToken cancellationToken)
     {
-        // Default values
-        if (page <= 0) page = 1;
-        if (pageSize <= 0 || pageSize > 100) pageSize = 10;
-
         var query = new ListCampaignsQuery(
             TenantId: tenantContext.TenantId,
-            Page: page,
-            PageSize: pageSize,
+            Page: pagination.Page,
+            PageSize: pagination.PageSize,
             Status: status,
             FromDate: fromDate,
             ToDate: toDate

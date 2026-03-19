@@ -11,7 +11,7 @@ export class TemplatesService {
   private http = inject(HttpClient);
   private readonly baseUrl = '/templates';
 
-  getTemplates(page = 1, pageSize = 50): Observable<PaginatedResult<EmailTemplate>> {
+  getTemplates(page = 1, pageSize = 10): Observable<PaginatedResult<EmailTemplate>> {
     const params = new HttpParams()
       .set('page', page.toString())
       .set('pageSize', pageSize.toString());

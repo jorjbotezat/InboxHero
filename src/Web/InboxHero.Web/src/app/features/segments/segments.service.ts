@@ -18,7 +18,7 @@ export class SegmentsService {
   private http = inject(HttpClient);
   private readonly baseUrl = '/segments';
 
-  getSegments(page = 1, pageSize = 50): Observable<PaginatedResult<Segment>> {
+  getSegments(page = 1, pageSize = 10): Observable<PaginatedResult<Segment>> {
     const params = new HttpParams()
       .set('page', page.toString())
       .set('pageSize', pageSize.toString());
@@ -42,7 +42,7 @@ export class SegmentsService {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 
-  getSegmentContacts(segmentId: string, page = 1, pageSize = 50): Observable<PaginatedResult<SegmentContact>> {
+  getSegmentContacts(segmentId: string, page = 1, pageSize = 10): Observable<PaginatedResult<SegmentContact>> {
     const params = new HttpParams().set('page', page.toString()).set('pageSize', pageSize.toString());
     return this.http.get<PaginatedResult<SegmentContact>>(`${this.baseUrl}/${segmentId}/contacts`, { params });
   }

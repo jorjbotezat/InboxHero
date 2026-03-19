@@ -6,8 +6,8 @@ public sealed class ListTemplatesEndpoint : IEndpoint
     {
         app.MapGet(
                 "/templates",
-                async (int? page, int? pageSize, bool? draftsOnly, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
-                    await HandleAsync(page, pageSize, draftsOnly, sender, tenantContext, cancellationToken)
+                async ([AsParameters] PaginationRequest pagination, bool? draftsOnly, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
+                    await HandleAsync(pagination, draftsOnly, sender, tenantContext, cancellationToken)
             )
             .Produces<PaginatedResult<TemplateResponse>>(StatusCodes.Status200OK)
             .WithTags("Templates")
@@ -17,17 +17,13 @@ public sealed class ListTemplatesEndpoint : IEndpoint
     }
 
     private async Task<Ok<PaginatedResult<TemplateResponse>>> HandleAsync(
-        int? page,
-        int? pageSize,
+        PaginationRequest pagination,
         bool? draftsOnly,
         ISender sender,
         ITenantContext tenantContext,
         CancellationToken cancellationToken)
     {
-        var p = (page is null or < 1) ? 1 : page.Value;
-        var ps = (pageSize is null or < 1) ? 50 : Math.Min(pageSize.Value, 500);
-
-        var query = new ListTemplatesQuery(tenantContext.TenantId, p, ps, draftsOnly ?? false);
+        var query = new ListTemplatesQuery(tenantContext.TenantId, pagination.Page, pagination.PageSize, draftsOnly ?? false);
         var result = await sender.Send(query, cancellationToken);
 
         var responseResult = PaginatedResult<TemplateResponse>.Create(

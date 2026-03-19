@@ -11,7 +11,7 @@ export class CampaignsService {
   private http = inject(HttpClient);
   private readonly baseUrl = '/campaigns';
 
-  getCampaigns(page = 1, pageSize = 50): Observable<PaginatedResult<Campaign>> {
+  getCampaigns(page = 1, pageSize = 10): Observable<PaginatedResult<Campaign>> {
     const params = new HttpParams()
       .set('page', page.toString())
       .set('pageSize', pageSize.toString());

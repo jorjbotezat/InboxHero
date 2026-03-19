@@ -1,6 +1,6 @@
 namespace InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 
-public sealed record GetLinkSummariesQuery(Guid CampaignId, Guid TenantId, int Page = 1, int PageSize = 50) : IRequest<List<LinkSummaryDto>>;
+public sealed record GetLinkSummariesQuery(Guid CampaignId, Guid TenantId, int Page = 1, int PageSize = 10) : IRequest<List<LinkSummaryDto>>;
 
 public sealed class GetLinkSummariesQueryHandler(
     AnalyticsDbContext db) : IRequestHandler<GetLinkSummariesQuery, List<LinkSummaryDto>>
@@ -11,7 +11,7 @@ public sealed class GetLinkSummariesQueryHandler(
 
         return await db.Database
             .SqlQuery<LinkSummaryDto>($"""
-                SELECT s."CampaignId", s."LinkId", s."TotalClicks", s."UniqueClicks"
+                SELECT s."CampaignId", s."LinkId", l."OriginalUrl", s."TotalClicks", s."UniqueClicks"
                 FROM "mv_campaign_link_summaries" s
                 JOIN "CampaignLinks" l ON l."Id" = s."LinkId" AND l."TenantId" = {request.TenantId}
                 WHERE s."CampaignId" = {request.CampaignId}

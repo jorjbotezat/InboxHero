@@ -60,6 +60,21 @@
   width: 100%;
 }
 
+.link-url {
+  display: inline-block;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--mat-sys-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .empty-links {
   padding: 32px;
   text-align: center;

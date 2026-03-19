@@ -34,7 +34,7 @@ export class SegmentContactsComponent implements OnInit {
   segmentId = signal<string>('');
   contacts = signal<SegmentContact[]>([]);
   currentPage = signal(1);
-  pageSize = signal(50);
+  pageSize = signal(10);
   totalItems = signal(0);
   totalPages = signal(0);
   isLoading = signal(false);

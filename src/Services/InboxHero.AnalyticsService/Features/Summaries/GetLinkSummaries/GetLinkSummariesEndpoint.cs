@@ -7,33 +7,28 @@ public sealed class GetLinkSummariesEndpoint : IEndpoint
         app.MapGet("/analytics/campaigns/{campaignId:guid}/links",
             async (
                 Guid campaignId,
-                [FromQuery] int page,
-                [FromQuery] int pageSize,
+                [AsParameters] PaginationRequest pagination,
                 ISender sender,
                 ITenantContext tenantContext,
                 HttpContext httpContext,
                 CancellationToken cancellationToken) =>
-                await HandleAsync(campaignId, page, pageSize, sender, tenantContext, httpContext, cancellationToken))
+                await HandleAsync(campaignId, pagination, sender, tenantContext, httpContext, cancellationToken))
             .Produces<List<LinkSummaryDto>>(StatusCodes.Status200OK)
             .WithTags("Analytics")
             .WithName(nameof(GetLinkSummariesEndpoint))
             .WithSummary("Get campaign link click summaries")
-            .WithDescription("Returns per-link click statistics for a campaign from precomputed materialized views. Use ?page=1&pageSize=50 for pagination.");
+            .WithDescription("Returns per-link click statistics for a campaign from precomputed materialized views. Use ?page=1&pageSize=10 for pagination.");
     }
 
     private static async Task<Ok<List<LinkSummaryDto>>> HandleAsync(
         Guid campaignId,
-        int page,
-        int pageSize,
+        PaginationRequest pagination,
         ISender sender,
         ITenantContext tenantContext,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
-        var normalizedPage = page < 1 ? 1 : page;
-        var normalizedPageSize = pageSize is < 1 or > 100 ? 50 : pageSize;
-
-        var query = new GetLinkSummariesQuery(campaignId, tenantContext.TenantId, normalizedPage, normalizedPageSize);
+        var query = new GetLinkSummariesQuery(campaignId, tenantContext.TenantId, pagination.Page, pagination.PageSize);
         var result = await sender.Send(query, cancellationToken);
 
         httpContext.Response.Headers.CacheControl = "public, max-age=30";
@@ -43,5 +38,6 @@ public sealed class GetLinkSummariesEndpoint : IEndpoint
 
 public sealed record LinkSummaryDto(
     Guid CampaignId, Guid LinkId,
+    string OriginalUrl,
     long TotalClicks, long UniqueClicks);
 

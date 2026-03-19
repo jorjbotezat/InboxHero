@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { NgClass, DecimalPipe } from '@angular/common';
+import { NgClass, DecimalPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +16,7 @@ import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { CampaignFormDialogComponent } from '../form/campaign-form-dialog.component';
+import { ScheduleCampaignDialogComponent, ScheduleCampaignDialogData } from '../schedule/schedule-campaign-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
 
 @Component({
@@ -24,6 +25,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
   imports: [
     NgClass,
     DecimalPipe,
+    DatePipe,
     RouterLink,
     MatTableModule,
     MatButtonModule,
@@ -45,7 +47,7 @@ export class CampaignListComponent implements OnInit {
 
   campaigns = signal<Campaign[]>([]);
   currentPage = signal(1);
-  pageSize = signal(50);
+  pageSize = signal(10);
   totalItems = signal(0);
   totalPages = signal(0);
   isLoading = signal(false);
@@ -92,6 +94,25 @@ export class CampaignListComponent implements OnInit {
       if (result) {
         this.loadCampaigns();
         this.notifications.success('Campaign created successfully');
+      }
+    });
+  }
+
+  scheduleCampaign(campaign: Campaign): void {
+    const dialogRef = this.dialog.open(ScheduleCampaignDialogComponent, {
+      width: '400px',
+      data: { campaignName: campaign.name } as ScheduleCampaignDialogData
+    });
+
+    dialogRef.afterClosed().subscribe((scheduledAt: string | undefined) => {
+      if (scheduledAt) {
+        this.campaignsService.scheduleCampaign(campaign.id, { scheduledAt }).subscribe({
+          next: () => {
+            this.loadCampaigns();
+            this.notifications.success('Campaign scheduled successfully');
+          },
+          error: () => {}
+        });
       }
     });
   }
@@ -156,6 +177,10 @@ export class CampaignListComponent implements OnInit {
 
   getStatusClass(status: CampaignStatus): string {
     return `status-${status.toLowerCase()}`;
+  }
+
+  canSchedule(campaign: Campaign): boolean {
+    return campaign.status === 'Draft';
   }
 
   canPause(campaign: Campaign): boolean {

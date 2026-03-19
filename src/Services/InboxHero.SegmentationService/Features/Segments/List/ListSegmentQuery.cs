@@ -8,7 +8,7 @@ public sealed class ListSegmentQueryHandler(SegmentationServiceDbContext dbConte
     public async Task<PaginatedResult<Segment>> Handle(ListSegmentQuery request, CancellationToken cancellationToken)
     {
         var page = request.Page < 1 ? 1 : request.Page;
-        var pageSize = request.PageSize < 1 ? 50 : Math.Min(request.PageSize, 500);
+        var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 100);
 
         var query = dbContext.Segments
             .AsNoTracking()

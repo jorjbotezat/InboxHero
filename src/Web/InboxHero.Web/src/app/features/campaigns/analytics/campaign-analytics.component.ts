@@ -39,7 +39,7 @@ export class CampaignAnalyticsComponent implements OnInit {
   links = signal<LinkSummary[]>([]);
   hasError = signal(false);
 
-  linkColumns = ['linkId', 'totalClicks', 'uniqueClicks'];
+  linkColumns = ['originalUrl', 'totalClicks', 'uniqueClicks'];
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';

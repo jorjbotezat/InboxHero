@@ -34,6 +34,21 @@
   color: rgba(0, 0, 0, 0.54);
 }
 
+.campaign-scheduled {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: #1d4ed8;
+
+  .scheduled-icon {
+    font-size: 12px;
+    width: 12px;
+    height: 12px;
+  }
+}
+
+
 .stats-cell {
   .sent {
     color: #4caf50;
@@ -46,7 +61,7 @@
 
 .actions-column {
   text-align: right;
-  width: 100px;
+  width: 130px;
   white-space: nowrap;
 
   button {

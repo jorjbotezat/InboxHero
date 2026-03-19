@@ -6,6 +6,9 @@ export interface EmailTemplate {
   subject?: string;
   isDraft: boolean;
   isDeleted: boolean;
+  isVisualTemplate: boolean;
+  hasContent: boolean;
+  designJsonBlobPath?: string;
   publishedAt?: string;
   createdAt: string;
   lastModifiedAt?: string;
@@ -15,7 +18,7 @@ export interface CreateTemplateRequest {
   name: string;
   subject?: string;
   description?: string;
-  isBeeFreeTemplate?: boolean;
+  isVisualTemplate?: boolean;
   isDraft?: boolean;
 }
 
@@ -23,4 +26,17 @@ export interface UpdateTemplateRequest {
   name: string;
   subject?: string;
   description?: string;
+}
+
+export interface TemplateContent {
+  html: string;
+  designJson?: string;
+}
+
+export interface TenantImage {
+  id: string;
+  url: string;
+  fileName: string;
+  sizeBytes: number;
+  uploadedAt: string;
 }

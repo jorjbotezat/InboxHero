@@ -22,6 +22,14 @@
     </mat-form-field>
 
     @if (!isEditMode) {
+      <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+        <mat-label>Editor Type</mat-label>
+        <mat-select [value]="isVisualTemplate()" (selectionChange)="isVisualTemplate.set($event.value)">
+          <mat-option [value]="true">Visual Editor (Unlayer)</mat-option>
+          <mat-option [value]="false">HTML Code Editor</mat-option>
+        </mat-select>
+      </mat-form-field>
+
       <mat-checkbox formControlName="isDraft" color="primary">
         Save as draft
       </mat-checkbox>

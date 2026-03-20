@@ -1,0 +1,31 @@
+<mat-toolbar color="primary" class="editor-toolbar">
+  <button mat-icon-button (click)="back()" matTooltip="Back to templates">
+    <mat-icon>arrow_back</mat-icon>
+  </button>
+  <span class="toolbar-title">Edit Template</span>
+  <span class="spacer"></span>
+  <button
+    mat-raised-button
+    (click)="save()"
+    [disabled]="isSaving()"
+    class="save-button">
+    @if (isSaving()) {
+      <mat-spinner diameter="18" class="spinner"></mat-spinner>
+    } @else {
+      <mat-icon>save</mat-icon>
+    }
+    Save
+  </button>
+</mat-toolbar>
+
+@if (isLoading()) {
+  <div class="loading-container">
+    <mat-spinner></mat-spinner>
+  </div>
+} @else {
+  <email-editor
+    (loaded)="editorLoaded()"
+    [options]="editorOptions"
+    class="email-editor">
+  </email-editor>
+}

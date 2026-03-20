@@ -1,0 +1,42 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.editor-toolbar {
+  flex-shrink: 0;
+}
+
+.toolbar-title {
+  margin-left: 8px;
+  font-size: 18px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.save-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spinner {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.loading-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.email-editor {
+  flex: 1;
+  display: block;
+}

@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,7 +23,6 @@ import { NotificationService } from '../../../shared/services/notification.servi
   imports: [
     DatePipe,
     NgClass,
-    RouterModule,
     MatTableModule,
     MatButtonModule,
     MatIconModule,
@@ -40,6 +39,7 @@ export class TemplateListComponent implements OnInit {
   private dialog = inject(MatDialog);
   private notifications = inject(NotificationService);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
 
   templates = signal<EmailTemplate[]>([]);
   currentPage = signal(1);
@@ -86,10 +86,18 @@ export class TemplateListComponent implements OnInit {
       data: { template: null }
     });
 
-    dialogRef.afterClosed().subscribe(result => {
+    dialogRef.afterClosed().subscribe((result: EmailTemplate | boolean | undefined) => {
       if (result) {
         this.loadTemplates();
         this.notifications.success('Template created successfully');
+        if (result !== true && typeof result === 'object') {
+          const template = result as EmailTemplate;
+          if (template.isVisualTemplate) {
+            this.router.navigate(['/templates', template.id, 'editor']);
+          } else {
+            this.router.navigate(['/templates', template.id, 'content']);
+          }
+        }
       }
     });
   }
@@ -138,5 +146,13 @@ export class TemplateListComponent implements OnInit {
 
   getStatusText(template: EmailTemplate): string {
     return template.isDraft ? 'Draft' : 'Published';
+  }
+
+  editContent(template: EmailTemplate): void {
+    if (template.isVisualTemplate) {
+      this.router.navigate(['/templates', template.id, 'editor']);
+    } else {
+      this.router.navigate(['/templates', template.id, 'content']);
+    }
   }
 }

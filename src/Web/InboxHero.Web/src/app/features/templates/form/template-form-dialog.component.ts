@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatSelectModule } from '@angular/material/select';
 import { EmailTemplate, CreateTemplateRequest, UpdateTemplateRequest } from '../models/template.model';
 import { TemplatesService } from '../templates.service';
 
@@ -21,7 +22,8 @@ export interface TemplateFormDialogData {
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    MatSelectModule
   ],
   templateUrl: './template-form-dialog.component.html',
   styleUrl: './template-form-dialog.component.scss'
@@ -33,6 +35,7 @@ export class TemplateFormDialogComponent {
   data = inject<TemplateFormDialogData>(MAT_DIALOG_DATA);
 
   isSubmitting = signal(false);
+  isVisualTemplate = signal(true);
 
   form: FormGroup = this.fb.group({
     name: [this.data.template?.name ?? '', [Validators.required, Validators.maxLength(200)]],
@@ -80,7 +83,8 @@ export class TemplateFormDialogComponent {
         name: this.form.value.name,
         subject: this.form.value.subject || undefined,
         description: this.form.value.description || undefined,
-        isDraft: this.form.value.isDraft
+        isDraft: this.form.value.isDraft,
+        isVisualTemplate: this.isVisualTemplate()
       };
 
       this.templatesService.createTemplate(request).subscribe({

@@ -15,7 +15,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
 
     // Blob Storage Paths (store references, not content)
     public string HtmlBlobPath { get; private set; } = null!;
-    public string? BeeFreeJsonBlobPath { get; private set; }
+    public string? DesignJsonBlobPath { get; private set; }
 
     // Status
     public bool IsDraft { get; private set; } = true;
@@ -57,8 +57,8 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         bool isDraft = true)
         => new(tenantId, name, subject, description, isDraft);
 
-    // Factory: BeeFree document + rendered HTML
-    public static EmailTemplate CreateFromBeeFree(
+    // Factory: Visual editor document + rendered HTML
+    public static EmailTemplate CreateVisual(
         Guid tenantId,
         string name,
         string? subject = null,
@@ -66,7 +66,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         bool isDraft = true)
     {
         var template = new EmailTemplate(tenantId, name, subject, description, isDraft);
-        template.BeeFreeJsonBlobPath = BuildBeeFreeJsonBlobPath(tenantId, template.Id);
+        template.DesignJsonBlobPath = BuildDesignJsonBlobPath(tenantId, template.Id);
         return template;
     }
 
@@ -83,19 +83,19 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
 
     public void MarkAsHtmlOnlyTemplate()
     {
-        if (BeeFreeJsonBlobPath is not null)
+        if (DesignJsonBlobPath is not null)
         {
-            BeeFreeJsonBlobPath = null;
+            DesignJsonBlobPath = null;
             LastModifiedAt = DateTime.UtcNow;
             AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
         }
     }
 
-    public void EnableBeeFreeTemplate()
+    public void EnableVisualTemplate()
     {
-        if (BeeFreeJsonBlobPath is null)
+        if (DesignJsonBlobPath is null)
         {
-            BeeFreeJsonBlobPath = BuildBeeFreeJsonBlobPath(TenantId, Id);
+            DesignJsonBlobPath = BuildDesignJsonBlobPath(TenantId, Id);
             LastModifiedAt = DateTime.UtcNow;
             AddDomainEvent(new EmailTemplateUpdatedDomainEvent(this));
         }
@@ -152,7 +152,7 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
     public static string BuildHtmlBlobPath(Guid tenantId, Guid templateId)
         => $"{tenantId}/{templateId}/template.html";
 
-    public static string BuildBeeFreeJsonBlobPath(Guid tenantId, Guid templateId)
+    public static string BuildDesignJsonBlobPath(Guid tenantId, Guid templateId)
         => $"{tenantId}/{templateId}/template.json";
 
     // Internal validation

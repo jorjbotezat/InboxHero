@@ -8,7 +8,7 @@ public sealed record TemplateResponse(
     bool IsDraft,
     bool IsDeleted,
     bool HasContent,
-    string? BeeFreeJsonBlobPath,
+    string? DesignJsonBlobPath,
     DateTime CreatedAt,
     DateTime? LastModifiedAt,
     DateTime? PublishedAt)
@@ -21,7 +21,7 @@ public sealed record TemplateResponse(
         template.IsDraft,
         template.IsDeleted,
         false, // Content uploaded separately
-        template.BeeFreeJsonBlobPath,
+        template.DesignJsonBlobPath,
         template.CreatedAt,
         template.LastModifiedAt,
         template.PublishedAt)

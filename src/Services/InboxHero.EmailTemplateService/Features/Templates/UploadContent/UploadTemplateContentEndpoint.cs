@@ -12,6 +12,7 @@ public sealed class UploadTemplateContentEndpoint : IEndpoint
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status400BadRequest)
+            .RequireAuthorization()
             .WithTags("Templates")
             .WithName(nameof(UploadTemplateContentEndpoint))
             .WithSummary("Upload or update template content")
@@ -29,7 +30,7 @@ public sealed class UploadTemplateContentEndpoint : IEndpoint
             tenantContext.TenantId,
             templateId,
             request.Html,
-            request.BeeFreeJson);
+            request.DesignJson);
 
         await sender.Send(command, cancellationToken);
 
@@ -41,6 +42,6 @@ public sealed record UploadContentRequest(
     [Required(ErrorMessage = "HTML content is required")]
     [ValidHtml]
     string Html,
-    
+
     [ValidJson]
-    string? BeeFreeJson = null);
+    string? DesignJson = null);

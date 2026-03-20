@@ -30,7 +30,7 @@ public sealed class EmailTemplateDbContext(DbContextOptions<EmailTemplateDbConte
                 .IsRequired()
                 .HasMaxLength(500);
 
-            entity.Property(e => e.BeeFreeJsonBlobPath)
+            entity.Property(e => e.DesignJsonBlobPath)
                 .HasMaxLength(500);
 
             entity.HasIndex(e => e.TenantId);

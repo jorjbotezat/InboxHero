@@ -27,6 +27,7 @@ builder.Services.AddDbContextPool<EmailTemplateDbContext>((sp, options) =>
 builder.Services.AddSingleton(x =>
     new BlobServiceClient(builder.Configuration.GetConnectionString(ResourceNames.TemplateStorage)));
 builder.Services.AddScoped<ITemplateStorageService, AzureBlobTemplateStorage>();
+builder.Services.AddScoped<IImageStorageService, AzureBlobImageStorage>();
 
 builder.Services.AddEndpoints(typeof(IEmailTemplateServiceApiMarker));
 builder.Services.AddMediatR(config =>

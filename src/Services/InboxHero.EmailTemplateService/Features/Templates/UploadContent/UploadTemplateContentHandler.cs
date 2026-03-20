@@ -4,7 +4,7 @@ public sealed record UploadTemplateContentCommand(
     Guid TenantId,
     Guid TemplateId,
     string Html,
-    string? BeeFreeJson
+    string? DesignJson
 ) : IRequest;
 
 internal sealed class UploadTemplateContentHandler(
@@ -32,23 +32,23 @@ internal sealed class UploadTemplateContentHandler(
                 request.Html,
                 cancellationToken);
 
-            // 3. Handle BeeFree JSON
-            if (!string.IsNullOrWhiteSpace(request.BeeFreeJson))
+            // 3. Handle design JSON
+            if (!string.IsNullOrWhiteSpace(request.DesignJson))
             {
-                // Upload BeeFree JSON
-                await storageService.SaveBeeFreeJsonAsync(
+                // Upload design JSON
+                await storageService.SaveDesignJsonAsync(
                     template.TenantId,
                     template.Id,
-                    request.BeeFreeJson,
+                    request.DesignJson,
                     cancellationToken);
 
-                // Ensure template is marked as BeeFree template
-                template.EnableBeeFreeTemplate();
+                // Ensure template is marked as a visual template
+                template.EnableVisualTemplate();
             }
-            else if (template.BeeFreeJsonBlobPath is not null)
+            else if (template.DesignJsonBlobPath is not null)
             {
-                // User cleared BeeFree content, delete blob
-                await storageService.DeleteBeeFreeJsonAsync(
+                // User cleared design content, delete blob
+                await storageService.DeleteDesignJsonAsync(
                     template.TenantId,
                     template.Id,
                     cancellationToken);

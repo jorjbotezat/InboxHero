@@ -5,7 +5,7 @@ public sealed record CreateTemplateCommand(
     string Name,
     string? Subject,
     string? Description,
-    bool IsBeeFreeTemplate,
+    bool IsVisualTemplate,
     bool IsDraft = true) : IRequest<EmailTemplate>;
 
 internal sealed class CreateTemplateHandler(
@@ -15,8 +15,8 @@ internal sealed class CreateTemplateHandler(
     public async Task<EmailTemplate> Handle(CreateTemplateCommand request, CancellationToken cancellationToken)
     {
         // Create domain entity (metadata only, no content yet)
-        var template = request.IsBeeFreeTemplate
-            ? EmailTemplate.CreateFromBeeFree(
+        var template = request.IsVisualTemplate
+            ? EmailTemplate.CreateVisual(
                 request.TenantId,
                 request.Name,
                 request.Subject,

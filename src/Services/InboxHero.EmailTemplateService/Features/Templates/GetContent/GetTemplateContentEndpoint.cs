@@ -32,4 +32,4 @@ public sealed class GetTemplateContentEndpoint : IEndpoint
 
 public sealed record TemplateContentResponse(
     string Html,
-    string? BeeFreeJson);
+    string? DesignJson);

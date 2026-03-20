@@ -22,11 +22,11 @@ internal sealed class GetTemplateContentQueryHandler(
             template.Id,
             cancellationToken);
 
-        var beeFreeJson = await storageService.GetBeeFreeJsonAsync(
+        var designJson = await storageService.GetDesignJsonAsync(
             template.TenantId,
             template.Id,
             cancellationToken);
 
-        return new TemplateContentResponse(html, beeFreeJson);
+        return new TemplateContentResponse(html, designJson);
     }
 }

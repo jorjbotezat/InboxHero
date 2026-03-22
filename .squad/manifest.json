@@ -1,0 +1,12 @@
+{
+  "name": "inbox-hero-squad",
+  "version": "1.0.0",
+  "description": "InboxHero — Distributed email marketing platform built with .NET 10, Aspire, Kafka, and event-driven microservices",
+  "capabilities": ["dotnet", "aspire", "kafka", "cosmosdb", "sqlserver", "postgresql", "elasticsearch", "redis", "angular", "akka-net"],
+  "contact": {
+    "repo": "jorjbotezat/InboxHero",
+    "labels": ["squad"]
+  },
+  "accepts": ["issues", "prs"],
+  "skills": ["vertical-slice-architecture", "event-driven-design", "outbox-pattern", "akka-net-actors", "elasticsearch-segmentation", "aspire-orchestration", "cqrs-mediatr", "polyglot-persistence"]
+}

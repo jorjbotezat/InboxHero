@@ -8,7 +8,7 @@
 
 ## Phase
 
-Phase 2 → Phase 3 transition: Engagement tracking is being finalized, analytics dashboards are in progress.
+Phase 2 (Engagement Tracking: opens, clicks, link tokenization) → Phase 3 (Analytics: campaign metrics, engagement analytics, segment performance) transition: Engagement tracking is being finalized, analytics dashboards are in progress.
 
 ## Priorities
 

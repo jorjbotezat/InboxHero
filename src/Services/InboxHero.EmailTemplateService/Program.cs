@@ -8,6 +8,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
+// CORS policy for public image serving — Unlayer editor iframe (unlayer.com) fetches
+// images cross-origin when rendering the email preview.
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PublicImages", policy =>
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader());
+});
+
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.TypeInfoResolverChain.Add(EmailTemplateServiceJsonContext.Default);
@@ -47,7 +57,6 @@ builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 builder.Services.AddSingleton(_ =>
 {
     var resolver = new OutboxEventTypeResolver();
-    resolver.RegisterFromAssembly(typeof(IEmailTemplateServiceApiMarker).Assembly);
     return resolver;
 });
 
@@ -65,6 +74,7 @@ builder.Services.AddGrpc();
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+app.UseCors();
 app.MapEndpoints();
 app.MapGrpcService<GetHtmlEmailTemplateRpcService>();
 

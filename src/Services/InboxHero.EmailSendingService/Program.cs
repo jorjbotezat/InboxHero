@@ -37,8 +37,10 @@ builder.Services.AddMediatR(config =>
 builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
-    resolver.RegisterFromAssembly(typeof(IEmailSendingServiceMarker).Assembly);
-    resolver.RegisterFromAssembly(typeof(CampaignStartedDomainEvent).Assembly);
+    resolver.Register<CampaignStartedDomainEvent>();
+    resolver.Register<CampaignPausedDomainEvent>();
+    resolver.Register<CampaignResumedDomainEvent>();
+    resolver.Register<CampaignCancelledDomainEvent>();
     return resolver;
 });
 

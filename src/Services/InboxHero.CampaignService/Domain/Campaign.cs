@@ -66,7 +66,7 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
         if (Status != CampaignStatus.Draft)
             throw new BadRequestException("Only draft campaigns can be scheduled.");
 
-        if (scheduledAt <= DateTime.UtcNow)
+            if (scheduledAt <= DateTime.UtcNow)
             throw new BadRequestException("Scheduled time must be in the future.");
 
         Status = CampaignStatus.Scheduled;

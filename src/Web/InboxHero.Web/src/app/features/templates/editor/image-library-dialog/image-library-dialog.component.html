@@ -1,0 +1,63 @@
+<h2 mat-dialog-title class="dialog-title">
+  <mat-icon>photo_library</mat-icon>
+  Image Library
+</h2>
+
+<mat-dialog-content class="dialog-content">
+
+  @if (isLoading()) {
+    <div class="loading-overlay">
+      <mat-spinner diameter="48"></mat-spinner>
+    </div>
+  }
+
+  @if (!isLoading() && isEmpty()) {
+    <div class="empty-state">
+      <mat-icon class="empty-icon">image_not_supported</mat-icon>
+      <p>No images uploaded yet.</p>
+      <p class="empty-hint">Upload your first image using the button below.</p>
+    </div>
+  }
+
+  @if (!isLoading() && !isEmpty()) {
+    <div class="image-grid">
+      @for (image of images(); track image.id) {
+        <div class="image-card" (click)="select(image)" matTooltip="Click to insert">
+          <div class="image-thumb">
+            <img [src]="thumbUrl(image)" [alt]="image.fileName" loading="lazy" />
+          </div>
+          <div class="image-info">
+            <span class="image-name" [title]="image.fileName">{{ image.fileName }}</span>
+            <span class="image-size">{{ formatSize(image.sizeBytes) }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <mat-paginator
+      [length]="totalCount()"
+      [pageIndex]="page()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[12, 24, 48]"
+      (page)="onPageChange($event)"
+      hidePageSize="false">
+    </mat-paginator>
+  }
+
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancel</button>
+  <button
+    mat-raised-button
+    color="primary"
+    [disabled]="isUploading()"
+    (click)="triggerUpload()">
+    @if (isUploading()) {
+      <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
+    } @else {
+      <mat-icon>upload</mat-icon>
+    }
+    Upload Image
+  </button>
+</mat-dialog-actions>

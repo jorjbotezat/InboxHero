@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Collections.Concurrent;
+using System.Text.Json;
 
 using Confluent.Kafka;
 
@@ -28,10 +29,10 @@ public sealed class KafkaEventsHandler(
     private readonly string _dlqTopicName = $"{topicName}-dlq";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private const string RetryHeader = "x-attempts";
     private const int MaxAttempts = 5;
 
     private readonly IdempotencyStore _idempotency = new();
+    private readonly ConcurrentDictionary<string, int> _attemptCounts = new();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -86,8 +87,10 @@ public sealed class KafkaEventsHandler(
     private async Task HandleMessageAsync(ConsumeResult<string, string> cr, CancellationToken ct)
     {
         var raw = cr.Message.Value;
+        var messageKey = GetMessageKey(cr);
         if (string.IsNullOrWhiteSpace(raw))
         {
+            ClearAttempts(messageKey);
             consumer.Commit(cr);
             return;
         }
@@ -100,6 +103,7 @@ public sealed class KafkaEventsHandler(
             if (string.IsNullOrWhiteSpace(envelope.Type) || string.IsNullOrWhiteSpace(envelope.Payload))
             {
                 logger.LogWarning("Discarding malformed envelope Partition={Partition} Offset={Offset}", cr.Partition, cr.Offset);
+                ClearAttempts(messageKey);
                 consumer.Commit(cr);
                 return;
             }
@@ -107,6 +111,7 @@ public sealed class KafkaEventsHandler(
             if (!eventTypeResolver.TryResolve(envelope.Type, out var eventType) || eventType is null)
             {
                 logger.LogDebug("Skipping unregistered event type {Type}. Partition={Partition} Offset={Offset}", envelope.Type, cr.Partition, cr.Offset);
+                ClearAttempts(messageKey);
                 consumer.Commit(cr);
                 return;
             }
@@ -115,6 +120,7 @@ public sealed class KafkaEventsHandler(
             if (_idempotency.HasBeenProcessed(envelope.Id))
             {
                 logger.LogDebug("Skipping duplicate message (id={Id}). Partition={Partition} Offset={Offset}", envelope.Id, cr.Partition, cr.Offset);
+                ClearAttempts(messageKey);
                 consumer.Commit(cr);
                 return;
             }
@@ -123,6 +129,7 @@ public sealed class KafkaEventsHandler(
             if (domainEvent is null)
             {
                 logger.LogWarning("Payload deserialization returned null for {Type}. Partition={Partition} Offset={Offset}", envelope.Type, cr.Partition, cr.Offset);
+                ClearAttempts(messageKey);
                 consumer.Commit(cr);
                 return;
             }
@@ -133,20 +140,21 @@ public sealed class KafkaEventsHandler(
             await mediator.Send(domainEvent, ct);
 
             _idempotency.MarkProcessed(envelope.Id);
+            ClearAttempts(messageKey);
             consumer.Commit(cr);
         }
         catch (Exception ex)
         {
-            var attempts = GetAttempts(cr.Message.Headers);
+            var attempts = _attemptCounts.AddOrUpdate(messageKey, 1, static (_, current) => current + 1);
             if (attempts >= MaxAttempts)
             {
                 await PublishToDlqAsync(cr, ex);
+                ClearAttempts(messageKey);
                 consumer.Commit(cr);
                 return;
             }
 
-            SetAttempts(cr.Message.Headers, attempts + 1);
-            logger.LogWarning(ex, "Retryable failure (attempt {Attempt}/{Max}). Partition={Partition} Offset={Offset}", attempts + 1, MaxAttempts, cr.Partition, cr.Offset);
+            logger.LogWarning(ex, "Retryable failure (attempt {Attempt}/{Max}). Partition={Partition} Offset={Offset}", attempts, MaxAttempts, cr.Partition, cr.Offset);
             // Let it re-deliver by NOT committing.
             await Task.Delay(RandomJitter(200, 600), ct);
         }
@@ -186,21 +194,11 @@ public sealed class KafkaEventsHandler(
         }
     }
 
-    private static int GetAttempts(Headers headers)
-    {
-        if (headers.TryGetLastBytes(RetryHeader, out var valueBytes) && valueBytes is not null)
-        {
-            if (int.TryParse(System.Text.Encoding.UTF8.GetString(valueBytes), out var v))
-                return v;
-        }
-        return 0;
-    }
+    private static string GetMessageKey(ConsumeResult<string, string> cr) =>
+        $"{cr.Topic}:{cr.Partition.Value}:{cr.Offset.Value}";
 
-    private static void SetAttempts(Headers headers, int attempts)
-    {
-        headers.Remove(RetryHeader);
-        headers.Add(RetryHeader, System.Text.Encoding.UTF8.GetBytes(attempts.ToString()));
-    }
+    private void ClearAttempts(string messageKey) =>
+        _attemptCounts.TryRemove(messageKey, out _);
 
     private static int RandomJitter(int minMs, int maxMs)
         => Random.Shared.Next(minMs, maxMs);

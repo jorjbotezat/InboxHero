@@ -5,6 +5,14 @@
   <span class="toolbar-title">Edit Template</span>
   <span class="spacer"></span>
   <button
+    mat-button
+    (click)="openImageLibrary()"
+    matTooltip="Browse & upload images"
+    class="images-button">
+    <mat-icon>photo_library</mat-icon>
+    Images
+  </button>
+  <button
     mat-raised-button
     (click)="save()"
     [disabled]="isSaving()"
@@ -24,7 +32,7 @@
   </div>
 } @else {
   <email-editor
-    (loaded)="editorLoaded()"
+    (ready)="editorLoaded()"
     [options]="editorOptions"
     class="email-editor">
   </email-editor>

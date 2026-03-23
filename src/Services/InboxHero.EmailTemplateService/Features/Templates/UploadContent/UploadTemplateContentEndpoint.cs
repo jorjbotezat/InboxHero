@@ -12,7 +12,6 @@ public sealed class UploadTemplateContentEndpoint : IEndpoint
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status400BadRequest)
-            .RequireAuthorization()
             .WithTags("Templates")
             .WithName(nameof(UploadTemplateContentEndpoint))
             .WithSummary("Upload or update template content")

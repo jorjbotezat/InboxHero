@@ -33,6 +33,11 @@ public sealed class AzureBlobTemplateStorage(
     public async Task<string> GetHtmlAsync(Guid tenantId, Guid templateId, CancellationToken cancellationToken = default)
     {
         var blobPath = BuildBlobPath(tenantId, templateId, HtmlFileName);
+        var blobClient = _containerClient.GetBlobClient(blobPath);
+
+        if (!await blobClient.ExistsAsync(cancellationToken))
+            return string.Empty;
+
         return await DownloadBlobAsync(blobPath, cancellationToken);
     }
 

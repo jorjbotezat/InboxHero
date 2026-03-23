@@ -26,6 +26,7 @@ namespace InboxHero.EmailTemplateService.Serialization;
 [JsonSerializable(typeof(UploadContentRequest))]
 [JsonSerializable(typeof(ImageInfoResponse))]
 [JsonSerializable(typeof(IReadOnlyList<ImageInfoResponse>))]
+[JsonSerializable(typeof(PaginatedResult<ImageInfoResponse>))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

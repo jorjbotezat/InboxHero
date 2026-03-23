@@ -40,11 +40,13 @@ builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 
 builder.AddElasticsearchClient(ResourceNames.Elasticsearch);
 
-// Event type resolver — auto-register all domain events in this assembly
+// Event type resolver — explicitly register only events this service consumes from Kafka.
 builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
-    resolver.RegisterFromAssembly(typeof(IContactManagementApiMarker).Assembly);
+    resolver.Register<ContactCreatedDomainEvent>();
+    resolver.Register<ContactUpdatedDomainEvent>();
+    resolver.Register<ContactDeletedDomainEvent>();
     return resolver;
 });
 

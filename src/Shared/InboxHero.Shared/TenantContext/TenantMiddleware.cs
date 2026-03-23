@@ -77,6 +77,7 @@ public sealed class TenantMiddleware
                path.StartsWithSegments("/openapi") ||
                path.StartsWithSegments("/swagger") ||
                path.StartsWithSegments("/scalar") ||
-               path.StartsWithSegments("/api/t");   // public tracking endpoints — open pixel + click redirect
+               path.StartsWithSegments("/api/t") ||
+               path.StartsWithSegments("/api/images");   // public tracking endpoints — open pixel + click redirect
     }
 }

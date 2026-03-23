@@ -65,7 +65,6 @@ builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 builder.Services.AddSingleton(_ =>
 {
     var resolver = new OutboxEventTypeResolver();
-    resolver.RegisterFromAssembly(typeof(ISegmentationServiceApiMarker).Assembly);
     return resolver;
 });
 

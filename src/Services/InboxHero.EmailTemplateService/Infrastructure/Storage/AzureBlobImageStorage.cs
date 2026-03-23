@@ -43,7 +43,7 @@ public sealed class AzureBlobImageStorage(
 
         return new ImageInfo(
             Id: imageId,
-            Url: blobClient.Uri.ToString(),
+            Url: $"/images/{tenantId}/{imageId}",
             FileName: $"{imageId}{extension}",
             SizeBytes: imageStream.Length,
             UploadedAt: DateTimeOffset.UtcNow);
@@ -71,7 +71,7 @@ public sealed class AzureBlobImageStorage(
             var blobClient = _containerClient.GetBlobClient(blobItem.Name);
             results.Add(new ImageInfo(
                 Id: imageId,
-                Url: blobClient.Uri.ToString(),
+                Url: $"/images/{tenantId}/{imageId}",
                 FileName: fileName,
                 SizeBytes: blobItem.Properties.ContentLength ?? 0,
                 UploadedAt: blobItem.Properties.CreatedOn ?? DateTimeOffset.UtcNow));
@@ -79,6 +79,29 @@ public sealed class AzureBlobImageStorage(
         }
 
         return results;
+    }
+
+    public async Task<int> CountImagesAsync(Guid tenantId, CancellationToken ct = default)
+    {
+        var prefix = $"{tenantId}/images/";
+        var count = 0;
+        await foreach (var _ in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
+            count++;
+        return count;
+    }
+
+    public async Task<ImageStreamResult?> GetImageStreamAsync(Guid tenantId, Guid imageId, CancellationToken ct = default)
+    {
+        var prefix = $"{tenantId}/images/{imageId}";
+        await foreach (var blobItem in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
+        {
+            var blobClient = _containerClient.GetBlobClient(blobItem.Name);
+            var download = await blobClient.DownloadStreamingAsync(cancellationToken: ct);
+            var contentType = blobItem.Properties.ContentType ?? "application/octet-stream";
+            var fileName = Path.GetFileName(blobItem.Name);
+            return new ImageStreamResult(download.Value.Content, contentType, fileName);
+        }
+        return null;
     }
 
     public async Task DeleteImageAsync(Guid tenantId, Guid imageId, CancellationToken ct = default)

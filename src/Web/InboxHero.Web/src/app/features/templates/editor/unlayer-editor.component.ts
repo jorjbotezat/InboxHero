@@ -6,9 +6,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { TemplatesService } from '../templates.service';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { environment } from '../../../../environments/environment';
+import { ImageLibraryDialogComponent } from './image-library-dialog/image-library-dialog.component';
 
 const BLANK_DESIGN = {
   counters: { u_column: 1, u_row: 1, u_content_text: 1 },
@@ -32,7 +34,8 @@ const BLANK_DESIGN = {
     MatIconModule,
     MatProgressSpinnerModule,
     MatToolbarModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatDialogModule
   ],
   templateUrl: './unlayer-editor.component.html',
   styleUrl: './unlayer-editor.component.scss'
@@ -44,6 +47,7 @@ export class UnlayerEditorComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly templatesService = inject(TemplatesService);
   private readonly notifications = inject(NotificationService);
+  private readonly dialog = inject(MatDialog);
 
   readonly templateId = this.route.snapshot.paramMap.get('id')!;
   readonly isLoading = signal(true);
@@ -63,7 +67,13 @@ export class UnlayerEditorComponent implements OnInit {
       next: (content) => {
         if (content.designJson) {
           try {
-            this.existingDesign = JSON.parse(content.designJson);
+            // Rewrite any baked-in API origins to the current environment URL.
+            // This handles designs saved with a different origin (e.g. http→https migration).
+            const normalized = content.designJson.replace(
+              /https?:\/\/localhost:\d+\/api/g,
+              environment.apiUrl
+            );
+            this.existingDesign = JSON.parse(normalized);
           } catch {
             this.existingDesign = null;
           }
@@ -78,20 +88,14 @@ export class UnlayerEditorComponent implements OnInit {
     this.emailEditor.loadDesign(this.existingDesign ?? BLANK_DESIGN);
 
     this.emailEditor.editor.registerCallback(
-      'selectImage',
-      (_data: unknown, done: (result: { url: string }) => void) => {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/jpeg,image/png,image/gif,image/webp';
-        input.onchange = () => {
-          const file = input.files?.[0];
-          if (!file) return;
-          this.templatesService.uploadImage(file).subscribe({
-            next: ({ url }) => done({ url }),
-            error: () => this.notifications.error('Failed to upload image')
-          });
-        };
-        input.click();
+      'image',
+      (file: { attachments: File[] }, done: (result: { progress: number; url: string }) => void) => {
+        const attachment = file.attachments[0];
+        if (!attachment) return;
+        this.templatesService.uploadImage(attachment).subscribe({
+          next: ({ url }) => done({ progress: 100, url }),
+          error: () => this.notifications.error('Failed to upload image')
+        });
       }
     );
   }
@@ -108,6 +112,19 @@ export class UnlayerEditorComponent implements OnInit {
           },
           error: () => this.isSaving.set(false)
         });
+    });
+  }
+
+  openImageLibrary(): void {
+    const ref = this.dialog.open(ImageLibraryDialogComponent, {
+      width: '780px',
+      maxHeight: '90vh'
+    });
+    ref.afterClosed().subscribe((url: string | undefined) => {
+      if (!url) return;
+      navigator.clipboard.writeText(url).then(() => {
+        this.notifications.success('Image URL copied — paste it into an Image block URL field');
+      });
     });
   }
 

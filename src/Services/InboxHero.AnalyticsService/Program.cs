@@ -33,7 +33,7 @@ builder.Services.AddMediatR(config =>
 builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
-    resolver.RegisterFromAssembly(typeof(IAnalyticsServiceApiMarker).Assembly);
+    resolver.Register<AnalyticsEventIngested>();
     resolver.Register<CampaignStartedDomainEvent>();
     resolver.Register<EmailSentEvent>();
     resolver.Register<EmailFailedEvent>();

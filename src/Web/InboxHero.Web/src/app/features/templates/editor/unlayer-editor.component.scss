@@ -18,6 +18,14 @@
   flex: 1;
 }
 
+.images-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  color: white;
+}
+
 .save-button {
   display: flex;
   align-items: center;
@@ -38,5 +46,18 @@
 
 .email-editor {
   flex: 1;
+  min-height: 0; // required for flex children to shrink below content size
   display: block;
+
+  // Override the library's hardcoded inline height so the iframe fills the flex container.
+  ::ng-deep > div {
+    height: 100% !important;
+    min-height: unset !important;
+  }
+
+  ::ng-deep iframe {
+    display: block;
+    height: 100% !important;
+    min-height: unset !important;
+  }
 }

@@ -192,6 +192,10 @@ var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-ap
     .WithEndpoint("http", e => e.Port = 5000)
     .WithEndpoint("https", e => e.Port = 5001);
 
+builder.AddDevTunnel("inboxhero-gateway")
+    .WithReference(apiGateway.GetEndpoint("https"))
+    .WithAnonymousAccess();
+
 // Angular Web Frontend
 builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start")
     .WithReference(apiGateway)

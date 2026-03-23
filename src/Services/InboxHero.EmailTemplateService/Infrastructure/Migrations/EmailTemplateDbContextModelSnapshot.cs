@@ -17,7 +17,7 @@ namespace InboxHero.EmailTemplateService.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.10")
+                .HasAnnotation("ProductVersion", "10.0.2")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -30,10 +30,6 @@ namespace InboxHero.EmailTemplateService.Infrastructure.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("BeeFreeJsonBlobPath")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -43,6 +39,10 @@ namespace InboxHero.EmailTemplateService.Infrastructure.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DesignJsonBlobPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("HtmlBlobPath")
                         .IsRequired()
@@ -123,8 +123,8 @@ namespace InboxHero.EmailTemplateService.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OccurredOn")
-                        .HasFilter("Processed = 0")
-                        .HasDatabaseName("IX_OutboxMessages_Unprocessed_OccurredOn");
+                        .HasDatabaseName("IX_OutboxMessages_Unprocessed_OccurredOn")
+                        .HasFilter("Processed = 0");
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("OccurredOn"), new[] { "Type", "Payload", "TenantId", "Processed", "ProcessedOn", "Error", "RetryCount", "TimeToLive" });
 

@@ -7,6 +7,7 @@ public sealed record TemplateResponse(
     string? Description,
     bool IsDraft,
     bool IsDeleted,
+    bool IsVisualTemplate,
     bool HasContent,
     string? DesignJsonBlobPath,
     DateTime CreatedAt,
@@ -18,8 +19,9 @@ public sealed record TemplateResponse(
         template.Name,
         template.Subject,
         template.Description,
-        template.IsDraft,
+        template.IsDraft,   
         template.IsDeleted,
+        template.DesignJsonBlobPath is not null,
         false, // Content uploaded separately
         template.DesignJsonBlobPath,
         template.CreatedAt,

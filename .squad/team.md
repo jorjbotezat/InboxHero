@@ -27,6 +27,7 @@
 | AkkaNet | Akka.NET Specialist | `.squad/agents/akka-net/charter.md` | ✅ Active |
 | Concurrency | Concurrency Specialist | `.squad/agents/concurrency/charter.md` | ✅ Active |
 | Scribe | Session Logger | `.squad/agents/scribe/charter.md` | 📋 Silent |
+| Ralph | Work Monitor | — | 🔄 Monitor |
 
 ## Coding Agent
 
@@ -66,8 +67,8 @@
 ### Git Workflow
 
 When working on issues, follow the Squad branching model:
-- Branch from `main`: `git checkout main && git pull && git checkout -b squad/{issue-number}-{slug}`
-- Create PRs targeting `main`: `gh pr create --base main`
+- Branch from `master`: `git checkout master && git pull && git checkout -b squad/{issue-number}-{slug}`
+- Create PRs targeting `master`: `gh pr create --base master`
 - Use branch naming convention: `squad/{issue-number}-{kebab-case-slug}`
 
 ## Project Context

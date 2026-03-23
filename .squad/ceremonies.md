@@ -9,7 +9,7 @@
 | **Trigger** | auto |
 | **When** | before |
 | **Condition** | multi-agent task involving 2+ agents modifying shared systems |
-| **Facilitator** | Architect |
+| **Facilitator** | Architect (no dedicated Lead — Architect facilitates) |
 | **Participants** | all-relevant |
 | **Time budget** | focused |
 | **Enabled** | ✅ yes |
@@ -30,7 +30,7 @@
 | **Trigger** | auto |
 | **When** | after |
 | **Condition** | build failure, test failure, or reviewer rejection |
-| **Facilitator** | Architect |
+| **Facilitator** | Architect (no dedicated Lead — Architect facilitates) |
 | **Participants** | all-involved |
 | **Time budget** | focused |
 | **Enabled** | ✅ yes |

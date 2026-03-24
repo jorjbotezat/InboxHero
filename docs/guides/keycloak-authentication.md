@@ -2,6 +2,103 @@
 
 > Step-by-step guide for adding Keycloak authentication to InboxHero, designed to be executed through the Squad.
 
+---
+
+## 🚀 One-shot prompt — paste this into Copilot Chat
+
+This single prompt hands the entire feature to the Squad Coordinator. It will run the Design Review ceremony, spawn all agents in the correct order, and run a Retrospective if anything fails.
+
+```
+Team, implement Keycloak authentication for InboxHero end-to-end.
+
+## Goal
+Add Keycloak OIDC authentication so that:
+1. The Angular app authenticates users via Keycloak and attaches a Bearer JWT to every API request
+2. The ApiGateway (YARP) validates the JWT, extracts the tenant_id claim, and forwards it as X-Tenant-Id header to downstream services
+3. Backend services activate the existing ITenantContext infrastructure (already built in InboxHero.Shared, just not registered)
+
+## Context
+Read docs/guides/keycloak-authentication.md for full context, existing infrastructure, and design decisions before spawning any agent.
+
+Key facts:
+- ITenantContext / CurrentTenantContext / TenantMiddleware already exist in src/Shared/InboxHero.Shared/TenantContext/ — just not registered
+- ApiGateway uses YARP and already has a hardcoded X-Tenant-Id header transform in appsettings.Development.json — replace it with real JWT claim extraction
+- Angular has an existing api.interceptor.ts (adds base URL) and error.interceptor.ts (handles 401/403) — add a new auth.interceptor.ts alongside them
+- Default branch is master, not main
+
+## Ceremonies
+- Run a Design Review BEFORE spawning any implementation agents (Architect facilitates, all agents involved)
+- Run a Retrospective if any phase fails
+
+## Phase order (must be sequential — each phase unblocks the next)
+
+### Phase 1 — DevOps ⚙️: Keycloak in Aspire
+Add Keycloak as a container resource in src/Aspire/InboxHero.AppHost/Program.cs.
+- Use quay.io/keycloak/keycloak Docker image, port 8080 for dev
+- Mount a realm-export JSON at src/Aspire/InboxHero.AppHost/keycloak/realm-export.json
+- Realm name: "inboxhero"
+- Two clients: "inboxhero-web" (public, PKCE, SPA) and "inboxhero-api" (bearer-only)
+- Custom user attribute "tenant_id" mapped to a JWT claim
+- Test user: admin@inboxhero.local / password, tenant_id = "08fa3a83-ceec-411c-90f8-fff7b98f27af"
+- Wire Keycloak URL to ApiGateway and Web app via Aspire config (environment variables, not hardcoded)
+
+### Phase 2 — Backend 🔧: JWT validation in ApiGateway
+Update src/Services/InboxHero.ApiGateway/Program.cs:
+- Add Microsoft.AspNetCore.Authentication.JwtBearer
+- Validate against Keycloak (Authority from Aspire config, audience "inboxhero-api")
+- Create middleware that extracts the tenant_id JWT claim and sets X-Tenant-Id on downstream requests
+- Remove the hardcoded tenant-id transform from appsettings.Development.json
+- Unauthenticated requests → 401; missing tenant_id claim → 400
+- Health/alive/openapi endpoints remain unauthenticated
+
+Then Security 🔒 reviews the JWT setup (token validation completeness, CORS scope, claim extraction safety, no secrets in code).
+
+### Phase 3 — Backend 🔧: Activate tenant context in services
+In each service Program.cs, add:
+  builder.Services.AddTenantContext();
+  app.UseTenantContext();
+
+Services: ContactManagementApi, SegmentationService, EmailTemplateService, CampaignService, AnalyticsService, EmailSendingService.
+
+### Phase 4 — Frontend ⚛️: Angular Keycloak OIDC
+- Install keycloak-angular and keycloak-js
+- Create src/app/core/auth/ with auth.service.ts, auth.guard.ts, auth.interceptor.ts
+- Initialize Keycloak in app.config.ts via APP_INITIALIZER (check-sso on startup, PKCE flow)
+- Add auth guard to all routes in app.routes.ts
+- Update environment.ts / environment.prod.ts with Keycloak URL
+- Add user menu (name, logout) to sidebar or header
+- Use Angular 21 patterns: standalone components, signals, functional guards — no NgModules
+- Keycloak URL/realm/clientId come from environment config, not hardcoded
+
+### Phase 5 — Architect 🏗️: Architecture review
+Verify:
+- Auth boundary is only at ApiGateway (no JWT in backend services)
+- tenant_id flows: JWT claim → gateway → X-Tenant-Id header → TenantMiddleware → ITenantContext
+- No shared auth database; no domain events for auth (auth is infrastructure not domain)
+- Aspire wiring correct, CORS scoped (not AllowAnyOrigin in production shape)
+
+### Phase 6 — Testing 🧪: Tests
+Integration tests (Aspire fixtures):
+- Gateway rejects missing JWT → 401
+- Gateway rejects expired JWT → 401
+- Gateway rejects JWT without tenant_id → 400
+- Gateway forwards valid tenant_id as X-Tenant-Id header
+- Services reject requests without X-Tenant-Id → 400
+
+Unit tests (xUnit + NSubstitute):
+- TenantMiddleware correctly reads / rejects headers
+- JWT tenant claim extraction logic
+- Auth guard redirects unauthenticated users
+
+## Done when
+- User opens http://localhost:4200 → redirected to Keycloak login
+- Logs in as admin@inboxhero.local → returns to app → all API calls succeed
+- curl http://localhost:5000/api/contacts (no token) → 401
+- curl http://localhost:5000/api/contacts (valid token) → 200
+```
+
+---
+
 ## Overview
 
 ### What we're building

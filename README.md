@@ -134,7 +134,7 @@ Single entry point for the Angular frontend. Routes all `/api/*` requests to the
 
 | Layer | Technology |
 |---|---|
-| Runtime | .NET 8 / ASP.NET Core (Minimal APIs) |
+| Runtime | .NET 10 / ASP.NET Core (Minimal APIs) |
 | Orchestration | .NET Aspire |
 | Architecture | DDD · CQRS · Vertical Slice · Outbox Pattern |
 | Messaging | Apache Kafka (Confluent.Kafka) |
@@ -214,7 +214,7 @@ InboxHero/
 
 | Tool | Version |
 |---|---|
-| [.NET SDK](https://dotnet.microsoft.com/download) | 8.0 or later |
+| [.NET SDK](https://dotnet.microsoft.com/download) | 10.0 or later |
 | [Node.js](https://nodejs.org) | 22 LTS |
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | latest |
 | [Azure Functions Core Tools](https://learn.microsoft.com/en-us/azure/azure-functions/functions-run-local) | v4 |

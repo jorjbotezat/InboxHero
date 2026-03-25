@@ -1,249 +1,315 @@
-# InboxHero – System Architecture
+# InboxHero
 
-## 1. Introduction & Goals
-
-InboxHero is a distributed, event-driven **Email Marketing Platform** built on **.NET Aspire** and Azure.  
-The system enables users to manage contacts, create segments, design email templates, run campaigns, send emails, and track results.  
-
-### Goals
-- Scalable microservices architecture.
-- Event-driven with **Kafka** (replacing Service Bus).
-- Hybrid storage: **Cosmos DB**, **SQL Server**, and **Elasticsearch**.
-- DDD, CQRS, Vertical Slice, and Outbox Pattern for consistency.
-- Real-time analytics and dashboards.
-- Extensible foundation for **AI-driven email optimization**.
+**InboxHero** is a cloud-native, distributed **Email Marketing Platform** built with **.NET Aspire** and **Angular**. It lets teams manage contacts, build dynamic segments, design email templates with a visual editor, run campaigns at scale, and track results in real time — all backed by an event-driven microservices architecture.
 
 ---
 
-## 2. System Context
+## Table of Contents
 
-- **Users** interact with the system through APIs / future Web UI.
-- **Microservices** handle core domains:
-  - **Contacts**
-  - **Segmentation**
-  - **Email Templates**
-  - **Campaign Management**
-  - **Email Sending**
-  - **Tracking (Opens & Clicks)**
-  - **Analytics & Dashboard**
-- **Shared Infrastructure**:
-  - Kafka (event bus)
-  - Cosmos DB
-  - SQL Server
-  - Elasticsearch
-  - Blob Storage
-  - Azure Functions for Outbox & Scheduling
+- [Features](#features)
+- [Architecture](#architecture)
+- [Services](#services)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Running the App](#running-the-app)
+- [Kafka Topics](#kafka-topics)
+- [API Gateway & Documentation](#api-gateway--documentation)
+- [Roadmap](#roadmap)
 
 ---
 
-## 3. Microservices Overview
+## Features
 
-| Service              | Description | Storage | Events Published | Events Consumed | External Dependencies |
-|----------------------|-------------|---------|------------------|-----------------|-----------------------|
-| **Contacts**         | Manages contact CRUD | Cosmos DB + Elasticsearch | ContactCreated, ContactUpdated, ContactDeleted | – | Kafka, Change Feed, Elasticsearch |
-| **Segmentation**     | Creates dynamic groups of contacts | Cosmos DB | SegmentCreated, SegmentUpdated | ContactCreated, ContactUpdated, ContactDeleted | Kafka, Elasticsearch |
-| **Email Templates**  | Stores templates with versioning | SQL Server + Blob Storage | TemplateCreated, TemplateUpdated, TemplateDeleted | – | Kafka, Blob Storage |
-| **Campaign Mgmt**    | Draft, publish, schedule campaigns | SQL Server | CampaignCreated, CampaignPublished, CampaignStarted | SegmentCreated, TemplateCreated | Kafka |
-| **Email Sending**    | Sends emails (via Mailhog in dev) | Cosmos DB (history) | EmailSent, EmailFailed | CampaignStarted | Kafka, SMTP/Mailhog |
-| **Tracking**         | Tracks opens and link clicks | Cosmos DB + Elasticsearch | EmailOpened, LinkClicked | EmailSent | Kafka, Pixel Redirect, HMAC URLs |
-| **Analytics**        | Aggregates events into dashboards | Elasticsearch | – | EmailSent, EmailOpened, LinkClicked, CampaignStarted | Kafka, Elasticsearch |
-
----
-
-## 4. Cross-Cutting Concerns
-
-- **Outbox Pattern** – Ensures reliability between DB changes and events published to Kafka.
-- **ElasticSearch Integration** – Used for contact filtering, segmentation queries, and analytics search.
-- **Azure Functions** –  
-  - Outbox Processor (polls DB → publishes to Kafka).  
-  - Scheduler (triggers campaigns at the right time).  
-- **Authentication** – Future: Azure AD B2C or IdentityServer.
-- **Resiliency** – Retry policies, Kafka consumer groups, dead letter queues.
-- **Observability** – Logging, distributed tracing, metrics.
+- **Contact Management** — Create, update, delete, and search contacts. Full-text search powered by Elasticsearch.
+- **Dynamic Segmentation** — Build smart contact groups with AND/OR criteria (equals, contains, greater-than, etc.) evaluated against Elasticsearch indexes.
+- **Email Template Editor** — Design responsive emails with a visual WYSIWYG editor (Unlayer-compatible). Templates are versioned and stored as HTML + JSON in Azure Blob Storage.
+- **Campaign Lifecycle** — Create campaigns in Draft, schedule them, monitor them through Running → Completed. Supports Pause, Resume, and Cancel.
+- **High-Throughput Email Sending** — Akka.NET actor pool (50 workers) handles large campaign sends with circuit-breaker resiliency, per-contact field substitution, and HMAC-signed tracking URLs.
+- **Open & Click Tracking** — Pixel-based open tracking and signed redirect URLs for link-click tracking.
+- **Real-Time Analytics** — Aggregated campaign summaries (opens, clicks, sends, failures) backed by PostgreSQL materialized views.
+- **Multi-Tenancy** — All domains are scoped by tenant ID propagated through headers.
+- **Reliable Event Publishing** — Outbox Pattern guarantees at-least-once delivery of domain events to Kafka.
+- **API Gateway** — Single YARP-based entry point with aggregated OpenAPI docs via Scalar UI.
 
 ---
 
-## 5. Roadmap Features
+## Architecture
 
-1. Campaign A/B testing  
-2. Multi-channel (SMS, Push Notifications)  
-3. AI/ML: Send-time optimization  
-4. AI-based segmentation  
-5. Multi-tenant support  
-6. Admin dashboard  
-7. GDPR/CCPA compliance features  
-8. Campaign approval workflow  
-9. Advanced template editor (drag-and-drop)  
-10. API keys management  
-11. Webhooks for integration  
-12. Message retries + poison queue  
-13. Data export / import for contacts  
-14. Predictive analytics in dashboard  
-15. Cost reporting  
-16. Subscription preferences center  
-17. Role-based access control  
-18. Template library marketplace  
-19. Plugin system for segmentation rules  
-20. Real-time analytics refresh  
+InboxHero is an **event-driven microservices** application following **Domain-Driven Design (DDD)**, **CQRS**, **Vertical Slice Architecture**, and the **Outbox Pattern**.
 
----
-
-## 6. Technology Stack
-
-- **Backend**: .NET 8, Aspire
-- **Architecture**: DDD, CQRS, Event-Driven, Vertical Slice
-- **Messaging**: Kafka (Outbox integration)
-- **Databases**: Cosmos DB, SQL Server, Elasticsearch
-- **Storage**: Azure Blob Storage
-- **Scheduling**: Azure Functions
-- **Email Delivery**: SMTP (Mailhog for dev), future SendGrid/Azure Comm
-- **Monitoring**: OpenTelemetry, Application Insights
-- **CI/CD**: GitHub Actions (future)
-
----
-
-## 7. Why Microservices?
-
-- **Scalability** – Scale email sending independently of segmentation.  
-- **Flexibility** – Each service can evolve independently.  
-- **Resilience** – Failures are isolated.  
-- **Polyglot persistence** – Best DB for each domain.  
-- **Event-driven** – Kafka decouples services.  
-
-### Why not Monolith?
-- Would become too complex to scale email sending separately.  
-- Harder to adopt multiple storage technologies.  
-- Tightly coupled deployments.  
-
-### Why not SOAP?
-- Outdated, lacks support for real-time event-driven communication.  
-- Kafka-based messaging provides much more flexibility.  
-
----
-
-## 8. Next Steps
-
-- Finish Kafka refactor for all services.  
-- Implement Analytics service with Elasticsearch.  
-- Add Authentication & RBAC.  
-- Extend Dashboard with real-time stats.  
-- Explore ML-based campaign optimization.  
-
----
-
-## 9. Implementation Status & Gaps
-
-This section summarizes how the current codebase aligns with the architecture above. **Matches** — implementation aligns; **Gaps** — missing or different; **Drift** — technology choices differ from the doc.
-
-### 9.1 Contact Service — Matches
-
-| Aspect | Status | Notes |
-|--------|--------|-------|
-| Store | ✓ | Cosmos DB (ContactManagementDbContext, Program) |
-| Outbox | ✓ | PublishDomainEventInterceptor → OutboxMessage; PublishContactsEvents (Cosmos DB trigger) relays to Kafka |
-| Kafka | ✓ | `contact-events`; ContactCreated / ContactUpdated / ContactDeleted |
-| Elasticsearch | ✓ | KafkaEventsHandler + contact-events-indexer; ContactSearchDocument indexed to ES |
-
-### 9.2 Segmentation Service — Matches
-
-| Aspect | Status | Notes |
-|--------|--------|-------|
-| Store | ✓ | Cosmos DB (SegmentationServiceDbContext) |
-| Elasticsearch | ✓ | ElasticQueryFactory, CriteriaQueryStrategyResolver, criteria strategies (Equals, Contains, GreaterThan, etc.) |
-| Criteria | ✓ | AND/OR and field operations (Criteria, SegmentOperation, CriteriaOperation) |
-| gRPC | ✓ | SegmentContactsGrpcService; listSegmentContacts.proto for contact counts and paginated IDs |
-
-### 9.3 Email Template Service — Partial (storage and outbox relay)
-
-| Aspect | Status | Notes |
-|--------|--------|-------|
-| HTML + JSON | ✓ | AzureBlobTemplateStorage (HTML + BeeFree JSON) |
-| Metadata | ✓ | SQL Server (EmailTemplateDbContext) — doc implies SQL + Blob; implemented as such |
-| Outbox | ✓ | Outbox table and PublishDomainEventInterceptor present |
-| Kafka `template-events` | **Gap** | Consumer (KafkaEventsHandler) on `template-events` exists; **no outbox relay or producer** for `template-events` |
-
-### 9.4 Campaign Service — Partial (Redis, outbox relay, execution)
-
-| Aspect | Status | Notes |
-|--------|--------|-------|
-| Store | ✓ | SQL Server (CampaignDbContext) |
-| Redis | **Gap** | Not in AppHost or Campaign service (execution snapshot cache, rate limiting) |
-| Kafka | **Gap** | CampaignCompletedDomainEvent via Outbox; **no outbox relay to Kafka for Campaign**; no `CampaignStarted`; CampaignStartingDomainEventHandler does not transition to Running, freeze snapshot to Redis, or hand off to an email sender |
-| Lifecycle | ✓ | Draft, Scheduled, Starting, Running, Paused, Completed, Cancelled, Failed |
-| gRPC | ✓ | To Segmentation (ListSegmentContacts); ListCampaignsService; getHtmlEmailTemplate.proto to Email Template |
-
-### 9.5 Campaign Orchestration (Azure Functions) — Partial
-
-| Aspect | Status | Notes |
-|--------|--------|-------|
-| Timer | ✓ | TriggerScheduledCampaigns, every minute |
-| gRPC | ✓ | ListCampaignsServiceClient to Campaign Service |
-| Kafka | ✓ | Produces CampaignStartingDomainEvent to `campaigns-events` |
-| Idempotency | **Gap** | No idempotency key or duplicate handling in handler or CampaignStartingDomainEventHandler |
-| Freeze & execution | **Gap** | Trigger via Kafka only; **freeze to Redis and actual email sending not implemented** |
-
-### 9.6 Email Sending Service — Missing
-
-The architecture’s Akka.NET-based, high-throughput email sending (field replacement, rate limiting, Redis, SMTP/adapters) is **not present** in the repo.
-
-### 9.7 Analytics & Tracking — Missing
-
-Opens, clicks, bounces, Kafka consumers, and Elasticsearch/Cosmos for analytics are **not implemented**.
-
-### 9.8 Infrastructure
-
-| Component | Status | Notes |
-|-----------|--------|-------|
-| Kafka | ✓ | AppHost: AddKafka; topics `contact-events`, `template-events`, `campaigns-events` |
-| Elasticsearch | ✓ | AddElasticsearch, Kibana; Contact and Segmentation use it |
-| Redis | **Gap** | Not in AppHost or any service |
-| YARP | ✓ | ApiGateway: AddReverseProxy; routes for contacts, segments, templates, campaigns; Scalar/OpenAPI |
-| Aspire | ✓ | AppHost: Cosmos, Kafka, Elasticsearch, Kibana, SQL Server, Azure Storage, Azure Functions, gateway, Angular |
-
-### 9.9 Outbox → Kafka Relays
-
-| Service | Outbox | Relay to Kafka |
-|---------|--------|----------------|
-| Contact | Cosmos (OutboxMessage) | ✓ PublishContactsEvents (Cosmos DB trigger) |
-| Campaign | SQL (OutboxMessages) | **Gap** — no relay; `campaigns-events` only from TriggerScheduledCampaigns (CampaignStartingDomainEvent) |
-| EmailTemplate | SQL (OutboxMessages) | **Gap** — no producer for `template-events` |
-| Segmentation | Cosmos | N/A — consumes `contact-events` only; no outbox relay in doc |
-
-### 9.10 Extra: InboxHero.AzureFunctions
-
-Not in the high-level architecture:
-
-- **PublishContactsEvents** — Cosmos DB trigger → Kafka `contact-events` (Contact outbox relay).
-- **SyncTenantContactsToElasticSearchFunction** — Syncs contacts to Elasticsearch (overlaps with ContactManagementApi’s Kafka → Elasticsearch indexing).
-
-### 9.11 Component Overview
-
-```mermaid
-flowchart TB
-    subgraph impl [Implemented]
-        Contact[Contact Service Cosmos+Outbox+Kafka+ES]
-        Segment[Segmentation Cosmos+ES+gRPC]
-        Template[EmailTemplate SQL+Blob]
-        Campaign[Campaign Service SQL+Kafka+gRPC]
-        Orch[Campaign Orchestration AF]
-        GW[YARP API Gateway]
-    end
-    subgraph missing [Not in codebase]
-        Sender[Email Sending Akka.NET]
-        Analytics[Analytics and Tracking]
-        Redis[Redis]
-    end
-    Contact -->|contact-events| Segment
-    Orch -->|gRPC ListCampaigns| Campaign
-    Orch -->|Kafka CampaignStarting| Campaign
-    Campaign -->|gRPC ListSegmentContacts| Segment
-    Campaign -.->|would use| Redis
-    Campaign -.->|would hand off| Sender
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                           Angular Web UI                            │
+│                          (Port 4200)                                │
+└────────────────────────────────┬────────────────────────────────────┘
+                                 │ HTTP
+┌────────────────────────────────▼────────────────────────────────────┐
+│                         YARP API Gateway                            │
+│                      /api/* routes → services                       │
+└──┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┘
+   │          │          │          │          │          │
+   ▼          ▼          ▼          ▼          ▼          ▼
+Contact   Segment   Template   Campaign  Email      Analytics
+  API      Service   Service    Service  Sending    Service
+Cosmos DB Cosmos DB  SQL Srv   SQL Srv   (Akka.NET) PostgreSQL
+   +ES       +ES     +Blob      +Redis    +Redis     +Redis
+   │          │          │          │          │          │
+   └──────────┴──────────┴──────────┴──────────┴──────────┘
+                              │ Apache Kafka
+                    (domain events on named topics)
+                              │
+               ┌──────────────┴──────────────┐
+               │       Azure Functions        │
+               │  Outbox Relays + Scheduling  │
+               └─────────────────────────────┘
 ```
 
-### 9.12 Recommended Next Steps
+### Core Patterns
 
-- **Outbox relays:** Add SQL-based outbox relays for Campaign and EmailTemplate so domain events reach Kafka (`campaigns-events`, `template-events`).
-- **Redis:** Add Redis to AppHost and to Campaign (and later to a sending service) for execution snapshots and rate limiting.
-- **Campaign execution:** In `CampaignStartingDomainEventHandler`: transition to Running, freeze snapshot (e.g. Redis when available), publish `CampaignStarted` / `CampaignCompleted` to Kafka; consider idempotency.
-- **Email Sending and Analytics:** Implement when those domains are in scope; the architecture above describes the intended design.
+| Pattern | Where Used |
+|---|---|
+| **Outbox Pattern** | Contact, Template, and Campaign services; ensures domain events reach Kafka atomically |
+| **CQRS + MediatR** | Every feature is a command or query handler behind a `IRequest<T>` |
+| **Vertical Slice Architecture** | Each feature lives in its own folder with its own endpoint, handler, request, and response |
+| **Domain-Driven Design** | Aggregate roots (`Contact`, `Segment`, `EmailTemplate`, `Campaign`) own their invariants |
+| **gRPC** | Inter-service synchronous calls (e.g. Campaign → Segmentation, Campaign → Template) |
+| **Actor Model (Akka.NET)** | Email Sending Service pools 50 actors for high-throughput SMTP dispatch |
+
+---
+
+## Services
+
+### Contact Management API
+**Port 5100** · Cosmos DB + Elasticsearch
+
+Manages the contact database. Publishes `ContactCreated`, `ContactUpdated`, and `ContactDeleted` domain events. A Kafka consumer indexes contacts into Elasticsearch to enable fast full-text and field-based searches used by the Segmentation Service.
+
+### Segmentation Service
+**Port 5102** · Cosmos DB + Elasticsearch · gRPC
+
+Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasticsearch. Exposes gRPC endpoints (`ListSegmentContacts`, `GetSegment`) consumed by the Campaign Service to resolve recipients at send time.
+
+**Supported criteria operations:** `Equals`, `Contains`, `StartsWith`, `EndsWith`, `GreaterThan`, `LessThan`, `IsEmpty`, `IsNotEmpty`
+
+### Email Template Service
+**Port 5104** · SQL Server + Azure Blob Storage · gRPC
+
+Stores email template metadata in SQL Server and the rendered HTML + BeeFree JSON design in Azure Blob Storage. Supports publish/unpublish lifecycle. Exposes a gRPC endpoint (`GetHtmlEmailTemplate`) so the sending service can retrieve the compiled HTML at send time.
+
+### Campaign Service
+**Port 5108** · SQL Server + Redis · gRPC client
+
+Manages the full campaign lifecycle: **Draft → Scheduled → Starting → Running → Completed** (also supports Paused, Cancelled, Failed). Links a campaign to a segment, a template, and sender configuration. Uses Redis to cache resolved contacts and template data during execution. Calls Segmentation and Template services via gRPC.
+
+### Email Sending Service
+**Port 5110** · Akka.NET + Redis + Mailpit (dev)
+
+The high-throughput sending engine. A `TenantCoordinatorActor` manages per-tenant state; `CampaignCoordinatorActor` drives per-campaign batches; a pool of 50 `EmailSenderActor` workers dispatch via SMTP with circuit-breaker protection. Each email has contact-specific field substitution (e.g. `{{FirstName}}`) and HMAC-signed open/click tracking URLs injected before sending.
+
+### Analytics Service
+**Port 5106** · PostgreSQL + Redis
+
+Ingests `EmailSent`, `EmailFailed`, `EmailOpened`, and `LinkClicked` events from Kafka and aggregates them into campaign summaries. Materialized views are periodically refreshed for fast dashboard queries. Provides endpoints for campaign-level and per-link analytics.
+
+### API Gateway
+**Port 5000** · YARP
+
+Single entry point for the Angular frontend. Routes all `/api/*` requests to the appropriate backend service. Aggregates OpenAPI specs from every service and exposes them through a unified [Scalar](https://scalar.com) interactive documentation UI at `/scalar/v1`.
+
+### Azure Functions
+
+| Function | Trigger | Purpose |
+|---|---|---|
+| `PublishContactsEvents` | Cosmos DB Change Feed | Relays Contact outbox events to Kafka `contact-events` |
+| `PublishSegmentEvents` | Cosmos DB Change Feed | Relays Segment outbox events to Kafka `segment-events` |
+| `SyncTenantContactsToElasticSearch` | Cosmos DB Change Feed | Syncs contact documents to Elasticsearch on creation/update |
+| `TriggerScheduledCampaigns` | Timer (every 1 min) | Finds campaigns due to start and publishes `CampaignStartingDomainEvent` to Kafka |
+
+---
+
+## Technology Stack
+
+### Backend
+
+| Layer | Technology |
+|---|---|
+| Runtime | .NET 10 / ASP.NET Core (Minimal APIs) |
+| Orchestration | .NET Aspire |
+| Architecture | DDD · CQRS · Vertical Slice · Outbox Pattern |
+| Messaging | Apache Kafka (Confluent.Kafka) |
+| Actor System | Akka.NET |
+| CQRS Bus | MediatR |
+| ORM | Entity Framework Core 10 |
+| Inter-service RPC | gRPC (Grpc.AspNetCore) |
+| Reverse Proxy | YARP |
+| Serverless | Azure Functions v4 |
+
+### Databases & Storage
+
+| Store | Used By |
+|---|---|
+| Azure Cosmos DB (NoSQL) | Contact Management, Segmentation |
+| SQL Server | Campaign Service, Email Template Service |
+| PostgreSQL | Analytics Service |
+| Azure Blob Storage | Email Template HTML + JSON, images |
+| Redis | Campaign execution cache, rate limiting, analytics materialized views |
+| Elasticsearch | Contact search index, segment filtering |
+
+### Frontend
+
+| Technology | Version |
+|---|---|
+| Angular | 21.x |
+| Angular Material | 21.x |
+| TypeScript | 5.9 |
+| RxJS | 7.8 |
+| Email Editor | angular-email-editor (Unlayer) |
+
+### Observability
+
+- **OpenTelemetry** — distributed tracing, metrics, structured logs across all services
+- **Application Insights** — cloud monitoring sink
+- **Kibana** — Elasticsearch index explorer (dev, port 5601)
+- **Kafka UI** — topic browser (dev, port 8080)
+- **RedisInsight** — cache browser (dev, port 5540)
+- **Mailpit** — SMTP sink + email preview (dev, port 8025)
+
+---
+
+## Project Structure
+
+```
+InboxHero/
+├── src/
+│   ├── Aspire/
+│   │   ├── InboxHero.AppHost          # Orchestration: wires all services, infra, and tooling
+│   │   ├── InboxHero.ServiceDefaults  # OpenTelemetry, health checks, service discovery
+│   │   └── InboxHero.Shared.Aspire    # Shared Aspire extension methods
+│   ├── Services/
+│   │   ├── InboxHero.ApiGateway                    # YARP reverse proxy + OpenAPI aggregation
+│   │   ├── InboxHero.ContactManagementApi          # Contact CRUD + Elasticsearch indexing
+│   │   ├── InboxHero.SegmentationService           # Criteria-based dynamic segments
+│   │   ├── InboxHero.EmailTemplateService          # Template editor backend + Blob storage
+│   │   ├── InboxHero.CampaignService               # Campaign lifecycle management
+│   │   ├── InboxHero.EmailSendingService           # Akka.NET high-throughput SMTP sender
+│   │   ├── InboxHero.AnalyticsService              # Event aggregation + dashboards
+│   │   ├── InboxHero.AzureFunctions                # Contact & segment outbox relays
+│   │   └── InboxHero.CampaignService.AzureFunctions # Campaign scheduler
+│   ├── Shared/
+│   │   ├── InboxHero.Shared          # Kafka, Elasticsearch, Outbox, tenant middleware
+│   │   ├── InboxHero.Shared.Contracts # All domain events and inter-service DTOs
+│   │   └── InboxHero.Shared.Kernel   # DDD base classes (AggregateRoot, DomainEvent, etc.)
+│   └── Web/
+│       └── InboxHero.Web             # Angular 21 SPA
+├── InboxHero.sln
+└── global.json
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+| Tool | Version |
+|---|---|
+| [.NET SDK](https://dotnet.microsoft.com/download) | 10.0 or later |
+| [Node.js](https://nodejs.org) | 22 LTS |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | latest |
+| [Azure Functions Core Tools](https://learn.microsoft.com/en-us/azure/azure-functions/functions-run-local) | v4 |
+
+> All infrastructure (Kafka, Cosmos DB emulator, SQL Server, PostgreSQL, Elasticsearch, Redis, Azurite, Mailpit) is started automatically by .NET Aspire via Docker containers.
+
+### Install the Aspire workload
+
+```bash
+dotnet workload install aspire
+```
+
+### Restore dependencies
+
+```bash
+dotnet restore InboxHero.sln
+cd src/Web/InboxHero.Web && npm install
+```
+
+---
+
+## Running the App
+
+Start the full stack with a single command from the AppHost:
+
+```bash
+dotnet run --project src/Aspire/InboxHero.AppHost
+```
+
+The Aspire dashboard opens automatically and shows all services, logs, and traces. Once everything is healthy:
+
+| URL | Description |
+|---|---|
+| `http://localhost:4200` | Angular Web UI |
+| `http://localhost:5000/scalar/v1` | Interactive API docs (Scalar) |
+| `http://localhost:8025` | Mailpit — view sent emails in dev |
+| `http://localhost:8080` | Kafka UI |
+| `http://localhost:5601` | Kibana (Elasticsearch) |
+| `http://localhost:5540` | RedisInsight |
+
+---
+
+## Kafka Topics
+
+Each domain has a primary topic and a dead-letter queue (DLQ):
+
+| Topic | Producer | Consumers |
+|---|---|---|
+| `contact-events` | Azure Functions (Cosmos trigger) | Segmentation, Contact (ES indexer) |
+| `contact-events-dlq` | Kafka (auto) | — |
+| `segment-events` | Azure Functions (Cosmos trigger) | — |
+| `segment-events-dlq` | Kafka (auto) | — |
+| `template-events` | Email Template Service | Campaign Service |
+| `template-events-dlq` | Kafka (auto) | — |
+| `campaign-events` | Campaign Azure Functions | Campaign Service, Email Sending |
+| `campaign-events-dlq` | Kafka (auto) | — |
+| `email-events` | Email Sending Service | Campaign Service, Analytics |
+| `email-events-dlq` | Kafka (auto) | — |
+| `analytics-events` | Analytics Service | — |
+| `analytics-events-dlq` | Kafka (auto) | — |
+
+---
+
+## API Gateway & Documentation
+
+All client traffic flows through the YARP API Gateway on port **5000**. Routes:
+
+| Prefix | Backend Service |
+|---|---|
+| `/api/contacts` | Contact Management API |
+| `/api/segments` | Segmentation Service |
+| `/api/templates`, `/api/images` | Email Template Service |
+| `/api/campaigns` | Campaign Service |
+| `/api/analytics` | Analytics Service |
+
+The gateway aggregates OpenAPI specs from every service. Visit `/scalar/v1` for an interactive playground with full request/response schemas.
+
+---
+
+## Roadmap
+
+### Planned Features
+
+- [ ] **Authentication & RBAC** — Azure AD B2C or IdentityServer integration; role-based access per tenant
+- [ ] **Campaign A/B Testing** — Split audience between template variants and compare results
+- [ ] **Webhooks** — Notify external systems on campaign completion, bounces, or unsubscribes
+- [ ] **Data Import / Export** — CSV bulk import and export for contacts
+- [ ] **Subscription Preferences Center** — Self-service unsubscribe and topic preferences
+- [ ] **Campaign Approval Workflow** — Require a second reviewer before a campaign can be scheduled
+- [ ] **API Key Management** — Issue and revoke per-tenant API keys for programmatic access
+- [ ] **GDPR / CCPA Compliance** — Right-to-erasure, consent tracking, and data-export flows
+- [ ] **Predictive Send-Time Optimization** — ML model to recommend the best send time per contact
+- [ ] **AI-Powered Segmentation** — Natural language criteria builder backed by an LLM
+- [ ] **Multi-Channel Sending** — SMS and push notification adapters alongside email
+- [ ] **Template Marketplace** — Shared library of community-contributed email templates
+- [ ] **Real-Time Analytics Refresh** — WebSocket / SignalR push for live dashboard updates
+- [ ] **Cost Reporting** — Per-tenant send volume and estimated cost dashboards
+- [ ] **Plugin System** — Extensible segmentation criteria via a plug-in interface

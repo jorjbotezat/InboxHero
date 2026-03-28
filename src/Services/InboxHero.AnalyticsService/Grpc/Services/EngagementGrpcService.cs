@@ -1,0 +1,56 @@
+using Grpc.Core;
+using Google.Protobuf;
+using Google.Protobuf.WellKnownTypes;
+using Microsoft.EntityFrameworkCore;
+
+namespace InboxHero.AnalyticsService.Grpc.Services;
+
+public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : EngagementExport.EngagementExportBase
+{
+    public override async Task StreamEngagement(
+        StreamEngagementRequest request, 
+        IServerStreamWriter<EngagementEventResponse> responseStream, 
+        ServerCallContext context)
+    {
+        var query = dbContext.AnalyticsEvents
+            .AsNoTracking()
+            .Where(e => e.EventType == AnalyticsEventType.EmailOpened || e.EventType == AnalyticsEventType.LinkClicked);
+
+        if (!string.IsNullOrEmpty(request.CampaignId) && Guid.TryParse(request.CampaignId, out var campaignId))
+        {
+            query = query.Where(e => e.CampaignId == campaignId);
+        }
+
+        var engagementEvents = query
+            .OrderBy(e => e.Timestamp)
+            .AsAsyncEnumerable();
+
+        var idBuffer = new byte[16];
+
+        await foreach (var e in engagementEvents.WithCancellation(context.CancellationToken))
+        {
+            var response = new EngagementEventResponse
+            {
+                EventType = e.EventType.ToString(),
+                Url = e.Url,
+                Timestamp = Timestamp.FromDateTimeOffset(e.Timestamp),
+            };
+
+            if (e.CampaignId.TryWriteBytes(idBuffer))
+                response.CampaignId = ByteString.CopyFrom(idBuffer);
+
+            if (e.ContactId.TryWriteBytes(idBuffer))
+                response.ContactId = ByteString.CopyFrom(idBuffer);
+
+            if (e.TenantId.TryWriteBytes(idBuffer))
+                response.TenantId = ByteString.CopyFrom(idBuffer);
+
+            if (e.LinkId.HasValue && e.LinkId.Value.TryWriteBytes(idBuffer))
+            {
+                response.LinkId = ByteString.CopyFrom(idBuffer);
+            }
+
+            await responseStream.WriteAsync(response);
+        }
+    }
+}

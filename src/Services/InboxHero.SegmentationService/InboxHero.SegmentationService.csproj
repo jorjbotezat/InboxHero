@@ -35,8 +35,4 @@
     <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Infrastructure\Repositories\" />
-  </ItemGroup>
-
 </Project>

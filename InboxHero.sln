@@ -59,6 +59,14 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.AnalyticsService"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.EmailSendingService", "src\Services\InboxHero.EmailSendingService\InboxHero.EmailSendingService.csproj", "{9DADB265-A0A6-45AE-8295-1BF3989CC86F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.EngagementProjectionService", "src\Services\InboxHero.EngagementProjectionService\InboxHero.EngagementProjectionService.csproj", "{B77D985E-1454-4650-B706-89BF8C1FB36F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Services", "Services", "{4353066B-F410-E540-F593-55E469B78A5F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.EngagementProjectionService.Tests", "tests\Services\InboxHero.EngagementProjectionService.Tests\InboxHero.EngagementProjectionService.Tests.csproj", "{96CA5414-119A-4B83-AFF2-128C1E271281}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -267,6 +275,30 @@ Global
 		{9DADB265-A0A6-45AE-8295-1BF3989CC86F}.Release|x64.Build.0 = Release|Any CPU
 		{9DADB265-A0A6-45AE-8295-1BF3989CC86F}.Release|x86.ActiveCfg = Release|Any CPU
 		{9DADB265-A0A6-45AE-8295-1BF3989CC86F}.Release|x86.Build.0 = Release|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Debug|x64.Build.0 = Debug|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Debug|x86.Build.0 = Debug|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Release|x64.ActiveCfg = Release|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Release|x64.Build.0 = Release|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Release|x86.ActiveCfg = Release|Any CPU
+		{B77D985E-1454-4650-B706-89BF8C1FB36F}.Release|x86.Build.0 = Release|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Debug|x64.Build.0 = Debug|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Debug|x86.Build.0 = Debug|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Release|Any CPU.Build.0 = Release|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Release|x64.ActiveCfg = Release|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Release|x64.Build.0 = Release|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Release|x86.ActiveCfg = Release|Any CPU
+		{96CA5414-119A-4B83-AFF2-128C1E271281}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -290,6 +322,9 @@ Global
 		{A2F1978F-9D8E-4E15-8482-4FDD44DC1DC8} = {328E8B96-0AAF-42B9-979C-996186DBF81E}
 		{767DCDBD-F014-32E4-204E-27B2A333A10B} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 		{9DADB265-A0A6-45AE-8295-1BF3989CC86F} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
+		{B77D985E-1454-4650-B706-89BF8C1FB36F} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
+		{4353066B-F410-E540-F593-55E469B78A5F} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{96CA5414-119A-4B83-AFF2-128C1E271281} = {4353066B-F410-E540-F593-55E469B78A5F}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {74360D3B-C16C-49D4-9732-6BB119A07EB7}

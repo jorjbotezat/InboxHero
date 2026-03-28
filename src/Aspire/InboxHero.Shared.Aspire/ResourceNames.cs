@@ -49,6 +49,7 @@ public static class ResourceNames
         public const string AnalyticsService = "inboxhero-analyticsservice";
         public const string ContactManagementService = "inboxhero-contactmanagement";
         public const string EmailSendingService = "inboxhero-emailsendingservice";
+        public const string EngagementProjectionService = "inboxhero-engagementprojectionservice";
     }
 
     /// <summary>
@@ -57,5 +58,8 @@ public static class ResourceNames
     public static class ElasticsearchIndex
     {
         public const string Contacts = "contacts";
+        public const string ContactCampaignInteractions = "contact-campaign-interactions";
+        public const string ContactLinkClicks = "contact-link-clicks";
+        public const string CampaignEngagements = "campaign-engagements";
     }
 }

@@ -8,4 +8,8 @@ public enum CriteriaOperation
     Contains,
     GreaterThan,
     LessThan,
+    HasOpenedCampaign,
+    HasNotOpenedCampaign,
+    HasClickedLink,
+    HasNotClickedLink
 }

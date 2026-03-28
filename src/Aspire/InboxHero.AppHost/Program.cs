@@ -139,6 +139,19 @@ var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(R
     .WithEndpoint("https", e => e.Port = 5107)
     .WithIconName("ChartMultiple", IconVariant.Filled);
 
+var engagementProjectionService = builder.AddProject<Projects.InboxHero_EngagementProjectionService>(ResourceNames.Services.EngagementProjectionService)
+    .WithReference(kafka)
+    .WaitFor(kafka)
+    .WithReference(elasticsearch)
+    .WaitFor(elasticsearch)
+    .WithReference(analyticsService)
+    .WaitFor(analyticsService)
+    .EnsureTopicExists(kafka, TopicNames.AnalyticsEvents)
+    .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
+    .WithEndpoint("http", e => e.Port = 5112)
+    .WithEndpoint("https", e => e.Port = 5113)
+    .WithIconName("ProjectionScreen", IconVariant.Filled);
+
 var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(ResourceNames.Services.CampaignService)
     .WithReference(sqlServer.AddDatabase(ResourceNames.CampaignDb))
     .WaitFor(sqlServer)

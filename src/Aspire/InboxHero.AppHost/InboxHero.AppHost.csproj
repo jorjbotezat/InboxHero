@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\Services\InboxHero.EmailSendingService\InboxHero.EmailSendingService.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.SegmentationService\InboxHero.SegmentationService.csproj" />
     <ProjectReference Include="..\InboxHero.Shared.Aspire\InboxHero.Shared.Aspire.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="..\..\Services\InboxHero.EngagementProjectionService\InboxHero.EngagementProjectionService.csproj" />
   </ItemGroup>
 
   <!-- Run npm install for the Angular project before build -->

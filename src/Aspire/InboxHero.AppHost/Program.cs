@@ -5,6 +5,19 @@ using Microsoft.Extensions.DependencyInjection;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
+var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService);
+var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>(ResourceNames.Services.SegmentationService);
+var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(ResourceNames.Services.CampaignService);
+var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateService>(ResourceNames.Services.EmailTemplateService);
+var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingService>(ResourceNames.Services.EmailSendingService);
+var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(ResourceNames.Services.AnalyticsService);
+var engagementProjectionService = builder.AddProject<Projects.InboxHero_EngagementProjectionService>(ResourceNames.Services.EngagementProjectionService);
+var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions");
+var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions");
+var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway");
+var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start");
+
+
 #pragma warning disable ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 var cosmos = builder.AddAzureCosmosDB(ResourceNames.Cosmos)
     .RunAsPreviewEmulator(options =>
@@ -73,7 +86,7 @@ var storage = builder.AddAzureStorage("inboxHero-storage")
 
 var blobs = storage.AddBlobs(ResourceNames.TemplateStorage);
 
-var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService)
+contactServices
     .WithReference(contactDb)
     .WaitFor(contactDb)
     .WithReference(kafka)
@@ -86,20 +99,9 @@ var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi
     .WithEndpoint("https", e => e.Port = 5101)
     .WithIconName("BookContacts", IconVariant.Filled);
 
-builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions")
-    .WithHostStorage(storage)
-    .WaitFor(storage)
-    .WithReference(cosmos)
-    .WaitFor(cosmos)
-    .WithReference(kafka)
-    .WaitFor(kafka)
-    .WithReference(elasticsearch)
-    .WaitFor(elasticsearch)
-    .WithEndpoint("http", e => { e.Port = 7071; e.TargetPort = 7071; });
+var segmentDb= cosmos.AddCosmosDatabase(ResourceNames.SegmentationDb, ResourceNames.CosmosDatabase.Segmentation);
 
-var segmentDb = cosmos.AddCosmosDatabase(ResourceNames.SegmentationDb, ResourceNames.CosmosDatabase.Segmentation);
-
-var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>(ResourceNames.Services.SegmentationService)
+segmentationService
     .WithReference(segmentDb)
     .WaitFor(segmentDb)
     .WithReference(elasticsearch)
@@ -112,7 +114,7 @@ var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationServ
     .WithEndpoint("https", e => e.Port = 5103)
     .WithIconName("Filter", IconVariant.Filled);
 
-var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateService>(ResourceNames.Services.EmailTemplateService)
+emailTemplateService
     .WithReference(emailTemplateDb)
     .WaitFor(emailTemplateDb)
     .WithReference(blobs)
@@ -125,7 +127,7 @@ var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateSe
     .WithEndpoint("https", e => e.Port = 5105)
     .WithIconName("ContentView", IconVariant.Filled);
 
-var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(ResourceNames.Services.AnalyticsService)
+analyticsService
     .WithReference(analyticsDb)
     .WaitFor(analyticsDb)
     .WithReference(kafka)
@@ -139,7 +141,22 @@ var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(R
     .WithEndpoint("https", e => e.Port = 5107)
     .WithIconName("ChartMultiple", IconVariant.Filled);
 
-var engagementProjectionService = builder.AddProject<Projects.InboxHero_EngagementProjectionService>(ResourceNames.Services.EngagementProjectionService)
+azureFunctions
+    .WithHostStorage(storage)
+    .WaitFor(storage)
+    .WithReference(cosmos)
+    .WaitFor(cosmos)
+    .WithReference(kafka)
+    .WaitFor(kafka)
+    .WithReference(elasticsearch)
+    .WaitFor(elasticsearch)
+    .WithReference(analyticsService)
+    .WaitFor(analyticsService)
+    .WithReference(contactServices)
+    .WaitFor(contactServices)
+    .WithEndpoint("http", e => { e.Port = 7071; e.TargetPort = 7071; });
+
+engagementProjectionService
     .WithReference(kafka)
     .WaitFor(kafka)
     .WithReference(elasticsearch)
@@ -152,7 +169,7 @@ var engagementProjectionService = builder.AddProject<Projects.InboxHero_Engageme
     .WithEndpoint("https", e => e.Port = 5113)
     .WithIconName("ProjectionScreen", IconVariant.Filled);
 
-var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(ResourceNames.Services.CampaignService)
+campaignService
     .WithReference(sqlServer.AddDatabase(ResourceNames.CampaignDb))
     .WaitFor(sqlServer)
     .WithReference(kafka)
@@ -172,7 +189,7 @@ var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "latest")
     .WithEndpoint(port: 1025, targetPort: 1025, name: "smtp", scheme: "tcp", isProxied: false)
     .WithLifetime(ContainerLifetime.Persistent);
 
-var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingService>(ResourceNames.Services.EmailSendingService)
+emailSendingService
     .WithReference(kafka)
     .WaitFor(kafka)
     .WithReference(redis)
@@ -191,7 +208,7 @@ var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingServ
     .WithIconName("Mail", IconVariant.Filled);
 
 // API Gateway - aggregates all services with YARP and Scalar UI
-var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway")
+apiGateway
     .WithReference(contactServices)
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
@@ -210,14 +227,15 @@ builder.AddDevTunnel("inboxhero-gateway")
     .WithAnonymousAccess();
 
 // Angular Web Frontend
-builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start")
+ui
     .WithReference(apiGateway)
     .WaitFor(apiGateway)
     .WithHttpEndpoint(targetPort: 4200)
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
 
-builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions")
+campaingAzureFunctions
+    .WithHostStorage(storage)
     .WithReference(campaignService)
     .WithReference(kafka)
     .WaitFor(kafka)

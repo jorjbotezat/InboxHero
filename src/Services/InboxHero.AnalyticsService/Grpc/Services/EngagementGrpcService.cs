@@ -21,6 +21,12 @@ public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : Engage
             query = query.Where(e => e.CampaignId == campaignId);
         }
 
+        if (request.TenantId is { Length: 16 })
+        {
+            var tenantId = new Guid(request.TenantId.Span);
+            query = query.Where(e => e.TenantId == tenantId);
+        }
+
         var engagementEvents = query
             .OrderBy(e => e.Timestamp)
             .AsAsyncEnumerable();

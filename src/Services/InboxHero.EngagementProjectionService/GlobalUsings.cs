@@ -1,6 +1,6 @@
-﻿global using InboxHero.AnalyticsService.Grpc;
-global using InboxHero.EngagementProjectionService.Domain;
+﻿global using InboxHero.EngagementProjectionService.Domain;
 global using InboxHero.EngagementProjectionService;
+global using InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
 global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Contracts.Analytics;
 global using InboxHero.Shared.Contracts.Campaigns;

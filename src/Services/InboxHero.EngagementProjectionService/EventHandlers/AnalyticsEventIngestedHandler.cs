@@ -1,8 +1,6 @@
 ﻿namespace InboxHero.EngagementProjectionService.EventHandlers;
 
-public sealed class AnalyticsEventIngestedHandler(
-    ElasticsearchClient esClient,
-    ILogger<AnalyticsEventIngestedHandler> logger)
+public sealed class AnalyticsEventIngestedHandler(IEngagementElasticsearchWriter esWriter)
     : IRequestHandler<AnalyticsEventIngested>
 {
     public async Task Handle(AnalyticsEventIngested request, CancellationToken ct)
@@ -21,11 +19,10 @@ public sealed class AnalyticsEventIngestedHandler(
 
     private async Task UpdateCampaignEngagementListAsync(Guid campaignId, Guid contactId, string fieldName, CancellationToken ct)
     {
-        var docId = campaignId.ToString();
-        var contactIdStr = contactId.ToString();
+        var docId = campaignId.ToString("N");
+        var contactIdStr = contactId.ToString("N");
 
-        // Script ensures uniqueness using .contains check before adding
-        var response = await esClient.UpdateAsync<object, object>(
+        await esWriter.UpdateAsync(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
             docId,
             u => u
@@ -39,19 +36,13 @@ public sealed class AnalyticsEventIngestedHandler(
                     { fieldName == "openerIds" ? "clickerIds" : "openerIds", Array.Empty<string>() }
                 }),
             ct);
-
-        if (!response.IsSuccess())
-        {
-            logger.LogError("Failed to update campaign engagement list for {CampaignId}: {Error}", campaignId, response.DebugInformation);
-        }
     }
 
     private async Task ProcessEmailOpenedAsync(AnalyticsEventIngested request, CancellationToken ct)
     {
-        // Document ID: {tenantId}:{contactId}:{campaignId}
-        var docId = $"{request.TenantId}:{request.ContactId}:{request.CampaignId}";
+        var docId = $"{request.TenantId:N}:{request.ContactId:N}:{request.CampaignId:N}";
 
-        var response = await esClient.UpdateAsync<object, object>(
+        await esWriter.UpdateAsync(
             ResourceNames.ElasticsearchIndex.ContactCampaignInteractions,
             docId,
             u => u
@@ -68,16 +59,11 @@ public sealed class AnalyticsEventIngestedHandler(
                     lastOpenedAt = request.Timestamp
                 }),
             ct);
-
-        if (!response.IsSuccess())
-        {
-            logger.LogError("Failed to upsert contact-campaign-interaction for {DocId}: {Error}", docId, response.DebugInformation);
-        }
     }
 
     private async Task ProcessLinkClickedAsync(AnalyticsEventIngested request, CancellationToken ct)
     {
-        var response = await esClient.IndexAsync(
+        await esWriter.IndexAsync(
             new
             {
                 tenantId = request.TenantId,
@@ -89,10 +75,5 @@ public sealed class AnalyticsEventIngestedHandler(
             },
             idx => idx.Index(ResourceNames.ElasticsearchIndex.ContactLinkClicks),
             ct);
-
-        if (!response.IsSuccess())
-        {
-            logger.LogError("Failed to index contact-link-click for {ContactId} in {CampaignId}: {Error}", request.ContactId, request.CampaignId, response.DebugInformation);
-        }
     }
 }

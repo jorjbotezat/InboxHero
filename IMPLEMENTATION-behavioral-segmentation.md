@@ -59,9 +59,9 @@ Consumes the `analytics-events` topic using a dedicated consumer group: `engagem
 
 ### Rebuild Mechanism (Durable Functions / gRPC)
 Allows manual or scheduled reconstruction of all Elasticsearch indexes for a specific tenant without exposing a public HTTP endpoint.
-- A background orchestration (Durable Function) initiates the rebuild, scoped to a tenant or globally for all tenants.
-- The orchestrator calls `AnalyticsService` via gRPC server-side streaming to export historical engagement events.
-- `EngagementProjectionService` consumes the stream and processes thousands of events efficiently using Elasticsearch bulk indexing.
+- A background orchestration (`InboxHero.AzureFunctions` Durable Function) initiates the rebuild, scoped to a tenant or globally for all tenants.
+- The orchestrator uses a gRPC client to call `AnalyticsService` (via `EngagementGrpcService`) with server-side streaming to export historical engagement events.
+- The Durable Functions worker in `InboxHero.AzureFunctions` consumes the stream and writes directly to Elasticsearch using bulk indexing, bypassing the Kafka-based `EngagementProjectionService` path during rebuilds.
 
 ---
 

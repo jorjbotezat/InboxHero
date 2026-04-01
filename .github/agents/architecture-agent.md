@@ -160,7 +160,7 @@ Tracking is handled **inside AnalyticsService** (no separate TrackingService):
 4. `NpgsqlOutboxProcessor` publishes to Kafka `analytics-events`
 5. `AnalyticsEventIngestedHandler` inserts into `AnalyticsEvents` table (`ON CONFLICT DO NOTHING`)
 6. `MaterializedViewRefreshService` refreshes `mv_campaign_summaries` and `mv_campaign_link_summaries` every 30s
-7. *(Planned)* **`InteractionProcessorService`** consumes `analytics-events` in a **dedicated consumer group**, keeps open/click `AnalyticsEventIngested` messages, and projects behavioral Elasticsearch documents for segmentation
+7. **`InboxHero.EngagementProjectionService`** consumes `analytics-events` in a **dedicated consumer group**, keeps open/click `AnalyticsEventIngested` messages, and projects behavioral Elasticsearch documents for segmentation
 
 ---
 

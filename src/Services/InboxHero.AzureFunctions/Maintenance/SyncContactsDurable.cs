@@ -134,7 +134,7 @@ public sealed class SyncContactsDurable(
             .IndexMany(contacts, (descriptor, doc) =>
                 descriptor.Id(ContactSearchDocument.ComposeEsId(Guid.Parse(doc.TenantId), Guid.Parse(doc.Id)))));
 
-        if (!response.IsSuccess())
+        if (!response.IsValidResponse)
         {
             throw new Exception($"Failed to bulk index contacts: {response.DebugInformation}");
         }

@@ -21,8 +21,16 @@ public sealed class RebuildEngagementDurable(
         FunctionContext executionContext)
     {
         var logger = executionContext.GetLogger(nameof(RebuildEngagementHttpStarter));
+        var tenantId = req.Query["tenantId"];
 
-        string instanceId = await client.ScheduleNewOrchestrationInstanceAsync(nameof(RebuildEngagementOrchestrator));
+        if (!string.IsNullOrWhiteSpace(tenantId) && !Guid.TryParse(tenantId, out _))
+        {
+            var badRequest = req.CreateResponse(System.Net.HttpStatusCode.BadRequest);
+            await badRequest.WriteStringAsync("Invalid tenantId: must be a valid GUID.");
+            return badRequest;
+        }
+
+        string instanceId = await client.ScheduleNewOrchestrationInstanceAsync(nameof(RebuildEngagementOrchestrator), tenantId);
         logger.LogInformation("Started engagement rebuild orchestration with ID = '{instanceId}'.", instanceId);
 
         return await client.CreateCheckStatusResponseAsync(req, instanceId);
@@ -33,46 +41,53 @@ public sealed class RebuildEngagementDurable(
         [OrchestrationTrigger] TaskOrchestrationContext context)
     {
         var logger = context.CreateReplaySafeLogger(nameof(RebuildEngagementOrchestrator));
+        var requestedTenantId = context.GetInput<string>();
 
-        // 1. Get all campaigns that have engagement data
-        var campaignIds = await context.CallActivityAsync<List<string>>(nameof(GetAllCampaignsWithEngagementActivity));
-        
+        // 1. Discover campaigns — optionally scoped to a specific tenant
+        var campaignIds = await context.CallActivityAsync<List<string>>(
+            nameof(GetAllCampaignsWithEngagementActivity), requestedTenantId);
+
         if (campaignIds.Count == 0) return "No campaigns found to rebuild.";
 
         logger.LogInformation("Found {Count} campaigns. Starting parallel rebuild...", campaignIds.Count);
 
         // 2. Fan-out: Rebuild each campaign in parallel
-        var tasks = campaignIds.Select(id => 
+        var tasks = campaignIds.Select(id =>
             context.CallActivityAsync<int>(nameof(RebuildSingleCampaignEngagementActivity), id)).ToList();
 
         await Task.WhenAll(tasks);
 
         var totalEvents = tasks.Sum(t => t.Result);
-        return $"Successfully rebuilt engagement indexes for {campaignIds.Count} campaigns ({totalEvents} total events).";
+        var scope = string.IsNullOrWhiteSpace(requestedTenantId) ? "all tenants" : $"tenant {requestedTenantId}";
+        return $"Successfully rebuilt engagement indexes for {campaignIds.Count} campaigns ({totalEvents} total events) [{scope}].";
     }
 
     [Function(nameof(GetAllCampaignsWithEngagementActivity))]
     public async Task<List<string>> GetAllCampaignsWithEngagementActivity(
-        [ActivityTrigger] object? input,
+        [ActivityTrigger] string? tenantId,
         FunctionContext executionContext)
     {
         var logger = executionContext.GetLogger(nameof(GetAllCampaignsWithEngagementActivity));
         var campaignIds = new HashSet<string>();
 
+        var grpcRequest = new StreamEngagementRequest();
+        if (!string.IsNullOrWhiteSpace(tenantId))
+            grpcRequest.TenantId = Google.Protobuf.ByteString.CopyFrom(Guid.Parse(tenantId).ToByteArray());
+
         try
         {
-            var stream = engagementClient.StreamEngagement(new StreamEngagementRequest());
+            var stream = engagementClient.StreamEngagement(grpcRequest);
             await foreach (var e in stream.ResponseStream.ReadAllAsync())
             {
                 if (e.CampaignId.Length == 16)
                 {
-                    campaignIds.Add(new Guid(e.CampaignId.Span).ToString());
+                    campaignIds.Add(new Guid(e.CampaignId.Span).ToString("N"));
                 }
             }
         }
         catch (RpcException ex)
         {
-            logger.LogError(ex, "gRPC error while discovering campaigns for rebuild.");
+            logger.LogError(ex, "gRPC error while discovering campaigns for rebuild (tenant: {TenantId}).", tenantId ?? "all");
             throw;
         }
 
@@ -104,11 +119,11 @@ public sealed class RebuildEngagementDurable(
 
                 events.Add(new EngagementEventDto
                 {
-                    TenantId = new Guid(e.TenantId.Span).ToString(),
-                    ContactId = new Guid(e.ContactId.Span).ToString(),
-                    CampaignId = new Guid(e.CampaignId.Span).ToString(),
+                    TenantId = new Guid(e.TenantId.Span).ToString("N"),
+                    ContactId = new Guid(e.ContactId.Span).ToString("N"),
+                    CampaignId = new Guid(e.CampaignId.Span).ToString("N"),
                     EventType = e.EventType,
-                    LinkId = e.LinkId != null && e.LinkId.Length == 16 ? new Guid(e.LinkId.Span).ToString() : null,
+                    LinkId = e.LinkId != null && e.LinkId.Length == 16 ? new Guid(e.LinkId.Span).ToString("N") : null,
                     Url = e.Url,
                     Timestamp = e.Timestamp.ToDateTimeOffset()
                 });
@@ -146,7 +161,7 @@ public sealed class RebuildEngagementDurable(
                     .Doc(doc)
                     .DocAsUpsert(true)));
 
-            if (!response.IsSuccess())
+            if (!response.IsValidResponse)
                 throw new Exception($"Bulk update interactions failed: {response.DebugInformation}");
         }
 
@@ -159,7 +174,7 @@ public sealed class RebuildEngagementDurable(
             campaignId,
             u => u.Doc(new { openerIds, clickerIds }).DocAsUpsert(true));
 
-        if (!updateResponse.IsSuccess())
+        if (!updateResponse.IsValidResponse)
             throw new Exception($"Update campaign engagement list failed: {updateResponse.DebugInformation}");
 
         // C. Detailed Clicks
@@ -170,7 +185,7 @@ public sealed class RebuildEngagementDurable(
                 tenantId = Guid.Parse(e.TenantId),
                 contactId = Guid.Parse(e.ContactId),
                 campaignId = Guid.Parse(e.CampaignId),
-                linkId = e.LinkId != null ? Guid.Parse(e.LinkId) : Guid.Empty,
+                linkId = e.LinkId != null ? Guid.Parse(e.LinkId) : (Guid?)null,
                 url = e.Url,
                 timestamp = e.Timestamp
             }).ToList();
@@ -181,7 +196,7 @@ public sealed class RebuildEngagementDurable(
                 .Index(ResourceNames.ElasticsearchIndex.ContactLinkClicks)
                 .IndexMany(clicks));
 
-            if (!bulkResponse.IsSuccess())
+            if (!bulkResponse.IsValidResponse)
                 throw new Exception($"Bulk index link clicks failed: {bulkResponse.DebugInformation}");
         }
 

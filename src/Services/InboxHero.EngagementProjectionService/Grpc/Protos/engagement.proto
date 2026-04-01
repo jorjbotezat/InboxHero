@@ -12,6 +12,7 @@ service EngagementExport {
 
 message StreamEngagementRequest {
   optional string campaign_id = 1;
+  optional bytes tenant_id = 2;
 }
 
 message EngagementEventResponse {

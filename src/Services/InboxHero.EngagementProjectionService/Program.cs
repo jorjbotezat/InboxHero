@@ -10,10 +10,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.AddElasticsearchClient(ResourceNames.Elasticsearch);
 builder.Services.AddElasticsearchIndexes(typeof(IEngagementProjectionServiceMarker));
 
-builder.Services.AddGrpcClient<EngagementExport.EngagementExportClient>(o =>
-{
-    o.Address = new($"https://{ResourceNames.Services.AnalyticsService}");
-});
+builder.Services.AddSingleton<IEngagementElasticsearchWriter, EngagementElasticsearchWriter>();
 
 builder.Services.AddMediatR(config =>
 {
@@ -39,10 +36,11 @@ var app = builder.Build();
 
 app.MapDefaultEndpoints();
 
+await app.EnsureElasticsearchIndexesAsync();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    await app.EnsureElasticsearchIndexesAsync();
 }
 
 if (!app.Environment.IsDevelopment())

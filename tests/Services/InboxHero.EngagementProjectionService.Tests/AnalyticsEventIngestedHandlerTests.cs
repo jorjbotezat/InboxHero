@@ -2,6 +2,7 @@
 using Xunit;
 using InboxHero.Shared.Aspire;
 using InboxHero.Shared.Contracts.Analytics;
+using InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Elastic.Clients.Elasticsearch;
@@ -11,15 +12,15 @@ namespace InboxHero.EngagementProjectionService.Tests;
 
 public class AnalyticsEventIngestedHandlerTests
 {
-    private readonly ElasticsearchClient _esClient;
+    private readonly IEngagementElasticsearchWriter _esWriter;
     private readonly ILogger<AnalyticsEventIngestedHandler> _logger;
     private readonly AnalyticsEventIngestedHandler _handler;
 
     public AnalyticsEventIngestedHandlerTests()
     {
-        _esClient = Substitute.For<ElasticsearchClient>();
+        _esWriter = Substitute.For<IEngagementElasticsearchWriter>();
         _logger = Substitute.For<ILogger<AnalyticsEventIngestedHandler>>();
-        _handler = new AnalyticsEventIngestedHandler(_esClient, _logger);
+        _handler = new AnalyticsEventIngestedHandler(_esWriter);
     }
 
     [Fact]
@@ -39,22 +40,19 @@ public class AnalyticsEventIngestedHandlerTests
             IpHash: "hashed-ip"
         );
 
-        _esClient.UpdateAsync<object, object>(Arg.Any<IndexName>(), Arg.Any<Id>(), Arg.Any<Action<UpdateRequestDescriptor<object, object>>>(), Arg.Any<CancellationToken>())
-            .Returns(new UpdateResponse<object>());
-
         // Act
         await _handler.Handle(@event, CancellationToken.None);
 
         // Assert
-        // 1. Granular index update
-        await _esClient.Received().UpdateAsync<object, object>(
+        // 1. Contact-campaign-interactions index update
+        await _esWriter.Received().UpdateAsync(
             ResourceNames.ElasticsearchIndex.ContactCampaignInteractions,
             Arg.Any<Id>(),
             Arg.Any<Action<UpdateRequestDescriptor<object, object>>>(),
             Arg.Any<CancellationToken>());
 
-        // 2. Campaign list update
-        await _esClient.Received().UpdateAsync<object, object>(
+        // 2. Campaign engagement list update
+        await _esWriter.Received().UpdateAsync(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
             Arg.Is<Id>(id => id.ToString() == @event.CampaignId.ToString()),
             Arg.Any<Action<UpdateRequestDescriptor<object, object>>>(),
@@ -78,24 +76,18 @@ public class AnalyticsEventIngestedHandlerTests
             IpHash: "hashed-ip"
         );
 
-        _esClient.IndexAsync(Arg.Any<object>(), Arg.Any<Action<IndexRequestDescriptor<object>>>(), Arg.Any<CancellationToken>())
-            .Returns(new IndexResponse());
-
-        _esClient.UpdateAsync<object, object>(Arg.Any<IndexName>(), Arg.Any<Id>(), Arg.Any<Action<UpdateRequestDescriptor<object, object>>>(), Arg.Any<CancellationToken>())
-            .Returns(new UpdateResponse<object>());
-
         // Act
         await _handler.Handle(@event, CancellationToken.None);
 
         // Assert
         // 1. Granular click index
-        await _esClient.Received().IndexAsync(
+        await _esWriter.Received().IndexAsync(
             Arg.Any<object>(),
             Arg.Any<Action<IndexRequestDescriptor<object>>>(),
             Arg.Any<CancellationToken>());
 
-        // 2. Campaign list update
-        await _esClient.Received().UpdateAsync<object, object>(
+        // 2. Campaign engagement list update
+        await _esWriter.Received().UpdateAsync(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
             Arg.Is<Id>(id => id.ToString() == @event.CampaignId.ToString()),
             Arg.Any<Action<UpdateRequestDescriptor<object, object>>>(),

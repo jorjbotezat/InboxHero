@@ -34,7 +34,7 @@ public sealed class ElasticQueryFactory
 
         // Nested group (AND / OR)
         var queries = criteria.SubCriteria!
-            .Select(BuildSegmentQuery)
+            .Select(sc => BuildSegmentQuery(sc))
             .ToList();
 
         return criteria.SegmentOperation switch

@@ -1,5 +1,6 @@
 ﻿using Microsoft.Azure.Functions.Worker.Builder;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 
 var builder = FunctionsApplication.CreateBuilder(args);
 
@@ -10,5 +11,15 @@ builder.AddKafkaProducer<string, string>("kafka");
 
 builder.AddAzureCosmosClient("cosmos");
 builder.AddElasticsearchClient("elasticsearch");
+
+builder.Services.AddGrpcClient<InboxHero.AnalyticsService.Grpc.EngagementExport.EngagementExportClient>(o =>
+{
+    o.Address = new($"https://{InboxHero.Shared.Aspire.ResourceNames.Services.AnalyticsService}");
+});
+
+builder.Services.AddGrpcClient<InboxHero.ContactManagementApi.Grpc.ContactExport.ContactExportClient>(o =>
+{
+    o.Address = new($"https://{InboxHero.Shared.Aspire.ResourceNames.Services.ContactManagementService}");
+});
 
 builder.Build().Run();

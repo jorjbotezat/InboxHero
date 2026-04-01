@@ -1,0 +1,3 @@
+namespace InboxHero.EngagementProjectionService;
+
+public interface IEngagementProjectionServiceMarker;

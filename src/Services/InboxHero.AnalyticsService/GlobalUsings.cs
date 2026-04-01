@@ -1,9 +1,9 @@
 ﻿global using InboxHero.AnalyticsService.Domain;
 global using InboxHero.AnalyticsService;
-global using InboxHero.AnalyticsService.Events;
 global using InboxHero.AnalyticsService.Infrastructure.DbContexts;
 
 global using InboxHero.Shared.Aspire;
+global using InboxHero.Shared.Contracts.Analytics;
 global using InboxHero.Shared.Contracts.Campaigns;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Emails;

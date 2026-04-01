@@ -1,4 +1,6 @@
-﻿namespace InboxHero.AnalyticsService.Events;
+using MediatR;
+
+namespace InboxHero.Shared.Contracts.Analytics;
 
 public sealed record AnalyticsEventIngested(
     string Id,

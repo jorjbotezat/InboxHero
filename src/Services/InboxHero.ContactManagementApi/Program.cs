@@ -25,6 +25,7 @@ builder.Services.AddDbContextPool<ContactManagementDbContext>((sp, options) =>
 
 builder.Services.AddOpenApi();
 builder.Services.AddEndpoints(typeof(IContactManagementApiMarker));
+builder.Services.AddGrpc();
 builder.Services.AddMediatR(config =>
 {
     config.RegisterServicesFromAssembly(typeof(IContactManagementApiMarker).Assembly);
@@ -62,6 +63,7 @@ await app.EnsureElasticsearchIndexesAsync();
 
 app.MapDefaultEndpoints();
 app.MapEndpoints();
+app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactExportGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {

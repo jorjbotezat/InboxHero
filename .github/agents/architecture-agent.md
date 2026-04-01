@@ -106,7 +106,7 @@ Handled by EmailSendingService.
 
 ### Tracking & Analytics
 
-User engagement tracking (opens, clicks) and campaign performance metrics are handled by a **single combined AnalyticsService**:
+User engagement tracking (opens, clicks) and campaign performance metrics are handled by a **single combined AnalyticsService** for **HTTP ingestion and relational analytics**:
 
 - Open pixel endpoint (`/t/o/{campaignId}/{contactId}`)
 - Click redirect endpoint (`/t/c/{linkId}`)
@@ -114,6 +114,8 @@ User engagement tracking (opens, clicks) and campaign performance metrics are ha
 - Campaign snapshots (frozen metadata at send time)
 - Materialized views for aggregated metrics
 - PostgreSQL as primary storage with `NpgsqlOutboxProcessor`
+
+**Elasticsearch behavioral projections** for segmentation (opens/clicks indexed for segment criteria) are **not** implemented inside AnalyticsService. The adopted boundary is **`InboxHero.EngagementProjectionService`**: a dedicated consumer on **`analytics-events`** (separate consumer group), deserializing **`AnalyticsEventIngested`** and filtering to **`EmailOpened`** / **`LinkClicked`** only, then upserting into behavioral ES indexes. **Do not** use `email-events` for open/click ingestion; that topic is for send lifecycle from Email Sending.
 
 ---
 
@@ -126,6 +128,7 @@ User engagement tracking (opens, clicks) and campaign performance metrics are ha
 | EmailTemplateService | SQL Server + Blob Storage | `template-events` | — | ✅ Complete |
 | CampaignService | SQL Server + Redis | `campaigns-events` | `segment-events` | ✅ Complete |
 | AnalyticsService | PostgreSQL + Redis | `analytics-events` | `campaigns-events`, `analytics-events` | ⚠️ In Progress |
+| EngagementProjectionService | Elasticsearch | — | `analytics-events` (behavioral ES projection; filter `AnalyticsEventIngested` to open/click) | 📋 Planned |
 | EmailSendingService | — | `email-events` | `campaigns-events` | ❌ Not Implemented |
 | ApiGateway | — (YARP proxy) | — | — | ✅ Complete |
 | AzureFunctions (Contacts) | — | — | Cosmos DB Change Feed | ✅ Complete |
@@ -157,6 +160,7 @@ Tracking is handled **inside AnalyticsService** (no separate TrackingService):
 4. `NpgsqlOutboxProcessor` publishes to Kafka `analytics-events`
 5. `AnalyticsEventIngestedHandler` inserts into `AnalyticsEvents` table (`ON CONFLICT DO NOTHING`)
 6. `MaterializedViewRefreshService` refreshes `mv_campaign_summaries` and `mv_campaign_link_summaries` every 30s
+7. **`InboxHero.EngagementProjectionService`** consumes `analytics-events` in a **dedicated consumer group**, keeps open/click `AnalyticsEventIngested` messages, and projects behavioral Elasticsearch documents for segmentation
 
 ---
 

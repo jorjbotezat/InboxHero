@@ -44,6 +44,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton<TrackingUrlSigner>();
 builder.Services.AddEndpoints(typeof(IAnalyticsServiceApiMarker));
+builder.Services.AddGrpc();
 
 builder.Services.AddHostedService<MaterializedViewRefreshService>();
 
@@ -71,6 +72,7 @@ var app = builder.Build();
 
 app.MapDefaultEndpoints();
 app.MapEndpoints();
+app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.EngagementGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {

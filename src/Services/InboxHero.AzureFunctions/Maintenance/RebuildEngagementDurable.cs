@@ -57,15 +57,23 @@ public sealed class RebuildEngagementDurable(
         FunctionContext executionContext)
     {
         var logger = executionContext.GetLogger(nameof(GetAllCampaignsWithEngagementActivity));
-        
-        // We call gRPC without a campaignId to get everything, then extract unique campaignIds locally.
-        // Optimization: In a real system, AnalyticsService would have a dedicated 'GetActiveCampaigns' gRPC method.
-        var stream = engagementClient.StreamEngagement(new StreamEngagementRequest());
         var campaignIds = new HashSet<string>();
 
-        await foreach (var e in stream.ResponseStream.ReadAllAsync())
+        try
         {
-            campaignIds.Add(new Guid(e.CampaignId.Span).ToString());
+            var stream = engagementClient.StreamEngagement(new StreamEngagementRequest());
+            await foreach (var e in stream.ResponseStream.ReadAllAsync())
+            {
+                if (e.CampaignId.Length == 16)
+                {
+                    campaignIds.Add(new Guid(e.CampaignId.Span).ToString());
+                }
+            }
+        }
+        catch (RpcException ex)
+        {
+            logger.LogError(ex, "gRPC error while discovering campaigns for rebuild.");
+            throw;
         }
 
         return campaignIds.ToList();
@@ -79,29 +87,42 @@ public sealed class RebuildEngagementDurable(
         var logger = executionContext.GetLogger(nameof(RebuildSingleCampaignEngagementActivity));
         var events = new List<EngagementEventDto>();
 
-        // 1. Fetch events for THIS specific campaign
-        var stream = engagementClient.StreamEngagement(new StreamEngagementRequest 
-        { 
-            CampaignId = campaignId 
-        });
-
-        await foreach (var e in stream.ResponseStream.ReadAllAsync())
+        try
         {
-            events.Add(new EngagementEventDto
-            {
-                TenantId = new Guid(e.TenantId.Span).ToString(),
-                ContactId = new Guid(e.ContactId.Span).ToString(),
-                CampaignId = new Guid(e.CampaignId.Span).ToString(),
-                EventType = e.EventType,
-                LinkId = e.LinkId != null && !e.LinkId.IsEmpty ? new Guid(e.LinkId.Span).ToString() : null,
-                Url = e.Url,
-                Timestamp = e.Timestamp.ToDateTimeOffset()
+            var stream = engagementClient.StreamEngagement(new StreamEngagementRequest 
+            { 
+                CampaignId = campaignId 
             });
+
+            await foreach (var e in stream.ResponseStream.ReadAllAsync())
+            {
+                if (e.TenantId.Length != 16 || e.ContactId.Length != 16 || e.CampaignId.Length != 16)
+                {
+                    logger.LogWarning("Skipping event with invalid GUID length. Campaign: {CampaignId}", campaignId);
+                    continue;
+                }
+
+                events.Add(new EngagementEventDto
+                {
+                    TenantId = new Guid(e.TenantId.Span).ToString(),
+                    ContactId = new Guid(e.ContactId.Span).ToString(),
+                    CampaignId = new Guid(e.CampaignId.Span).ToString(),
+                    EventType = e.EventType,
+                    LinkId = e.LinkId != null && e.LinkId.Length == 16 ? new Guid(e.LinkId.Span).ToString() : null,
+                    Url = e.Url,
+                    Timestamp = e.Timestamp.ToDateTimeOffset()
+                });
+            }
+        }
+        catch (RpcException ex)
+        {
+            logger.LogError(ex, "gRPC error while fetching engagement events for campaign {CampaignId}", campaignId);
+            throw;
         }
 
         if (events.Count == 0) return 0;
 
-        // 2. Project to Elasticsearch (same logic as before, but scoped to this campaign)
+        // 2. Project to Elasticsearch
         
         // A. Contact Campaign Interactions
         var interactions = events
@@ -118,22 +139,28 @@ public sealed class RebuildEngagementDurable(
 
         if (interactions.Count > 0)
         {
-            await elasticsearchClient.BulkAsync(b => b
+            var response = await elasticsearchClient.BulkAsync(b => b
                 .Index(ResourceNames.ElasticsearchIndex.ContactCampaignInteractions)
                 .UpdateMany(interactions, (u, doc) => u
                     .Id($"{doc.TenantId}:{doc.ContactId}:{doc.CampaignId}")
                     .Doc(doc)
                     .DocAsUpsert(true)));
+
+            if (!response.IsSuccess())
+                throw new Exception($"Bulk update interactions failed: {response.DebugInformation}");
         }
 
-        // B. Campaign Engagement Lookup (The array document)
+        // B. Campaign Engagement Lookup
         var openerIds = events.Where(e => e.EventType == "EmailOpened").Select(e => e.ContactId).Distinct().ToArray();
         var clickerIds = events.Where(e => e.EventType == "LinkClicked").Select(e => e.ContactId).Distinct().ToArray();
 
-        await elasticsearchClient.UpdateAsync<object, object>(
+        var updateResponse = await elasticsearchClient.UpdateAsync<object, object>(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
             campaignId,
             u => u.Doc(new { openerIds, clickerIds }).DocAsUpsert(true));
+
+        if (!updateResponse.IsSuccess())
+            throw new Exception($"Update campaign engagement list failed: {updateResponse.DebugInformation}");
 
         // C. Detailed Clicks
         var clicks = events
@@ -150,9 +177,12 @@ public sealed class RebuildEngagementDurable(
 
         if (clicks.Count > 0)
         {
-            await elasticsearchClient.BulkAsync(b => b
+            var bulkResponse = await elasticsearchClient.BulkAsync(b => b
                 .Index(ResourceNames.ElasticsearchIndex.ContactLinkClicks)
                 .IndexMany(clicks));
+
+            if (!bulkResponse.IsSuccess())
+                throw new Exception($"Bulk index link clicks failed: {bulkResponse.DebugInformation}");
         }
 
         return events.Count;

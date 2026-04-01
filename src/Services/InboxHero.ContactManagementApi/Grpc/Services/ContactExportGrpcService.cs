@@ -40,18 +40,28 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
 
         await foreach (var contact in contacts.WithCancellation(context.CancellationToken))
         {
+            var emailValue = contact.Email?.Value;
+            if (string.IsNullOrWhiteSpace(emailValue))
+            {
+                // Logic check: A contact without an email is invalid in our domain, 
+                // but we skip it here to avoid crashing the entire sync stream.
+                continue; 
+            }
+
             var response = new ContactResponse
             {
-                Email = contact.Email.Value,
+                Email = emailValue,
                 FirstName = contact.FirstName,
                 LastName = contact.LastName
             };
 
-            if (contact.Id.TryWriteBytes(idBuffer))
-                response.Id = ByteString.CopyFrom(idBuffer);
+            if (!contact.Id.TryWriteBytes(idBuffer))
+                throw new InvalidOperationException($"Failed to serialize contact ID {contact.Id}");
+            response.Id = ByteString.CopyFrom(idBuffer);
 
-            if (contact.TenantId.TryWriteBytes(idBuffer))
-                response.TenantId = ByteString.CopyFrom(idBuffer);
+            if (!contact.TenantId.TryWriteBytes(idBuffer))
+                throw new InvalidOperationException($"Failed to serialize tenant ID {contact.TenantId} for contact {contact.Id}");
+            response.TenantId = ByteString.CopyFrom(idBuffer);
 
             await responseStream.WriteAsync(response);
         }

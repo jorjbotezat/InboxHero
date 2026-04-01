@@ -36,17 +36,22 @@ public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : Engage
                 Timestamp = Timestamp.FromDateTimeOffset(e.Timestamp),
             };
 
-            if (e.CampaignId.TryWriteBytes(idBuffer))
-                response.CampaignId = ByteString.CopyFrom(idBuffer);
+            if (!e.CampaignId.TryWriteBytes(idBuffer))
+                throw new InvalidOperationException($"Failed to serialize campaign ID {e.CampaignId}");
+            response.CampaignId = ByteString.CopyFrom(idBuffer);
 
-            if (e.ContactId.TryWriteBytes(idBuffer))
-                response.ContactId = ByteString.CopyFrom(idBuffer);
+            if (!e.ContactId.TryWriteBytes(idBuffer))
+                throw new InvalidOperationException($"Failed to serialize contact ID {e.ContactId}");
+            response.ContactId = ByteString.CopyFrom(idBuffer);
 
-            if (e.TenantId.TryWriteBytes(idBuffer))
-                response.TenantId = ByteString.CopyFrom(idBuffer);
+            if (!e.TenantId.TryWriteBytes(idBuffer))
+                throw new InvalidOperationException($"Failed to serialize tenant ID {e.TenantId}");
+            response.TenantId = ByteString.CopyFrom(idBuffer);
 
-            if (e.LinkId.HasValue && e.LinkId.Value.TryWriteBytes(idBuffer))
+            if (e.LinkId.HasValue)
             {
+                if (!e.LinkId.Value.TryWriteBytes(idBuffer))
+                    throw new InvalidOperationException($"Failed to serialize link ID {e.LinkId}");
                 response.LinkId = ByteString.CopyFrom(idBuffer);
             }
 

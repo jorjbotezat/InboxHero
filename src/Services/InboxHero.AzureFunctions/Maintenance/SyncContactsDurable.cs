@@ -76,6 +76,7 @@ public sealed class SyncContactsDurable(
     {
         var logger = executionContext.GetLogger(nameof(SyncSingleTenantContactsGrpcActivity));
         var contacts = new List<ContactDto>();
+        int totalSynced = 0;
 
         try
         {
@@ -95,10 +96,10 @@ public sealed class SyncContactsDurable(
                     LastName = c.LastName
                 });
 
-                // Batch processing within the activity to avoid memory pressure for huge tenants
                 if (contacts.Count >= 1000)
                 {
                     await BulkIndexBatchAsync(contacts);
+                    totalSynced += contacts.Count;
                     contacts.Clear();
                 }
             }
@@ -106,6 +107,7 @@ public sealed class SyncContactsDurable(
             if (contacts.Count > 0)
             {
                 await BulkIndexBatchAsync(contacts);
+                totalSynced += contacts.Count;
             }
         }
         catch (RpcException ex)
@@ -114,9 +116,7 @@ public sealed class SyncContactsDurable(
             throw;
         }
 
-        return contacts.Count; // This logic is slightly flawed for total count if we clear the list, 
-                               // but we'll return the processed count in a real implementation.
-                               // For simplicity, let's just track a counter.
+        return totalSynced;
     }
 
     private async Task BulkIndexBatchAsync(List<ContactDto> contacts)

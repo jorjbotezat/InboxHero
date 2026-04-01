@@ -2,8 +2,6 @@
 
 option csharp_namespace = "InboxHero.SegmentationService.Grpc.Protos.Segments";
 
-import "google/protobuf/timestamp.proto";
-
 package Segments;
 
 service ListSegmentContactsService {

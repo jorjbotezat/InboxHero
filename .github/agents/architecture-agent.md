@@ -115,7 +115,7 @@ User engagement tracking (opens, clicks) and campaign performance metrics are ha
 - Materialized views for aggregated metrics
 - PostgreSQL as primary storage with `NpgsqlOutboxProcessor`
 
-**Elasticsearch behavioral projections** for segmentation (opens/clicks indexed for segment criteria) are **not** implemented inside AnalyticsService. The adopted boundary is **`InboxHero.InteractionProcessorService`**: a dedicated consumer on **`analytics-events`** (separate consumer group), deserializing **`AnalyticsEventIngested`** and filtering to **`EmailOpened`** / **`LinkClicked`** only, then upserting into behavioral ES indexes. **Do not** use `email-events` for open/click ingestion; that topic is for send lifecycle from Email Sending.
+**Elasticsearch behavioral projections** for segmentation (opens/clicks indexed for segment criteria) are **not** implemented inside AnalyticsService. The adopted boundary is **`InboxHero.EngagementProjectionService`**: a dedicated consumer on **`analytics-events`** (separate consumer group), deserializing **`AnalyticsEventIngested`** and filtering to **`EmailOpened`** / **`LinkClicked`** only, then upserting into behavioral ES indexes. **Do not** use `email-events` for open/click ingestion; that topic is for send lifecycle from Email Sending.
 
 ---
 
@@ -128,7 +128,7 @@ User engagement tracking (opens, clicks) and campaign performance metrics are ha
 | EmailTemplateService | SQL Server + Blob Storage | `template-events` | — | ✅ Complete |
 | CampaignService | SQL Server + Redis | `campaigns-events` | `segment-events` | ✅ Complete |
 | AnalyticsService | PostgreSQL + Redis | `analytics-events` | `campaigns-events`, `analytics-events` | ⚠️ In Progress |
-| InteractionProcessorService | Elasticsearch | — | `analytics-events` (behavioral ES projection; filter `AnalyticsEventIngested` to open/click) | 📋 Planned |
+| EngagementProjectionService | Elasticsearch | — | `analytics-events` (behavioral ES projection; filter `AnalyticsEventIngested` to open/click) | 📋 Planned |
 | EmailSendingService | — | `email-events` | `campaigns-events` | ❌ Not Implemented |
 | ApiGateway | — (YARP proxy) | — | — | ✅ Complete |
 | AzureFunctions (Contacts) | — | — | Cosmos DB Change Feed | ✅ Complete |

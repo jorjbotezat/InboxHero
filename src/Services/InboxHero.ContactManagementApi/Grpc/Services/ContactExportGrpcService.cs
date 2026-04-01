@@ -29,6 +29,9 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
         IServerStreamWriter<ContactResponse> responseStream, 
         ServerCallContext context)
     {
+        if (request.TenantId == null || request.TenantId.Length != 16)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "TenantId must be a 16-byte GUID."));
+
         var tenantId = new Guid(request.TenantId.ToByteArray());
 
         var contacts = dbContext.Contacts

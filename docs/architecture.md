@@ -34,7 +34,7 @@ InboxHero is an event-driven microservices platform (.NET 10, .NET Aspire, Kafka
 | EmailTemplateService | SQL Server + Blob Storage | `template-events` | — | Complete |
 | CampaignService | SQL Server + Redis | `campaigns-events` | `segment-events` | Complete |
 | AnalyticsService | PostgreSQL + Redis | `analytics-events` | `campaigns-events`, `analytics-events` | In progress |
-| EngagementProjectionService | Elasticsearch | — | `analytics-events` (behavioral projection only) | Planned |
+| EngagementProjectionService | Elasticsearch | — | `analytics-events` (behavioral projection only) | In progress |
 | EmailSendingService | — | `email-events` | `campaigns-events` | Not implemented |
 | ApiGateway | — (YARP) | — | — | Complete |
 | AzureFunctions (Contacts) | — | — | Cosmos DB Change Feed | Complete |

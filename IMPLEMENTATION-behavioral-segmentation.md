@@ -57,10 +57,11 @@ Consumes the `analytics-events` topic using a dedicated consumer group: `engagem
 - **LinkClicked**: Records the granular click and appends the `contactId` to the campaign's `clickerIds` array.
 - **Idempotency**: Uses Painless scripts (`ctx._source.openerIds.contains`) to ensure the same ID isn't added twice to the arrays.
 
-### Rebuild Endpoint (`POST /engagement/rebuild`)
-Allows manual reconstruction of all Elasticsearch indexes for a specific tenant.
-- Calls `AnalyticsService` via gRPC streaming.
-- Processes thousands of events efficiently using bulk indexing.
+### Rebuild Mechanism (Durable Functions / gRPC)
+Allows manual or scheduled reconstruction of all Elasticsearch indexes for a specific tenant without exposing a public HTTP endpoint.
+- A background orchestration (Durable Function) initiates the rebuild, scoped to a tenant or globally for all tenants.
+- The orchestrator calls `AnalyticsService` via gRPC server-side streaming to export historical engagement events.
+- `EngagementProjectionService` consumes the stream and processes thousands of events efficiently using Elasticsearch bulk indexing.
 
 ---
 

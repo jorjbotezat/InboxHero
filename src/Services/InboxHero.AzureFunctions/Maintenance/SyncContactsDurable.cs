@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Elastic.Clients.Elasticsearch;
 using InboxHero.Shared.Aspire;
+using InboxHero.Shared.Contracts.Contacts;
 using InboxHero.ContactManagementApi.Grpc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
@@ -23,6 +24,13 @@ public sealed class SyncContactsDurable(
     {
         var logger = executionContext.GetLogger(nameof(SyncContactsHttpStarter));
         var tenantId = req.Query["tenantId"];
+
+        if (!string.IsNullOrWhiteSpace(tenantId) && !Guid.TryParse(tenantId, out _))
+        {
+            var badRequest = req.CreateResponse(System.Net.HttpStatusCode.BadRequest);
+            await badRequest.WriteStringAsync("Invalid tenantId: must be a valid GUID.");
+            return badRequest;
+        }
 
         string instanceId = await client.ScheduleNewOrchestrationInstanceAsync(nameof(SyncContactsOrchestrator), tenantId);
         logger.LogInformation("Started contact sync orchestration with ID = '{instanceId}'.", instanceId);
@@ -124,7 +132,7 @@ public sealed class SyncContactsDurable(
         var response = await elasticsearchClient.BulkAsync(b => b
             .Index(ResourceNames.ElasticsearchIndex.Contacts)
             .IndexMany(contacts, (descriptor, doc) =>
-                descriptor.Id($"{doc.TenantId}:{doc.Id}"))); // Standardized ES ID
+                descriptor.Id(ContactSearchDocument.ComposeEsId(Guid.Parse(doc.TenantId), Guid.Parse(doc.Id)))));
 
         if (!response.IsSuccess())
         {

@@ -4,9 +4,10 @@ This document outlines the plan to implement behavioral segmentation based on ca
 
 ## Phase 1: Index Design and Mapping
 
--   [x] **Design the Elasticsearch index structures.** We will create two new indexes:
+-   [x] **Design the Elasticsearch index structures.** We will create three new indexes:
     -   `contact-campaign-interactions`: A summary index that tracks the interactions of a contact with a specific campaign. This will be the primary index for segmentation.
     -   `contact-link-clicks`: A detailed index that tracks every link click. This will be used for more granular segmentation.
+    -   `campaign-engagements`: An index that tracks aggregate engagement metrics per campaign (e.g., total opens/clicks) to support campaign-level behavioral segmentation.
 -   [x] **Define the Elasticsearch mappings for the new indexes.** This will include defining the fields, their types, and their indexing options.
 
 ## Phase 2: Event Processing and Indexing

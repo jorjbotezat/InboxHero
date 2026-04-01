@@ -32,9 +32,11 @@ public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : Engage
             var response = new EngagementEventResponse
             {
                 EventType = e.EventType.ToString(),
-                Url = e.Url,
                 Timestamp = Timestamp.FromDateTimeOffset(e.Timestamp),
             };
+
+            if (e.Url is not null)
+                response.Url = e.Url;
 
             if (!e.CampaignId.TryWriteBytes(idBuffer))
                 throw new InvalidOperationException($"Failed to serialize campaign ID {e.CampaignId}");

@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
 
 public class UpdateContactEndpoint : IEndpoint

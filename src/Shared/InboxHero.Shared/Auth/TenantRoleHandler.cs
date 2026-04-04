@@ -1,6 +1,3 @@
-using InboxHero.Shared.TenantContext;
-using Microsoft.AspNetCore.Authorization;
-
 namespace InboxHero.Shared.Auth;
 
 /// <summary>

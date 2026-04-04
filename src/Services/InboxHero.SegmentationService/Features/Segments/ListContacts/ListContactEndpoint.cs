@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
 
 public class ListContactEndpoint : IEndpoint

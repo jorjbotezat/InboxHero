@@ -1,9 +1,3 @@
-using Keycloak.AuthServices.Authentication;
-using Keycloak.AuthServices.Authorization;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace InboxHero.Shared.Auth;
 
 public static class AuthServiceCollectionExtensions

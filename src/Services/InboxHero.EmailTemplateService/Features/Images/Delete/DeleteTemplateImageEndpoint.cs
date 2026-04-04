@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.EmailTemplateService.Features.Images.Delete;
 
 public sealed class DeleteTemplateImageEndpoint : IEndpoint

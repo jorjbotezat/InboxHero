@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.CampaignService.Features.Campaigns.Create;
 
 public sealed class CreateCampaignEndpoint : IEndpoint

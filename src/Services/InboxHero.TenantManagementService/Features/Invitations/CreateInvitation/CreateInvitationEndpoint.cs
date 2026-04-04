@@ -1,9 +1,3 @@
-using InboxHero.Shared.Auth;
-using InboxHero.Shared.Endpoints;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
-using System.ComponentModel.DataAnnotations;
-
 namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitation;
 
 public sealed class CreateInvitationEndpoint : IEndpoint

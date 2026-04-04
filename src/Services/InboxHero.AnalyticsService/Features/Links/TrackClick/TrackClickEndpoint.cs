@@ -1,7 +1,3 @@
-using System.Text.Json;
-using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.Shared.Outbox;
-
 namespace InboxHero.AnalyticsService.Features.Links.TrackClick;
 
 public sealed class TrackClickEndpoint : IEndpoint

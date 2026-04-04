@@ -1,9 +1,8 @@
-﻿global using System.ComponentModel.DataAnnotations;
+global using System.ComponentModel.DataAnnotations;
 global using System.Text.Json;
 global using System.Text.Json.Serialization;
 
 global using Grpc.Core;
-
 global using InboxHero.CampaignService;
 global using InboxHero.CampaignService.Domain;
 global using InboxHero.CampaignService.Events;
@@ -28,12 +27,9 @@ global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.TenantContext;
-
 global using MediatR;
-
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.AspNetCore.Mvc;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
 global using StackExchange.Redis;

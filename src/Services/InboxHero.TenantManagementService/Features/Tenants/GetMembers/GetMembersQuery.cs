@@ -1,7 +1,3 @@
-using InboxHero.TenantManagementService.Infrastructure.DbContexts;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-
 namespace InboxHero.TenantManagementService.Features.Tenants.GetMembers;
 
 public sealed record GetMembersQuery(Guid TenantId) : IRequest<IReadOnlyList<TenantMemberResponse>>;

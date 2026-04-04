@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.ContactManagement.Features.Contacts.Get;
 
 public sealed class GetContactEndpoint : IEndpoint

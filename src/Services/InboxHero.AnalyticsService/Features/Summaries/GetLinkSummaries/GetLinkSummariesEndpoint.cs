@@ -1,5 +1,3 @@
-using InboxHero.Shared.Auth;
-
 namespace InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 
 public sealed class GetLinkSummariesEndpoint : IEndpoint

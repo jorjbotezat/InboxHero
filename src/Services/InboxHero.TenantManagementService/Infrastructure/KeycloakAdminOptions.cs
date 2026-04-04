@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace InboxHero.TenantManagementService.Infrastructure;
 
 /// <summary>

@@ -1,5 +1,3 @@
-using InboxHero.Shared.Auth;
-
 namespace InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
 
 public sealed class GetCampaignSummaryEndpoint : IEndpoint

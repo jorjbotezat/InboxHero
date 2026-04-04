@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.EmailTemplateService.Features.Templates.Update;
 
 public sealed class UpdateTemplateEndpoint : IEndpoint

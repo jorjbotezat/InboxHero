@@ -1,7 +1,3 @@
-using InboxHero.TenantManagementService.Infrastructure.DbContexts;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-
 namespace InboxHero.TenantManagementService.Features.Tenants.RemoveMember;
 
 public sealed record RemoveMemberCommand(Guid TenantId, string UserId) : IRequest;

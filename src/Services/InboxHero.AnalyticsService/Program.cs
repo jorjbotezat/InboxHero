@@ -1,5 +1,3 @@
-﻿using InboxHero.AnalyticsService.Infrastructure;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();

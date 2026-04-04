@@ -1,6 +1,3 @@
-﻿using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Serialization;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();

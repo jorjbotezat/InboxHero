@@ -1,8 +1,3 @@
-﻿using InboxHero.AppHost.Kafka;
-using InboxHero.Shared.Aspire;
-
-using Microsoft.Extensions.DependencyInjection;
-
 var builder = DistributedApplication.CreateBuilder(args);
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService);

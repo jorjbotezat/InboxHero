@@ -1,6 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-using System.ComponentModel;
-
 namespace InboxHero.EmailTemplateService.Features.Templates.Delete;
 
 public sealed class DeleteTemplateEndpoint : IEndpoint

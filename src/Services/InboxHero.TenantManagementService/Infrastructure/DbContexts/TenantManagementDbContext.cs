@@ -1,7 +1,3 @@
-using InboxHero.TenantManagementService.Domain;
-using Microsoft.EntityFrameworkCore;
-using System.Text.Json;
-
 namespace InboxHero.TenantManagementService.Infrastructure.DbContexts;
 
 public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementDbContext> options) : DbContext(options)

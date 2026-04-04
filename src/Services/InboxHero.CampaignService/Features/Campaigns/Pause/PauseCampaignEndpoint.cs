@@ -1,5 +1,3 @@
-using InboxHero.Shared.Auth;
-
 namespace InboxHero.CampaignService.Features.Campaigns.Pause;
 
 public sealed class PauseCampaignEndpoint : IEndpoint

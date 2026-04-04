@@ -1,7 +1,3 @@
-using InboxHero.TenantManagementService.Infrastructure.DbContexts;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-
 namespace InboxHero.TenantManagementService.Features.Invitations.RevokeInvitation;
 
 public sealed record RevokeInvitationCommand(Guid InvitationId) : IRequest;

@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.CampaignService.Features.Campaigns.Schedule;
 
 public sealed class ScheduleCampaignEndpoint : IEndpoint

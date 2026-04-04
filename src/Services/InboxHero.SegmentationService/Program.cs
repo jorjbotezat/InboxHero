@@ -1,15 +1,3 @@
-﻿using InboxHero.SegmentationService;
-using InboxHero.SegmentationService.Grpc.Services;
-using InboxHero.SegmentationService.Infrastructure;
-using InboxHero.SegmentationService.Serialization;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Serialization;
-using InboxHero.Shared.Ef;
-using InboxHero.Shared.Kafka;
-using InboxHero.Shared.Outbox;
-
-using Microsoft.Azure.Cosmos;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();

@@ -1,10 +1,3 @@
-﻿using System.Text.Json;
-using InboxHero.Shared.Auth;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Primitives;
-
 namespace InboxHero.Shared.TenantContext;
 
 /// <summary>

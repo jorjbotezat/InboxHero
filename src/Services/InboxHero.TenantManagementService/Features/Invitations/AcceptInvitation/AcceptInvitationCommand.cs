@@ -1,8 +1,3 @@
-using InboxHero.TenantManagementService.Domain;
-using InboxHero.TenantManagementService.Infrastructure.DbContexts;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-
 namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
 
 public sealed record AcceptInvitationCommand(string Token) : IRequest;

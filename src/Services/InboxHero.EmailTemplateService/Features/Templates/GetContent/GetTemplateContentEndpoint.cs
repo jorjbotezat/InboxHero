@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.EmailTemplateService.Features.Templates.GetContent;
 
 public sealed class GetTemplateContentEndpoint : IEndpoint

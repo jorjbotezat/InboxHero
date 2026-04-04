@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.EmailTemplateService.Features.Images.List;
 
 public sealed class ListImagesEndpoint : IEndpoint

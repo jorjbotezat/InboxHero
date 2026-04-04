@@ -1,12 +1,3 @@
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Auth;
-using InboxHero.Shared.Endpoints;
-using InboxHero.TenantManagementService;
-using InboxHero.TenantManagementService.Infrastructure;
-using InboxHero.TenantManagementService.Infrastructure.DbContexts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();

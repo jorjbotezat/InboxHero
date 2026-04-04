@@ -1,7 +1,3 @@
-using InboxHero.Shared.Endpoints;
-using MediatR;
-using System.ComponentModel.DataAnnotations;
-
 namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
 
 public sealed class AcceptInvitationEndpoint : IEndpoint

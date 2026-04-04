@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Exceptions;
-
 namespace InboxHero.Shared.TenantContext;
 
 /// <summary>

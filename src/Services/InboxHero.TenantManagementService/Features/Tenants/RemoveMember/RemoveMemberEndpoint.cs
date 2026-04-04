@@ -1,7 +1,3 @@
-using InboxHero.Shared.Auth;
-using InboxHero.Shared.Endpoints;
-using MediatR;
-
 namespace InboxHero.TenantManagementService.Features.Tenants.RemoveMember;
 
 public sealed class RemoveMemberEndpoint : IEndpoint

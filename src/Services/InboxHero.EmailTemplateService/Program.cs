@@ -1,9 +1,3 @@
-﻿using InboxHero.EmailTemplateService.Infrastructure.Storage;
-using InboxHero.EmailTemplateService.Serialization;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Serialization;
-using InboxHero.Shared.Outbox;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();

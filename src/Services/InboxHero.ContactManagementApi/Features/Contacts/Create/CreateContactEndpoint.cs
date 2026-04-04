@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.ContactManagement.Features.Contacts.Create;
 
 public sealed class CreateContactEndpoint : IEndpoint

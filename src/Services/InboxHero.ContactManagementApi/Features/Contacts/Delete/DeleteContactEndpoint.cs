@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Delete;
 
 public sealed class DeleteContactEndpoint : IEndpoint

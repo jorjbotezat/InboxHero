@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.EmailTemplateService.Features.Images.Upload;
 
 public sealed class UploadTemplateImageEndpoint : IEndpoint

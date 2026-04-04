@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.EmailTemplateService.Features.Templates.Create;
 
 public sealed class CreateTemplateEndpoint : IEndpoint

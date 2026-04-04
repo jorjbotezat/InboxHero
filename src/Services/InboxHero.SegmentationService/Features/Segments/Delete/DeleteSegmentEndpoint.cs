@@ -1,6 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-using System.ComponentModel;
-
 namespace InboxHero.SegmentationService.Features.Segments.Delete;
 
 public sealed class DeleteSegmentEndpoint : IEndpoint

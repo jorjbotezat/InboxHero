@@ -1,13 +1,3 @@
-using System.Security.Claims;
-using FluentAssertions;
-using InboxHero.Shared.Auth;
-using InboxHero.Shared.TenantContext;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.Shared.Tests.Auth;
 
 public class PlatformAdminPolicyTests

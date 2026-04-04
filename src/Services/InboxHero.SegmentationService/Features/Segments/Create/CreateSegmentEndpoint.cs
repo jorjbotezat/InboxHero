@@ -1,6 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-using InboxHero.SegmentationService.Features.Segments.Get;
-
 namespace InboxHero.SegmentationService.Features.Segments.Create;
 
 public class CreateSegmentEndpoint : IEndpoint

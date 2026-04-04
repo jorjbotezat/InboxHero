@@ -1,10 +1,3 @@
-using FluentAssertions;
-using InboxHero.Shared.Auth;
-using InboxHero.Shared.TenantContext;
-using Microsoft.AspNetCore.Authorization;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.Shared.Tests.Auth;
 
 public class TenantRoleHandlerTests

@@ -1,5 +1,3 @@
-﻿using InboxHero.Shared.Auth;
-
 namespace InboxHero.EmailTemplateService.Features.Templates.Unpublish;
 
 public sealed class UnpublishTemplateEndpoint : IEndpoint

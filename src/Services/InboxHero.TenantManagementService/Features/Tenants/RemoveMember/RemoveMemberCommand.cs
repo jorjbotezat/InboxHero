@@ -20,8 +20,9 @@ public sealed class RemoveMemberHandler(
         // Remove user from Keycloak group
         logger.LogInformation("Removing user {UserId} from tenant group {TenantId}",
             request.UserId, request.TenantId);
-        await adminClient.DeleteAsync(
+        var removeResponse = await adminClient.DeleteAsync(
             $"/admin/realms/{realm}/users/{request.UserId}/groups/{request.TenantId}", ct);
+        removeResponse.EnsureSuccessStatusCode();
 
         // Remove membership record
         db.TenantMemberships.Remove(membership);

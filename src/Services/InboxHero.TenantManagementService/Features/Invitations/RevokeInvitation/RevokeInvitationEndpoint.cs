@@ -6,7 +6,7 @@ public sealed class RevokeInvitationEndpoint : IEndpoint
     {
         app.MapDelete("/tenants/{tenantId:guid}/invitations/{invitationId:guid}",
             async (Guid tenantId, Guid invitationId, ISender sender, CancellationToken ct) =>
-                await HandleAsync(invitationId, sender, ct))
+                await HandleAsync(tenantId, invitationId, sender, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -17,11 +17,12 @@ public sealed class RevokeInvitationEndpoint : IEndpoint
     }
 
     private static async Task<NoContent> HandleAsync(
+        Guid tenantId,
         Guid invitationId,
         ISender sender,
         CancellationToken ct)
     {
-        var command = new RevokeInvitationCommand(invitationId);
+        var command = new RevokeInvitationCommand(tenantId, invitationId);
         await sender.Send(command, ct);
         return TypedResults.NoContent();
     }

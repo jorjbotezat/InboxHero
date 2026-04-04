@@ -22,6 +22,7 @@ public sealed class AcceptInvitationHandler(
         // Find user by email
         var usersResponse = await adminClient.GetAsync(
             $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(invitation.InviteeEmail)}&exact=true", ct);
+        usersResponse.EnsureSuccessStatusCode();
         var users = await usersResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct) ?? [];
         
         if (users.Length == 0)
@@ -32,14 +33,16 @@ public sealed class AcceptInvitationHandler(
 
         // Enable user
         logger.LogInformation("Enabling user {UserId} for email {Email}", userId, invitation.InviteeEmail);
-        await adminClient.PutAsJsonAsync(
+        var enableResponse = await adminClient.PutAsJsonAsync(
             $"/admin/realms/{realm}/users/{userId}",
             new { enabled = true }, ct);
+        enableResponse.EnsureSuccessStatusCode();
 
         // Add user to group (group ID = TenantId string)
         logger.LogInformation("Adding user {UserId} to tenant group {TenantId}", userId, invitation.TenantId);
-        await adminClient.PutAsync(
+        var addToGroupResponse = await adminClient.PutAsync(
             $"/admin/realms/{realm}/users/{userId}/groups/{invitation.TenantId}", null, ct);
+        addToGroupResponse.EnsureSuccessStatusCode();
 
         // Upsert TenantMembership
         var membership = await db.TenantMemberships

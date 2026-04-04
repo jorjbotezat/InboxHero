@@ -1,6 +1,6 @@
 namespace InboxHero.TenantManagementService.Features.Invitations.RevokeInvitation;
 
-public sealed record RevokeInvitationCommand(Guid InvitationId) : IRequest;
+public sealed record RevokeInvitationCommand(Guid TenantId, Guid InvitationId) : IRequest;
 
 public sealed class RevokeInvitationHandler(
     TenantManagementDbContext db,
@@ -11,6 +11,9 @@ public sealed class RevokeInvitationHandler(
         var invitation = await db.Invitations
             .FirstOrDefaultAsync(i => i.Id == request.InvitationId, ct)
             ?? throw new InvalidOperationException("Invitation not found");
+
+        if (invitation.TenantId != request.TenantId)
+            throw new InvalidOperationException($"Invitation {request.InvitationId} does not belong to tenant {request.TenantId}");
 
         invitation.Revoke();
         await db.SaveChangesAsync(ct);

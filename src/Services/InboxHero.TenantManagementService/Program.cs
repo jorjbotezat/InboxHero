@@ -19,7 +19,7 @@ builder.Services
 builder.Services.AddHttpClient("keycloak-token");
 
 // Register Keycloak Admin Token Handler
-builder.Services.AddTransient<KeycloakAdminTokenHandler>();
+builder.Services.AddSingleton<KeycloakAdminTokenHandler>();
 
 // Configure Keycloak Admin HTTP Client with token injection
 builder.Services.AddHttpClient("keycloak-admin", (sp, client) =>
@@ -55,6 +55,7 @@ var app = builder.Build();
 app.MapDefaultEndpoints();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseTenantMiddleware();
 
 // Map discovered endpoints
 app.MapEndpoints();

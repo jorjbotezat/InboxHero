@@ -20,6 +20,7 @@ public sealed class CreateInvitationHandler(
         // Check if user exists
         var usersResponse = await adminClient.GetAsync(
             $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(request.InviteeEmail)}&exact=true", ct);
+        usersResponse.EnsureSuccessStatusCode();
         var users = await usersResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct);
 
         if (users?.Length == 0)

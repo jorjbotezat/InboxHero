@@ -33,9 +33,8 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
                     v => JsonSerializer.Deserialize<string[]>(v, (JsonSerializerOptions?)null) ?? Array.Empty<string>())
                 .HasColumnType("nvarchar(max)");
 
-            entity.HasIndex(e => e.TenantId);
             entity.HasIndex(e => e.Token).IsUnique();
-            entity.HasIndex(e => e.InviteeEmail);
+            entity.HasIndex(e => new { e.TenantId, e.InviteeEmail });
         });
 
         // TenantMembership configuration
@@ -58,7 +57,6 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
                     v => JsonSerializer.Deserialize<string[]>(v, (JsonSerializerOptions?)null) ?? Array.Empty<string>())
                 .HasColumnType("nvarchar(max)");
 
-            entity.HasIndex(e => e.TenantId);
             entity.HasIndex(e => new { e.TenantId, e.UserId }).IsUnique();
             entity.HasIndex(e => e.UserEmail);
         });

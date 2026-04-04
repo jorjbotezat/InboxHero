@@ -151,9 +151,9 @@ public class InvitationTests
     }
 
     [Fact]
-    public void IsValid_BothConsumedAndRevoked_ReturnsFalse()
+    public void IsValid_WhenConsumed_ReturnsFalse()
     {
-        // Arrange - edge case: both flags set (shouldn't happen in practice, but test the state)
+        // Arrange
         var invitation = new Invitation
         {
             Id = Guid.NewGuid(),
@@ -165,7 +165,6 @@ public class InvitationTests
             ExpiresAt = DateTime.UtcNow.AddHours(72)
         };
         invitation.Accept();  // Sets ConsumedAt
-        // In real scenario, Accept() would throw if already consumed, but we're testing the IsValid property behavior
 
         // Act
         var isValid = invitation.IsValid;
@@ -187,7 +186,7 @@ public class InvitationTests
             Roles = new[] { "CampaignManager" },
             Token = "secure-token",
             CreatedAt = DateTime.UtcNow.AddHours(-100),
-            ExpiresAt = DateTime.UtcNow.AddHours(72)  // Valid expiry
+            ExpiresAt = DateTime.UtcNow.AddHours(-1)  // Expired 1 hour ago
         };
         invitation.Accept();  // Sets ConsumedAt
 
@@ -196,6 +195,7 @@ public class InvitationTests
 
         // Assert
         isValid.Should().BeFalse();
+        invitation.IsExpired.Should().BeTrue();
         invitation.IsConsumed.Should().BeTrue();
     }
 }

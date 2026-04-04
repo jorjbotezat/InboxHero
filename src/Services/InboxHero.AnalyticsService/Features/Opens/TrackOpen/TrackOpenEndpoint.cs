@@ -24,6 +24,7 @@ public sealed class TrackOpenEndpoint : IEndpoint
                 TrackingUrlSigner signer,
                 ILogger<TrackOpenEndpoint> logger) =>
                 await HandleAsync(campaignId, contactId, sig, httpContext, db, signer, logger))
+            .AllowAnonymous()
             .Produces(StatusCodes.Status200OK)
             .WithTags("Tracking")
             .WithName(nameof(TrackOpenEndpoint))

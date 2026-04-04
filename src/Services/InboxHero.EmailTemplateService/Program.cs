@@ -74,7 +74,6 @@ app.MapDefaultEndpoints();
 
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseTenantContext();
 
 app.UseCors();
 app.MapEndpoints();

@@ -41,7 +41,6 @@ app.MapDefaultEndpoints();
 
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseTenantContext();
 
 await app.EnsureElasticsearchIndexesAsync();
 

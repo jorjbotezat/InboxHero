@@ -5,8 +5,8 @@ public sealed class CreateInvitationEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("/tenants/{tenantId:guid}/invitations",
-            async (Guid tenantId, CreateInvitationRequest request, ISender sender, CancellationToken ct) =>
-                await HandleAsync(tenantId, request, sender, ct))
+            async (Guid tenantId, CreateInvitationRequest request, ISender sender, ITenantContext tenantContext, CancellationToken ct) =>
+                await HandleAsync(tenantId, request, sender, tenantContext, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces<InvitationUrlResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
@@ -16,12 +16,19 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             .WithDescription("Creates a new invitation for a user to join a tenant with specified roles");
     }
 
-    private static async Task<Created<InvitationUrlResponse>> HandleAsync(
+    private static async Task<IResult> HandleAsync(
         Guid tenantId,
         CreateInvitationRequest request,
         ISender sender,
+        ITenantContext tenantContext,
         CancellationToken ct)
     {
+        // Validate route tenantId matches active tenant context
+        if (tenantId != tenantContext.TenantId)
+        {
+            return TypedResults.Forbid();
+        }
+
         var command = new CreateInvitationCommand(
             TenantId: tenantId,
             InviteeEmail: request.InviteeEmail,

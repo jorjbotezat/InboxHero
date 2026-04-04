@@ -12,7 +12,7 @@ public sealed class AcceptInvitationHandler(
     {
         var invitation = await db.Invitations
             .FirstOrDefaultAsync(i => i.Token == request.Token, ct)
-            ?? throw new InvalidOperationException("Invitation not found");
+            ?? throw new NotFoundException("Invitation not found");
 
         invitation.Accept();
 
@@ -26,7 +26,7 @@ public sealed class AcceptInvitationHandler(
         var users = await usersResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct) ?? [];
         
         if (users.Length == 0)
-            throw new InvalidOperationException("User not found in Keycloak");
+            throw new NotFoundException("User not found in Keycloak");
 
         var user = users[0];
         var userId = user.GetProperty("id").GetString()!;
@@ -38,10 +38,24 @@ public sealed class AcceptInvitationHandler(
             new { enabled = true }, ct);
         enableResponse.EnsureSuccessStatusCode();
 
-        // Add user to group (group ID = TenantId string)
-        logger.LogInformation("Adding user {UserId} to tenant group {TenantId}", userId, invitation.TenantId);
+        // Resolve Keycloak group id by tenant name
+        logger.LogInformation("Resolving Keycloak group for tenant {TenantId}", invitation.TenantId);
+        var groupsResponse = await adminClient.GetAsync(
+            $"/admin/realms/{realm}/groups?search={invitation.TenantId}&exact=true", ct);
+        groupsResponse.EnsureSuccessStatusCode();
+        var groups = await groupsResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct) ?? [];
+        
+        if (groups.Length == 0)
+            throw new NotFoundException($"Tenant group {invitation.TenantId} not found in Keycloak");
+
+        var group = groups[0];
+        var groupId = group.GetProperty("id").GetString()!;
+
+        // Add user to group (using resolved Keycloak internal group id)
+        logger.LogInformation("Adding user {UserId} to tenant group {TenantId} (Keycloak group id: {GroupId})", 
+            userId, invitation.TenantId, groupId);
         var addToGroupResponse = await adminClient.PutAsync(
-            $"/admin/realms/{realm}/users/{userId}/groups/{invitation.TenantId}", null, ct);
+            $"/admin/realms/{realm}/users/{userId}/groups/{groupId}", null, ct);
         addToGroupResponse.EnsureSuccessStatusCode();
 
         // Upsert TenantMembership

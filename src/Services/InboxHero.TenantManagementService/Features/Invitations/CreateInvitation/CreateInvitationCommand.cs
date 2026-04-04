@@ -21,9 +21,9 @@ public sealed class CreateInvitationHandler(
         var usersResponse = await adminClient.GetAsync(
             $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(request.InviteeEmail)}&exact=true", ct);
         usersResponse.EnsureSuccessStatusCode();
-        var users = await usersResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct);
+        var users = await usersResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct) ?? [];
 
-        if (users?.Length == 0)
+        if (users.Length == 0)
         {
             // Create shadow user
             logger.LogInformation("Creating shadow user for {Email}", request.InviteeEmail);
@@ -53,7 +53,7 @@ public sealed class CreateInvitationHandler(
         logger.LogInformation("Invitation created. InvitationId={InvitationId}, TenantId={TenantId}, Email={Email}",
             invitation.Id, invitation.TenantId, invitation.InviteeEmail);
 
-        var baseUrl = serviceOptions.Value.BaseUrl;
-        return $"{baseUrl}/accept-invitation?token={token}";
+        var frontendBaseUrl = serviceOptions.Value.FrontendBaseUrl;
+        return $"{frontendBaseUrl}/auth/accept-invitation?token={token}";
     }
 }

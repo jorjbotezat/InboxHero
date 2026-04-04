@@ -12,7 +12,7 @@ public sealed class RemoveMemberHandler(
     {
         var membership = await db.TenantMemberships
             .FirstOrDefaultAsync(m => m.TenantId == request.TenantId && m.UserId == request.UserId, ct)
-            ?? throw new InvalidOperationException("Membership not found");
+            ?? throw new NotFoundException("Membership not found");
 
         var adminClient = httpClientFactory.CreateClient("keycloak-admin");
         var realm = keycloakOptions.Value.Realm;

@@ -6,4 +6,7 @@ public sealed class TenantManagementOptions
 
     [Required]
     public string BaseUrl { get; init; } = string.Empty;
+
+    [Required]
+    public string FrontendBaseUrl { get; init; } = string.Empty;
 }

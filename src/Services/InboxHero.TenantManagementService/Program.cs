@@ -55,7 +55,6 @@ var app = builder.Build();
 app.MapDefaultEndpoints();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseTenantMiddleware();
 
 // Map discovered endpoints
 app.MapEndpoints();

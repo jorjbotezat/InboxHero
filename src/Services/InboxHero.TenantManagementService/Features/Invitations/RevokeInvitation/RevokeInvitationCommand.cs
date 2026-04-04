@@ -10,10 +10,10 @@ public sealed class RevokeInvitationHandler(
     {
         var invitation = await db.Invitations
             .FirstOrDefaultAsync(i => i.Id == request.InvitationId, ct)
-            ?? throw new InvalidOperationException("Invitation not found");
+            ?? throw new NotFoundException("Invitation not found");
 
         if (invitation.TenantId != request.TenantId)
-            throw new InvalidOperationException($"Invitation {request.InvitationId} does not belong to tenant {request.TenantId}");
+            throw new BadRequestException($"Invitation {request.InvitationId} does not belong to tenant {request.TenantId}");
 
         invitation.Revoke();
         await db.SaveChangesAsync(ct);

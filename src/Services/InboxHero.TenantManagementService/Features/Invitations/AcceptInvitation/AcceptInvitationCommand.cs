@@ -49,19 +49,14 @@ public sealed class AcceptInvitationHandler(
         {
             logger.LogInformation("Creating new membership for user {UserId} in tenant {TenantId}",
                 userId, invitation.TenantId);
-            db.TenantMemberships.Add(new TenantMembership
-            {
-                TenantId = invitation.TenantId,
-                UserId = userId,
-                UserEmail = invitation.InviteeEmail,
-                Roles = invitation.Roles
-            });
+            db.TenantMemberships.Add(
+                TenantMembership.Create(invitation.TenantId, userId, invitation.InviteeEmail, invitation.Roles));
         }
         else
         {
             logger.LogInformation("Updating existing membership for user {UserId} in tenant {TenantId}",
                 userId, invitation.TenantId);
-            membership.Roles = invitation.Roles;
+            membership.UpdateRoles(invitation.Roles);
         }
 
         await db.SaveChangesAsync(ct);

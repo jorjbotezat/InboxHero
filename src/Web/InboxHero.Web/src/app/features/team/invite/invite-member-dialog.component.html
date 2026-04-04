@@ -1,0 +1,62 @@
+<h2 mat-dialog-title>Invite Team Member</h2>
+
+<mat-dialog-content>
+  @if (invitationUrl() === null) {
+    <form [formGroup]="form">
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Email Address</mat-label>
+        <input matInput formControlName="email" type="email" placeholder="user@example.com">
+        @if (form.get('email')?.hasError('required')) {
+          <mat-error>Email is required</mat-error>
+        }
+        @if (form.get('email')?.hasError('email')) {
+          <mat-error>Please enter a valid email</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="roles-section">
+        <label class="roles-label">Roles (select at least one)</label>
+        <div class="roles-checkboxes">
+          @for (role of roleOptions(); track role.value) {
+            <mat-checkbox
+              [checked]="role.selected"
+              (change)="toggleRole(role)"
+              class="role-checkbox">
+              {{ role.label }}
+            </mat-checkbox>
+          }
+        </div>
+      </div>
+    </form>
+  } @else {
+    <div class="invitation-success">
+      <mat-icon class="success-icon">check_circle</mat-icon>
+      <p>Invitation created successfully! Share this link with the invitee:</p>
+      
+      <div class="url-container">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Invitation URL</mat-label>
+          <input matInput [value]="invitationUrl()" readonly>
+          <button mat-icon-button matSuffix (click)="copyToClipboard()" matTooltip="Copy to clipboard">
+            <mat-icon>content_copy</mat-icon>
+          </button>
+        </mat-form-field>
+      </div>
+    </div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (invitationUrl() === null) {
+    <button mat-button (click)="dialogRef.close(false)">Cancel</button>
+    <button
+      mat-raised-button
+      color="primary"
+      [disabled]="!canSubmit()"
+      (click)="submit()">
+      Send Invitation
+    </button>
+  } @else {
+    <button mat-raised-button color="primary" (click)="close()">Close</button>
+  }
+</mat-dialog-actions>

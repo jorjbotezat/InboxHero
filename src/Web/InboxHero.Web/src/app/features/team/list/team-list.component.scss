@@ -1,0 +1,47 @@
+.team-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 500;
+  }
+
+  button {
+    mat-icon {
+      margin-right: 0.5rem;
+    }
+  }
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 300px;
+}
+
+.team-table {
+  width: 100%;
+
+  th {
+    font-weight: 600;
+  }
+
+  .role-chip {
+    background-color: #14b8a6;
+    color: white;
+    margin-right: 0.25rem;
+  }
+
+  .no-data-row {
+    td {
+      text-align: center;
+      padding: 2rem;
+      color: rgba(0, 0, 0, 0.54);
+    }
+  }
+}

@@ -55,6 +55,12 @@ export const routes: Routes = [
     title: 'Campaigns - InboxHero'
   },
   {
+    path: 'team',
+    loadChildren: () => import('./features/team/team.routes').then(m => m.TEAM_ROUTES),
+    canActivate: [authGuard, tenantSelectorGuard],
+    title: 'Team - InboxHero'
+  },
+  {
     path: 'settings',
     loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent),
     canActivate: [authGuard, tenantSelectorGuard],

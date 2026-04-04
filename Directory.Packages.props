@@ -75,8 +75,8 @@
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="10.4.0" />
     <!-- Other -->
     <PackageVersion Include="Confluent.Kafka" Version="2.13.2" />
-    <PackageVersion Include="Keycloak.AuthServices.Authentication" Version="3.7.0" />
-    <PackageVersion Include="Keycloak.AuthServices.Authorization" Version="3.7.0" />
+    <PackageVersion Include="Keycloak.AuthServices.Authentication" Version="2.9.0" />
+    <PackageVersion Include="Keycloak.AuthServices.Authorization" Version="2.9.0" />
     <PackageVersion Include="MediatR" Version="14.1.0" />
     <!-- Akka.NET — EmailSendingService actor system -->
     <PackageVersion Include="Akka" Version="1.5.64" />

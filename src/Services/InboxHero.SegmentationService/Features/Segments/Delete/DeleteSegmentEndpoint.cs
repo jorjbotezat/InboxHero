@@ -16,7 +16,8 @@ public sealed class DeleteSegmentEndpoint : IEndpoint
             .WithTags(nameof(Segment))
             .WithName(nameof(DeleteSegmentEndpoint))
             .WithSummary("Delete Segment")
-            .WithDescription("Delete a segment by ID");
+            .WithDescription("Delete a segment by ID")
+            .RequireAuthorization("RequiresCampaignManager");
     }
 
     private async Task<NoContent> HandleAsync(Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)

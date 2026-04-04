@@ -14,7 +14,8 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
             .WithTags(nameof(Segment))
             .WithName(nameof(UpdateSegmentEndpoint))
             .WithSummary("Update segment")
-            .WithDescription("Update an existing segment");
+            .WithDescription("Update an existing segment")
+            .RequireAuthorization("RequiresCampaignManager");
     }
 
     private async Task<Ok<Segment>> HandleAsync(

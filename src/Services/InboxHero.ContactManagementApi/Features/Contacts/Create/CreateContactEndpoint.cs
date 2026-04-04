@@ -9,6 +9,7 @@ public sealed class CreateContactEndpoint : IEndpoint
                 async (CreateContactRequest request, ISender sender, ITenantContext tenantContext, LinkGenerator linker, CancellationToken cancellationToken) =>
                     await HandleAsync(request, sender, tenantContext, linker, cancellationToken: cancellationToken)
             )
+            .RequireAuthorization("RequiresContactManager")
             .Produces<Contact>(StatusCodes.Status201Created)
             .WithTags(nameof(Contact))
             .WithName(nameof(CreateContactEndpoint))

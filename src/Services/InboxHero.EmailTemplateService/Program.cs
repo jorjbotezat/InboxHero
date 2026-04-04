@@ -60,6 +60,9 @@ builder.Services.AddSingleton(_ =>
     return resolver;
 });
 
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration);
+
 builder.Services.AddKafkaEventsHandler(TopicNames.TemplateEvents);
 
 builder.Services.AddHostedService(sp =>
@@ -74,6 +77,11 @@ builder.Services.AddGrpc();
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseTenantContext();
+
 app.UseCors();
 app.MapEndpoints();
 app.MapGrpcService<GetHtmlEmailTemplateRpcService>();

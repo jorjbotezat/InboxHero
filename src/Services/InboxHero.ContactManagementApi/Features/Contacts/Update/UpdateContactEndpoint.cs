@@ -9,6 +9,7 @@ public class UpdateContactEndpoint : IEndpoint
                 async (Guid id, UpdateContactRequest request, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(id, request, sender, tenantContext, cancellationToken)
             )
+            .RequireAuthorization("RequiresContactManager")
             .Produces<Contact>(StatusCodes.Status200OK)
             .WithTags(nameof(Contact))
             .WithName(nameof(UpdateContactEndpoint))

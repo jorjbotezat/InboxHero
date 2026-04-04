@@ -9,6 +9,7 @@ public sealed class DeleteTemplateImageEndpoint : IEndpoint
             ISender sender,
             CancellationToken ct) =>
             await Handler(imageId, sender, ct))
+        .RequireAuthorization("RequiresTemplateDesigner")
         .WithTags("Templates")
         .WithName(nameof(DeleteTemplateImageEndpoint))
         .WithSummary("Delete a tenant image")

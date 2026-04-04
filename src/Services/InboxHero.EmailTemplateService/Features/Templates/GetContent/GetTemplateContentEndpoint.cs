@@ -9,6 +9,7 @@ public sealed class GetTemplateContentEndpoint : IEndpoint
                 async ([Description("The unique identifier of the template.")] Guid templateId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(templateId, sender, tenantContext, cancellationToken)
             )
+            .RequireAuthorization("RequiresTemplateDesigner")
             .Produces<TemplateContentResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Templates")

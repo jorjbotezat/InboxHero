@@ -13,7 +13,8 @@ public sealed class ListSegmentEndpoint : IEndpoint
             .WithTags(nameof(Segment))
             .WithName(nameof(ListSegmentEndpoint))
             .WithSummary("List segments (paginated)")
-            .WithDescription("Retrieve paginated segments");
+            .WithDescription("Retrieve paginated segments")
+            .RequireAuthorization("RequiresCampaignManager");
     }
 
     private async Task<Ok<PaginatedResult<Segment>>> HandleAsync(

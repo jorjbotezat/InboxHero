@@ -14,6 +14,7 @@ public sealed class GetLinkSummariesEndpoint : IEndpoint
                 CancellationToken cancellationToken) =>
                 await HandleAsync(campaignId, pagination, sender, tenantContext, httpContext, cancellationToken))
             .Produces<List<LinkSummaryDto>>(StatusCodes.Status200OK)
+            .RequireAuthorization("RequiresAnalyst")
             .WithTags("Analytics")
             .WithName(nameof(GetLinkSummariesEndpoint))
             .WithSummary("Get campaign link click summaries")

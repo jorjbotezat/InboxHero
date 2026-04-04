@@ -7,6 +7,7 @@ public sealed class UploadTemplateImageEndpoint : IEndpoint
         app.MapPost("/templates/images", 
             async ( IFormFile file, ISender sender, CancellationToken ct) =>
                 await Handle(file, sender, ct))
+        .RequireAuthorization("RequiresTemplateDesigner")
         .DisableAntiforgery()
         .WithTags("Templates")
         .WithName(nameof(UploadTemplateImageEndpoint))

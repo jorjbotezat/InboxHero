@@ -68,6 +68,9 @@ builder.Services.AddGrpcClient<GetSegmentService.GetSegmentServiceClient>(client
 builder.Services.AddGrpcClient<GetHtmlEmailTemplateService.GetHtmlEmailTemplateServiceClient>(client =>
     client.Address = new Uri($"https://{ResourceNames.Services.EmailTemplateService}"));
 
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration);
+
 // Endpoints
 builder.Services.AddEndpoints(typeof(ICampaignServiceApiMarker));
 
@@ -78,6 +81,11 @@ builder.Services.AddGrpc();
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseTenantContext();
+
 app.MapEndpoints();
 app.MapGrpcService<CampaignGrpcService>();
 

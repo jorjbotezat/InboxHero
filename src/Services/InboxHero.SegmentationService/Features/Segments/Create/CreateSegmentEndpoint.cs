@@ -15,7 +15,8 @@ public class CreateSegmentEndpoint : IEndpoint
             .WithTags(nameof(Segment))
             .WithName(nameof(CreateSegmentCommand))
             .WithSummary("Create segment")
-            .WithDescription("Create a new segment");
+            .WithDescription("Create a new segment")
+            .RequireAuthorization("RequiresCampaignManager");
     }
 
     public async Task<Created<Segment>> HandleAsync(

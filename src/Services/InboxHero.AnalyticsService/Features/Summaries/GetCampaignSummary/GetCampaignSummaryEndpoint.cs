@@ -9,6 +9,7 @@ public sealed class GetCampaignSummaryEndpoint : IEndpoint
                 await HandleAsync(campaignId, sender, tenantContext, httpContext, cancellationToken))
             .Produces<CampaignSummaryDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .RequireAuthorization("RequiresAnalyst")
             .WithTags("Analytics")
             .WithName(nameof(GetCampaignSummaryEndpoint))
             .WithSummary("Get campaign analytics summary")

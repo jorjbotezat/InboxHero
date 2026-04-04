@@ -14,7 +14,8 @@ public sealed class GetSegmentEndpoint : IEndpoint
             .WithTags(nameof(Segment))
             .WithName(nameof(GetSegmentEndpoint))
             .WithSummary("Get segment by ID")
-            .WithDescription("Retrieve a segment by its ID");
+            .WithDescription("Retrieve a segment by its ID")
+            .RequireAuthorization("RequiresCampaignManager");
     }
 
     private async Task<Ok<Segment>> HandleAsync(Guid segmentId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)

@@ -9,6 +9,7 @@ public sealed class CreateTemplateEndpoint : IEndpoint
                 async (CreateTemplateRequest request, ISender sender, ITenantContext tenantContext, LinkGenerator linker, CancellationToken cancellationToken) =>
                     await HandleAsync(request, sender, tenantContext, linker, cancellationToken)
             )
+            .RequireAuthorization("RequiresTemplateDesigner")
             .Produces<TemplateResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status400BadRequest)
             .WithTags("Templates")

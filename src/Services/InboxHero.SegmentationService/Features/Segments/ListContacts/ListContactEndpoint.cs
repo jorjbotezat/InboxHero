@@ -12,7 +12,8 @@ public class ListContactEndpoint : IEndpoint
             .WithTags(nameof(Segment))
             .WithName(nameof(ListContactEndpoint))
             .WithSummary("List contacts from segment (paginated)")
-            .WithDescription("Retrieve paginated contacts from a specific segment");
+            .WithDescription("Retrieve paginated contacts from a specific segment")
+            .RequireAuthorization("RequiresCampaignManager");
     }
 
     private async Task<Ok<PaginatedResult<ContactSearchDocument>>> HandleAsync(Guid segmentId, PaginationRequest pagination, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)

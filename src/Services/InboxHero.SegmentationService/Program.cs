@@ -68,6 +68,9 @@ builder.Services.AddSingleton(_ =>
     return resolver;
 });
 
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration);
+
 // Use AddKafkaEventsHandler (not AddHostedService) to avoid TryAddEnumerable deduplication.
 builder.Services.AddKafkaEventsHandler(TopicNames.ContactEvents);
 
@@ -83,6 +86,9 @@ builder.Services.AddGrpc();
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseTenantContext();
 app.MapEndpoints();
 app.MapGrpcService<SegmentContactsGrpcService>();
 app.MapGrpcService<GetSegmentGrpcService>();

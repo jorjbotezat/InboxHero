@@ -14,6 +14,7 @@ public sealed class ListCampaignsEndpoint : IEndpoint
                 ITenantContext tenantContext,
                 CancellationToken cancellationToken) =>
                 await HandleAsync(pagination, status, fromDate, toDate, sender, tenantContext, cancellationToken))
+            .RequireAuthorization("RequiresCampaignManager")
             .Produces<PaginatedResult<CampaignResponse>>(StatusCodes.Status200OK)
             .WithTags("Campaigns")
             .WithName(nameof(ListCampaignsEndpoint))

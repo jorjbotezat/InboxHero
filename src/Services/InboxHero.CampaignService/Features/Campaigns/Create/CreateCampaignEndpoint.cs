@@ -7,6 +7,7 @@ public sealed class CreateCampaignEndpoint : IEndpoint
         app.MapPost("/campaigns",
             async (CreateCampaignRequest request, ISender sender, ITenantContext tenantContext, LinkGenerator linker, CancellationToken cancellationToken) =>
                 await HandleAsync(request, sender, tenantContext, linker, cancellationToken))
+            .RequireAuthorization("RequiresCampaignManager")
             .Produces<CampaignResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .WithTags("Campaigns")

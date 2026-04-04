@@ -6,6 +6,9 @@ builder.AddServiceDefaults();
 
 builder.AddRedisClient("redis");
 
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration);
+
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -71,6 +74,9 @@ builder.Services.AddKafkaEventsHandler(
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseTenantContext();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.EngagementGrpcService>();
 

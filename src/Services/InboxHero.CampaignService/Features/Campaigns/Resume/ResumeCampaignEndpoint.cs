@@ -7,6 +7,7 @@ public sealed class ResumeCampaignEndpoint : IEndpoint
         app.MapPost("/campaigns/{id:guid}/resume",
             async (Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                 await HandleAsync(id, sender, tenantContext, cancellationToken))
+            .RequireAuthorization("RequiresCampaignManager")
             .Produces<CampaignResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status400BadRequest)

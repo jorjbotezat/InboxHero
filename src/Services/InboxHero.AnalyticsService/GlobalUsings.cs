@@ -3,6 +3,7 @@ global using InboxHero.AnalyticsService;
 global using InboxHero.AnalyticsService.Infrastructure.DbContexts;
 
 global using InboxHero.Shared.Aspire;
+global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Analytics;
 global using InboxHero.Shared.Contracts.Campaigns;
 global using InboxHero.Shared.Contracts.Contacts;
@@ -10,6 +11,7 @@ global using InboxHero.Shared.Contracts.Emails;
 global using InboxHero.Shared.Contracts.Segments;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
+global using InboxHero.Shared.Extensions;
 global using InboxHero.Shared.Kafka;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Kernel.Results;

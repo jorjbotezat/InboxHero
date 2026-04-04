@@ -26,6 +26,7 @@
 - Use `IRequest<Result<T>>` pattern with MediatR
 - JSON source generation for API serialization performance
 - Avoid AuditableEntity fields when not needed
+- **IOptions over IConfiguration**: always bind config via `IOptions<T>` with `ValidateOnStart()` — never inject raw `IConfiguration`
 
 ## Boundaries
 

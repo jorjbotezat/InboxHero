@@ -199,6 +199,16 @@ Shared:
 
 ---
 
+## Configuration
+
+- **Always use `IOptions<T>`** (or `IOptionsMonitor<T>`) — never inject raw `IConfiguration` into application classes
+- Create a strongly-typed options class per configuration section with a `SectionName` constant
+- Add `[Required]` data annotation attributes to mandatory properties
+- Register with: `services.AddOptions<T>().BindConfiguration(T.SectionName).ValidateDataAnnotations().ValidateOnStart()`
+- `ValidateOnStart()` ensures misconfiguration fails at startup, not at the first request
+
+---
+
 ## Rules
 
 1. **Always** use `Features/<Entity>/<Operation>/` folder layout

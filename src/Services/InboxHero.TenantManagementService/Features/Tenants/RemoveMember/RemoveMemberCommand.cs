@@ -5,7 +5,7 @@ public sealed record RemoveMemberCommand(Guid TenantId, string UserId) : IReques
 public sealed class RemoveMemberHandler(
     TenantManagementDbContext db,
     IHttpClientFactory httpClientFactory,
-    IConfiguration configuration,
+    IOptions<KeycloakAdminOptions> keycloakOptions,
     ILogger<RemoveMemberHandler> logger) : IRequestHandler<RemoveMemberCommand>
 {
     public async Task Handle(RemoveMemberCommand request, CancellationToken ct)
@@ -15,7 +15,7 @@ public sealed class RemoveMemberHandler(
             ?? throw new InvalidOperationException("Membership not found");
 
         var adminClient = httpClientFactory.CreateClient("keycloak-admin");
-        var realm = configuration["Keycloak:realm"] ?? "inboxhero";
+        var realm = keycloakOptions.Value.Realm;
 
         // Remove user from Keycloak group
         logger.LogInformation("Removing user {UserId} from tenant group {TenantId}",

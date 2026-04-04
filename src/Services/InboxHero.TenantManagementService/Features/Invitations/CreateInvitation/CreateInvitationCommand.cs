@@ -8,13 +8,14 @@ public sealed record CreateInvitationCommand(
 public sealed class CreateInvitationHandler(
     TenantManagementDbContext db,
     IHttpClientFactory httpClientFactory,
-    IConfiguration configuration,
+    IOptions<KeycloakAdminOptions> keycloakOptions,
+    IOptions<TenantManagementOptions> serviceOptions,
     ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, string>
 {
     public async Task<string> Handle(CreateInvitationCommand request, CancellationToken ct)
     {
         var adminClient = httpClientFactory.CreateClient("keycloak-admin");
-        var realm = configuration["Keycloak:realm"] ?? "inboxhero";
+        var realm = keycloakOptions.Value.Realm;
 
         // Check if user exists
         var usersResponse = await adminClient.GetAsync(
@@ -51,7 +52,7 @@ public sealed class CreateInvitationHandler(
         logger.LogInformation("Invitation created. InvitationId={InvitationId}, TenantId={TenantId}, Email={Email}",
             invitation.Id, invitation.TenantId, invitation.InviteeEmail);
 
-        var baseUrl = configuration["BaseUrl"] ?? "https://localhost:5115";
+        var baseUrl = serviceOptions.Value.BaseUrl;
         return $"{baseUrl}/accept-invitation?token={token}";
     }
 }

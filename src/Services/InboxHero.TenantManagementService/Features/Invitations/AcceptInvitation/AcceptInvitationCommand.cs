@@ -5,7 +5,7 @@ public sealed record AcceptInvitationCommand(string Token) : IRequest;
 public sealed class AcceptInvitationHandler(
     TenantManagementDbContext db,
     IHttpClientFactory httpClientFactory,
-    IConfiguration configuration,
+    IOptions<KeycloakAdminOptions> keycloakOptions,
     ILogger<AcceptInvitationHandler> logger) : IRequestHandler<AcceptInvitationCommand>
 {
     public async Task Handle(AcceptInvitationCommand request, CancellationToken ct)
@@ -18,7 +18,7 @@ public sealed class AcceptInvitationHandler(
             throw new InvalidOperationException("Invitation is expired, consumed, or revoked");
 
         var adminClient = httpClientFactory.CreateClient("keycloak-admin");
-        var realm = configuration["Keycloak:realm"] ?? "inboxhero";
+        var realm = keycloakOptions.Value.Realm;
 
         // Find user by email
         var usersResponse = await adminClient.GetAsync(

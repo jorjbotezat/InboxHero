@@ -9,6 +9,12 @@ builder.Services
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+builder.Services
+    .AddOptions<TenantManagementOptions>()
+    .BindConfiguration(TenantManagementOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 // Plain HTTP client for token endpoint (no auth required)
 builder.Services.AddHttpClient("keycloak-token");
 

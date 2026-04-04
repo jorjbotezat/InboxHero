@@ -1,4 +1,6 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Templates.Update;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.EmailTemplateService.Features.Templates.Update;
 
 public sealed class UpdateTemplateEndpoint : IEndpoint
 {
@@ -9,7 +11,7 @@ public sealed class UpdateTemplateEndpoint : IEndpoint
                 async (Guid templateId, UpdateTemplateRequest request, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(templateId, request, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization("RequiresTemplateDesigner")
+            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound)
             .WithTags("Templates")

@@ -1,4 +1,6 @@
-﻿namespace InboxHero.SegmentationService.Features.Segments.Get;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.SegmentationService.Features.Segments.Get;
 
 public sealed class GetSegmentEndpoint : IEndpoint
 {
@@ -15,7 +17,7 @@ public sealed class GetSegmentEndpoint : IEndpoint
             .WithName(nameof(GetSegmentEndpoint))
             .WithSummary("Get segment by ID")
             .WithDescription("Retrieve a segment by its ID")
-            .RequireAuthorization("RequiresCampaignManager");
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
     private async Task<Ok<Segment>> HandleAsync(Guid segmentId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)

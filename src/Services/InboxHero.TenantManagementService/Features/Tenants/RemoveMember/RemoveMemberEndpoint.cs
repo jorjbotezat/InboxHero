@@ -1,3 +1,4 @@
+using InboxHero.Shared.Auth;
 using InboxHero.Shared.Endpoints;
 using MediatR;
 
@@ -10,7 +11,7 @@ public sealed class RemoveMemberEndpoint : IEndpoint
         app.MapDelete("/tenants/{tenantId:guid}/members/{userId}",
             async (Guid tenantId, string userId, ISender sender, CancellationToken ct) =>
                 await HandleAsync(tenantId, userId, sender, ct))
-            .RequireAuthorization("RequiresTenantOwner")
+            .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Tenants")

@@ -1,4 +1,6 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Images.Delete;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.EmailTemplateService.Features.Images.Delete;
 
 public sealed class DeleteTemplateImageEndpoint : IEndpoint
 {
@@ -9,7 +11,7 @@ public sealed class DeleteTemplateImageEndpoint : IEndpoint
             ISender sender,
             CancellationToken ct) =>
             await Handler(imageId, sender, ct))
-        .RequireAuthorization("RequiresTemplateDesigner")
+        .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
         .WithTags("Templates")
         .WithName(nameof(DeleteTemplateImageEndpoint))
         .WithSummary("Delete a tenant image")

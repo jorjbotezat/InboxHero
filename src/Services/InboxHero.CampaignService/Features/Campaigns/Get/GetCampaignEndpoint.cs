@@ -1,4 +1,6 @@
-﻿namespace InboxHero.CampaignService.Features.Campaigns.Get;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.CampaignService.Features.Campaigns.Get;
 
 public sealed class GetCampaignEndpoint : IEndpoint
 {
@@ -7,7 +9,7 @@ public sealed class GetCampaignEndpoint : IEndpoint
         app.MapGet("/campaigns/{id:guid}",
             async (Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                 await HandleAsync(id, sender, tenantContext, cancellationToken))
-            .RequireAuthorization("RequiresCampaignManager")
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner)
             .Produces<CampaignResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Campaigns")

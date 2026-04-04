@@ -1,4 +1,6 @@
-﻿namespace InboxHero.SegmentationService.Features.Segments.List;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.SegmentationService.Features.Segments.List;
 
 public sealed class ListSegmentEndpoint : IEndpoint
 {
@@ -14,7 +16,7 @@ public sealed class ListSegmentEndpoint : IEndpoint
             .WithName(nameof(ListSegmentEndpoint))
             .WithSummary("List segments (paginated)")
             .WithDescription("Retrieve paginated segments")
-            .RequireAuthorization("RequiresCampaignManager");
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
     private async Task<Ok<PaginatedResult<Segment>>> HandleAsync(

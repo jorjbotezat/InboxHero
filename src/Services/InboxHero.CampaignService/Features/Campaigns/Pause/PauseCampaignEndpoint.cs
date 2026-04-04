@@ -1,3 +1,5 @@
+using InboxHero.Shared.Auth;
+
 namespace InboxHero.CampaignService.Features.Campaigns.Pause;
 
 public sealed class PauseCampaignEndpoint : IEndpoint
@@ -7,7 +9,7 @@ public sealed class PauseCampaignEndpoint : IEndpoint
         app.MapPost("/campaigns/{id:guid}/pause",
             async (Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                 await HandleAsync(id, sender, tenantContext, cancellationToken))
-            .RequireAuthorization("RequiresCampaignManager")
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner)
             .Produces<CampaignResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status400BadRequest)

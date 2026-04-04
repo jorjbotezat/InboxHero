@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using InboxHero.Shared.Auth;
+using System.ComponentModel;
 
 namespace InboxHero.EmailTemplateService.Features.Templates.Delete;
 
@@ -11,7 +12,7 @@ public sealed class DeleteTemplateEndpoint : IEndpoint
                 async ([Description("The unique identifier of the template to be deleted.")] Guid templateId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(templateId, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization("RequiresTemplateDesigner")
+            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Templates")

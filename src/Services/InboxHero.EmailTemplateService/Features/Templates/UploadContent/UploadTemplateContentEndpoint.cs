@@ -1,4 +1,6 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Templates.UploadContent;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.EmailTemplateService.Features.Templates.UploadContent;
 
 public sealed class UploadTemplateContentEndpoint : IEndpoint
 {
@@ -9,7 +11,7 @@ public sealed class UploadTemplateContentEndpoint : IEndpoint
                 async (Guid templateId, UploadContentRequest request, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(templateId, request, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization("RequiresTemplateDesigner")
+            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status400BadRequest)

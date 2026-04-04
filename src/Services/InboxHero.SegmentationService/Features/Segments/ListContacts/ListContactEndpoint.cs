@@ -1,4 +1,6 @@
-﻿namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
 
 public class ListContactEndpoint : IEndpoint
 {
@@ -13,7 +15,7 @@ public class ListContactEndpoint : IEndpoint
             .WithName(nameof(ListContactEndpoint))
             .WithSummary("List contacts from segment (paginated)")
             .WithDescription("Retrieve paginated contacts from a specific segment")
-            .RequireAuthorization("RequiresCampaignManager");
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
     private async Task<Ok<PaginatedResult<ContactSearchDocument>>> HandleAsync(Guid segmentId, PaginationRequest pagination, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)

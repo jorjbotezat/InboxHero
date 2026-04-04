@@ -1,3 +1,4 @@
+using InboxHero.Shared.Auth;
 using InboxHero.Shared.Endpoints;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,7 @@ public sealed class CreateInvitationEndpoint : IEndpoint
         app.MapPost("/tenants/{tenantId:guid}/invitations",
             async (Guid tenantId, CreateInvitationRequest request, ISender sender, CancellationToken ct) =>
                 await HandleAsync(tenantId, request, sender, ct))
-            .RequireAuthorization("RequiresTenantOwner")
+            .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces<InvitationUrlResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .WithTags("Invitations")

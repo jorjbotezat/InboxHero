@@ -23,24 +23,30 @@ public static class AuthServiceCollectionExtensions
         services.AddAuthorizationBuilder()
             // Global role - PlatformAdmin is a realm role in Keycloak
             // The Keycloak middleware automatically maps realm roles to ClaimTypes.Role
-            .AddPolicy("RequiresPlatformAdmin", policy =>
-                policy.RequireRole("PlatformAdmin"))
+            .AddPolicy(InboxHeroPolicies.RequiresPlatformAdmin, policy =>
+                policy.RequireRole(InboxHeroRoles.PlatformAdmin))
             
             // Tenant-level roles - validated via TenantRoleHandler against ITenantContext.Roles
-            .AddPolicy("RequiresTenantOwner", policy =>
-                policy.AddRequirements(new TenantRoleRequirement("TenantOwner")))
-            .AddPolicy("RequiresCampaignManager", policy =>
-                policy.AddRequirements(new TenantRoleRequirement("CampaignManager")))
-            .AddPolicy("RequiresTemplateDesigner", policy =>
-                policy.AddRequirements(new TenantRoleRequirement("TemplateDesigner")))
-            .AddPolicy("RequiresApprover", policy =>
-                policy.AddRequirements(new TenantRoleRequirement("Approver")))
-            .AddPolicy("RequiresDeveloper", policy =>
-                policy.AddRequirements(new TenantRoleRequirement("Developer")))
-            .AddPolicy("RequiresAnalyst", policy =>
-                policy.AddRequirements(new TenantRoleRequirement("Analyst")))
-            .AddPolicy("RequiresContactManager", policy =>
-                policy.AddRequirements(new TenantRoleRequirement("ContactManager")));
+            .AddPolicy(InboxHeroPolicies.RequiresTenantOwner, policy =>
+                policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.TenantOwner)))
+            
+            // Campaign management - TenantOwner can manage campaigns
+            .AddPolicy(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner, policy =>
+                policy.AddRequirements(new TenantRoleRequirement(
+                    InboxHeroRoles.CampaignManager, 
+                    InboxHeroRoles.TenantOwner)))
+            
+            .AddPolicy(InboxHeroPolicies.RequiresTemplateDesigner, policy =>
+                policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.TemplateDesigner)))
+            
+            // Analytics - TenantOwner can view all analytics
+            .AddPolicy(InboxHeroPolicies.RequiresAnalystOrTenantOwner, policy =>
+                policy.AddRequirements(new TenantRoleRequirement(
+                    InboxHeroRoles.Analyst, 
+                    InboxHeroRoles.TenantOwner)))
+            
+            .AddPolicy(InboxHeroPolicies.RequiresContactManager, policy =>
+                policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.ContactManager)));
 
         // Register authorization handler for tenant-level role requirements
         services.AddScoped<IAuthorizationHandler, TenantRoleHandler>();

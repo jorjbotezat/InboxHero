@@ -1,4 +1,6 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Templates.Unpublish;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.EmailTemplateService.Features.Templates.Unpublish;
 
 public sealed class UnpublishTemplateEndpoint : IEndpoint
 {
@@ -9,7 +11,7 @@ public sealed class UnpublishTemplateEndpoint : IEndpoint
                 async ([Description("The unique identifier of the template to be unpublished.")] Guid templateId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(templateId, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization("RequiresTemplateDesigner")
+            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Templates")

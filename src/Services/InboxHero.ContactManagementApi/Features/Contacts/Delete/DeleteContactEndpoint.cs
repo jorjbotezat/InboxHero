@@ -1,4 +1,6 @@
-﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Delete;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.ContactManagementApi.Features.Contacts.Delete;
 
 public sealed class DeleteContactEndpoint : IEndpoint
 {
@@ -9,7 +11,7 @@ public sealed class DeleteContactEndpoint : IEndpoint
                 async ([Description("The unique identifier of the contact to be deleted.")] Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(id, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization("RequiresContactManager")
+            .RequireAuthorization(InboxHeroPolicies.RequiresContactManager)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags(nameof(Contact))

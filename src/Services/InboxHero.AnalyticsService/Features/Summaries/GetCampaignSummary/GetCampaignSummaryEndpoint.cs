@@ -1,3 +1,5 @@
+using InboxHero.Shared.Auth;
+
 namespace InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
 
 public sealed class GetCampaignSummaryEndpoint : IEndpoint
@@ -9,7 +11,7 @@ public sealed class GetCampaignSummaryEndpoint : IEndpoint
                 await HandleAsync(campaignId, sender, tenantContext, httpContext, cancellationToken))
             .Produces<CampaignSummaryDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .RequireAuthorization("RequiresAnalyst")
+            .RequireAuthorization(InboxHeroPolicies.RequiresAnalystOrTenantOwner)
             .WithTags("Analytics")
             .WithName(nameof(GetCampaignSummaryEndpoint))
             .WithSummary("Get campaign analytics summary")

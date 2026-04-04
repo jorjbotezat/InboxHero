@@ -1,3 +1,5 @@
+using InboxHero.Shared.Auth;
+
 namespace InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 
 public sealed class GetLinkSummariesEndpoint : IEndpoint
@@ -14,7 +16,7 @@ public sealed class GetLinkSummariesEndpoint : IEndpoint
                 CancellationToken cancellationToken) =>
                 await HandleAsync(campaignId, pagination, sender, tenantContext, httpContext, cancellationToken))
             .Produces<List<LinkSummaryDto>>(StatusCodes.Status200OK)
-            .RequireAuthorization("RequiresAnalyst")
+            .RequireAuthorization(InboxHeroPolicies.RequiresAnalystOrTenantOwner)
             .WithTags("Analytics")
             .WithName(nameof(GetLinkSummariesEndpoint))
             .WithSummary("Get campaign link click summaries")

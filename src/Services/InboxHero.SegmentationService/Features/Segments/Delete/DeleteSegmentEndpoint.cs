@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using InboxHero.Shared.Auth;
+using System.ComponentModel;
 
 namespace InboxHero.SegmentationService.Features.Segments.Delete;
 
@@ -17,7 +18,7 @@ public sealed class DeleteSegmentEndpoint : IEndpoint
             .WithName(nameof(DeleteSegmentEndpoint))
             .WithSummary("Delete Segment")
             .WithDescription("Delete a segment by ID")
-            .RequireAuthorization("RequiresCampaignManager");
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
     private async Task<NoContent> HandleAsync(Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)

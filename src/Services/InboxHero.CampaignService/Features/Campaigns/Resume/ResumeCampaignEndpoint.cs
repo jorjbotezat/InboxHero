@@ -1,3 +1,5 @@
+using InboxHero.Shared.Auth;
+
 namespace InboxHero.CampaignService.Features.Campaigns.Resume;
 
 public sealed class ResumeCampaignEndpoint : IEndpoint
@@ -7,7 +9,7 @@ public sealed class ResumeCampaignEndpoint : IEndpoint
         app.MapPost("/campaigns/{id:guid}/resume",
             async (Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                 await HandleAsync(id, sender, tenantContext, cancellationToken))
-            .RequireAuthorization("RequiresCampaignManager")
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner)
             .Produces<CampaignResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status400BadRequest)

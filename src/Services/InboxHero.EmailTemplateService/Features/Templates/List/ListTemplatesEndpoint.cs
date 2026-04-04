@@ -1,4 +1,6 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Templates.List;
+﻿using InboxHero.Shared.Auth;
+
+namespace InboxHero.EmailTemplateService.Features.Templates.List;
 
 public sealed class ListTemplatesEndpoint : IEndpoint
 {
@@ -9,7 +11,7 @@ public sealed class ListTemplatesEndpoint : IEndpoint
                 async ([AsParameters] PaginationRequest pagination, bool? draftsOnly, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(pagination, draftsOnly, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization("RequiresTemplateDesigner")
+            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
             .Produces<PaginatedResult<TemplateResponse>>(StatusCodes.Status200OK)
             .WithTags("Templates")
             .WithName(nameof(ListTemplatesEndpoint))

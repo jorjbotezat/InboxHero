@@ -1,3 +1,4 @@
+using InboxHero.Shared.Auth;
 using InboxHero.Shared.Endpoints;
 using MediatR;
 
@@ -10,7 +11,7 @@ public sealed class RevokeInvitationEndpoint : IEndpoint
         app.MapDelete("/tenants/{tenantId:guid}/invitations/{invitationId:guid}",
             async (Guid tenantId, Guid invitationId, ISender sender, CancellationToken ct) =>
                 await HandleAsync(invitationId, sender, ct))
-            .RequireAuthorization("RequiresTenantOwner")
+            .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Invitations")

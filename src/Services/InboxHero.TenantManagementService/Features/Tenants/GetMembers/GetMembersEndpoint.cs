@@ -1,3 +1,4 @@
+using InboxHero.Shared.Auth;
 using InboxHero.Shared.Endpoints;
 using MediatR;
 
@@ -10,7 +11,7 @@ public sealed class GetMembersEndpoint : IEndpoint
         app.MapGet("/tenants/{tenantId:guid}/members",
             async (Guid tenantId, ISender sender, CancellationToken ct) =>
                 await HandleAsync(tenantId, sender, ct))
-            .RequireAuthorization("RequiresTenantOwner")
+            .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces<IReadOnlyList<TenantMemberResponse>>(StatusCodes.Status200OK)
             .WithTags("Tenants")
             .WithName(nameof(GetMembersEndpoint))

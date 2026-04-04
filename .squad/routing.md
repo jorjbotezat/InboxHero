@@ -5,6 +5,7 @@
 | Work Type | Agent | Examples |
 |-----------|-------|---------|
 | Architecture & review | Architect 🏗️ | Service boundaries, event flows, DDD aggregates, technology decisions, Aspire wiring |
+| Domain modeling | Domain 🧩 | Entities, aggregate roots, value objects, domain events, invariants — exclusive Domain/ ownership |
 | Backend features | Backend 🔧 | MediatR handlers, Minimal API endpoints, EF Core, Cosmos DB, Vertical Slice features |
 | Frontend features | Frontend ⚛️ | Angular 21 components, signals, Angular Material, routing, HTTP interceptors |
 | Analytics & tracking | Analytics 📊 | PostgreSQL materialized views, HMAC tracking pixels, Kafka event ingestion, dashboards |

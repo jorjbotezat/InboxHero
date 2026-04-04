@@ -14,6 +14,7 @@
 | Name | Role | Charter | Status |
 |------|------|---------|--------|
 | Architect | Architecture Reviewer | `.squad/agents/architect/charter.md` | ✅ Active |
+| Domain | Domain Modeling Agent | `.squad/agents/domain/charter.md` | ✅ Active |
 | Backend | Backend Engineer | `.squad/agents/backend/charter.md` | ✅ Active |
 | Frontend | Frontend Engineer | `.squad/agents/frontend/charter.md` | ✅ Active |
 | Analytics | Analytics Engineer | `.squad/agents/analytics/charter.md` | ✅ Active |

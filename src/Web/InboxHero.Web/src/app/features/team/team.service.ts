@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { TeamMember, InviteMemberRequest } from './models/team-member.model';
 
 @Injectable({
@@ -19,9 +19,8 @@ export class TeamService {
       inviteeEmail: email,
       roles
     };
-    return this.http.post(`${this.baseUrl}/tenants/${tenantId}/invitations`, request, {
-      responseType: 'text'
-    });
+    return this.http.post<{ invitationUrl: string }>(`${this.baseUrl}/tenants/${tenantId}/invitations`, request)
+      .pipe(map(response => response.invitationUrl));
   }
 
   removeMember(tenantId: string, memberId: string): Observable<void> {

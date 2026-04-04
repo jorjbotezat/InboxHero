@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { TeamService } from '../team.service';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -26,6 +27,7 @@ interface RoleOption {
     MatInputModule,
     MatCheckboxModule,
     MatIconModule,
+    MatTooltipModule,
     ReactiveFormsModule
   ],
   templateUrl: './invite-member-dialog.component.html',
@@ -96,6 +98,10 @@ export class InviteMemberDialogComponent {
     navigator.clipboard.writeText(url).then(() => {
       this.notifications.success('Invitation URL copied to clipboard');
     });
+  }
+
+  cancel(): void {
+    this.dialogRef.close(false);
   }
 
   close(): void {

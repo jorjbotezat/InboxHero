@@ -96,7 +96,7 @@ export class TeamListComponent implements OnInit {
         const tenantId = this.authService.currentTenantId();
         if (!tenantId) return;
 
-        this.teamService.removeMember(tenantId, member.id).subscribe({
+        this.teamService.removeMember(tenantId, member.userId).subscribe({
           next: () => {
             this.loadMembers();
             this.notifications.success('Team member removed');

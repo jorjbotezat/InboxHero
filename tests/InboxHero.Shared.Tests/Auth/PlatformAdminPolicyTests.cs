@@ -120,18 +120,6 @@ public class PlatformAdminPolicyTests
         tenantContext.Roles.Returns(Array.Empty<string>());
         services.AddScoped(_ => tenantContext);
 
-        // Build minimal config (Keycloak section not needed for these tests since we're mocking auth)
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Keycloak:realm"] = "test-realm",
-                ["Keycloak:auth-server-url"] = "https://keycloak.test",
-                ["Keycloak:resource"] = "test-client",
-                ["Keycloak:verify-token-audience"] = "false",
-                ["Keycloak:credentials:secret"] = "test-secret"
-            })
-            .Build();
-
         // Register AddInboxHeroAuth WITHOUT Keycloak (we'll only test policies)
         // Instead of calling AddInboxHeroAuth which requires Keycloak, register just the authorization parts
         services.AddAuthorizationBuilder()

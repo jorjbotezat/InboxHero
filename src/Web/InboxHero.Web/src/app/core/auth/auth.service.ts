@@ -50,6 +50,6 @@ export class AuthService {
     if (!tenantId) return false;
     const memberships = this.getMemberships();
     const membership = memberships.find(m => m.tid === tenantId);
-    return membership?.roles.includes(role) ?? false;
+    return membership?.roles.some(r => r.toLowerCase() === role.toLowerCase()) ?? false;
   }
 }

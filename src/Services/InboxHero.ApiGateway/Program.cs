@@ -23,6 +23,9 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddServiceDiscoveryDestinationResolver();
 
+// Add JWT authentication and authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration);
+
 var app = builder.Build();
 
 // Handle Chrome's Private Network Access preflight.
@@ -40,6 +43,10 @@ app.Use(async (context, next) =>
 
 // Enable CORS
 app.UseCors();
+
+// Add authentication and authorization before YARP
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGatewayEndpoints();
 

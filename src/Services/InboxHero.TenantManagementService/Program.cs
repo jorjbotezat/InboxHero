@@ -5,10 +5,18 @@ using InboxHero.TenantManagementService;
 using InboxHero.TenantManagementService.Infrastructure;
 using InboxHero.TenantManagementService.Infrastructure.DbContexts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+// Configure Keycloak Admin Options with validation
+builder.Services
+    .AddOptions<KeycloakAdminOptions>()
+    .BindConfiguration(KeycloakAdminOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 // Plain HTTP client for token endpoint (no auth required)
 builder.Services.AddHttpClient("keycloak-token");
@@ -17,10 +25,10 @@ builder.Services.AddHttpClient("keycloak-token");
 builder.Services.AddTransient<KeycloakAdminTokenHandler>();
 
 // Configure Keycloak Admin HTTP Client with token injection
-builder.Services.AddHttpClient("keycloak-admin", client =>
+builder.Services.AddHttpClient("keycloak-admin", (sp, client) =>
 {
-    var keycloakUrl = builder.Configuration["KeycloakAdmin:AuthServerUrl"] ?? "http://localhost:18080";
-    client.BaseAddress = new Uri(keycloakUrl);
+    var options = sp.GetRequiredService<IOptions<KeycloakAdminOptions>>().Value;
+    client.BaseAddress = new Uri(options.AuthServerUrl);
 })
 .AddHttpMessageHandler<KeycloakAdminTokenHandler>();
 

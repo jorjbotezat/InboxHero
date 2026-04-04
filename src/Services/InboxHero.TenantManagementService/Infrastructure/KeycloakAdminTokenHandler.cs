@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Microsoft.Extensions.Options;
 
 namespace InboxHero.TenantManagementService.Infrastructure;
 
@@ -9,7 +10,7 @@ namespace InboxHero.TenantManagementService.Infrastructure;
 /// </summary>
 public sealed class KeycloakAdminTokenHandler : DelegatingHandler
 {
-    private readonly IConfiguration _configuration;
+    private readonly KeycloakAdminOptions _options;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<KeycloakAdminTokenHandler> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -18,11 +19,11 @@ public sealed class KeycloakAdminTokenHandler : DelegatingHandler
     private DateTime _tokenExpiry = DateTime.MinValue;
 
     public KeycloakAdminTokenHandler(
-        IConfiguration configuration,
+        IOptions<KeycloakAdminOptions> options,
         IHttpClientFactory httpClientFactory,
         ILogger<KeycloakAdminTokenHandler> logger)
     {
-        _configuration = configuration;
+        _options = options.Value;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
     }
@@ -52,29 +53,20 @@ public sealed class KeycloakAdminTokenHandler : DelegatingHandler
                 return _cachedToken;
             }
 
-            var authServerUrl = _configuration["KeycloakAdmin:AuthServerUrl"]
-                ?? throw new InvalidOperationException("KeycloakAdmin:AuthServerUrl is not configured");
-            var realm = _configuration["KeycloakAdmin:Realm"]
-                ?? throw new InvalidOperationException("KeycloakAdmin:Realm is not configured");
-            var clientId = _configuration["KeycloakAdmin:Resource"]
-                ?? throw new InvalidOperationException("KeycloakAdmin:Resource is not configured");
-            var clientSecret = _configuration["KeycloakAdmin:Credentials:Secret"]
-                ?? throw new InvalidOperationException("KeycloakAdmin:Credentials:Secret is not configured");
-
             _logger.LogDebug("Fetching Keycloak admin token via Client Credentials grant. Realm={Realm}, ClientId={ClientId}",
-                realm, clientId);
+                _options.Realm, _options.Resource);
 
             // Use a plain HTTP client (no auth) to fetch the token
             var tokenClient = _httpClientFactory.CreateClient("keycloak-token");
-            var tokenEndpoint = $"{authServerUrl}/realms/{realm}/protocol/openid-connect/token";
+            var tokenEndpoint = $"{_options.AuthServerUrl}/realms/{_options.Realm}/protocol/openid-connect/token";
 
             var response = await tokenClient.PostAsync(
                 tokenEndpoint,
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["grant_type"] = "client_credentials",
-                    ["client_id"] = clientId,
-                    ["client_secret"] = clientSecret
+                    ["client_id"] = _options.Resource,
+                    ["client_secret"] = _options.Credentials.Secret
                 }),
                 ct);
 

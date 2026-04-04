@@ -22,8 +22,6 @@ public sealed class CreateInvitationHandler(
         var adminClient = httpClientFactory.CreateClient("keycloak-admin");
         var realm = configuration["Keycloak:realm"] ?? "inboxhero";
 
-        // TODO: Add admin service account token to Authorization header
-        
         // Check if user exists
         var usersResponse = await adminClient.GetAsync(
             $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(request.InviteeEmail)}&exact=true", ct);

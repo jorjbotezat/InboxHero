@@ -219,6 +219,7 @@ tenantManagementService
     .WaitFor(tenantManagementDb)
     .WithReference(keycloak)
     .WaitFor(keycloak)
+    .WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"))
     .WithEndpoint("http", e => e.Port = 5114)
     .WithEndpoint("https", e => e.Port = 5115)
     .WithIconName("PeopleTeam", IconVariant.Filled);

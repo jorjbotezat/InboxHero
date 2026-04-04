@@ -2,6 +2,7 @@ using InboxHero.Shared.Aspire;
 using InboxHero.Shared.Auth;
 using InboxHero.Shared.Endpoints;
 using InboxHero.TenantManagementService;
+using InboxHero.TenantManagementService.Infrastructure;
 using InboxHero.TenantManagementService.Infrastructure.DbContexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,12 +10,19 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-// Configure Keycloak Admin HTTP Client
+// Plain HTTP client for token endpoint (no auth required)
+builder.Services.AddHttpClient("keycloak-token");
+
+// Register Keycloak Admin Token Handler
+builder.Services.AddTransient<KeycloakAdminTokenHandler>();
+
+// Configure Keycloak Admin HTTP Client with token injection
 builder.Services.AddHttpClient("keycloak-admin", client =>
 {
-    var keycloakUrl = builder.Configuration["Keycloak:auth-server-url"] ?? "http://localhost:18080";
+    var keycloakUrl = builder.Configuration["KeycloakAdmin:AuthServerUrl"] ?? "http://localhost:18080";
     client.BaseAddress = new Uri(keycloakUrl);
-});
+})
+.AddHttpMessageHandler<KeycloakAdminTokenHandler>();
 
 // SQL Server DbContext
 builder.Services.AddDbContextPool<TenantManagementDbContext>((sp, options) =>

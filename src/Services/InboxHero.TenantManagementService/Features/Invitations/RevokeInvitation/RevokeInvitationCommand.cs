@@ -12,10 +12,7 @@ public sealed class RevokeInvitationHandler(
             .FirstOrDefaultAsync(i => i.Id == request.InvitationId, ct)
             ?? throw new InvalidOperationException("Invitation not found");
 
-        if (invitation.IsRevoked)
-            throw new InvalidOperationException("Invitation is already revoked");
-
-        invitation.RevokedAt = DateTime.UtcNow;
+        invitation.Revoke();
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("Invitation revoked. InvitationId={InvitationId}, TenantId={TenantId}",

@@ -14,10 +14,9 @@ public sealed class AcceptInvitationHandler(
             .FirstOrDefaultAsync(i => i.Token == request.Token, ct)
             ?? throw new InvalidOperationException("Invitation not found");
 
-        if (!invitation.IsValid)
-            throw new InvalidOperationException("Invitation is expired, consumed, or revoked");
+        invitation.Accept();
 
-        var adminClient = httpClientFactory.CreateClient("keycloak-admin");
+        var adminClient= httpClientFactory.CreateClient("keycloak-admin");
         var realm = keycloakOptions.Value.Realm;
 
         // Find user by email
@@ -41,9 +40,6 @@ public sealed class AcceptInvitationHandler(
         logger.LogInformation("Adding user {UserId} to tenant group {TenantId}", userId, invitation.TenantId);
         await adminClient.PutAsync(
             $"/admin/realms/{realm}/users/{userId}/groups/{invitation.TenantId}", null, ct);
-
-        // Mark invitation consumed
-        invitation.ConsumedAt = DateTime.UtcNow;
 
         // Upsert TenantMembership
         var membership = await db.TenantMemberships

@@ -98,6 +98,16 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("TenantMemberships");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("a0000000-0000-0000-0000-000000000001"),
+                            Roles = "[\"TenantOwner\"]",
+                            TenantId = new Guid("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
+                            UserEmail = "owner@inboxhero.local",
+                            UserId = "00000000-0000-0000-0000-000000000002"
+                        });
                 });
 #pragma warning restore 612, 618
         }

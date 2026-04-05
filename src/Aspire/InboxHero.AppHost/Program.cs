@@ -28,7 +28,8 @@ var contactDb = cosmos.AddCosmosDatabase(ResourceNames.ContactManagementDb, Reso
 
 // Keycloak — Identity Provider for authentication and authorization
 var keycloak = builder.AddKeycloak(ResourceNames.Keycloak, port: 18080)
-    .WithLifetime(ContainerLifetime.Persistent);
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithRealmImport("../../../keycloak");
 
 // Register eventing subscriber to create Kafka topics
 builder.Eventing.Subscribe<AfterResourcesCreatedEvent>((e, ct) => KafkaTopicLifecycleHook.HandleAsync(e, ct));

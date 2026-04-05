@@ -121,7 +121,7 @@
   "webAuthnPolicyPasswordlessAcceptableAaguids": [],
   "users": [
     {
-      "id": "00000000-0000-0000-0000-000000000001",
+      "id": "6c7b027c-6050-48a3-9436-186c07df25ff",
       "username": "admin",
       "enabled": true,
       "totp": false,
@@ -144,7 +144,7 @@
       "groups": []
     },
     {
-      "id": "00000000-0000-0000-0000-000000000002",
+      "id": "22efff06-41c5-4e7a-9351-cfa56595eb51",
       "username": "owner",
       "enabled": true,
       "totp": false,

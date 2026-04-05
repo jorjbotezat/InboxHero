@@ -20,7 +20,7 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                 {
                     new Guid("a0000000-0000-0000-0000-000000000001"),
                     new Guid("08fa3a83-ceec-411c-90f8-fff7b98f27af"),
-                    "00000000-0000-0000-0000-000000000002", // Stable dev ID — matches keycloak/realm-export.json owner user
+                    "22efff06-41c5-4e7a-9351-cfa56595eb51", // Stable dev ID — matches keycloak/realm-export.json owner user
                     "owner@inboxhero.local",
                     "[\"TenantOwner\"]" // Raw JSON — EF value converter not applied in migrations
                 });

@@ -13,5 +13,7 @@ export const authConfig: PassedInitialConfig = {
     useRefreshToken: true,
     ignoreNonceAfterRefresh: true,
     customParamsAuthRequest: { kc_locale: 'en' },
+    unauthorizedRoute: '/login',
+    forbiddenRoute: '/login',
   },
 };

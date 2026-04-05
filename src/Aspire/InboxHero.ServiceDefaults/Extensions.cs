@@ -45,9 +45,6 @@ public static class Extensions
         });
 
         builder.ConfigureGlobalErrorHandlings();
-        
-        // Add tenant context support
-        builder.Services.AddTenantContext();
 
         // Uncomment the following to restrict the allowed schemes for service discovery.
         // builder.Services.Configure<ServiceDiscoveryOptions>(options =>

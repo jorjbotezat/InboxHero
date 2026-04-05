@@ -46,6 +46,15 @@ export class AuthService {
   }
 
   hasRole(role: string): boolean {
+    const userData = this.oidc.getUserData() as any;
+    
+    // Check realm roles first (PlatformAdmin is a realm role)
+    const realmRoles: string[] = userData?.realm_access?.roles ?? [];
+    if (realmRoles.some(r => r.toLowerCase() === role.toLowerCase())) {
+      return true;
+    }
+    
+    // Then check tenant-scoped roles
     const tenantId = this.currentTenantId();
     if (!tenantId) return false;
     const memberships = this.getMemberships();

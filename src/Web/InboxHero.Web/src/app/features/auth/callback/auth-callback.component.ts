@@ -15,12 +15,15 @@ export class AuthCallbackComponent implements OnInit {
   private router = inject(Router);
 
   ngOnInit(): void {
-    this.oidc.checkAuth().subscribe(({ isAuthenticated }) => {
-      if (isAuthenticated) {
-        this.router.navigate(['/dashboard']);
-      } else {
-        this.router.navigate(['/login']);
-      }
+    this.oidc.checkAuth().subscribe({
+      next: ({ isAuthenticated }) => {
+        if (isAuthenticated) {
+          this.router.navigate(['/dashboard']);
+        } else {
+          this.router.navigate(['/login']);
+        }
+      },
+      error: () => this.router.navigate(['/login'])
     });
   }
 }

@@ -25,7 +25,7 @@ public sealed class TenantMiddleware
         {
             // Still resolve tenant ID from header if provided
             if (!context.Request.Headers.TryGetValue(TenantIdHeader, out StringValues headerValue) ||
-                !Guid.TryParse(headerValue.ToString(), out var tenantId) || tenantId == Guid.Empty)
+                !Guid.TryParse(headerValue.ToString(), out var adminTenantId) || adminTenantId == Guid.Empty)
             {
                 _logger.LogWarning("PlatformAdmin user {UserId} missing valid {HeaderName} header",
                     context.User.Identity!.Name, TenantIdHeader);
@@ -33,11 +33,11 @@ public sealed class TenantMiddleware
                 return;
             }
 
-            tenantContext.SetTenantId(tenantId);
+            tenantContext.SetTenantId(adminTenantId);
             tenantContext.SetRoles([InboxHeroRoles.PlatformAdmin]);
 
             _logger.LogDebug("PlatformAdmin user {UserId} granted implicit access to tenant {TenantId}",
-                context.User.Identity!.Name, tenantId);
+                context.User.Identity!.Name, adminTenantId);
             await _next(context);
             return;
         }

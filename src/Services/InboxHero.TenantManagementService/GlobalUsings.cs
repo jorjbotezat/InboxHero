@@ -9,6 +9,7 @@ global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
+global using InboxHero.Shared.Extensions;
 global using InboxHero.Shared.TenantContext;
 global using InboxHero.TenantManagementService;
 global using InboxHero.TenantManagementService.Domain;

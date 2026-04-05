@@ -37,6 +37,7 @@ builder.Services.AddDbContextPool<TenantManagementDbContext>((sp, options) =>
 
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration);
+builder.Services.AddTenantContext();
 
 // MediatR
 builder.Services.AddMediatR(config =>
@@ -55,6 +56,7 @@ var app = builder.Build();
 app.MapDefaultEndpoints();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseTenantContext();
 
 // Map discovered endpoints
 app.MapEndpoints();

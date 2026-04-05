@@ -20,11 +20,24 @@ public sealed class TenantMiddleware
             return;
         }
 
-        // PlatformAdmin bypasses membership requirement
+        // PlatformAdmin bypasses membership requirement but still needs tenant ID
         if (context.User.IsInRole("PlatformAdmin"))
         {
-            _logger.LogDebug("PlatformAdmin user {UserId} bypassing membership validation",
-                context.User.Identity!.Name);
+            // Still resolve tenant ID from header if provided
+            if (!context.Request.Headers.TryGetValue(TenantIdHeader, out StringValues headerValue) ||
+                !Guid.TryParse(headerValue.ToString(), out var tenantId) || tenantId == Guid.Empty)
+            {
+                _logger.LogWarning("PlatformAdmin user {UserId} missing valid {HeaderName} header",
+                    context.User.Identity!.Name, TenantIdHeader);
+                await WriteBadRequestAsync(context, $"Missing or invalid {TenantIdHeader} header");
+                return;
+            }
+
+            tenantContext.SetTenantId(tenantId);
+            tenantContext.SetRoles([InboxHeroRoles.PlatformAdmin]);
+
+            _logger.LogDebug("PlatformAdmin user {UserId} granted implicit access to tenant {TenantId}",
+                context.User.Identity!.Name, tenantId);
             await _next(context);
             return;
         }

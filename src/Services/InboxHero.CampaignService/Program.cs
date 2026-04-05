@@ -70,6 +70,7 @@ builder.Services.AddGrpcClient<GetHtmlEmailTemplateService.GetHtmlEmailTemplateS
 
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration);
+builder.Services.AddTenantContext();
 
 // Endpoints
 builder.Services.AddEndpoints(typeof(ICampaignServiceApiMarker));
@@ -84,6 +85,7 @@ app.MapDefaultEndpoints();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseTenantContext();
 
 app.MapEndpoints();
 app.MapGrpcService<CampaignGrpcService>();

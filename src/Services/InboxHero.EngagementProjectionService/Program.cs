@@ -27,6 +27,7 @@ builder.Services.AddSingleton(sp =>
 
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration);
+builder.Services.AddTenantContext();
 
 builder.Services.AddOpenApi();
 
@@ -41,6 +42,7 @@ app.MapDefaultEndpoints();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseTenantContext();
 
 await app.EnsureElasticsearchIndexesAsync();
 

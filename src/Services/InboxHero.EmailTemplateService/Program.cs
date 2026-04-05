@@ -56,6 +56,7 @@ builder.Services.AddSingleton(_ =>
 
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration);
+builder.Services.AddTenantContext();
 
 builder.Services.AddKafkaEventsHandler(TopicNames.TemplateEvents);
 
@@ -74,6 +75,7 @@ app.MapDefaultEndpoints();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseTenantContext();
 
 app.UseCors();
 app.MapEndpoints();

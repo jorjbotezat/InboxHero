@@ -50,6 +50,7 @@ builder.Services.AddSingleton(sp =>
 
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration);
+builder.Services.AddTenantContext();
 
 // Register all IEventIndex implementations in this assembly
 builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
@@ -65,6 +66,7 @@ app.MapDefaultEndpoints();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseTenantContext();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactExportGrpcService>();
 

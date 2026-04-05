@@ -17,11 +17,24 @@ public sealed class RemoveMemberHandler(
         var adminClient = httpClientFactory.CreateClient("keycloak-admin");
         var realm = keycloakOptions.Value.Realm;
 
-        // Remove user from Keycloak group
-        logger.LogInformation("Removing user {UserId} from tenant group {TenantId}",
-            request.UserId, request.TenantId);
+        // Resolve Keycloak group id by tenant name
+        logger.LogInformation("Resolving Keycloak group for tenant {TenantId}", request.TenantId);
+        var groupsResponse = await adminClient.GetAsync(
+            $"/admin/realms/{realm}/groups?search={request.TenantId}&exact=true", ct);
+        groupsResponse.EnsureSuccessStatusCode();
+        var groups = await groupsResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct) ?? [];
+        
+        if (groups.Length == 0)
+            throw new NotFoundException($"Tenant group {request.TenantId} not found in Keycloak");
+
+        var group = groups[0];
+        var groupId = group.GetProperty("id").GetString()!;
+
+        // Remove user from Keycloak group (using resolved Keycloak internal group id)
+        logger.LogInformation("Removing user {UserId} from tenant group {TenantId} (Keycloak group id: {GroupId})",
+            request.UserId, request.TenantId, groupId);
         var removeResponse = await adminClient.DeleteAsync(
-            $"/admin/realms/{realm}/users/{request.UserId}/groups/{request.TenantId}", ct);
+            $"/admin/realms/{realm}/users/{request.UserId}/groups/{groupId}", ct);
         removeResponse.EnsureSuccessStatusCode();
 
         // Remove membership record

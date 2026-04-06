@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.TenantContext;
+﻿namespace InboxHero.Shared.TenantContext;
 
 public sealed class TenantMiddleware
 {

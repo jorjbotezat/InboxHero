@@ -99,6 +99,9 @@ contactServices
     .EnsureTopicExists(kafka, TopicNames.ContactEventsDlq)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
+    .WithReference(keycloak)
+    .WaitFor(keycloak)
+    .WithEnvironment("Keycloak__auth-server-url", keycloak.GetEndpoint("http"))
     .WithEndpoint("http", e => e.Port = 5100)
     .WithEndpoint("https", e => e.Port = 5101)
     .WithIconName("BookContacts", IconVariant.Filled);
@@ -114,6 +117,9 @@ segmentationService
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.SegmentEvents)
     .EnsureTopicExists(kafka, TopicNames.SegmentEventsDlq)
+    .WithReference(keycloak)
+    .WaitFor(keycloak)
+    .WithEnvironment("Keycloak__auth-server-url", keycloak.GetEndpoint("http"))
     .WithEndpoint("http", e => e.Port = 5102)
     .WithEndpoint("https", e => e.Port = 5103)
     .WithIconName("Filter", IconVariant.Filled);
@@ -127,6 +133,9 @@ emailTemplateService
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.TemplateEvents)
     .EnsureTopicExists(kafka, TopicNames.TemplateEventsDlq)
+    .WithReference(keycloak)
+    .WaitFor(keycloak)
+    .WithEnvironment("Keycloak__auth-server-url", keycloak.GetEndpoint("http"))
     .WithEndpoint("http", e => e.Port = 5104)
     .WithEndpoint("https", e => e.Port = 5105)
     .WithIconName("ContentView", IconVariant.Filled);
@@ -141,6 +150,9 @@ analyticsService
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEvents)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
+    .WithReference(keycloak)
+    .WaitFor(keycloak)
+    .WithEnvironment("Keycloak__auth-server-url", keycloak.GetEndpoint("http"))
     .WithEndpoint("http", e => e.Port = 5106)
     .WithEndpoint("https", e => e.Port = 5107)
     .WithIconName("ChartMultiple", IconVariant.Filled);
@@ -169,6 +181,9 @@ engagementProjectionService
     .WaitFor(analyticsService)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEvents)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
+    .WithReference(keycloak)
+    .WaitFor(keycloak)
+    .WithEnvironment("Keycloak__auth-server-url", keycloak.GetEndpoint("http"))
     .WithEndpoint("http", e => e.Port = 5112)
     .WithEndpoint("https", e => e.Port = 5113)
     .WithIconName("ProjectionScreen", IconVariant.Filled);
@@ -183,6 +198,9 @@ campaignService
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
+    .WithReference(keycloak)
+    .WaitFor(keycloak)
+    .WithEnvironment("Keycloak__auth-server-url", keycloak.GetEndpoint("http"))
     .WithEndpoint("http", e => e.Port = 5108)
     .WithEndpoint("https", e => e.Port = 5109)
     .WithIconName("Calendar", IconVariant.Filled);

@@ -21,6 +21,7 @@ var cosmos = builder.AddAzureCosmosDB(ResourceNames.Cosmos)
         options.WithDataExplorer();
         options.WithDataVolume("inboxHero-cosmosDb");
         options.WithGatewayPort(8081);
+        options.WithLifetime(ContainerLifetime.Persistent);
     });
 #pragma warning restore ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 

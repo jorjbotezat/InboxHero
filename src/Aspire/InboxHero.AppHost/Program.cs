@@ -29,6 +29,7 @@ var contactDb = cosmos.AddCosmosDatabase(ResourceNames.ContactManagementDb, Reso
 
 // Keycloak — Identity Provider for authentication and authorization
 var keycloak = builder.AddKeycloak(ResourceNames.Keycloak, port: 18080)
+    .WithDataVolume("inboxHero-keycloak")
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRealmImport("../../../keycloak");
 
@@ -216,6 +217,7 @@ tenantManagementService
     .WaitFor(tenantManagementDb)
     .WithReference(keycloak)
     .WaitFor(keycloak)
+    .WithEnvironment("Keycloak__auth-server-url", keycloak.GetEndpoint("http"))
     .WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"))
     .WithEndpoint("http", e => e.Port = 5114)
     .WithEndpoint("https", e => e.Port = 5115)
@@ -234,6 +236,7 @@ apiGateway
     .WaitFor(emailTemplateService)
     .WaitFor(campaignService)
     .WaitFor(analyticsService)
+    .WaitFor(keycloak)
     .WithEndpoint("http", e => e.Port = 5000)
     .WithEndpoint("https", e => e.Port = 5001);
 

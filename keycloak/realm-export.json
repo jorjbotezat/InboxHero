@@ -268,7 +268,7 @@
     {
       "clientId": "inboxhero-api",
       "name": "InboxHero Backend Resource Server",
-      "description": "Bearer-only client for backend API services using Keycloak.AuthServices",
+      "description": "Resource server client for backend API services using Keycloak.AuthServices — all flows disabled, validates bearer tokens only",
       "rootUrl": "",
       "adminUrl": "",
       "baseUrl": "",
@@ -280,7 +280,6 @@
       "redirectUris": [],
       "webOrigins": [],
       "notBefore": 0,
-      "bearerOnly": true,
       "consentRequired": false,
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,

@@ -9,12 +9,14 @@ public static class ResourceNames
     public const string Cosmos = "cosmos";
     public const string Elasticsearch = "elasticsearch";
     public const string Redis = "redis";
+    public const string Keycloak = "keycloak";
 
     public const string ContactManagementDb = "inboxHero-ContactManagementdb";
     public const string SegmentationDb = "inboxHero-SegmentationServicedb";
     public const string EmailTemplateDb = "inboxHero-EmailTemplatesdb";
     public const string CampaignDb = "inboxHero-CampaignDb";
     public const string AnalyticsDb = "inboxHero-AnalyticsDb";
+    public const string TenantManagementDb = "inboxhero-TenantManagementDb";
     public const string TemplateStorage = "inboxHero-template-storage";
 
     /// <summary>
@@ -50,6 +52,7 @@ public static class ResourceNames
         public const string ContactManagementService = "inboxhero-contactmanagement";
         public const string EmailSendingService = "inboxhero-emailsendingservice";
         public const string EngagementProjectionService = "inboxhero-engagementprojectionservice";
+        public const string TenantManagementService = "inboxhero-tenantmanagementservice";
     }
 
     /// <summary>

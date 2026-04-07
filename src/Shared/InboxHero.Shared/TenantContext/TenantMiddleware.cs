@@ -1,12 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Primitives;
+﻿namespace InboxHero.Shared.TenantContext;
 
-namespace InboxHero.Shared.TenantContext;
-
-/// <summary>
-/// Middleware that extracts tenant ID from the X-Tenant-Id header and sets it in the CurrentTenantContext
-/// </summary>
 public sealed class TenantMiddleware
 {
     private readonly RequestDelegate _next;
@@ -21,63 +14,198 @@ public sealed class TenantMiddleware
 
     public async Task InvokeAsync(HttpContext context, CurrentTenantContext tenantContext)
     {
-        // Skip tenant validation for infrastructure endpoints
-        if (IsInfrastructureEndpoint(context.Request.Path) || IsGrpcRequest(context))
+        if (ShouldSkip(context))
         {
             await _next(context);
             return;
         }
 
-        if (!context.Request.Headers.TryGetValue(TenantIdHeader, out StringValues tenantIdValue))
+        // PlatformAdmin bypasses membership requirement but still needs tenant ID
+        if (context.User.IsInRole("PlatformAdmin"))
         {
-            _logger.LogWarning("Missing {HeaderName} header in request to {Path}", TenantIdHeader, context.Request.Path);
-            context.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await context.Response.WriteAsJsonAsync(new
+            // Still resolve tenant ID from header if provided
+            if (!context.Request.Headers.TryGetValue(TenantIdHeader, out StringValues headerValue) ||
+                !Guid.TryParse(headerValue.ToString(), out var adminTenantId) || adminTenantId == Guid.Empty)
             {
-                Type = "https://httpstatuses.com/400",
-                Title = "Bad Request",
-                Status = StatusCodes.Status400BadRequest,
-                Detail = $"Missing required header: {TenantIdHeader}",
-                Instance = context.Request.Path.ToString()
-            });
+                _logger.LogWarning("PlatformAdmin user {UserId} missing valid {HeaderName} header",
+                    context.User.Identity!.Name, TenantIdHeader);
+                await WriteBadRequestAsync(context, $"Missing or invalid {TenantIdHeader} header");
+                return;
+            }
+
+            tenantContext.SetTenantId(adminTenantId);
+            tenantContext.SetRoles([InboxHeroRoles.PlatformAdmin]);
+
+            _logger.LogDebug("PlatformAdmin user {UserId} granted implicit access to tenant {TenantId}",
+                context.User.Identity!.Name, adminTenantId);
+            await _next(context);
             return;
         }
 
-        if (!Guid.TryParse(tenantIdValue.ToString(), out Guid tenantId) || tenantId == Guid.Empty)
-        {
-            _logger.LogWarning("Invalid {HeaderName} header value: {TenantIdValue} in request to {Path}",
-                TenantIdHeader, tenantIdValue, context.Request.Path);
-            context.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await context.Response.WriteAsJsonAsync(new
-            {
-                Type = "https://httpstatuses.com/400",
-                Title = "Bad Request",
-                Status = StatusCodes.Status400BadRequest,
-                Detail = $"Invalid {TenantIdHeader} header value. Must be a valid non-empty GUID.",
-                Instance = context.Request.Path.ToString()
-            });
+        var (membershipsSuccess, memberships) = await TryParseMembershipsAsync(context);
+        if (!membershipsSuccess)
             return;
-        }
+
+        var (tenantIdSuccess, tenantId) = await TryResolveTenantIdAsync(context, memberships!);
+        if (!tenantIdSuccess)
+            return;
+
+        var (membershipSuccess, membership) = await TryValidateMembershipAsync(context, memberships!, tenantId);
+        if (!membershipSuccess)
+            return;
 
         tenantContext.SetTenantId(tenantId);
-        _logger.LogDebug("Tenant {TenantId} identified for request to {Path}", tenantId, context.Request.Path);
+        tenantContext.SetRoles(membership!.Roles ?? []);
+
+        _logger.LogDebug("Tenant {TenantId} identified for user {UserId} with roles: {Roles}",
+            tenantId, context.User.Identity!.Name, string.Join(", ", membership.Roles ?? []));
 
         await _next(context);
     }
 
-    private static bool IsGrpcRequest(HttpContext context)
+    private bool ShouldSkip(HttpContext context)
     {
-        return context.Request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) == true;
+        if (IsInfrastructureEndpoint(context.Request.Path) || IsGrpcRequest(context))
+            return true;
+
+        if (context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+            return true;
+
+        if (context.User?.Identity?.IsAuthenticated != true)
+            return true;
+
+        return false;
     }
 
-    private static bool IsInfrastructureEndpoint(PathString path)
+    private async Task<(bool Success, List<MembershipClaim>? Memberships)> TryParseMembershipsAsync(HttpContext context)
     {
-        return path.StartsWithSegments("/health") ||
-               path.StartsWithSegments("/alive") ||
-               path.StartsWithSegments("/openapi") ||
-               path.StartsWithSegments("/swagger") ||
-               path.StartsWithSegments("/scalar") ||
-               path.StartsWithSegments("/api/t") ||
-               path.StartsWithSegments("/api/images");   // public tracking endpoints — open pixel + click redirect
+        var claimValue = context.User!.FindFirst("memberships")?.Value;
+        if (string.IsNullOrWhiteSpace(claimValue))
+        {
+            _logger.LogWarning("User {UserId} has no memberships claim in JWT", context.User.Identity!.Name);
+            await WriteForbiddenAsync(context, "User has no tenant memberships");
+            return (false, null);
+        }
+
+        try
+        {
+            var memberships = JsonSerializer.Deserialize<List<MembershipClaim>>(
+                claimValue,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            if (memberships is null || memberships.Count == 0)
+            {
+                _logger.LogWarning("User {UserId} has empty memberships array", context.User.Identity!.Name);
+                await WriteForbiddenAsync(context, "User has no tenant memberships");
+                return (false, null);
+            }
+
+            return (true, memberships);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogError(ex, "Failed to deserialize memberships claim for user {UserId}", context.User.Identity!.Name);
+            await WriteInternalErrorAsync(context, "Failed to parse user memberships");
+            return (false, null);
+        }
     }
+
+    private async Task<(bool Success, Guid TenantId)> TryResolveTenantIdAsync(HttpContext context, List<MembershipClaim> memberships)
+    {
+        if (!context.Request.Headers.TryGetValue(TenantIdHeader, out StringValues headerValue))
+            return await TryAutoInjectTenantIdAsync(context, memberships);
+
+        if (!Guid.TryParse(headerValue.ToString(), out var tenantId) || tenantId == Guid.Empty)
+        {
+            _logger.LogWarning("Invalid {HeaderName} header value: {Value} in request to {Path}",
+                TenantIdHeader, headerValue, context.Request.Path);
+            await WriteBadRequestAsync(context, $"Invalid {TenantIdHeader} header value. Must be a valid non-empty GUID.");
+            return (false, Guid.Empty);
+        }
+
+        return (true, tenantId);
+    }
+
+    private async Task<(bool Success, Guid TenantId)> TryAutoInjectTenantIdAsync(HttpContext context, List<MembershipClaim> memberships)
+    {
+        if (memberships.Count != 1)
+        {
+            _logger.LogWarning("Missing {HeaderName} header for user {UserId} with {Count} memberships",
+                TenantIdHeader, context.User.Identity!.Name, memberships.Count);
+            await WriteBadRequestAsync(context, $"Missing required header: {TenantIdHeader}. User has access to multiple tenants.");
+            return (false, Guid.Empty);
+        }
+
+        if (!Guid.TryParse(memberships[0].Tid, out var tenantId))
+        {
+            _logger.LogWarning("Invalid tenant ID in single membership: {TenantId}", memberships[0].Tid);
+            await WriteInternalErrorAsync(context, "Invalid tenant membership data");
+            return (false, Guid.Empty);
+        }
+
+        _logger.LogDebug("Auto-injected tenant {TenantId} for user {UserId} (single membership)",
+            tenantId, context.User.Identity!.Name);
+        return (true, tenantId);
+    }
+
+    private async Task<(bool Success, MembershipClaim? Membership)> TryValidateMembershipAsync(HttpContext context, List<MembershipClaim> memberships, Guid tenantId)
+    {
+        var membership = memberships.FirstOrDefault(m => Guid.TryParse(m.Tid, out var tid) && tid == tenantId);
+
+        if (membership is null)
+        {
+            _logger.LogWarning("User {UserId} attempted to access tenant {TenantId} without membership",
+                context.User.Identity!.Name, tenantId);
+            await WriteForbiddenAsync(context, $"User does not have access to tenant {tenantId}");
+            return (false, null);
+        }
+
+        return (true, membership);
+    }
+
+    private async Task WriteForbiddenAsync(HttpContext context, string detail)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsJsonAsync(
+            ProblemResponse(StatusCodes.Status403Forbidden, "Forbidden", detail, context.Request.Path),
+            context.RequestAborted);
+    }
+
+    private async Task WriteBadRequestAsync(HttpContext context, string detail)
+    {
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await context.Response.WriteAsJsonAsync(
+            ProblemResponse(StatusCodes.Status400BadRequest, "Bad Request", detail, context.Request.Path),
+            context.RequestAborted);
+    }
+
+    private async Task WriteInternalErrorAsync(HttpContext context, string detail)
+    {
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await context.Response.WriteAsJsonAsync(
+            ProblemResponse(StatusCodes.Status500InternalServerError, "Internal Server Error", detail, context.Request.Path),
+            context.RequestAborted);
+    }
+
+    private static object ProblemResponse(int status, string title, string detail, PathString instance) => new
+    {
+        Type = $"https://httpstatuses.com/{status}",
+        Title = title,
+        Status = status,
+        Detail = detail,
+        Instance = instance.ToString()
+    };
+
+    private static bool IsGrpcRequest(HttpContext context) =>
+        context.Request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static bool IsInfrastructureEndpoint(PathString path) =>
+        path.StartsWithSegments("/health") ||
+        path.StartsWithSegments("/alive") ||
+        path.StartsWithSegments("/openapi") ||
+        path.StartsWithSegments("/swagger") ||
+        path.StartsWithSegments("/scalar") ||
+        path.StartsWithSegments("/t") ||
+        path.StartsWithSegments("/api/images");
 }
+

@@ -69,7 +69,9 @@
       "name": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
       "path": "/08fa3a83-ceec-411c-90f8-fff7b98f27af",
       "attributes": {
-        "displayName": ["Development Tenant"]
+        "displayName": [
+          "Development Tenant"
+        ]
       },
       "realmRoles": [],
       "clientRoles": {},
@@ -171,6 +173,28 @@
           "{\"tid\":\"08fa3a83-ceec-411c-90f8-fff7b98f27af\",\"roles\":[\"TenantOwner\"]}"
         ]
       }
+    },
+    {
+      "totp": false,
+      "realmRoles": [
+        "default-roles-inboxhero"
+      ],
+      "groups": [],
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "serviceAccountClientId": "inboxhero-backend",
+      "credentials": [],
+      "emailVerified": false,
+      "enabled": true,
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "manage-groups",
+          "query-groups",
+          "query-users",
+          "view-users"
+        ]
+      },
+      "username": "service-account-inboxhero-backend"
     }
   ],
   "scopeMappings": [],
@@ -299,6 +323,64 @@
         "configure": true,
         "manage": true
       }
+    },
+    {
+      "attributes": {
+        "backchannel.logout.session.required": "false",
+        "acr.loa.map": "{}",
+        "require.pushed.authorization.requests": "false",
+        "token.response.type.bearer.lower-case": "false",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "display.on.consent.screen": "false",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "oidc.ciba.grant.enabled": "false",
+        "use.refresh.tokens": "false",
+        "client_credentials.use_refresh_token": "false"
+      },
+      "alwaysDisplayInConsole": false,
+      "adminUrl": "",
+      "protocol": "openid-connect",
+      "description": "Confidential client for backend services (e.g. TenantManagementService) to call the Keycloak Admin API via Client Credentials grant",
+      "nodeReRegistrationTimeout": -1,
+      "frontchannelLogout": false,
+      "authenticationFlowBindingOverrides": {},
+      "webOrigins": [],
+      "clientId": "inboxhero-backend",
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "enabled": true,
+      "redirectUris": [],
+      "consentRequired": false,
+      "secret": "dev-secret-inboxhero-backend",
+      "baseUrl": "",
+      "access": {
+        "configure": true,
+        "view": true,
+        "manage": true
+      },
+      "clientAuthenticatorType": "client-secret",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "notBefore": 0,
+      "rootUrl": "",
+      "implicitFlowEnabled": false,
+      "name": "InboxHero Backend Service Client",
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ],
+      "surrogateAuthRequired": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "bearerOnly": false,
+      "fullScopeAllowed": false
     }
   ],
   "clientScopes": [

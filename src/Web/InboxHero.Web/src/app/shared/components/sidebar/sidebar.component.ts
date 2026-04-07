@@ -34,7 +34,8 @@ export class SidebarComponent {
     { path: '/contacts', label: 'Contacts', icon: 'people' },
     { path: '/segments', label: 'Segments', icon: 'filter_list' },
     { path: '/templates', label: 'Email Templates', icon: 'description' },
-    { path: '/campaigns', label: 'Campaigns', icon: 'campaign' }
+    { path: '/campaigns', label: 'Campaigns', icon: 'campaign' },
+    { path: '/team', label: 'Team', icon: 'group' }
   ];
 
   settingsItem: NavItem = { path: '/settings', label: 'Settings', icon: 'settings' };

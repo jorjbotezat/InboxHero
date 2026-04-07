@@ -1,0 +1,15 @@
+.callback-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1f2937 0%, #0f766e 100%);
+}
+
+.callback-message {
+  margin-top: 24px;
+  color: white;
+  font-size: 18px;
+  font-weight: 500;
+}

@@ -1,0 +1,43 @@
+<div class="tenant-selector-container">
+  <div class="selector-card">
+    <div class="header">
+      <mat-icon class="workspace-icon">business</mat-icon>
+      <h1 class="title">Select Your Workspace</h1>
+      <p class="subtitle">Choose which workspace you'd like to access</p>
+    </div>
+
+    <div class="tenant-list">
+      @for (membership of memberships(); track membership.tid) {
+        <mat-card 
+          class="tenant-card"
+          [class.selected]="selectedTenantId() === membership.tid"
+          (click)="selectTenant(membership.tid)">
+          <mat-card-content>
+            <div class="tenant-info">
+              <mat-icon class="tenant-icon">folder</mat-icon>
+              <div class="tenant-details">
+                <h3 class="tenant-name">{{ membership.tid }}</h3>
+                <div class="roles">
+                  @for (role of membership.roles; track role) {
+                    <mat-chip class="role-chip">{{ role }}</mat-chip>
+                  }
+                </div>
+              </div>
+            </div>
+            @if (selectedTenantId() === membership.tid) {
+              <mat-icon class="check-icon">check_circle</mat-icon>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+
+    <button 
+      mat-raised-button 
+      class="continue-button"
+      [disabled]="!selectedTenantId()"
+      (click)="continue()">
+      Continue
+    </button>
+  </div>
+</div>

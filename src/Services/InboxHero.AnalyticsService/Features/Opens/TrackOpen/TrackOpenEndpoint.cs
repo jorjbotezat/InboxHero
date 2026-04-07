@@ -1,7 +1,3 @@
-using System.Text.Json;
-using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.Shared.Outbox;
-
 namespace InboxHero.AnalyticsService.Features.Opens.TrackOpen;
 
 public sealed class TrackOpenEndpoint : IEndpoint
@@ -24,6 +20,7 @@ public sealed class TrackOpenEndpoint : IEndpoint
                 TrackingUrlSigner signer,
                 ILogger<TrackOpenEndpoint> logger) =>
                 await HandleAsync(campaignId, contactId, sig, httpContext, db, signer, logger))
+            .AllowAnonymous()
             .Produces(StatusCodes.Status200OK)
             .WithTags("Tracking")
             .WithName(nameof(TrackOpenEndpoint))

@@ -1,15 +1,3 @@
-﻿using InboxHero.SegmentationService;
-using InboxHero.SegmentationService.Grpc.Services;
-using InboxHero.SegmentationService.Infrastructure;
-using InboxHero.SegmentationService.Serialization;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Serialization;
-using InboxHero.Shared.Ef;
-using InboxHero.Shared.Kafka;
-using InboxHero.Shared.Outbox;
-
-using Microsoft.Azure.Cosmos;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -68,6 +56,10 @@ builder.Services.AddSingleton(_ =>
     return resolver;
 });
 
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration);
+builder.Services.AddTenantContext();
+
 // Use AddKafkaEventsHandler (not AddHostedService) to avoid TryAddEnumerable deduplication.
 builder.Services.AddKafkaEventsHandler(TopicNames.ContactEvents);
 
@@ -83,6 +75,9 @@ builder.Services.AddGrpc();
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseTenantContext();
 app.MapEndpoints();
 app.MapGrpcService<SegmentContactsGrpcService>();
 app.MapGrpcService<GetSegmentGrpcService>();

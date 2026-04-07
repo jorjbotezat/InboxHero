@@ -1,6 +1,3 @@
-﻿using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Serialization;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -51,6 +48,10 @@ builder.Services.AddSingleton(sp =>
     return resolver;
 });
 
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration);
+builder.Services.AddTenantContext();
+
 // Register all IEventIndex implementations in this assembly
 builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
 
@@ -62,6 +63,10 @@ var app = builder.Build();
 await app.EnsureElasticsearchIndexesAsync();
 
 app.MapDefaultEndpoints();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseTenantContext();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactExportGrpcService>();
 

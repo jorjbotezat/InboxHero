@@ -219,7 +219,6 @@
         "http://localhost:4200"
       ],
       "notBefore": 0,
-      "bearerOnly": false,
       "consentRequired": false,
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
@@ -355,7 +354,7 @@
       "enabled": true,
       "redirectUris": [],
       "consentRequired": false,
-      "secret": "dev-secret-inboxhero-backend",
+      "secret": "dev-secret-do-not-use-in-production",
       "baseUrl": "",
       "access": {
         "configure": true,
@@ -378,7 +377,6 @@
       "surrogateAuthRequired": false,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "bearerOnly": false,
       "fullScopeAllowed": false
     }
   ],

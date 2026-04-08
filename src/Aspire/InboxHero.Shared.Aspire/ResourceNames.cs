@@ -16,7 +16,7 @@ public static class ResourceNames
     public const string EmailTemplateDb = "inboxHero-EmailTemplatesdb";
     public const string CampaignDb = "inboxHero-CampaignDb";
     public const string AnalyticsDb = "inboxHero-AnalyticsDb";
-    public const string TenantManagementDb = "inboxhero-TenantManagementDb";
+    public const string TenantManagementDb = "inboxHero-TenantManagementDb";
     public const string TemplateStorage = "inboxHero-template-storage";
 
     /// <summary>

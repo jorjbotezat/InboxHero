@@ -15,8 +15,6 @@ public static class GatewayEndpointExtensions
             });
         }
 
-        app.UseExceptionHandler();
-
         return app;
     }
 }

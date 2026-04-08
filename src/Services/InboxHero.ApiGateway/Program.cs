@@ -41,6 +41,10 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Exception handler must come before auth middleware so exceptions during
+// authentication/authorization are caught and returned as proper error responses.
+app.UseExceptionHandler();
+
 // Enable CORS
 app.UseCors();
 
@@ -57,6 +61,8 @@ if (app.Environment.IsDevelopment())
     app.MapScalarDocumentation();
 }
 
-app.MapReverseProxy();
+// RequireAuthorization() ensures JWT validation runs for all proxied requests.
+// Without it, YARP would forward anonymous requests upstream without any auth check.
+app.MapReverseProxy().RequireAuthorization();
 
 app.Run();

@@ -21,7 +21,7 @@ public sealed class TenantMiddleware
         }
 
         // PlatformAdmin bypasses membership requirement but still needs tenant ID
-        if (context.User.IsInRole("PlatformAdmin"))
+        if (context.User.IsInRole(InboxHeroRoles.PlatformAdmin))
         {
             // Still resolve tenant ID from header if provided
             if (!context.Request.Headers.TryGetValue(TenantIdHeader, out StringValues headerValue) ||
@@ -139,6 +139,13 @@ public sealed class TenantMiddleware
         if (!Guid.TryParse(memberships[0].Tid, out var tenantId))
         {
             _logger.LogWarning("Invalid tenant ID in single membership: {TenantId}", memberships[0].Tid);
+            await WriteInternalErrorAsync(context, "Invalid tenant membership data");
+            return (false, Guid.Empty);
+        }
+
+        if (tenantId == Guid.Empty)
+        {
+            _logger.LogWarning("Single membership contains empty GUID tenant ID for user {UserId}", context.User.Identity!.Name);
             await WriteInternalErrorAsync(context, "Invalid tenant membership data");
             return (false, Guid.Empty);
         }

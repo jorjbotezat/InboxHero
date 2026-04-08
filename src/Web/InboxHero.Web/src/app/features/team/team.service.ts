@@ -23,7 +23,7 @@ export class TeamService {
       .pipe(map(response => response.invitationUrl));
   }
 
-  removeMember(tenantId: string, memberId: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/tenants/${tenantId}/members/${memberId}`);
+  removeMember(tenantId: string, userId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/tenants/${tenantId}/members/${userId}`);
   }
 }

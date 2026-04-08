@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { map } from 'rxjs/operators';
 
@@ -27,6 +27,7 @@ export class AuthService {
   }
 
   logout(): void {
+    sessionStorage.removeItem('currentTenantId');
     this.oidc.logoff().subscribe();
   }
 

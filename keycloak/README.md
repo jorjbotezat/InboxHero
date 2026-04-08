@@ -4,7 +4,7 @@ This directory contains the Keycloak realm export for InboxHero development.
 
 ## Contents
 
-- **`realm-export.json`**: Complete realm configuration imported on first startup
+- **`realm-export.json`**: Complete realm configuration imported on first startup *(added in PR #37)*
 
 ## Realm: `inboxhero`
 
@@ -51,21 +51,18 @@ Tenant-scoped roles are assigned at the **group level** (each group represents a
 - `TenantOwner` — Full control over the tenant, including user management
 - `CampaignManager` — Create, design, and launch campaigns
 - `TemplateDesigner` — Manage HTML/JSON templates and image assets
-- `Approver` — Quality control; approve campaigns before sending
-- `Developer` — Manage API keys, webhooks, and integrations
-- `Analyst` — Read-only access to dashboards and reports
 - `ContactManager` — Import and manage contact lists
+- `Analyst` — Read-only access to dashboards and reports
 
 > **Note**: Tenant roles are defined but must be manually created as **client roles** in the Keycloak Admin UI or provisioned via the Keycloak Admin API by `TenantManagementService`.
 
 ### Groups (Tenants)
 
-Each tenant is represented as a Keycloak Group. The group **ID** is the tenant GUID.
+Each tenant is represented as a Keycloak Group. The group **name** is set to the tenant GUID; the group **ID** is assigned by Keycloak internally.
 
 **Pre-seeded Development Tenant:**
 
-- **ID**: `08fa3a83-ceec-411c-90f8-fff7b98f27af`
-- **Name**: `08fa3a83-ceec-411c-90f8-fff7b98f27af`
+- **Group Name**: `08fa3a83-ceec-411c-90f8-fff7b98f27af` (tenant GUID)
 - **Display Name**: `Development Tenant` (via `displayName` attribute)
 
 Users are added to tenant groups to grant them access to that tenant. Roles are assigned at the group level.

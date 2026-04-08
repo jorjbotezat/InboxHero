@@ -30,7 +30,7 @@
 - **Open & Click Tracking** — Pixel-based open tracking and signed redirect URLs for link-click tracking.
 - **Real-Time Analytics** — Aggregated campaign summaries (opens, clicks, sends, failures) backed by PostgreSQL materialized views.
 - **Authentication & RBAC** — Keycloak OIDC with JWT validation, six tenant-scoped roles (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`) and a global `PlatformAdmin` realm role.
-- **Multi-Tenancy** — Tenant ID propagated via `X-Tenant-Id` header; `TenantMiddleware` validates every request against the `memberships` JWT claim.
+- **Multi-Tenancy** — Tenant ID propagated via `X-Tenant-Id` header; `TenantMiddleware` validates the header and sets up tenant context. Membership validation is enforced by `TenantRoleHandler` (authorization policy).
 - **Invitation Workflow** — `TenantOwner` invites users via email; `TenantManagementService` provisions them in Keycloak with a 72-hour single-use token.
 - **Reliable Event Publishing** — Outbox Pattern guarantees at-least-once delivery of domain events to Kafka.
 - **API Gateway** — Single YARP-based entry point with JWT validation, aggregated OpenAPI docs via Scalar UI.
@@ -137,6 +137,8 @@ Owns the platform user lifecycle: invitations, tenant membership records, and Ke
 
 > **Distinct from ContactManagementApi**: this service manages *platform users* (people operating InboxHero), not *marketing contacts* (email recipients).
 
+> **Status**: Being implemented in PR #38.
+
 ### Azure Functions
 
 | Function | Trigger | Purpose |
@@ -191,8 +193,8 @@ Owns the platform user lifecycle: invitations, tenant membership records, and Ke
 | Technology | Purpose |
 |---|---|
 | Keycloak 26 | OIDC Identity Provider — JWT issuance, user management, group-based tenancy |
-| `Keycloak.AuthServices` | .NET JWT Bearer validation + Keycloak-specific claims mapping |
-| `angular-auth-oidc-client` | Angular OIDC client — login, token refresh, silent renew |
+| `Keycloak.AuthServices` | .NET JWT Bearer validation + Keycloak-specific claims mapping *(added in PR #36)* |
+| `angular-auth-oidc-client` | Angular OIDC client — login, token refresh, silent renew *(added in PR #41)* |
 
 ### RBAC
 
@@ -204,6 +206,8 @@ Owns the platform user lifecycle: invitations, tenant membership records, and Ke
 | `TemplateDesigner` | Tenant | Create, edit, publish templates |
 | `ContactManager` | Tenant | Import and manage contact lists |
 | `Analyst` | Tenant | View analytics dashboards |
+
+> **Note**: See `docs/auth-architecture.md` and `keycloak/README.md` for the complete role definitions.
 
 
 
@@ -304,13 +308,13 @@ Before you can log in, you need at least one `PlatformAdmin` user and one tenant
 
 ### Step 1 — Configure Keycloak realm
 
-> Keycloak starts with a fresh `InboxHero` realm (auto-imported from `keycloak/realm-export.json` on first run). The realm is pre-configured with the `memberships` protocol mapper and all required client scopes.
+> Keycloak starts with a fresh `inboxhero` realm (auto-imported from `keycloak/realm-export.json` on first run — file is added in PR #37). The realm is pre-configured with the `memberships` protocol mapper and all required client scopes. See `keycloak/README.md` for full realm configuration details.
 
 1. Open the Keycloak Admin Console at `http://localhost:18080`.
 2. Log in with the default admin credentials (set via Aspire secrets / environment):
    - **Username:** `admin`  
    - **Password:** `admin` *(change in production)*
-3. Select the **InboxHero** realm from the dropdown.
+3. Select the **inboxhero** realm from the dropdown.
 
 ### Step 2 — Create the first PlatformAdmin user
 
@@ -420,7 +424,7 @@ The gateway aggregates OpenAPI specs from every service. Visit `/scalar/v1` for 
 
 ### Planned Features
 
-- [x] **Authentication & RBAC** — Keycloak OIDC with tenant-scoped roles and invitation workflow
+- 🚧 **Authentication & RBAC** — Keycloak OIDC with tenant-scoped roles and invitation workflow *(implemented in PRs #36-#41)*
 - [ ] **Campaign A/B Testing** — Split audience between template variants and compare results
 - [ ] **Webhooks** — Notify external systems on campaign completion, bounces, or unsubscribes
 - [ ] **Data Import / Export** — CSV bulk import and export for contacts

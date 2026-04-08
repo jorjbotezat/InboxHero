@@ -18,10 +18,8 @@ We utilize a **Single Realm** approach to allow users to have a single identity 
 | `TenantOwner` | **Tenant-Level**: Full control over a specific tenant, including user management. |
 | `CampaignManager`| **Tenant-Level**: Permission to create, design, and launch email campaigns. |
 | `TemplateDesigner`| **Tenant-Level**: Creative role focused on HTML/JSON templates and image assets. |
-| `Approver` | **Tenant-Level**: Quality control role; must approve campaigns before they are sent. |
-| `Developer` | **Tenant-Level**: Technical role for managing API keys, webhooks, and integrations. |
-| `Analyst` | **Tenant-Level**: Read-only access to dashboards and engagement reports. |
 | `ContactManager` | **Tenant-Level**: Permission to import and manage contact lists. |
+| `Analyst` | **Tenant-Level**: Read-only access to dashboards and engagement reports. |
 
 ## 3. JWT & Token Strategy
 The API Gateway and Services will verify the **Bearer Token** (JWT) provided by Keycloak.
@@ -37,6 +35,8 @@ The JWT will be enriched with a `memberships` claim using a Keycloak Protocol Ma
 }
 ```
 
+> **Note**: The `memberships` claim shape (`{ tid, roles }[]`) requires a custom script mapper or user-attribute JSON approach. Built-in Keycloak mappers cannot produce this structure directly.
+
 ## 4. Request Flow & Validation
 
 1.  **Authentication**: User logs in via OpenID Connect (OIDC) and receives a JWT.
@@ -45,8 +45,8 @@ The JWT will be enriched with a `memberships` claim using a Keycloak Protocol Ma
     *   Optionally injects the `X-Tenant-Id` if only one membership exists.
 3.  **Tenant Middleware**:
     *   Extracts `X-Tenant-Id` from the header.
-    *   Validates that the `sub` (User ID) has a membership for that `tid` in the JWT claims.
     *   Sets the `ITenantContext` for the scope.
+    *   **Note**: Membership validation is delegated to the authorization policy layer (see step 4).
 4.  **Service Layer**:
     *   Uses standard .NET `[Authorize]` attributes.
     *   Custom `TenantRoleRequirement` ensures the user has the required role **for the specific tenant** being accessed.

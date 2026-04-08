@@ -84,11 +84,11 @@ var app = builder.Build();
 app.MapDefaultEndpoints();
 
 app.UseAuthentication();
-app.UseAuthorization();
 app.UseTenantContext();
+app.UseAuthorization();
 
 app.MapEndpoints();
-app.MapGrpcService<CampaignGrpcService>();
+app.MapGrpcService<CampaignGrpcService>().RequireAuthorization();
 
 if (app.Environment.IsDevelopment())
 {

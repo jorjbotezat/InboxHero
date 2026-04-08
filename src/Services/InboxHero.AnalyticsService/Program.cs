@@ -74,8 +74,8 @@ var app = builder.Build();
 
 app.MapDefaultEndpoints();
 app.UseAuthentication();
-app.UseAuthorization();
 app.UseTenantContext();
+app.UseAuthorization();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.EngagementGrpcService>();
 

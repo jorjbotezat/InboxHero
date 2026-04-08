@@ -76,8 +76,8 @@ var app = builder.Build();
 
 app.MapDefaultEndpoints();
 app.UseAuthentication();
-app.UseAuthorization();
 app.UseTenantContext();
+app.UseAuthorization();
 app.MapEndpoints();
 app.MapGrpcService<SegmentContactsGrpcService>();
 app.MapGrpcService<GetSegmentGrpcService>();

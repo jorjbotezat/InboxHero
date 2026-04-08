@@ -41,8 +41,8 @@ var app = builder.Build();
 app.MapDefaultEndpoints();
 
 app.UseAuthentication();
-app.UseAuthorization();
 app.UseTenantContext();
+app.UseAuthorization();
 
 await app.EnsureElasticsearchIndexesAsync();
 

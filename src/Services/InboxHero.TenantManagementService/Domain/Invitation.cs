@@ -2,7 +2,7 @@ namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
 /// Invitation entity for inviting users to tenants.
-/// CreatedAt is required for expiry calculation (CreatedAt + 72h).
+/// Expiry is determined by <see cref="ExpiresAt"/>, while <see cref="CreatedAt"/> records when the invitation was created.
 /// </summary>
 public sealed class Invitation
 {

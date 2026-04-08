@@ -13,7 +13,7 @@ public sealed class RemoveMemberEndpoint : IEndpoint
             .WithTags("Tenants")
             .WithName(nameof(RemoveMemberEndpoint))
             .WithSummary("Remove a member from a tenant")
-            .WithDescription("Removes a user''s membership from a tenant");
+            .WithDescription("Removes a user's membership from a tenant");
     }
 
     private static async Task<IResult> HandleAsync(

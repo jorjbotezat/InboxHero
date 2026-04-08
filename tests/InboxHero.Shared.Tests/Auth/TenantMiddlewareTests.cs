@@ -9,6 +9,7 @@ public class TenantMiddlewareTests
     {
         _logger = Substitute.For<ILogger<TenantMiddleware>>();
         _next = Substitute.For<RequestDelegate>();
+        _next(Arg.Any<HttpContext>()).Returns(Task.CompletedTask);
     }
 
     [Fact]

@@ -105,7 +105,7 @@ public class InvitationTests
     }
 
     [Fact]
-    public void IsExpired_ExpiresAtNow_ReturnsTrue()
+    public void IsExpired_ExpiresAtInPast_ReturnsTrue()
     {
         // Arrange - boundary test: already expired
         var invitation = new Invitation
@@ -151,7 +151,7 @@ public class InvitationTests
     }
 
     [Fact]
-    public void IsValid_WhenConsumed_ReturnsFalse()
+    public void Accept_CalledTwice_ThrowsConflictException()
     {
         // Arrange
         var invitation = new Invitation
@@ -164,20 +164,22 @@ public class InvitationTests
             CreatedAt = DateTime.UtcNow,
             ExpiresAt = DateTime.UtcNow.AddHours(72)
         };
-        invitation.Accept();  // Sets ConsumedAt
+        invitation.Accept();  // First call succeeds
 
         // Act
-        var isValid = invitation.IsValid;
+        var act = () => invitation.Accept();  // Second call should throw
 
         // Assert
-        isValid.Should().BeFalse();
-        invitation.IsConsumed.Should().BeTrue();
+        act.Should().Throw<ConflictException>()
+            .WithMessage("Invitation has already been accepted.");
     }
 
     [Fact]
-    public void IsValid_ExpiredAndConsumed_ReturnsFalse()
+    public void Accept_OnExpiredInvitation_ThrowsBadRequestException()
     {
-        // Arrange
+        // Arrange — an expired invitation cannot be accepted; the domain enforces this guard.
+        // The "expired AND consumed" combined state is unreachable through the public API,
+        // so we test the guard itself rather than the unreachable combined state.
         var invitation = new Invitation
         {
             Id = Guid.NewGuid(),
@@ -188,14 +190,12 @@ public class InvitationTests
             CreatedAt = DateTime.UtcNow.AddHours(-100),
             ExpiresAt = DateTime.UtcNow.AddHours(-1)  // Expired 1 hour ago
         };
-        invitation.Accept();  // Sets ConsumedAt
 
         // Act
-        var isValid = invitation.IsValid;
+        var act = () => invitation.Accept();
 
         // Assert
-        isValid.Should().BeFalse();
-        invitation.IsExpired.Should().BeTrue();
-        invitation.IsConsumed.Should().BeTrue();
+        act.Should().Throw<BadRequestException>()
+            .WithMessage("Invitation has expired.");
     }
 }

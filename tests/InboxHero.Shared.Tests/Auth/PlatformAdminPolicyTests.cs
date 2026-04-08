@@ -18,7 +18,7 @@ public class PlatformAdminPolicyTests
         var user = new ClaimsPrincipal(identity);
 
         // Act
-        var result = await authService.AuthorizeAsync(user, "RequiresPlatformAdmin");
+        var result = await authService.AuthorizeAsync(user, InboxHeroPolicies.RequiresPlatformAdmin);
 
         // Assert
         result.Succeeded.Should().BeTrue();
@@ -41,7 +41,7 @@ public class PlatformAdminPolicyTests
         var user = new ClaimsPrincipal(identity);
 
         // Act
-        var result = await authService.AuthorizeAsync(user, "RequiresPlatformAdmin");
+        var result = await authService.AuthorizeAsync(user, InboxHeroPolicies.RequiresPlatformAdmin);
 
         // Assert
         result.Succeeded.Should().BeFalse();
@@ -57,7 +57,7 @@ public class PlatformAdminPolicyTests
         var user = new ClaimsPrincipal();  // No identity
 
         // Act
-        var result = await authService.AuthorizeAsync(user, "RequiresPlatformAdmin");
+        var result = await authService.AuthorizeAsync(user, InboxHeroPolicies.RequiresPlatformAdmin);
 
         // Assert
         result.Succeeded.Should().BeFalse();
@@ -80,7 +80,7 @@ public class PlatformAdminPolicyTests
         var user = new ClaimsPrincipal(identity);
 
         // Act
-        var result = await authService.AuthorizeAsync(user, "RequiresPlatformAdmin");
+        var result = await authService.AuthorizeAsync(user, InboxHeroPolicies.RequiresPlatformAdmin);
 
         // Assert
         result.Succeeded.Should().BeTrue();
@@ -104,7 +104,7 @@ public class PlatformAdminPolicyTests
         var user = new ClaimsPrincipal(identity);
 
         // Act
-        var result = await authService.AuthorizeAsync(user, "RequiresPlatformAdmin");
+        var result = await authService.AuthorizeAsync(user, InboxHeroPolicies.RequiresPlatformAdmin);
 
         // Assert
         result.Succeeded.Should().BeTrue();
@@ -123,7 +123,7 @@ public class PlatformAdminPolicyTests
         // Register AddInboxHeroAuth WITHOUT Keycloak (we'll only test policies)
         // Instead of calling AddInboxHeroAuth which requires Keycloak, register just the authorization parts
         services.AddAuthorizationBuilder()
-            .AddPolicy("RequiresPlatformAdmin", policy =>
+            .AddPolicy(InboxHeroPolicies.RequiresPlatformAdmin, policy =>
                 policy.RequireRole("PlatformAdmin"))
             .AddPolicy("RequiresTenantOwner", policy =>
                 policy.AddRequirements(new TenantRoleRequirement("TenantOwner")));

@@ -1,16 +1,13 @@
 ﻿namespace InboxHero.Shared.TenantContext;
 
-public sealed class TenantMiddleware
+public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddleware> logger)
 {
-    private readonly RequestDelegate _next;
-    private readonly ILogger<TenantMiddleware> _logger;
-    private const string TenantIdHeader = "X-Tenant-Id";
+    private readonly RequestDelegate _next = next;
+    private readonly ILogger<TenantMiddleware> _logger = logger;
 
-    public TenantMiddleware(RequestDelegate next, ILogger<TenantMiddleware> logger)
-    {
-        _next = next;
-        _logger = logger;
-    }
+    private JsonSerializerOptions _jsonSerializerOptions = new() { PropertyNameCaseInsensitive = true };
+
+    private const string TenantIdHeader = "X-Tenant-Id";
 
     public async Task InvokeAsync(HttpContext context, CurrentTenantContext tenantContext)
     {
@@ -63,7 +60,7 @@ public sealed class TenantMiddleware
         await _next(context);
     }
 
-    private bool ShouldSkip(HttpContext context)
+    private static bool ShouldSkip(HttpContext context)
     {
         if (IsInfrastructureEndpoint(context.Request.Path) || IsGrpcRequest(context))
             return true;
@@ -91,7 +88,7 @@ public sealed class TenantMiddleware
         {
             var memberships = JsonSerializer.Deserialize<List<MembershipClaim>>(
                 claimValue,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                _jsonSerializerOptions);
 
             if (memberships is null || memberships.Count == 0)
             {
@@ -170,7 +167,7 @@ public sealed class TenantMiddleware
         return (true, membership);
     }
 
-    private async Task WriteForbiddenAsync(HttpContext context, string detail)
+    private static async Task WriteForbiddenAsync(HttpContext context, string detail)
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         await context.Response.WriteAsJsonAsync(
@@ -178,7 +175,7 @@ public sealed class TenantMiddleware
             context.RequestAborted);
     }
 
-    private async Task WriteBadRequestAsync(HttpContext context, string detail)
+    private static async Task WriteBadRequestAsync(HttpContext context, string detail)
     {
         context.Response.StatusCode = StatusCodes.Status400BadRequest;
         await context.Response.WriteAsJsonAsync(
@@ -186,7 +183,7 @@ public sealed class TenantMiddleware
             context.RequestAborted);
     }
 
-    private async Task WriteInternalErrorAsync(HttpContext context, string detail)
+    private static async Task WriteInternalErrorAsync(HttpContext context, string detail)
     {
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
         await context.Response.WriteAsJsonAsync(

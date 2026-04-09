@@ -129,6 +129,10 @@ public static class Extensions
         }
 
         app.UseExceptionHandler();
+        
+        // Tenant context middleware must run after authentication/authorization
+        // but before endpoint mapping to populate ITenantContext
+        app.UseTenantContext();
 
         return app;
     }

@@ -13,6 +13,9 @@ public static class AuthServiceCollectionExtensions
         // Add Keycloak JWT authentication (reads from "Keycloak" section in appsettings.json)
         services.AddKeycloakWebApiAuthentication(configuration);
 
+        // Add tenant context services (required for TenantRoleHandler DI dependency)
+        services.AddTenantContext();
+
         // Add authorization with role-based policies
         services.AddAuthorizationBuilder()
             // Global role - PlatformAdmin is a realm role in Keycloak

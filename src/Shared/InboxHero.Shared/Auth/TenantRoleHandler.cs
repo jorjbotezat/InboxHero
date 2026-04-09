@@ -11,6 +11,13 @@ public sealed class TenantRoleHandler(ITenantContext tenantContext)
         AuthorizationHandlerContext context,
         TenantRoleRequirement requirement)
     {
+        // PlatformAdmin bypasses all tenant-level role requirements
+        if (tenantContext.Roles.Contains(InboxHeroRoles.PlatformAdmin, StringComparer.OrdinalIgnoreCase))
+        {
+            context.Succeed(requirement);
+            return Task.CompletedTask;
+        }
+
         // Succeed if the user has ANY of the required roles for the current tenant
         if (requirement.Roles.Any(role => 
             tenantContext.Roles.Contains(role, StringComparer.OrdinalIgnoreCase)))

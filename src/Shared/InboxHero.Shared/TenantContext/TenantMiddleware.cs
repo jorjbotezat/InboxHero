@@ -5,7 +5,7 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
     private readonly RequestDelegate _next = next;
     private readonly ILogger<TenantMiddleware> _logger = logger;
 
-    private JsonSerializerOptions _jsonSerializerOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions _jsonSerializerOptions = new() { PropertyNameCaseInsensitive = true };
 
     private const string TenantIdHeader = "X-Tenant-Id";
 
@@ -68,9 +68,6 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         if (context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
             return true;
 
-        if (context.User?.Identity?.IsAuthenticated != true)
-            return true;
-
         return false;
     }
 
@@ -101,8 +98,8 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         }
         catch (JsonException ex)
         {
-            _logger.LogError(ex, "Failed to deserialize memberships claim for user {UserId}", context.User.Identity!.Name);
-            await WriteInternalErrorAsync(context, "Failed to parse user memberships");
+            _logger.LogWarning(ex, "Invalid memberships claim JSON for user {UserId}", context.User.Identity!.Name);
+            await WriteForbiddenAsync(context, "User has invalid tenant memberships");
             return (false, null);
         }
     }

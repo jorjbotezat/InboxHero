@@ -52,10 +52,25 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
             return;
 
         tenantContext.SetTenantId(tenantId);
-        tenantContext.SetRoles(membership!.Roles ?? []);
+        
+        // Strip PlatformAdmin from membership roles to prevent spoofing
+        // PlatformAdmin should only come from top-level JWT role claim, not tenant membership
+        var roles = (membership!.Roles ?? [])
+            .Where(r => !r.Equals(InboxHeroRoles.PlatformAdmin, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        tenantContext.SetRoles(roles);
 
         _logger.LogDebug("Tenant {TenantId} identified for user {UserId} with roles: {Roles}",
-            tenantId, context.User.Identity!.Name, string.Join(", ", membership.Roles ?? []));
+            tenantId, context.User.Identity!.Name, string.Join(", ", roles));
+
+        // Final guard: ensure TenantId was successfully set
+        if (tenantContext.TenantId == Guid.Empty)
+        {
+            _logger.LogError("Tenant context resolution failed - TenantId is empty after resolution for user {UserId}",
+                context.User.Identity!.Name);
+            await WriteForbiddenAsync(context, "Unable to resolve tenant context");
+            return;
+        }
 
         await _next(context);
     }

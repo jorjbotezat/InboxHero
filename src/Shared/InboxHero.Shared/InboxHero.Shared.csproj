@@ -9,6 +9,8 @@
     </PackageReference>
     <PackageReference Include="Aspire.Elastic.Clients.Elasticsearch">
     </PackageReference>
+    <PackageReference Include="Keycloak.AuthServices.Authentication" />
+    <PackageReference Include="Keycloak.AuthServices.Authorization" />
     <PackageReference Include="MediatR" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Cosmos" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

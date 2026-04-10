@@ -2,6 +2,7 @@
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace InboxHero.Shared.Extensions;
 
@@ -11,12 +12,13 @@ namespace InboxHero.Shared.Extensions;
 public static class TenantContextExtensions
 {
     /// <summary>
-    /// Adds tenant context services to the service collection
+    /// Adds tenant context services to the service collection.
+    /// Safe to call multiple times - uses TryAddScoped to prevent duplicate registrations.
     /// </summary>
     public static IServiceCollection AddTenantContext(this IServiceCollection services)
     {
-        services.AddScoped<CurrentTenantContext>();
-        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<CurrentTenantContext>());
+        services.TryAddScoped<CurrentTenantContext>();
+        services.TryAddScoped<ITenantContext>(sp => sp.GetRequiredService<CurrentTenantContext>());
 
         return services;
     }

@@ -133,13 +133,9 @@ public static class Extensions
 
         app.UseExceptionHandler();
         
-        // Authentication and authorization must run before tenant context middleware
-        // so that context.User is populated from JWT claims
-        app.UseAuthentication();
-        app.UseAuthorization();
-        
-        // Tenant context middleware must run after authentication/authorization
-        // but before endpoint mapping to populate ITenantContext
+        // Tenant context middleware is safe for all services (handles unauthenticated requests with 401,
+        // has skip patterns for infrastructure endpoints). Services that use JWT auth will call
+        // UseAuthentication() and UseAuthorization() in their own Program.cs before MapDefaultEndpoints().
         app.UseTenantContext();
 
         return app;

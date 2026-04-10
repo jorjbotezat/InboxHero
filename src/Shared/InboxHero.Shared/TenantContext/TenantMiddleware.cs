@@ -211,14 +211,6 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
             context.RequestAborted);
     }
 
-    private static async Task WriteInternalErrorAsync(HttpContext context, string detail)
-    {
-        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        await context.Response.WriteAsJsonAsync(
-            ProblemResponse(StatusCodes.Status500InternalServerError, "Internal Server Error", detail, context.Request.Path),
-            context.RequestAborted);
-    }
-
     private static object ProblemResponse(int status, string title, string detail, PathString instance) => new
     {
         Type = $"https://httpstatuses.com/{status}",

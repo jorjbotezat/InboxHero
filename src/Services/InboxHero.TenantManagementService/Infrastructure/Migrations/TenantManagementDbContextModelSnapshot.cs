@@ -31,9 +31,6 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                     b.Property<DateTime?>("ConsumedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 

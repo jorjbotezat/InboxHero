@@ -8,7 +8,7 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             async (Guid tenantId, CreateInvitationRequest request, ISender sender, ITenantContext tenantContext, CancellationToken ct) =>
                 await HandleAsync(tenantId, request, sender, tenantContext, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
-            .Produces<InvitationUrlResponse>(StatusCodes.Status200OK)
+            .Produces<CreateInvitationResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .WithTags("Invitations")
             .WithName(nameof(CreateInvitationEndpoint))
@@ -34,9 +34,9 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             InviteeEmail: request.InviteeEmail,
             Roles: request.Roles);
 
-        var invitationUrl = await sender.Send(command, ct);
+        var result = await sender.Send(command, ct);
 
-        return TypedResults.Ok(new InvitationUrlResponse(invitationUrl));
+        return TypedResults.Ok(result);
     }
 }
 
@@ -51,4 +51,8 @@ public sealed record CreateInvitationRequest(
     string[] Roles
 );
 
-public sealed record InvitationUrlResponse(string InvitationUrl);
+public sealed record CreateInvitationResponse(
+    Guid InvitationId,
+    string InviteeEmail,
+    DateTime ExpiresAt,
+    string InvitationUrl);

@@ -2,7 +2,7 @@ namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
 /// Invitation entity for inviting users to tenants.
-/// Expiry is determined by <see cref="ExpiresAt"/>, while <see cref="CreatedAt"/> records when the invitation was created.
+/// Expiry is determined by <see cref="ExpiresAt"/>.
 /// </summary>
 public sealed class Invitation
 {
@@ -12,11 +12,10 @@ public sealed class Invitation
     public string[] Roles { get; init; } = [];
     public string Token { get; init; } = string.Empty;
     public DateTime ExpiresAt { get; init; }
-    public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
     public DateTime? ConsumedAt { get; private set; }
     public DateTime? RevokedAt { get; private set; }
 
-    public bool IsExpired => DateTime.UtcNow > ExpiresAt;
+    public bool IsExpired => DateTime.UtcNow >= ExpiresAt;
     public bool IsConsumed => ConsumedAt.HasValue;
     public bool IsRevoked => RevokedAt.HasValue;
     public bool IsValid => !IsExpired && !IsConsumed && !IsRevoked;

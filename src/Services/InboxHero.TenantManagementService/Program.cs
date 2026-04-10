@@ -53,10 +53,11 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-app.MapDefaultEndpoints();
 app.UseAuthentication();
-app.UseAuthorization();
 app.UseTenantContext();
+app.UseAuthorization();
+
+app.MapDefaultEndpoints();
 
 // Map discovered endpoints
 app.MapEndpoints();

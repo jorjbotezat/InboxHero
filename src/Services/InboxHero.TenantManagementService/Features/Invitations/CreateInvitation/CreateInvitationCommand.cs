@@ -3,16 +3,16 @@ namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitatio
 public sealed record CreateInvitationCommand(
     Guid TenantId,
     string InviteeEmail,
-    string[] Roles) : IRequest<string>;
+    string[] Roles) : IRequest<CreateInvitationResponse>;
 
 public sealed class CreateInvitationHandler(
     TenantManagementDbContext db,
     IHttpClientFactory httpClientFactory,
     IOptions<KeycloakAdminOptions> keycloakOptions,
     IOptions<TenantManagementOptions> serviceOptions,
-    ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, string>
+    ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, CreateInvitationResponse>
 {
-    public async Task<string> Handle(CreateInvitationCommand request, CancellationToken ct)
+    public async Task<CreateInvitationResponse> Handle(CreateInvitationCommand request, CancellationToken ct)
     {
         var adminClient = httpClientFactory.CreateClient("keycloak-admin");
         var realm = keycloakOptions.Value.Realm;
@@ -43,8 +43,7 @@ public sealed class CreateInvitationHandler(
             InviteeEmail = request.InviteeEmail,
             Roles = request.Roles,
             Token = token,
-            ExpiresAt = DateTime.UtcNow.AddHours(72),
-            CreatedAt = DateTime.UtcNow
+            ExpiresAt = DateTime.UtcNow.AddHours(72)
         };
 
         db.Invitations.Add(invitation);
@@ -54,6 +53,12 @@ public sealed class CreateInvitationHandler(
             invitation.Id, invitation.TenantId, invitation.InviteeEmail);
 
         var frontendBaseUrl = serviceOptions.Value.FrontendBaseUrl;
-        return $"{frontendBaseUrl}/auth/accept-invitation?token={token}";
+        var invitationUrl = $"{frontendBaseUrl}/auth/accept-invitation?token={token}";
+
+        return new CreateInvitationResponse(
+            InvitationId: invitation.Id,
+            InviteeEmail: invitation.InviteeEmail,
+            ExpiresAt: invitation.ExpiresAt,
+            InvitationUrl: invitationUrl);
     }
 }

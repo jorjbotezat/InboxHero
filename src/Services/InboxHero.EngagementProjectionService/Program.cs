@@ -25,10 +25,6 @@ builder.Services.AddSingleton(sp =>
     return resolver;
 });
 
-// Authentication & Authorization
-builder.Services.AddInboxHeroAuth(builder.Configuration);
-builder.Services.AddTenantContext();
-
 builder.Services.AddOpenApi();
 
 builder.Services.AddKafkaEventsHandler(
@@ -39,10 +35,6 @@ builder.Services.AddKafkaEventsHandler(
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
-
-app.UseAuthentication();
-app.UseTenantContext();
-app.UseAuthorization();
 
 await app.EnsureElasticsearchIndexesAsync();
 

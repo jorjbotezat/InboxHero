@@ -71,12 +71,11 @@ builder.Services.AddGrpc();
 
 var app = builder.Build();
 
-app.MapDefaultEndpoints();
-
 app.UseAuthentication();
 app.UseTenantContext();
 app.UseAuthorization();
 
+app.MapDefaultEndpoints();
 app.UseCors();
 app.MapEndpoints();
 app.MapGrpcService<GetHtmlEmailTemplateRpcService>();

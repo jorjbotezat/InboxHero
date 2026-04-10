@@ -81,12 +81,11 @@ builder.Services.AddGrpc();
 
 var app = builder.Build();
 
-app.MapDefaultEndpoints();
-
 app.UseAuthentication();
 app.UseTenantContext();
 app.UseAuthorization();
 
+app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<CampaignGrpcService>().RequireAuthorization();
 

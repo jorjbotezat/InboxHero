@@ -62,11 +62,10 @@ var app = builder.Build();
 
 await app.EnsureElasticsearchIndexesAsync();
 
-app.MapDefaultEndpoints();
-
 app.UseAuthentication();
 app.UseTenantContext();
 app.UseAuthorization();
+app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactExportGrpcService>();
 

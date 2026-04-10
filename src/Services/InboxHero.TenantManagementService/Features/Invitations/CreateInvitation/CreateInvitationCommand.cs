@@ -3,15 +3,16 @@ namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitatio
 public sealed record CreateInvitationCommand(
     Guid TenantId,
     string InviteeEmail,
-    string[] Roles) : IRequest<(Invitation Invitation, string RawToken)>;
+    string[] Roles) : IRequest<CreateInvitationResponse>;
 
 public sealed class CreateInvitationHandler(
     TenantManagementDbContext db,
     IHttpClientFactory httpClientFactory,
     IOptions<KeycloakAdminOptions> keycloakOptions,
-    ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, (Invitation, string)>
+    IOptions<TenantManagementOptions> serviceOptions,
+    ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, CreateInvitationResponse>
 {
-    public async Task<(Invitation, string)> Handle(CreateInvitationCommand request, CancellationToken ct)
+    public async Task<CreateInvitationResponse> Handle(CreateInvitationCommand request, CancellationToken ct)
     {
         var adminClient = httpClientFactory.CreateClient("keycloak-admin");
         var realm = keycloakOptions.Value.Realm;
@@ -54,7 +55,13 @@ public sealed class CreateInvitationHandler(
         logger.LogInformation("Invitation created. InvitationId={InvitationId}, TenantId={TenantId}, Email={Email}",
             invitation.Id, invitation.TenantId, invitation.InviteeEmail);
 
-        // Return both the invitation (with hash) and the raw token
-        return (invitation, rawToken);
+        var frontendBaseUrl = serviceOptions.Value.FrontendBaseUrl;
+        var invitationUrl = $"{frontendBaseUrl}/auth/accept-invitation?token={rawToken}";
+
+        return new CreateInvitationResponse(
+            InvitationId: invitation.Id,
+            InviteeEmail: invitation.InviteeEmail,
+            ExpiresAt: invitation.ExpiresAt,
+            InvitationUrl: invitationUrl);
     }
 }

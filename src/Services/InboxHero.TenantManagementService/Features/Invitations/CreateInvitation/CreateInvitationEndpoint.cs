@@ -5,8 +5,8 @@ public sealed class CreateInvitationEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("/tenants/{tenantId:guid}/invitations",
-            async (Guid tenantId, CreateInvitationRequest request, ISender sender, ITenantContext tenantContext, IOptions<TenantManagementOptions> serviceOptions, CancellationToken ct) =>
-                await HandleAsync(tenantId, request, sender, tenantContext, serviceOptions, ct))
+            async (Guid tenantId, CreateInvitationRequest request, ISender sender, ITenantContext tenantContext, CancellationToken ct) =>
+                await HandleAsync(tenantId, request, sender, tenantContext, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces<CreateInvitationResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -22,7 +22,6 @@ public sealed class CreateInvitationEndpoint : IEndpoint
         CreateInvitationRequest request,
         ISender sender,
         ITenantContext tenantContext,
-        IOptions<TenantManagementOptions> serviceOptions,
         CancellationToken ct)
     {
         // Validate route tenantId matches active tenant context
@@ -36,19 +35,9 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             InviteeEmail: request.InviteeEmail,
             Roles: request.Roles);
 
-        var (invitation, rawToken) = await sender.Send(command, ct);
+        var result = await sender.Send(command, ct);
 
-        // Map domain object to response DTO
-        var frontendBaseUrl = serviceOptions.Value.FrontendBaseUrl;
-        var invitationUrl = $"{frontendBaseUrl}/auth/accept-invitation?token={rawToken}";
-
-        var response = new CreateInvitationResponse(
-            InvitationId: invitation.Id,
-            InviteeEmail: invitation.InviteeEmail,
-            ExpiresAt: invitation.ExpiresAt,
-            InvitationUrl: invitationUrl);
-
-        return TypedResults.Created((string?)null, response);
+        return TypedResults.Created((string?)null, result);
     }
 }
 

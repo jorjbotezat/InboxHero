@@ -46,6 +46,9 @@ public static class Extensions
 
         builder.ConfigureGlobalErrorHandlings();
 
+        // Register tenant context services (required by UseTenantContext in MapDefaultEndpoints)
+        builder.Services.AddTenantContext();
+
         // Uncomment the following to restrict the allowed schemes for service discovery.
         // builder.Services.Configure<ServiceDiscoveryOptions>(options =>
         // {
@@ -129,6 +132,11 @@ public static class Extensions
         }
 
         app.UseExceptionHandler();
+        
+        // Authentication and authorization must run before tenant context middleware
+        // so that context.User is populated from JWT claims
+        app.UseAuthentication();
+        app.UseAuthorization();
         
         // Tenant context middleware must run after authentication/authorization
         // but before endpoint mapping to populate ITenantContext

@@ -73,6 +73,14 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
 
     private async Task<(bool Success, List<MembershipClaim>? Memberships)> TryParseMembershipsAsync(HttpContext context)
     {
+        // Check if user is authenticated before reading claims
+        if (context.User?.Identity?.IsAuthenticated != true)
+        {
+            _logger.LogWarning("Unauthenticated request to {Path}", context.Request.Path);
+            await WriteUnauthorizedAsync(context, "Authentication required");
+            return (false, null);
+        }
+
         var claimValue = context.User!.FindFirst("memberships")?.Value;
         if (string.IsNullOrWhiteSpace(claimValue))
         {
@@ -133,14 +141,14 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         if (!Guid.TryParse(memberships[0].Tid, out var tenantId))
         {
             _logger.LogWarning("Invalid tenant ID in single membership: {TenantId}", memberships[0].Tid);
-            await WriteInternalErrorAsync(context, "Invalid tenant membership data");
+            await WriteForbiddenAsync(context, "Invalid tenant membership data");
             return (false, Guid.Empty);
         }
 
         if (tenantId == Guid.Empty)
         {
             _logger.LogWarning("Single membership contains empty GUID tenant ID for user {UserId}", context.User.Identity!.Name);
-            await WriteInternalErrorAsync(context, "Invalid tenant membership data");
+            await WriteForbiddenAsync(context, "Invalid tenant membership data");
             return (false, Guid.Empty);
         }
 
@@ -162,6 +170,14 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         }
 
         return (true, membership);
+    }
+
+    private static async Task WriteUnauthorizedAsync(HttpContext context, string detail)
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        await context.Response.WriteAsJsonAsync(
+            ProblemResponse(StatusCodes.Status401Unauthorized, "Unauthorized", detail, context.Request.Path),
+            context.RequestAborted);
     }
 
     private static async Task WriteForbiddenAsync(HttpContext context, string detail)

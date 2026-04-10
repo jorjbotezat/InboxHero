@@ -1,4 +1,5 @@
 {
+  "_devNote": "WARNING: This realm export contains hardcoded credentials (passwords + client secrets) for LOCAL DEVELOPMENT ONLY. Never use these values in staging or production environments. Production deployments must provision realms via the Keycloak Admin API with secure, environment-specific secrets.",
   "realm": "inboxhero",
   "enabled": true,
   "displayName": "InboxHero",

@@ -7,7 +7,8 @@ var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateSe
 var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingService>(ResourceNames.Services.EmailSendingService);
 var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(ResourceNames.Services.AnalyticsService);
 var engagementProjectionService = builder.AddProject<Projects.InboxHero_EngagementProjectionService>(ResourceNames.Services.EngagementProjectionService);
-var tenantManagementService = builder.AddProject<Projects.InboxHero_TenantManagementService>(ResourceNames.Services.TenantManagementService);
+// TODO: Uncomment when TenantManagementService is added (branch squad/35-3)
+// var tenantManagementService = builder.AddProject<Projects.InboxHero_TenantManagementService>(ResourceNames.Services.TenantManagementService);
 var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions");
 var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions");
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway");
@@ -72,7 +73,8 @@ var sqlServer = builder.AddSqlServer("sqlserver")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var emailTemplateDb = sqlServer.AddDatabase(ResourceNames.EmailTemplateDb);
-var tenantManagementDb = sqlServer.AddDatabase(ResourceNames.TenantManagementDb);
+// TODO: Uncomment when TenantManagementService is added (branch squad/35-3)
+// var tenantManagementDb = sqlServer.AddDatabase(ResourceNames.TenantManagementDb);
 
 var postgres = builder.AddPostgres("postgres")
     .WithEndpoint("tcp", e => e.Port = 5432)
@@ -217,15 +219,16 @@ emailSendingService
     .WithEndpoint("https", e => e.Port = 5111)
     .WithIconName("Mail", IconVariant.Filled);
 
+// TODO: Uncomment when TenantManagementService is added (branch squad/35-3)
 // TenantManagementService — platform user provisioning, invitation lifecycle, tenant membership
-tenantManagementService
-    .WithReference(tenantManagementDb)
-    .WaitFor(tenantManagementDb)
-    .WithKeycloak(keycloak)
-    .WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"))
-    .WithEndpoint("http", e => e.Port = 5114)
-    .WithEndpoint("https", e => e.Port = 5115)
-    .WithIconName("PeopleTeam", IconVariant.Filled);
+// tenantManagementService
+//     .WithReference(tenantManagementDb)
+//     .WaitFor(tenantManagementDb)
+//     .WithKeycloak(keycloak)
+//     .WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"))
+//     .WithEndpoint("http", e => e.Port = 5114)
+//     .WithEndpoint("https", e => e.Port = 5115)
+//     .WithIconName("PeopleTeam", IconVariant.Filled);
 
 // API Gateway - aggregates all services with YARP and Scalar UI
 apiGateway

@@ -5,8 +5,8 @@ public sealed class CreateInvitationEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("/tenants/{tenantId:guid}/invitations",
-            async (Guid tenantId, CreateInvitationRequest request, ISender sender, ITenantContext tenantContext, CancellationToken ct) =>
-                await HandleAsync(tenantId, request, sender, tenantContext, ct))
+            async (Guid tenantId, CreateInvitationRequest request, ISender sender, ITenantContext tenantContext, IOptions<TenantManagementOptions> serviceOptions, CancellationToken ct) =>
+                await HandleAsync(tenantId, request, sender, tenantContext, serviceOptions, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces<CreateInvitationResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
@@ -21,6 +21,7 @@ public sealed class CreateInvitationEndpoint : IEndpoint
         CreateInvitationRequest request,
         ISender sender,
         ITenantContext tenantContext,
+        IOptions<TenantManagementOptions> serviceOptions,
         CancellationToken ct)
     {
         // Validate route tenantId matches active tenant context
@@ -34,9 +35,19 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             InviteeEmail: request.InviteeEmail,
             Roles: request.Roles);
 
-        var result = await sender.Send(command, ct);
+        var invitation = await sender.Send(command, ct);
 
-        return TypedResults.Ok(result);
+        // Map domain object to response DTO
+        var frontendBaseUrl = serviceOptions.Value.FrontendBaseUrl;
+        var invitationUrl = $"{frontendBaseUrl}/auth/accept-invitation?token={invitation.Token}";
+
+        var response = new CreateInvitationResponse(
+            InvitationId: invitation.Id,
+            InviteeEmail: invitation.InviteeEmail,
+            ExpiresAt: invitation.ExpiresAt,
+            InvitationUrl: invitationUrl);
+
+        return TypedResults.Ok(response);
     }
 }
 

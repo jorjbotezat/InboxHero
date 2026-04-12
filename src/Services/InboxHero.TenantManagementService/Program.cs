@@ -18,8 +18,11 @@ builder.Services
 // Plain HTTP client for token endpoint (no auth required)
 builder.Services.AddHttpClient("keycloak-token");
 
-// Register Keycloak Admin Token Handler
-builder.Services.AddSingleton<KeycloakAdminTokenHandler>();
+// Register Keycloak Admin Token Cache (singleton)
+builder.Services.AddSingleton<KeycloakAdminTokenCache>();
+
+// Register Keycloak Admin Token Handler (transient — used by HttpClientFactory)
+builder.Services.AddTransient<KeycloakAdminTokenHandler>();
 
 // Configure Keycloak Admin HTTP Client with token injection
 builder.Services.AddHttpClient("keycloak-admin", (sp, client) =>

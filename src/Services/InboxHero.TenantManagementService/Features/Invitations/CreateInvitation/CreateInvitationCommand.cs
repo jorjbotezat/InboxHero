@@ -3,15 +3,15 @@ namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitatio
 public sealed record CreateInvitationCommand(
     Guid TenantId,
     string InviteeEmail,
-    string[] Roles) : IRequest<Invitation>;
+    string[] Roles) : IRequest<(Invitation Invitation, string RawToken)>;
 
 public sealed class CreateInvitationHandler(
     TenantManagementDbContext db,
     IHttpClientFactory httpClientFactory,
     IOptions<KeycloakAdminOptions> keycloakOptions,
-    ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, Invitation>
+    ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, (Invitation, string)>
 {
-    public async Task<Invitation> Handle(CreateInvitationCommand request, CancellationToken ct)
+    public async Task<(Invitation, string)> Handle(CreateInvitationCommand request, CancellationToken ct)
     {
         var adminClient = httpClientFactory.CreateClient("keycloak-admin");
         var realm = keycloakOptions.Value.Realm;
@@ -32,16 +32,19 @@ public sealed class CreateInvitationHandler(
             createResponse.EnsureSuccessStatusCode();
         }
 
-        // Generate secure token
+        // Generate secure token (raw, returned to caller but never stored)
         var tokenBytes = RandomNumberGenerator.GetBytes(32);
-        var token = Base64UrlTextEncoder.Encode(tokenBytes);
+        var rawToken = Base64UrlTextEncoder.Encode(tokenBytes);
+        
+        // Hash the token before storing (SHA256)
+        var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
 
         var invitation = new Invitation
         {
             TenantId = request.TenantId,
             InviteeEmail = request.InviteeEmail,
             Roles = request.Roles,
-            Token = token,
+            Token = tokenHash,  // Store hash, not raw token
             ExpiresAt = DateTime.UtcNow.AddHours(72)
         };
 
@@ -51,6 +54,7 @@ public sealed class CreateInvitationHandler(
         logger.LogInformation("Invitation created. InvitationId={InvitationId}, TenantId={TenantId}, Email={Email}",
             invitation.Id, invitation.TenantId, invitation.InviteeEmail);
 
-        return invitation;
+        // Return both the invitation (with hash) and the raw token
+        return (invitation, rawToken);
     }
 }

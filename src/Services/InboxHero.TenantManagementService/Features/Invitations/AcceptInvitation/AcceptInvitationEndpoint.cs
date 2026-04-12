@@ -10,6 +10,8 @@ public sealed class AcceptInvitationEndpoint : IEndpoint
             .AllowAnonymous()  // Invitee is not yet authenticated
             .Produces(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithTags("Invitations")
             .WithName(nameof(AcceptInvitationEndpoint))
             .WithSummary("Accept an invitation")

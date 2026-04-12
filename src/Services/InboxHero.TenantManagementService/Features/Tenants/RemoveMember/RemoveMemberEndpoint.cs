@@ -9,6 +9,7 @@ public sealed class RemoveMemberEndpoint : IEndpoint
                 await HandleAsync(tenantId, userId, sender, tenantContext, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Tenants")
             .WithName(nameof(RemoveMemberEndpoint))

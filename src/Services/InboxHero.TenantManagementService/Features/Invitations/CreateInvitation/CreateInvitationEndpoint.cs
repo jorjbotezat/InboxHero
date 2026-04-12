@@ -8,7 +8,8 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             async (Guid tenantId, CreateInvitationRequest request, ISender sender, ITenantContext tenantContext, IOptions<TenantManagementOptions> serviceOptions, CancellationToken ct) =>
                 await HandleAsync(tenantId, request, sender, tenantContext, serviceOptions, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
-            .Produces<CreateInvitationResponse>(StatusCodes.Status200OK)
+            .Produces<CreateInvitationResponse>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem()
             .WithTags("Invitations")
             .WithName(nameof(CreateInvitationEndpoint))
@@ -35,11 +36,11 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             InviteeEmail: request.InviteeEmail,
             Roles: request.Roles);
 
-        var invitation = await sender.Send(command, ct);
+        var (invitation, rawToken) = await sender.Send(command, ct);
 
         // Map domain object to response DTO
         var frontendBaseUrl = serviceOptions.Value.FrontendBaseUrl;
-        var invitationUrl = $"{frontendBaseUrl}/auth/accept-invitation?token={invitation.Token}";
+        var invitationUrl = $"{frontendBaseUrl}/auth/accept-invitation?token={rawToken}";
 
         var response = new CreateInvitationResponse(
             InvitationId: invitation.Id,
@@ -47,7 +48,7 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             ExpiresAt: invitation.ExpiresAt,
             InvitationUrl: invitationUrl);
 
-        return TypedResults.Ok(response);
+        return TypedResults.Created((string?)null, response);
     }
 }
 

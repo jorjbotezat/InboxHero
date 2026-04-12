@@ -3,6 +3,7 @@ namespace InboxHero.TenantManagementService.Domain;
 /// <summary>
 /// Invitation entity for inviting users to tenants.
 /// Expiry is determined by <see cref="ExpiresAt"/>.
+/// The <see cref="Token"/> property stores a SHA256 hash of the raw token, not the plaintext.
 /// </summary>
 public sealed class Invitation
 {
@@ -10,7 +11,13 @@ public sealed class Invitation
     public Guid TenantId { get; init; }
     public string InviteeEmail { get; init; } = string.Empty;
     public string[] Roles { get; init; } = [];
+    
+    /// <summary>
+    /// SHA256 hash of the invitation token (hex-encoded).
+    /// Never stores the raw token — hash is used for secure lookup.
+    /// </summary>
     public string Token { get; init; } = string.Empty;
+    
     public DateTime ExpiresAt { get; init; }
     public DateTime? ConsumedAt { get; private set; }
     public DateTime? RevokedAt { get; private set; }

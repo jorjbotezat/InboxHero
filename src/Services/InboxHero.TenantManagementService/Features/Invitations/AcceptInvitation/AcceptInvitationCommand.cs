@@ -10,8 +10,11 @@ public sealed class AcceptInvitationHandler(
 {
     public async Task Handle(AcceptInvitationCommand request, CancellationToken ct)
     {
+        // Hash the incoming token to match stored hash
+        var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Token)));
+        
         var invitation = await db.Invitations
-            .FirstOrDefaultAsync(i => i.Token == request.Token, ct)
+            .FirstOrDefaultAsync(i => i.Token == tokenHash, ct)
             ?? throw new NotFoundException("Invitation not found");
 
         invitation.Accept();

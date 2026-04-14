@@ -23,10 +23,13 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddServiceDiscoveryDestinationResolver();
 
-// Add JWT authentication and authorization
+// Add InboxHero JWT Bearer authentication
 builder.Services.AddInboxHeroAuth(builder.Configuration);
 
 var app = builder.Build();
+
+// Exception handler must be first
+app.UseExceptionHandler();
 
 // Handle Chrome's Private Network Access preflight.
 // Public sites (e.g. editor.unlayer.com) fetching localhost resources must
@@ -41,14 +44,10 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Exception handler must come before auth middleware so exceptions during
-// authentication/authorization are caught and returned as proper error responses.
-app.UseExceptionHandler();
-
 // Enable CORS
 app.UseCors();
 
-// Add authentication and authorization before YARP
+// JWT Bearer validation and authorization
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -61,8 +60,6 @@ if (app.Environment.IsDevelopment())
     app.MapScalarDocumentation();
 }
 
-// RequireAuthorization() ensures JWT validation runs for all proxied requests.
-// Without it, YARP would forward anonymous requests upstream without any auth check.
 app.MapReverseProxy().RequireAuthorization();
 
 app.Run();

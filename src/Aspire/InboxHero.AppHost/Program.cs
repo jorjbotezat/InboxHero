@@ -228,12 +228,16 @@ apiGateway
     .WithReference(emailTemplateService)
     .WithReference(campaignService)
     .WithReference(analyticsService)
+    .WithReference(tenantManagementService)
     .WithReference(keycloak)
+    .WithEnvironment("Keycloak__auth-server-url", keycloak.GetEndpoint("http"))
+    .WaitFor(keycloak)
     .WaitFor(contactServices)
     .WaitFor(segmentationService)
     .WaitFor(emailTemplateService)
     .WaitFor(campaignService)
     .WaitFor(analyticsService)
+    .WaitFor(tenantManagementService)
     .WithEndpoint("http", e => e.Port = 5000)
     .WithEndpoint("https", e => e.Port = 5001);
 

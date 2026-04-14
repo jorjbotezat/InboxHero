@@ -31,10 +31,10 @@ The realm is automatically imported when Keycloak starts via .NET Aspire AppHost
 - **Web Origins**: `http://localhost:4200`
 - **Default Scopes**: `openid`, `profile`, `email`, `roles`, `memberships`
 
-#### `inboxhero-api` — Backend Resource Server (Bearer-Only Client)
+#### `inboxhero-api` — Backend Resource Server
 
-- **Type**: Bearer-only (does not participate in login flow)
-- **Flow**: None (validates tokens only)
+- **Type**: Resource Server client — no standard flow, no direct access grants, no service accounts (validates tokens only)
+- **Flow**: None (token validation only via JWKS)
 - **Purpose**: Used by .NET services via `Keycloak.AuthServices.Authentication`
 
 ### Roles

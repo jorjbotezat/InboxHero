@@ -42,7 +42,7 @@ The JWT will be enriched with a `memberships` claim using a Keycloak Protocol Ma
 1.  **Authentication**: User logs in via OpenID Connect (OIDC) and receives a JWT.
 2.  **API Gateway**:
     *   Validates the JWT signature and expiration.
-    *   Optionally injects the `X-Tenant-Id` if only one membership exists.
+    *   *(Planned)* Optionally injects the `X-Tenant-Id` if only one membership exists.
 3.  **Tenant Middleware**:
     *   Extracts `X-Tenant-Id` from the header.
     *   Sets the `ITenantContext` for the scope.

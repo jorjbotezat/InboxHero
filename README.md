@@ -137,7 +137,7 @@ Owns the platform user lifecycle: invitations, tenant membership records, and Ke
 
 > **Distinct from ContactManagementApi**: this service manages *platform users* (people operating InboxHero), not *marketing contacts* (email recipients).
 
-> **Status**: Being implemented in PR #38.
+> **Status**: Implemented in PR #38.
 
 ### Azure Functions
 

@@ -1,0 +1,49 @@
+.full-width {
+  width: 100%;
+}
+
+.roles-section {
+  margin-top: 1rem;
+
+  .roles-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+    color: rgba(0, 0, 0, 0.87);
+  }
+
+  .roles-checkboxes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    .role-checkbox {
+      margin-left: 0.5rem;
+    }
+  }
+}
+
+.invitation-success {
+  text-align: center;
+
+  .success-icon {
+    font-size: 3rem;
+    width: 3rem;
+    height: 3rem;
+    color: #4caf50;
+    margin-bottom: 1rem;
+  }
+
+  p {
+    margin-bottom: 1.5rem;
+  }
+
+  .url-container {
+    margin-top: 1rem;
+  }
+}
+
+mat-dialog-content {
+  min-width: 450px;
+}

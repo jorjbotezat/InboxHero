@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { map } from 'rxjs/operators';
 
-interface MembershipClaim {
+export interface MembershipClaim {
   tid: string;
   roles: string[];
 }

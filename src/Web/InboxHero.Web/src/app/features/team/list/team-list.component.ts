@@ -63,6 +63,7 @@ export class TeamListComponent implements OnInit {
           this.isLoading.set(false);
         },
         error: () => {
+          this.notifications.error('Failed to load team members');
           this.isLoading.set(false);
         }
       });
@@ -101,7 +102,9 @@ export class TeamListComponent implements OnInit {
             this.loadMembers();
             this.notifications.success('Team member removed');
           },
-          error: () => {}
+          error: () => {
+            this.notifications.error('Failed to remove team member');
+          }
         });
       }
     });

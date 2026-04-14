@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { take } from 'rxjs';
 
 @Component({
   selector: 'app-auth-callback',
@@ -18,7 +19,7 @@ export class AuthCallbackComponent implements OnInit {
 
   ngOnInit(): void {
     // APP_INITIALIZER already called checkAuth(), so just check the current state
-    this.oidc.isAuthenticated$.subscribe({
+    this.oidc.isAuthenticated$.pipe(take(1)).subscribe({
       next: ({ isAuthenticated }) => {
         if (isAuthenticated) {
           // Check if user needs to select a tenant

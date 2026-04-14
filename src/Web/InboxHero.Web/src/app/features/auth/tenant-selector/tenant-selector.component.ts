@@ -4,13 +4,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService, MembershipClaim } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/services/notification.service';
-
-interface MembershipClaim {
-  tid: string;
-  roles: string[];
-}
 
 @Component({
   selector: 'app-tenant-selector',

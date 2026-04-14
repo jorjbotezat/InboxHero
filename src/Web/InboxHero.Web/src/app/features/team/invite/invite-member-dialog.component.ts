@@ -86,6 +86,7 @@ export class InviteMemberDialogComponent {
         this.isSubmitting.set(false);
       },
       error: () => {
+        this.notifications.error('Failed to send invitation');
         this.isSubmitting.set(false);
       }
     });

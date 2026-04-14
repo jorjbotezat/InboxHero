@@ -87,7 +87,7 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapEndpoints();
-app.MapGrpcService<CampaignGrpcService>().RequireAuthorization();
+app.MapGrpcService<CampaignGrpcService>(); // internal only — not exposed via API gateway
 
 if (app.Environment.IsDevelopment())
 {

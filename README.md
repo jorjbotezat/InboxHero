@@ -13,6 +13,7 @@
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Running the App](#running-the-app)
+- [First-Time Setup (Users & Tenants)](#first-time-setup-users--tenants)
 - [Kafka Topics](#kafka-topics)
 - [API Gateway & Documentation](#api-gateway--documentation)
 - [Roadmap](#roadmap)
@@ -28,9 +29,11 @@
 - **High-Throughput Email Sending** — Akka.NET actor pool (50 workers) handles large campaign sends with circuit-breaker resiliency, per-contact field substitution, and HMAC-signed tracking URLs.
 - **Open & Click Tracking** — Pixel-based open tracking and signed redirect URLs for link-click tracking.
 - **Real-Time Analytics** — Aggregated campaign summaries (opens, clicks, sends, failures) backed by PostgreSQL materialized views.
-- **Multi-Tenancy** — All domains are scoped by tenant ID propagated through headers.
+- **Authentication & RBAC** — Keycloak OIDC with JWT validation, six tenant-scoped roles (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`) and a global `PlatformAdmin` realm role.
+- **Multi-Tenancy** — Tenant ID propagated via `X-Tenant-Id` header; `TenantMiddleware` validates the header and sets up tenant context. Membership validation is enforced by `TenantRoleHandler` (authorization policy).
+- **Invitation Workflow** — `TenantOwner` invites users via email; `TenantManagementService` provisions them in Keycloak with a 72-hour single-use token.
 - **Reliable Event Publishing** — Outbox Pattern guarantees at-least-once delivery of domain events to Kafka.
-- **API Gateway** — Single YARP-based entry point with aggregated OpenAPI docs via Scalar UI.
+- **API Gateway** — Single YARP-based entry point with JWT validation, aggregated OpenAPI docs via Scalar UI.
 
 ---
 
@@ -43,10 +46,15 @@ InboxHero is an **event-driven microservices** application following **Domain-Dr
 │                           Angular Web UI                            │
 │                          (Port 4200)                                │
 └────────────────────────────────┬────────────────────────────────────┘
-                                 │ HTTP
+                                 │ OIDC (login redirect)
+                     ┌───────────┴──────────┐
+                     │      Keycloak IdP    │
+                     │   (Port 18080)       │
+                     └───────────┬──────────┘
+                                 │ Bearer JWT
 ┌────────────────────────────────▼────────────────────────────────────┐
 │                         YARP API Gateway                            │
-│                      /api/* routes → services                       │
+│                  JWT validation · /api/* routes                     │
 └──┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┘
    │          │          │          │          │          │
    ▼          ▼          ▼          ▼          ▼          ▼
@@ -63,6 +71,11 @@ Cosmos DB Cosmos DB  SQL Srv   SQL Srv   (Akka.NET) PostgreSQL
                │       Azure Functions        │
                │  Outbox Relays + Scheduling  │
                └─────────────────────────────┘
+
+              TenantManagementService (Port 5115)
+              ├── Invitations (72h token lifecycle)
+              ├── TenantMemberships (roles per tenant)
+              └── Keycloak Admin API proxy (user provisioning)
 ```
 
 ### Core Patterns
@@ -115,7 +128,16 @@ Ingests `EmailSent`, `EmailFailed`, `EmailOpened`, and `LinkClicked` events from
 ### API Gateway
 **Port 5000** · YARP
 
-Single entry point for the Angular frontend. Routes all `/api/*` requests to the appropriate backend service. Aggregates OpenAPI specs from every service and exposes them through a unified [Scalar](https://scalar.com) interactive documentation UI at `/scalar/v1`.
+Single entry point for the Angular frontend. Validates JWT Bearer tokens (issued by Keycloak) before forwarding requests. Routes all `/api/*` requests to the appropriate backend service. Aggregates OpenAPI specs from every service and exposes them through a unified [Scalar](https://scalar.com) interactive documentation UI at `/scalar/v1`.
+
+### Tenant Management Service
+**Port 5115** · SQL Server
+
+Owns the platform user lifecycle: invitations, tenant membership records, and Keycloak user provisioning. A `TenantOwner` triggers an invitation via the API; the service creates a shadow user in Keycloak (disabled), stores a 72-hour single-use token, and activates the user when the invitation is accepted. It is the sole service that calls the Keycloak Admin API.
+
+> **Distinct from ContactManagementApi**: this service manages *platform users* (people operating InboxHero), not *marketing contacts* (email recipients).
+
+> **Status**: Implemented in PR #38.
 
 ### Azure Functions
 
@@ -150,7 +172,7 @@ Single entry point for the Angular frontend. Routes all `/api/*` requests to the
 | Store | Used By |
 |---|---|
 | Azure Cosmos DB (NoSQL) | Contact Management, Segmentation |
-| SQL Server | Campaign Service, Email Template Service |
+| SQL Server | Campaign Service, Email Template Service, Tenant Management Service |
 | PostgreSQL | Analytics Service |
 | Azure Blob Storage | Email Template HTML + JSON, images |
 | Redis | Campaign execution cache, rate limiting, analytics materialized views |
@@ -166,7 +188,28 @@ Single entry point for the Angular frontend. Routes all `/api/*` requests to the
 | RxJS | 7.8 |
 | Email Editor | angular-email-editor (Unlayer) |
 
-### Observability
+### Identity & Security
+
+| Technology | Purpose |
+|---|---|
+| Keycloak 26 | OIDC Identity Provider — JWT issuance, user management, group-based tenancy |
+| `Keycloak.AuthServices` | .NET JWT Bearer validation + Keycloak-specific claims mapping *(added in PR #36)* |
+| `angular-auth-oidc-client` | Angular OIDC client — login, token refresh, silent renew *(added in PR #41)* |
+
+### RBAC
+
+| Role | Scope | Permissions |
+|---|---|---|
+| `PlatformAdmin` | Global (realm) | System-wide admin, all tenants |
+| `TenantOwner` | Tenant | Full tenant control, invite users, campaigns, analytics |
+| `CampaignManager` | Tenant | Create, schedule, pause, cancel campaigns |
+| `TemplateDesigner` | Tenant | Create, edit, publish templates |
+| `ContactManager` | Tenant | Import and manage contact lists |
+| `Analyst` | Tenant | View analytics dashboards |
+
+> **Note**: See `docs/auth-architecture.md` and `keycloak/README.md` for the complete role definitions.
+
+
 
 - **OpenTelemetry** — distributed tracing, metrics, structured logs across all services
 - **Application Insights** — cloud monitoring sink
@@ -187,17 +230,18 @@ InboxHero/
 │   │   ├── InboxHero.ServiceDefaults  # OpenTelemetry, health checks, service discovery
 │   │   └── InboxHero.Shared.Aspire    # Shared Aspire extension methods
 │   ├── Services/
-│   │   ├── InboxHero.ApiGateway                    # YARP reverse proxy + OpenAPI aggregation
+│   │   ├── InboxHero.ApiGateway                    # YARP reverse proxy + JWT validation + OpenAPI aggregation
 │   │   ├── InboxHero.ContactManagementApi          # Contact CRUD + Elasticsearch indexing
 │   │   ├── InboxHero.SegmentationService           # Criteria-based dynamic segments
 │   │   ├── InboxHero.EmailTemplateService          # Template editor backend + Blob storage
 │   │   ├── InboxHero.CampaignService               # Campaign lifecycle management
 │   │   ├── InboxHero.EmailSendingService           # Akka.NET high-throughput SMTP sender
 │   │   ├── InboxHero.AnalyticsService              # Event aggregation + dashboards
+│   │   ├── InboxHero.TenantManagementService       # Platform users, invitations, tenant memberships
 │   │   ├── InboxHero.AzureFunctions                # Contact & segment outbox relays
 │   │   └── InboxHero.CampaignService.AzureFunctions # Campaign scheduler
 │   ├── Shared/
-│   │   ├── InboxHero.Shared          # Kafka, Elasticsearch, Outbox, tenant middleware
+│   │   ├── InboxHero.Shared          # Kafka, Elasticsearch, Outbox, tenant middleware, auth primitives
 │   │   ├── InboxHero.Shared.Contracts # All domain events and inter-service DTOs
 │   │   └── InboxHero.Shared.Kernel   # DDD base classes (AggregateRoot, DomainEvent, etc.)
 │   └── Web/
@@ -250,10 +294,91 @@ The Aspire dashboard opens automatically and shows all services, logs, and trace
 |---|---|
 | `http://localhost:4200` | Angular Web UI |
 | `http://localhost:5000/scalar/v1` | Interactive API docs (Scalar) |
+| `http://localhost:18080` | Keycloak Admin Console |
 | `http://localhost:8025` | Mailpit — view sent emails in dev |
 | `http://localhost:8080` | Kafka UI |
 | `http://localhost:5601` | Kibana (Elasticsearch) |
 | `http://localhost:5540` | RedisInsight |
+
+---
+
+## First-Time Setup (Users & Tenants)
+
+Before you can log in, you need at least one `PlatformAdmin` user and one tenant. Keycloak is the identity source — everything else is bootstrapped via the InboxHero APIs.
+
+### Step 1 — Configure Keycloak realm
+
+> Keycloak starts with a fresh `inboxhero` realm (auto-imported from `keycloak/realm-export.json` on first run — file is added in PR #37). The realm is pre-configured with the `memberships` protocol mapper and all required client scopes. See `keycloak/README.md` for full realm configuration details.
+
+1. Open the Keycloak Admin Console at `http://localhost:18080`.
+2. Log in with the default admin credentials (set via Aspire secrets / environment):
+   - **Username:** `admin`  
+   - **Password:** `admin` *(change in production)*
+3. Select the **inboxhero** realm from the dropdown.
+
+### Step 2 — Create the first PlatformAdmin user
+
+`PlatformAdmin` is a **realm role** — assign it directly in Keycloak:
+
+1. Go to **Users → Add user**.
+2. Fill in username / email, set **Email Verified = On**, then **Save**.
+3. On the **Credentials** tab, set a temporary password and uncheck "Temporary".
+4. On the **Role Mappings** tab → **Realm Roles**, assign **`PlatformAdmin`**.
+
+The user can now log in and has global admin access to all tenants.
+
+### Step 3 — Create the first tenant group
+
+Each tenant is a **Keycloak Group** whose name is the tenant GUID:
+
+1. Go to **Groups → Create group**.
+2. Use a UUID as the group name (e.g. `550e8400-e29b-41d4-a716-446655440000`). This is the `tenantId` used in all API calls.
+3. Save the group.
+
+### Step 4 — Invite the first TenantOwner
+
+With the platform running, call the `TenantManagementService` invitation API (or use Scalar at `/scalar/v1`):
+
+```http
+POST /api/tenant-management/tenants/{tenantId}/invitations
+Authorization: Bearer {platformAdminJwt}
+Content-Type: application/json
+
+{
+  "inviteeEmail": "owner@example.com",
+  "roles": ["TenantOwner"]
+}
+```
+
+This creates a shadow user in Keycloak and returns an invitation token. Share the acceptance link with the invitee:
+
+```
+http://localhost:4200/auth/accept-invitation?token={invitationToken}
+```
+
+### Step 5 — Accept the invitation
+
+The invitee opens the link, logs in (or registers) via Keycloak, and is redirected to the acceptance endpoint. The service:
+
+1. Validates the token (not expired, not consumed).
+2. Enables the Keycloak user.
+3. Adds them to the tenant group.
+4. Assigns the requested roles within that group.
+5. Marks the token as consumed.
+
+The user can now log in to InboxHero and will see their tenant in the tenant selector.
+
+### Inviting additional team members
+
+Once a `TenantOwner` is provisioned, they can invite other roles the same way — the API requires the `TenantOwner` role for the tenant:
+
+| Role | Capabilities |
+|---|---|
+| `TenantOwner` | Full tenant control, invite/remove users, campaigns, analytics |
+| `CampaignManager` | Create, schedule, and manage campaigns |
+| `TemplateDesigner` | Create and publish email templates |
+| `ContactManager` | Import and manage contact lists |
+| `Analyst` | View analytics dashboards (read-only) |
 
 ---
 
@@ -289,6 +414,7 @@ All client traffic flows through the YARP API Gateway on port **5000**. Routes:
 | `/api/templates`, `/api/images` | Email Template Service |
 | `/api/campaigns` | Campaign Service |
 | `/api/analytics` | Analytics Service |
+| `/api/tenant-management` | Tenant Management Service |
 
 The gateway aggregates OpenAPI specs from every service. Visit `/scalar/v1` for an interactive playground with full request/response schemas.
 
@@ -298,7 +424,7 @@ The gateway aggregates OpenAPI specs from every service. Visit `/scalar/v1` for 
 
 ### Planned Features
 
-- [ ] **Authentication & RBAC** — Azure AD B2C or IdentityServer integration; role-based access per tenant
+- 🚧 **Authentication & RBAC** — Keycloak OIDC with tenant-scoped roles and invitation workflow *(implemented in PRs #36-#41)*
 - [ ] **Campaign A/B Testing** — Split audience between template variants and compare results
 - [ ] **Webhooks** — Notify external systems on campaign completion, bounces, or unsubscribes
 - [ ] **Data Import / Export** — CSV bulk import and export for contacts

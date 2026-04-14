@@ -26,6 +26,7 @@
     <Project Path="src/Services/InboxHero.ContactManagementApi/InboxHero.ContactManagementApi.csproj" />
     <Project Path="src/Services/InboxHero.EmailTemplateService/InboxHero.EmailTemplateService.csproj" />
     <Project Path="src/Services/InboxHero.SegmentationService/InboxHero.SegmentationService.csproj" />
+    <Project Path="src/Services/InboxHero.TenantManagementService/InboxHero.TenantManagementService.csproj" />
   </Folder>
   <Folder Name="/src/CampaignsServices/">
     <Project Path="src/Services/InboxHero.CampaignService.AzureFunctions/InboxHero.CampaignService.AzureFunctions.csproj" />

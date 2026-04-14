@@ -60,8 +60,6 @@ if (app.Environment.IsDevelopment())
     app.MapScalarDocumentation();
 }
 
-// RequireAuthorization() ensures JWT validation runs for all proxied requests.
-// Without it, YARP would forward anonymous requests upstream without any auth check.
 app.MapReverseProxy().RequireAuthorization();
 
 app.Run();

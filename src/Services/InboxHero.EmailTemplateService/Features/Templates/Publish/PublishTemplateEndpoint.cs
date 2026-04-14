@@ -1,4 +1,4 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Templates.Publish;
+namespace InboxHero.EmailTemplateService.Features.Templates.Publish;
 
 public sealed class PublishTemplateEndpoint : IEndpoint
 {
@@ -9,6 +9,7 @@ public sealed class PublishTemplateEndpoint : IEndpoint
                 async ([Description("The unique identifier of the template to be published.")] Guid templateId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(templateId, sender, tenantContext, cancellationToken)
             )
+            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Templates")

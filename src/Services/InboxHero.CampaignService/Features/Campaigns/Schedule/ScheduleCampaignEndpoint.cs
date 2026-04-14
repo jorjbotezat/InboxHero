@@ -1,4 +1,4 @@
-﻿namespace InboxHero.CampaignService.Features.Campaigns.Schedule;
+namespace InboxHero.CampaignService.Features.Campaigns.Schedule;
 
 public sealed class ScheduleCampaignEndpoint : IEndpoint
 {
@@ -7,6 +7,7 @@ public sealed class ScheduleCampaignEndpoint : IEndpoint
         app.MapPost("/campaigns/{id:guid}/schedule",
             async (Guid id, ScheduleCampaignRequest request, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                 await HandleAsync(id, request, sender, tenantContext, cancellationToken))
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner)
             .Produces<CampaignResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)

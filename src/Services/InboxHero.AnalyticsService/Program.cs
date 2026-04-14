@@ -1,10 +1,12 @@
-﻿using InboxHero.AnalyticsService.Infrastructure;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
 builder.AddRedisClient("redis");
+
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration);
+builder.Services.AddTenantContext();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -70,6 +72,9 @@ builder.Services.AddKafkaEventsHandler(
 
 var app = builder.Build();
 
+app.UseAuthentication();
+app.UseTenantContext();
+app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.EngagementGrpcService>();

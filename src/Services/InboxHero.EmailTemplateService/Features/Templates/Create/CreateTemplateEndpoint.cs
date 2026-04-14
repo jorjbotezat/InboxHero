@@ -1,4 +1,4 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Templates.Create;
+namespace InboxHero.EmailTemplateService.Features.Templates.Create;
 
 public sealed class CreateTemplateEndpoint : IEndpoint
 {
@@ -9,6 +9,7 @@ public sealed class CreateTemplateEndpoint : IEndpoint
                 async (CreateTemplateRequest request, ISender sender, ITenantContext tenantContext, LinkGenerator linker, CancellationToken cancellationToken) =>
                     await HandleAsync(request, sender, tenantContext, linker, cancellationToken)
             )
+            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
             .Produces<TemplateResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status400BadRequest)
             .WithTags("Templates")

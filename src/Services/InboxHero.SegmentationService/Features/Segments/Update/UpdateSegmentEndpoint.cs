@@ -1,4 +1,4 @@
-﻿namespace InboxHero.SegmentationService.Features.Segments.Update;
+namespace InboxHero.SegmentationService.Features.Segments.Update;
 
 public sealed class UpdateSegmentEndpoint : IEndpoint
 {
@@ -14,7 +14,8 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
             .WithTags(nameof(Segment))
             .WithName(nameof(UpdateSegmentEndpoint))
             .WithSummary("Update segment")
-            .WithDescription("Update an existing segment");
+            .WithDescription("Update an existing segment")
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
     private async Task<Ok<Segment>> HandleAsync(

@@ -1,5 +1,3 @@
-﻿using InboxHero.SegmentationService.Features.Segments.Get;
-
 namespace InboxHero.SegmentationService.Features.Segments.Create;
 
 public class CreateSegmentEndpoint : IEndpoint
@@ -15,7 +13,8 @@ public class CreateSegmentEndpoint : IEndpoint
             .WithTags(nameof(Segment))
             .WithName(nameof(CreateSegmentCommand))
             .WithSummary("Create segment")
-            .WithDescription("Create a new segment");
+            .WithDescription("Create a new segment")
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
     public async Task<Created<Segment>> HandleAsync(

@@ -39,7 +39,7 @@ export class TenantSelectorComponent implements OnInit {
     // If only one membership, auto-select and redirect
     if (this.memberships().length === 1) {
       this.authService.setCurrentTenantId(this.memberships()[0].tid);
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/']);
     }
   }
 
@@ -51,7 +51,7 @@ export class TenantSelectorComponent implements OnInit {
     const tenantId = this.selectedTenantId();
     if (tenantId) {
       this.authService.setCurrentTenantId(tenantId);
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/']);
     }
   }
 }

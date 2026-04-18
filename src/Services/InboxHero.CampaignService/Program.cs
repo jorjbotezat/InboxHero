@@ -69,8 +69,7 @@ builder.Services.AddGrpcClient<GetHtmlEmailTemplateService.GetHtmlEmailTemplateS
     client.Address = new Uri($"https://{ResourceNames.Services.EmailTemplateService}"));
 
 // Authentication & Authorization
-builder.Services.AddInboxHeroAuth(builder.Configuration);
-builder.Services.AddTenantContext();
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
 // Endpoints
 builder.Services.AddEndpoints(typeof(ICampaignServiceApiMarker));

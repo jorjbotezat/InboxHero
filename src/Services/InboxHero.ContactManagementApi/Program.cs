@@ -49,10 +49,9 @@ builder.Services.AddSingleton(sp =>
 });
 
 // Authentication & Authorization
-builder.Services.AddInboxHeroAuth(builder.Configuration);
-builder.Services.AddTenantContext();
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
-// Register all IEventIndex implementations in this assembly
+// Register all IEventIndex implementationsin this assembly
 builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
 
 // Use the shared Kafka indexer; get topic from config

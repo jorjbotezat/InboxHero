@@ -24,7 +24,7 @@ builder.Services.AddReverseProxy()
     .AddServiceDiscoveryDestinationResolver();
 
 // Add InboxHero JWT Bearer authentication
-builder.Services.AddInboxHeroAuth(builder.Configuration);
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 

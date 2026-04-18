@@ -4,6 +4,8 @@ public sealed class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Co
 {
     public void Configure(EntityTypeBuilder<Contact> builder)
     {
+        // Enable per-item TTL on the container (-1 = no blanket expiry).
+        builder.HasDefaultTimeToLive(-1);
         builder.HasKey(x => new { x.Id, x.TenantId });
 
         builder.HasPartitionKey(x => x.TenantId);
@@ -15,7 +17,6 @@ public sealed class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Co
               v => v.Value,
               v => new EmailAddress(v));
 
-        // Ensure other properties are mapped to JSON properties if necessary
         builder.Property(c => c.Id).ToJsonProperty("id");
         builder.Property(c => c.TenantId).ToJsonProperty("tenantId");
         builder.Property(c => c.Email).ToJsonProperty("email");

@@ -39,8 +39,7 @@ builder.Services.AddDbContextPool<TenantManagementDbContext>((sp, options) =>
 });
 
 // Authentication & Authorization
-builder.Services.AddInboxHeroAuth(builder.Configuration);
-builder.Services.AddTenantContext();
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
 // MediatR
 builder.Services.AddMediatR(config =>

@@ -5,8 +5,7 @@ builder.AddServiceDefaults();
 builder.AddRedisClient("redis");
 
 // Authentication & Authorization
-builder.Services.AddInboxHeroAuth(builder.Configuration);
-builder.Services.AddTenantContext();
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {

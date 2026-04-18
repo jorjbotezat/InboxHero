@@ -55,8 +55,7 @@ builder.Services.AddSingleton(_ =>
 });
 
 // Authentication & Authorization
-builder.Services.AddInboxHeroAuth(builder.Configuration);
-builder.Services.AddTenantContext();
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
 builder.Services.AddKafkaEventsHandler(TopicNames.TemplateEvents);
 

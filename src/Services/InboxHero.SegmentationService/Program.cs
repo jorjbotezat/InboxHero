@@ -57,10 +57,9 @@ builder.Services.AddSingleton(_ =>
 });
 
 // Authentication & Authorization
-builder.Services.AddInboxHeroAuth(builder.Configuration);
-builder.Services.AddTenantContext();
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
-// Use AddKafkaEventsHandler (not AddHostedService) to avoid TryAddEnumerable deduplication.
+// Use AddKafkaEventsHandler(not AddHostedService) to avoid TryAddEnumerable deduplication.
 builder.Services.AddKafkaEventsHandler(TopicNames.ContactEvents);
 
 builder.Services.AddKafkaEventsHandler(

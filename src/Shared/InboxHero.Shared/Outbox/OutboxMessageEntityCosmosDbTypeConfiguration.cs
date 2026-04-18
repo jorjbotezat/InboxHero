@@ -10,7 +10,8 @@ public class OutboxMessageEntityCosmosDbTypeConfiguration : IEntityTypeConfigura
         builder.HasKey(c => c.Id);
         builder.HasPartitionKey(c => c.TenantId);
 
-        // Enable per-item TTL on the container (-1 = no blanket expiry).
+        // Enable per-document TTL on the container (-1 = no blanket expiry; individual documents
+        // set their own ttl via OutboxPublisher after they are processed).
         builder.HasDefaultTimeToLive(-1);
 
         builder.Property(c => c.Id).ToJsonProperty("id");
@@ -22,6 +23,6 @@ public class OutboxMessageEntityCosmosDbTypeConfiguration : IEntityTypeConfigura
         builder.Property(c => c.Error).ToJsonProperty("error");
         builder.Property(c => c.RetryCount).ToJsonProperty("retryCount");
         builder.Property(c => c.TenantId).ToJsonProperty("tenantId");
-        builder.Property(c => c.TimeToLive).ToJsonProperty("ttl");
+        builder.Ignore(c => c.TimeToLive);
     }
 }

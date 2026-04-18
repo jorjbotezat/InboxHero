@@ -8,18 +8,25 @@ public static class AuthServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddInboxHeroAuth(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
-        // Add Keycloak JWT authentication (reads from "Keycloak" section in appsettings.json)
-        services.AddKeycloakWebApiAuthentication(configuration);
+        // Add Keycloak JWT authentication (reads from "Keycloak" section in appsettings.json).
+        // RequireHttpsMetadata is disabled in development because local Keycloak runs over HTTP.
+        services.AddKeycloakWebApiAuthentication(
+            configuration,
+            options => options.RequireHttpsMetadata = !environment.IsDevelopment());
+
+        // Map Keycloak realm_access.roles → ClaimTypes.Role so IsInRole() and RequireRole() work.
+        services.AddTransient<IClaimsTransformation, KeycloakRolesClaimsTransformation>();
 
         // Add tenant context services (required for TenantRoleHandler DI dependency)
         services.AddTenantContext();
 
         // Add authorization with role-based policies
         services.AddAuthorizationBuilder()
-            // Global role - PlatformAdmin is a realm role in Keycloak
-            // The Keycloak middleware automatically maps realm roles to ClaimTypes.Role
+            // Global role - PlatformAdmin is a realm role in Keycloak.
+            // KeycloakRolesClaimsTransformation maps realm_access.roles → ClaimTypes.Role.
             .AddPolicy(InboxHeroPolicies.RequiresPlatformAdmin, policy =>
                 policy.RequireRole(InboxHeroRoles.PlatformAdmin))
             

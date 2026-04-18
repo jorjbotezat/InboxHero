@@ -393,3 +393,112 @@ Low risk for current role-only reads (ASCII), but must be hardened before user-f
 
 **Session:** 2026-04-18T18-08-50Z-auth-keycloak-review
 
+---
+
+### 2026-04-18: C# Build-Time Style Enforcement Must Match Project Output Settings
+
+**By:** Architect
+
+**Decision:** Keep `dotnet_diagnostic.IDE0005.severity = none` while `Directory.Build.props` sets `GenerateDocumentationFile=false`, and do not enforce a private/internal static-field naming rule until the repository adopts a single static-field convention.
+
+**Rationale:**
+- `TreatWarningsAsErrors=true` and `EnforceCodeStyleInBuild=true` make `.editorconfig` a build gate, not just an IDE preference file.
+- With XML documentation output disabled, enabling `IDE0005` causes Roslyn build failures before normal code analysis.
+- The current source base mixes PascalCase and `_camelCase` for private/internal static fields and does not use a meaningful `s_` convention, so enforcing `s_` would create false architectural pressure instead of a durable team standard.
+
+**Applies to:**
+- `.editorconfig`
+- `Directory.Build.props`
+
+**Follow-up trigger:** If the team later enables XML documentation file generation or performs a repo-wide static-field naming cleanup, this decision can be revisited and stricter enforcement reintroduced deliberately.
+
+**Session:** 2026-04-18T18-58-02Z-editorconfig-migrations
+
+---
+
+### 2026-04-18: Treat `Migrations` Folders as Generated Code in `.editorconfig`
+
+**By:** Architect
+
+**Decision:** Add a repo-root EditorConfig override section `[**/Migrations/**.cs]` with `generated_code = true`.
+
+**Rationale:**
+- EF Core migration files are framework-generated artifacts and should not drive naming/style churn in hand-written code.
+- A folder-specific generated-code marker is cleaner than disabling large sets of diagnostics one by one.
+- Scoping the override to literal `Migrations` directories preserves normal analyzer enforcement everywhere else.
+
+**Impact:**
+- All C# files under any `Migrations` folder are excluded from normal Roslyn style/analyzer enforcement.
+- Other C# files keep the existing repo-wide analyzer contract unchanged.
+- Future services inherit the same behavior automatically when they add standard EF Core `Migrations` folders.
+
+**Session:** 2026-04-18T18-58-02Z-editorconfig-migrations
+
+---
+
+### 2026-04-18: Private/Internal Static Fields Must Not Use `s_` Prefix Enforcement
+
+**By:** Architect
+
+**Decision:** The repo-root `.editorconfig` must not require an `s_` prefix for private/internal static fields. Instead, keep the private/internal `_camelCase` rule for normal fields and add a more specific private/internal static-field rule with `severity = none` so static members are intentionally left unenforced.
+
+**Rationale:**
+- The source tree already mixes PascalCase and `_camelCase` static field names.
+- There is no meaningful established `s_` convention to codify.
+- With `TreatWarningsAsErrors=true` and `EnforceCodeStyleInBuild=true`, forcing an artificial static prefix would create build churn across unrelated services.
+
+**Impact:**
+- Private/internal instance fields still follow `_camelCase`.
+- Private/internal static fields are not forced into an unstable naming convention.
+- Future static-field enforcement should only happen after the repo is migrated to a single real convention.
+
+**Session:** 2026-04-18T18-58-02Z-editorconfig-migrations
+
+---
+
+### 2026-04-18: Standalone dialog openers must not import `MatDialogModule`
+
+**By:** Frontend
+
+**Decision:** Standalone components that only open dialogs via `MatDialog` must inject the service without listing `MatDialogModule` in their `imports`.
+
+**Rationale:**
+- `MatDialog` is already available application-wide; opener components do not need template directives from `MatDialogModule`.
+- Importing `MatDialogModule` into a lazy route component can create a component-scoped dialog injector and surface `NG0200: Circular dependency detected for _Location` when `dialog.open(...)` runs.
+- The dialog component itself can stay a normal standalone import; the issue is the opener creating an unnecessary dialog-scoped provider graph.
+
+**Pattern:**
+```typescript
+import { MatDialog } from '@angular/material/dialog';
+
+export class FeatureComponent {
+  private readonly dialog = inject(MatDialog);
+
+  openFeatureDialog(): void {
+    this.dialog.open(FeatureDialogComponent, {
+      width: '780px',
+      maxHeight: '90vh'
+    });
+  }
+}
+```
+
+**Applies to:**
+- `src/Web/InboxHero.Web/src/app/features/templates/editor/unlayer-editor.component.ts`
+
+**Session:** 2026-04-18T20:17:08Z-editor-image-dialog-fix
+
+---
+
+### 2026-04-18: Unlayer image library regression needs a real dialog-open test
+
+**By:** Testing
+
+**Decision:** Keep the regression test for `UnlayerEditorComponent.openImageLibrary()` focused on the runtime failure path: instantiate the standalone component, open the real Material dialog, and verify the image-library GET request plus rendered dialog title. Do not reduce this bug to a spy-only assertion on `MatDialog.open`.
+
+**Rationale:**
+- The reported failure was an injector/runtime crash (`NG0200` for `_Location`), not a missing method call.
+- A spy on `MatDialog.open` cannot prove the dialog injector graph is healthy.
+- Verifying the first `/templates/images` request confirms the dialog component was created far enough to run its constructor-driven load path.
+
+**Session:** 2026-04-18T20:17:08Z-editor-image-dialog-fix

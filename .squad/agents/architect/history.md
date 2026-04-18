@@ -51,5 +51,19 @@
 2. **The source tree still mixes static naming styles** — examples include PascalCase static fields in `src\Shared\InboxHero.Shared\Kafka\KafkaEventsHandler.cs` and underscore-prefixed static fields in `src\Shared\InboxHero.Shared\TenantContext\TenantMiddleware.cs`. Until that converges, architecture should prefer “no enforced static convention” over a synthetic `s_` standard.
 
 ### 2026-04-18: EditorConfig Resolution Completed
+ 
+ 📌 **Team update (2026-04-18T20:42:40Z):** .editorconfig has been refactored to remove the s_ prefix rule for static fields. Private/internal field naming is now consolidated under _camelCase for both static and non-static fields. CA1018–CA2245 and IDE0011–IDE2000 analyzer diagnostics have been added. Change validated against InboxHero.Shared. Branch: chore/editorconfig-rules. Status: Ready for merge. Note: Pre-existing MailKit vulnerability prevents full solution restore (out of scope).
 
-📌 **Team update (2026-04-18T20:42:40Z):** .editorconfig has been refactored to remove the s_ prefix rule for static fields. Private/internal field naming is now consolidated under _camelCase for both static and non-static fields. CA1018–CA2245 and IDE0011–IDE2000 analyzer diagnostics have been added. Change validated against InboxHero.Shared. Branch: chore/editorconfig-rules. Status: Ready for merge. Note: Pre-existing MailKit vulnerability prevents full solution restore (out of scope).
+### 2026-04-18: Migrations Folder Analyzer Opt-Out
+
+**Context:** Updated the repo-root `.editorconfig` so EF Core migration source files are treated as generated code without weakening rules for hand-written C#.
+
+**Key findings:**
+
+1. **The clean folder-scoped override is a trailing EditorConfig section** — adding `[**/Migrations/**.cs]` after the main `[*.cs]` rules keeps precedence explicit and limits the exemption to directories literally named `Migrations`.
+
+2. **`generated_code = true` is the right abstraction for migration artifacts** — it tells Roslyn analyzers to treat migration files as generated instead of scattering per-diagnostic `severity = none` overrides that would be harder to govern long term.
+
+3. **Relevant control path is centralized at the repo root** — this repo’s migration folders currently live under service infrastructure paths such as `src\Services\InboxHero.AnalyticsService\Infrastructure\Migrations\` and `src\Services\InboxHero.TenantManagementService\Infrastructure\Migrations\`, so one root override covers every service consistently.
+
+📌 **Team update (2026-04-18T18:58:02Z):** EditorConfig updated to treat migration files as generated code. Decision merged to decisions.md with supporting rationale on build-time enforcement and static-field naming. All Architect decisions in inbox merged and deleted. Orchestration log and session log created. Status: Ready for validation and merge.

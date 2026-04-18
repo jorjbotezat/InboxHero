@@ -27,3 +27,29 @@
 7. **Services previously without Keycloak wiring were not functionally unprotected in dev** — they fell back to `http://localhost:18080` in appsettings.json, which worked locally. But the fix is correct for containerized and production deployments.
 
 8. **`EngagementProjectionService` and `EmailSendingService` correctly omit Keycloak wiring** — they are internal event-processing services without user-facing authenticated endpoints.
+
+### 2026-04-18: C# EditorConfig Enforcement Review
+
+**Context:** Reviewed `.editorconfig` against `Directory.Build.props` for build-time C# enforcement.
+
+**Key findings:**
+
+1. **`IDE0005` must stay out of build while `GenerateDocumentationFile=false`** — with `TreatWarningsAsErrors=true` and `EnforceCodeStyleInBuild=true`, enabling `IDE0005` causes Roslyn build failures before normal C# analysis. If the repo keeps XML documentation file generation off, `.editorconfig` must set `dotnet_diagnostic.IDE0005.severity = none`.
+
+2. **Static private/internal field naming is not standardized enough to enforce** — sampled source files in `src\Shared\InboxHero.Shared\`, `src\Services\InboxHero.AnalyticsService\`, and related services use both PascalCase and `_camelCase` static fields, with no meaningful `s_` convention. A dedicated static-field rule therefore creates architectural noise instead of a stable contract; keep it disabled until the codebase converges on a single convention.
+
+3. **Relevant control points are centralized** — C# build enforcement comes from `Directory.Build.props`, while analyzer behavior is driven from the repo-root `.editorconfig`. Future style changes should be validated against both files together, not in isolation.
+
+### 2026-04-18: Private Static Field Naming Preference
+
+**Context:** Updated `.editorconfig` after the user rejected the `s_` prefix for private/internal static fields.
+
+**Key findings:**
+
+1. **The clean Roslyn-compatible approach is an explicit opt-out rule, not a replacement prefix** — keep the broader `_camelCase` rule for private/internal fields, and add a more specific private/internal static-field rule with `severity = none` so static members are excluded from enforced renames.
+
+2. **The source tree still mixes static naming styles** — examples include PascalCase static fields in `src\Shared\InboxHero.Shared\Kafka\KafkaEventsHandler.cs` and underscore-prefixed static fields in `src\Shared\InboxHero.Shared\TenantContext\TenantMiddleware.cs`. Until that converges, architecture should prefer “no enforced static convention” over a synthetic `s_` standard.
+
+### 2026-04-18: EditorConfig Resolution Completed
+
+📌 **Team update (2026-04-18T20:42:40Z):** .editorconfig has been refactored to remove the s_ prefix rule for static fields. Private/internal field naming is now consolidated under _camelCase for both static and non-static fields. CA1018–CA2245 and IDE0011–IDE2000 analyzer diagnostics have been added. Change validated against InboxHero.Shared. Branch: chore/editorconfig-rules. Status: Ready for merge. Note: Pre-existing MailKit vulnerability prevents full solution restore (out of scope).

@@ -1,4 +1,4 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.3.11206.111
 MinimumVisualStudioVersion = 10.0.40219.1
@@ -24,8 +24,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.Shared", "src\Sha
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.Shared.Kernel", "src\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj", "{4CFE2E10-6459-404A-A12D-843D8AFED50B}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{328E8B96-0AAF-42B9-979C-996186DBF81E}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.AzureFunctions", "src\Services\InboxHero.AzureFunctions\InboxHero.AzureFunctions.csproj", "{DC9B3204-25F6-8996-798C-804D6D51FED4}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.SegmentationService", "src\Services\InboxHero.SegmentationService\InboxHero.SegmentationService.csproj", "{2E224E95-8291-2440-AB56-355401405185}"
@@ -47,12 +45,6 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.CampaignService.AzureFunctions", "src\Services\InboxHero.CampaignService.AzureFunctions\InboxHero.CampaignService.AzureFunctions.csproj", "{A6882471-C1BD-2D57-1A17-84CAECB83DD0}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.Shared.Aspire", "src\Aspire\InboxHero.Shared.Aspire\InboxHero.Shared.Aspire.csproj", "{BBA36DBD-14E6-3888-A7D1-BC250BAEFCF0}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Analytics & Aggregation Service – Implementation Guide", "Analytics & Aggregation Service – Implementation Guide", "{A2F1978F-9D8E-4E15-8482-4FDD44DC1DC8}"
-	ProjectSection(SolutionItems) = preProject
-		docs\Analytics Implementation\AnalyticsService-architecture.md = docs\Analytics Implementation\AnalyticsService-architecture.md
-		IMPLEMENTATION.md = IMPLEMENTATION.md
-	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.AnalyticsService", "src\Services\InboxHero.AnalyticsService\InboxHero.AnalyticsService.csproj", "{767DCDBD-F014-32E4-204E-27B2A333A10B}"
 EndProject
@@ -332,7 +324,6 @@ Global
 		{B8734C1A-7280-4501-87F4-4F21CCBAE15A} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 		{A6882471-C1BD-2D57-1A17-84CAECB83DD0} = {B8734C1A-7280-4501-87F4-4F21CCBAE15A}
 		{BBA36DBD-14E6-3888-A7D1-BC250BAEFCF0} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
-		{A2F1978F-9D8E-4E15-8482-4FDD44DC1DC8} = {328E8B96-0AAF-42B9-979C-996186DBF81E}
 		{767DCDBD-F014-32E4-204E-27B2A333A10B} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 		{9DADB265-A0A6-45AE-8295-1BF3989CC86F} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 		{B77D985E-1454-4650-B706-89BF8C1FB36F} = {BBC243BB-7493-4B11-B94D-C4043C62D642}

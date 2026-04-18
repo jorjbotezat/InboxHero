@@ -4,6 +4,148 @@
 
 ---
 
+### 2026-04-10: Tenant Context Middleware Always in MapDefaultEndpoints()
+
+**By:** Architecture Agent, Copilot Code-Review
+
+**Decision:** `UseTenantContext()` middleware must be called unconditionally in `MapDefaultEndpoints()`. This applies to ALL HTTP services in InboxHero.
+
+**Rationale:**
+- All HTTP services are tenant-scoped by design
+- Tenant context resolution is safe and necessary for every request
+- Centralizing in `MapDefaultEndpoints()` ensures consistency across services
+- Non-auth services (e.g., internal services, infra endpoints) still need tenant context
+
+**Impact:**
+- Any service calling `MapDefaultEndpoints()` automatically gets tenant context resolution
+- Simplifies per-service code — no need to duplicate middleware setup
+- Prevents accidental omission of tenant context
+
+**Session:** 2026-04-10-pr36-auth-primitives-review
+
+---
+
+### 2026-04-10: Authentication/Authorization Middleware is Per-Service Opt-In
+
+**By:** Copilot Code-Review, Backend Engineering Agent
+
+**Decision:** `UseAuthentication()` and `UseAuthorization()` middleware are NOT called in `MapDefaultEndpoints()`. Each service decides independently whether to add auth middleware in its `Program.cs` before calling `MapDefaultEndpoints()`.
+
+**Rationale:**
+- Not all services require authentication (e.g., health checks, non-auth endpoints)
+- Adding auth unconditionally breaks services that don't need it
+- Auth is opt-in; tenant context is always-on
+- Allows services to remain independent of auth requirements
+
+**Pattern:**
+```csharp
+// In service Program.cs
+app.UseAuthentication();      // Opt-in, if needed
+app.UseAuthorization();       // Opt-in, if needed
+app.MapDefaultEndpoints();    // Includes UseTenantContext()
+```
+
+**Impact:**
+- Services are explicit about auth requirements
+- Clearer control flow and middleware ordering
+- Tenant context is decoupled from auth concerns
+
+**Session:** 2026-04-10-pr36-auth-primitives-review
+
+---
+
+### 2026-04-10: TenantId Unresolved After Middleware → 403 Forbidden
+
+**By:** George Botezat, Code-Review Agent
+
+**Decision:** If TenantId cannot be resolved after middleware runs, return 403 Forbidden immediately. Do NOT throw an exception or default to an empty/invalid tenant.
+
+**Rationale:**
+- Prevents implicit access to `Guid.Empty` tenant (safety by default)
+- Explicit rejection is clearer than exception handling
+- 403 Forbidden is semantically correct (user may not have access to requested tenant)
+- Faster failure than exception propagation
+
+**Code pattern:**
+```csharp
+// In middleware or handler, after resolution attempt
+if (context.TenantId == Guid.Empty) 
+{
+    httpContext.Response.StatusCode = 403;
+    return;
+}
+```
+
+**Impact:**
+- Eliminates silent failures or implicit tenant access
+- All unresolvable tenant scenarios are treated uniformly
+- Cleaner error handling for clients
+
+**Session:** 2026-04-10-pr36-auth-primitives-review
+
+---
+
+### 2026-04-10: PlatformAdmin Role Only From Top-Level JWT Role Claim
+
+**By:** Code-Review Agent, Backend Engineering Agent
+
+**Decision:** The `PlatformAdmin` role MUST only be trusted from the top-level JWT `role` claim. Do NOT trust `PlatformAdmin` from membership roles or any other claim source.
+
+**Rationale:**
+- Membership roles are user-controlled or derived from other services
+- JWT role claims are cryptographically signed by the auth service
+- Prevents privilege escalation via spoofed membership claims
+- PlatformAdmin is a system-wide privilege and must have highest trust level
+
+**Code pattern:**
+```csharp
+// ✅ Correct: Check top-level role claim
+var roles = claimsPrincipal.FindAll(ClaimTypes.Role);
+bool isPlatformAdmin = roles.Any(r => r.Value == "PlatformAdmin");
+
+// ❌ Wrong: Don't extract PlatformAdmin from membership roles
+var membershipRoles = claimsPrincipal.FindAll("member_roles");
+// PlatformAdmin should NOT appear here
+```
+
+**Impact:**
+- Eliminates privilege escalation vector
+- Clearer separation between platform-wide and tenant-scoped roles
+- Membership roles remain for tenant-level access control
+
+**Session:** 2026-04-10-pr36-auth-primitives-review
+
+---
+
+### 2026-04-10: TryAddScoped for Idempotent DI Registration (consolidated)
+
+**By:** Backend Engineering Agent, Architecture Agent
+
+**Decision:** `AddTenantContext()` and similar middleware registration methods must use `TryAddScoped` (or `TryAddSingleton`, etc.) instead of direct `AddScoped` to ensure idempotent registration. Safe to call multiple times from different sources.
+
+**Rationale:**
+- Services may be registered from both `AddServiceDefaults()` and individual service `Program.cs`
+- `TryAddScoped` silently skips if already registered (no duplicate exception)
+- Prevents runtime errors and simplifies service composition
+- Clear intent: "add this if not already present"
+
+**Code pattern:**
+```csharp
+public static IServiceCollection AddTenantContext(this IServiceCollection services)
+{
+    return services.TryAddScoped<ITenantContext, TenantContext>();
+}
+```
+
+**Clarification (2026-04-16, Architect):** Service `Program.cs` files must NOT call `builder.Services.AddTenantContext()` explicitly. It is already registered by both `AddServiceDefaults()` and `AddInboxHeroAuth()`. The explicit calls are safe but create noise. Callers of `AddInboxHeroAuth()` get tenant context automatically — no extra registration needed.
+
+**Impact:**
+- Multiple calls to `AddInboxHeroAuth()` or `AddTenantContext()` are safe
+- No need to coordinate DI registration across service layers
+- Cleaner composition and less error-prone
+- Service Program.cs files stay lean — DI ownership is clear
+
+**Session:** 2026-04-10-pr36-auth-primitives-review, 2026-04-18T18-08-50Z-auth-keycloak-review
 ### 2026-04-07: Always inject `Keycloak__auth-server-url` from AppHost (DevOps)
 
 **Session:** `2026-04-07T18-10-00Z-pr35-split-and-fixes`  
@@ -137,3 +279,117 @@ Without `fileReplacements`, `ng build --configuration production` still compiles
   }
 }
 ```
+
+---
+
+### 2026-04-16: Cosmos Outbox Container TTL Must Be Preserved
+
+**By:** Architecture Agent
+
+**Decision:** `OutboxMessageEntityCosmosDbTypeConfiguration` MUST retain `builder.HasDefaultTimeToLive(-1)` alongside `builder.Ignore(c => c.TimeToLive)`. Both settings serve different purposes and must coexist.
+
+```csharp
+builder.HasDefaultTimeToLive(-1);   // container-level: enables per-document TTL
+builder.Ignore(c => c.TimeToLive);  // entity-level: EF Core must not write ttl field
+```
+
+**Rationale:**
+- `InboxHero.AzureFunctions.OutboxPublisher` sets `ttl=7776000` (90 days) on processed messages via the Cosmos SDK directly
+- Cosmos DB only honors per-document `_ttl` when the container has `defaultTimeToLive = -1`
+- `HasDefaultTimeToLive(-1)` is applied at `EnsureCreatedAsync()` — affects new/fresh environments only
+- Removing it causes silent TTL failure: processed outbox messages accumulate indefinitely in new environments
+
+**Applies to:** `OutboxMessageEntityCosmosDbTypeConfiguration.cs` (shared), all Cosmos-backed services using the shared outbox pattern.
+
+**Session:** 2026-04-18T18-08-50Z-auth-keycloak-review
+
+---
+
+### 2026-04-14T19:51:58Z: User Directive — PR #41 Targets master
+
+**By:** George Botezat (via Copilot)
+
+**Decision:** PR #41 must be set to target the `master` branch.
+
+**Session:** 2026-04-18T18-08-50Z-auth-keycloak-review
+
+---
+
+### 2026-04-14T20:23:59Z: User Directive — Do Not Modify keycloak/realm-export.json
+
+**By:** George Botezat (via Copilot)
+
+**Decision:** Do not change `keycloak/realm-export.json`. It is a dev-only file for a learning project and is not intended for production. Agents must not modify it as part of security hardening or any other work.
+
+**Session:** 2026-04-18T18-08-50Z-auth-keycloak-review
+
+---
+
+### 2026-04-14: Auth Callback Component Must Not Call checkAuth()
+
+**By:** Frontend Engineering Agent
+
+**Decision:** `auth-callback.component.ts` must NOT call `oidc.checkAuth()`. The `APP_INITIALIZER` in `app.config.ts` already calls `checkAuth()` once at application bootstrap, before any route guard evaluates. The callback component must only observe `isAuthenticated$` and navigate.
+
+**Rationale:**
+- `checkAuth()` processes OIDC callback parameters and restores token sessions
+- Calling it twice (APP_INITIALIZER + callback component) is redundant and risks race conditions
+- This follows the `angular-auth-oidc-client` library's recommended pattern
+
+```typescript
+// ✅ Correct
+ngOnInit(): void {
+  this.oidc.isAuthenticated$.subscribe(({ isAuthenticated }) => {
+    if (isAuthenticated) { /* navigate */ }
+  });
+}
+
+// ❌ Wrong — APP_INITIALIZER already did this
+ngOnInit(): void {
+  this.oidc.checkAuth().subscribe({ ... });
+}
+```
+
+**Session:** 2026-04-18T18-08-50Z-auth-keycloak-review
+
+---
+
+### 2026-04-18: platformAdminTenantId Must Be Present in environment.prod.ts (consolidated)
+
+**By:** Security Agent, Frontend Engineering Agent
+
+**Decision:** `environment.prod.ts` must define `platformAdminTenantId` with the real production platform tenant UUID. `auth.interceptor.ts` reads this value as the fallback `X-Tenant-Id` for PlatformAdmin users; if absent, production PlatformAdmin API calls will 403.
+
+```typescript
+// environment.prod.ts
+export const environment = {
+  production: true,
+  apiUrl: '/api',
+  keycloakUrl: 'https://keycloak.inboxhero.com',
+  platformAdminTenantId: '<prod-platform-tenant-uuid>',  // required
+  unlayerProjectId: 285308
+};
+```
+
+**Why this matters:** Once `fileReplacements` is active in `angular.json` (standing team decision, 2026-04-07), any missing field in `environment.prod.ts` becomes a production bug. This field controls the platform-admin tenant routing path.
+
+**Session:** 2026-04-18T18-08-50Z-auth-keycloak-review
+
+---
+
+### 2026-04-18: Frontend Auth Code Quality Notes
+
+**By:** Frontend Engineering Agent
+
+**Note 1 — atob Unicode safety:** `getAccessTokenClaims()` in `auth.service.ts` uses `atob()` directly. This fails on non-ASCII JWT payload characters. Safe pattern:
+```typescript
+const decoded = decodeURIComponent(escape(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))));
+```
+Low risk for current role-only reads (ASCII), but must be hardened before user-facing claims (display name) are read through this path.
+
+**Note 2 — auth-callback routing pattern exempt from signals rule:** `auth-callback.component.ts` uses `OnInit` + manual subscribe for routing side-effects. This is intentional and correct — navigation side-effects don't fit the signals model. Exempt from the signals-over-subscriptions charter rule.
+
+**Note 3 — AUTH_CONFIG_ID export is correct:** `configId` is set in `authConfig.config` and re-exported as `AUTH_CONFIG_ID`. Both the interceptor and `APP_INITIALIZER` correctly import and use it.
+
+**Session:** 2026-04-18T18-08-50Z-auth-keycloak-review
+

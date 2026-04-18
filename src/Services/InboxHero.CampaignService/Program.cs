@@ -1,4 +1,4 @@
-﻿var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
@@ -68,6 +68,9 @@ builder.Services.AddGrpcClient<GetSegmentService.GetSegmentServiceClient>(client
 builder.Services.AddGrpcClient<GetHtmlEmailTemplateService.GetHtmlEmailTemplateServiceClient>(client =>
     client.Address = new Uri($"https://{ResourceNames.Services.EmailTemplateService}"));
 
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
+
 // Endpoints
 builder.Services.AddEndpoints(typeof(ICampaignServiceApiMarker));
 
@@ -77,9 +80,13 @@ builder.Services.AddGrpc();
 
 var app = builder.Build();
 
+app.UseAuthentication();
+app.UseTenantContext();
+app.UseAuthorization();
+
 app.MapDefaultEndpoints();
 app.MapEndpoints();
-app.MapGrpcService<CampaignGrpcService>();
+app.MapGrpcService<CampaignGrpcService>(); // internal only — not exposed via API gateway
 
 if (app.Environment.IsDevelopment())
 {

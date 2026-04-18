@@ -23,7 +23,13 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddServiceDiscoveryDestinationResolver();
 
+// Add InboxHero JWT Bearer authentication
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
+
 var app = builder.Build();
+
+// Exception handler must be first
+app.UseExceptionHandler();
 
 // Handle Chrome's Private Network Access preflight.
 // Public sites (e.g. editor.unlayer.com) fetching localhost resources must
@@ -41,6 +47,10 @@ app.Use(async (context, next) =>
 // Enable CORS
 app.UseCors();
 
+// JWT Bearer validation and authorization
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapGatewayEndpoints();
 
 if (app.Environment.IsDevelopment())
@@ -50,6 +60,6 @@ if (app.Environment.IsDevelopment())
     app.MapScalarDocumentation();
 }
 
-app.MapReverseProxy();
+app.MapReverseProxy().RequireAuthorization();
 
 app.Run();

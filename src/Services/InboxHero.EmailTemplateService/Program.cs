@@ -1,9 +1,3 @@
-﻿using InboxHero.EmailTemplateService.Infrastructure.Storage;
-using InboxHero.EmailTemplateService.Serialization;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Serialization;
-using InboxHero.Shared.Outbox;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -60,6 +54,9 @@ builder.Services.AddSingleton(_ =>
     return resolver;
 });
 
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
+
 builder.Services.AddKafkaEventsHandler(TopicNames.TemplateEvents);
 
 builder.Services.AddHostedService(sp =>
@@ -72,6 +69,10 @@ builder.Services.AddOpenApi();
 builder.Services.AddGrpc();
 
 var app = builder.Build();
+
+app.UseAuthentication();
+app.UseTenantContext();
+app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.UseCors();

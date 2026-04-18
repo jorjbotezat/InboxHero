@@ -1,8 +1,3 @@
-﻿using InboxHero.AppHost.Kafka;
-using InboxHero.Shared.Aspire;
-
-using Microsoft.Extensions.DependencyInjection;
-
 var builder = DistributedApplication.CreateBuilder(args);
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService);
@@ -12,10 +7,11 @@ var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateSe
 var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingService>(ResourceNames.Services.EmailSendingService);
 var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(ResourceNames.Services.AnalyticsService);
 var engagementProjectionService = builder.AddProject<Projects.InboxHero_EngagementProjectionService>(ResourceNames.Services.EngagementProjectionService);
+var tenantManagementService = builder.AddProject<Projects.InboxHero_TenantManagementService>(ResourceNames.Services.TenantManagementService);
 var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions");
 var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions");
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway");
-var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start");
+var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start:aspire");
 
 
 #pragma warning disable ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
@@ -25,10 +21,16 @@ var cosmos = builder.AddAzureCosmosDB(ResourceNames.Cosmos)
         options.WithDataExplorer();
         options.WithDataVolume("inboxHero-cosmosDb");
         options.WithGatewayPort(8081);
+        options.WithLifetime(ContainerLifetime.Persistent);
     });
 #pragma warning restore ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
 var contactDb = cosmos.AddCosmosDatabase(ResourceNames.ContactManagementDb, ResourceNames.CosmosDatabase.Contacts);
+
+// Keycloak — Identity Provider for authentication and authorization
+var keycloak = builder.AddKeycloak(ResourceNames.Keycloak, port: 18080)
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithRealmImport("../../../keycloak");
 
 // Register eventing subscriber to create Kafka topics
 builder.Eventing.Subscribe<AfterResourcesCreatedEvent>((e, ct) => KafkaTopicLifecycleHook.HandleAsync(e, ct));
@@ -69,6 +71,7 @@ var sqlServer = builder.AddSqlServer("sqlserver")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var emailTemplateDb = sqlServer.AddDatabase(ResourceNames.EmailTemplateDb);
+var tenantManagementDb = sqlServer.AddDatabase(ResourceNames.TenantManagementDb);
 
 var postgres = builder.AddPostgres("postgres")
     .WithEndpoint("tcp", e => e.Port = 5432)
@@ -95,6 +98,7 @@ contactServices
     .EnsureTopicExists(kafka, TopicNames.ContactEventsDlq)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
+    .WithKeycloakAuth(keycloak)
     .WithEndpoint("http", e => e.Port = 5100)
     .WithEndpoint("https", e => e.Port = 5101)
     .WithIconName("BookContacts", IconVariant.Filled);
@@ -110,6 +114,7 @@ segmentationService
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.SegmentEvents)
     .EnsureTopicExists(kafka, TopicNames.SegmentEventsDlq)
+    .WithKeycloakAuth(keycloak)
     .WithEndpoint("http", e => e.Port = 5102)
     .WithEndpoint("https", e => e.Port = 5103)
     .WithIconName("Filter", IconVariant.Filled);
@@ -123,6 +128,7 @@ emailTemplateService
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.TemplateEvents)
     .EnsureTopicExists(kafka, TopicNames.TemplateEventsDlq)
+    .WithKeycloakAuth(keycloak)
     .WithEndpoint("http", e => e.Port = 5104)
     .WithEndpoint("https", e => e.Port = 5105)
     .WithIconName("ContentView", IconVariant.Filled);
@@ -137,6 +143,7 @@ analyticsService
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEvents)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
+    .WithKeycloakAuth(keycloak)
     .WithEndpoint("http", e => e.Port = 5106)
     .WithEndpoint("https", e => e.Port = 5107)
     .WithIconName("ChartMultiple", IconVariant.Filled);
@@ -176,6 +183,7 @@ campaignService
     .WaitFor(kafka)
     .WithReference(redis)
     .WaitFor(redis)
+    .WithKeycloakAuth(keycloak)
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
@@ -207,6 +215,16 @@ emailSendingService
     .WithEndpoint("https", e => e.Port = 5111)
     .WithIconName("Mail", IconVariant.Filled);
 
+// TenantManagementService — platform user provisioning, invitation lifecycle, tenant membership
+tenantManagementService
+    .WithReference(tenantManagementDb)
+    .WaitFor(tenantManagementDb)
+    .WithKeycloakAuth(keycloak)
+    .WithKeycloakAdminApi(keycloak)
+    .WithEndpoint("http", e => e.Port = 5114)
+    .WithEndpoint("https", e => e.Port = 5115)
+    .WithIconName("PeopleTeam", IconVariant.Filled);
+
 // API Gateway - aggregates all services with YARP and Scalar UI
 apiGateway
     .WithReference(contactServices)
@@ -214,11 +232,14 @@ apiGateway
     .WithReference(emailTemplateService)
     .WithReference(campaignService)
     .WithReference(analyticsService)
+    .WithReference(tenantManagementService)
+    .WithKeycloakAuth(keycloak)
     .WaitFor(contactServices)
     .WaitFor(segmentationService)
     .WaitFor(emailTemplateService)
     .WaitFor(campaignService)
     .WaitFor(analyticsService)
+    .WaitFor(tenantManagementService)
     .WithEndpoint("http", e => e.Port = 5000)
     .WithEndpoint("https", e => e.Port = 5001);
 
@@ -230,7 +251,7 @@ builder.AddDevTunnel("inboxhero-gateway")
 ui
     .WithReference(apiGateway)
     .WaitFor(apiGateway)
-    .WithHttpEndpoint(targetPort: 4200)
+    .WithHttpEndpoint(port: 4200, targetPort: 4201)
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
 

@@ -1,4 +1,4 @@
-﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
+namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
 
 public class UpdateContactEndpoint : IEndpoint
 {
@@ -9,6 +9,7 @@ public class UpdateContactEndpoint : IEndpoint
                 async (Guid id, UpdateContactRequest request, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(id, request, sender, tenantContext, cancellationToken)
             )
+            .RequireAuthorization(InboxHeroPolicies.RequiresContactManager)
             .Produces<Contact>(StatusCodes.Status200OK)
             .WithTags(nameof(Contact))
             .WithName(nameof(UpdateContactEndpoint))

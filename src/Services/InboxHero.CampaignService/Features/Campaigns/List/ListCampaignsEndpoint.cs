@@ -1,4 +1,4 @@
-﻿namespace InboxHero.CampaignService.Features.Campaigns.List;
+namespace InboxHero.CampaignService.Features.Campaigns.List;
 
 public sealed class ListCampaignsEndpoint : IEndpoint
 {
@@ -14,6 +14,7 @@ public sealed class ListCampaignsEndpoint : IEndpoint
                 ITenantContext tenantContext,
                 CancellationToken cancellationToken) =>
                 await HandleAsync(pagination, status, fromDate, toDate, sender, tenantContext, cancellationToken))
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner)
             .Produces<PaginatedResult<CampaignResponse>>(StatusCodes.Status200OK)
             .WithTags("Campaigns")
             .WithName(nameof(ListCampaignsEndpoint))

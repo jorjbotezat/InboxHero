@@ -1,6 +1,3 @@
-﻿using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Serialization;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -51,7 +48,10 @@ builder.Services.AddSingleton(sp =>
     return resolver;
 });
 
-// Register all IEventIndex implementations in this assembly
+// Authentication & Authorization
+builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
+
+// Register all IEventIndex implementationsin this assembly
 builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
 
 // Use the shared Kafka indexer; get topic from config
@@ -61,6 +61,9 @@ var app = builder.Build();
 
 await app.EnsureElasticsearchIndexesAsync();
 
+app.UseAuthentication();
+app.UseTenantContext();
+app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactExportGrpcService>();

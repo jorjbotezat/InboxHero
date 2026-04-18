@@ -1,7 +1,3 @@
-using System.Text.Json;
-using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.Shared.Outbox;
-
 namespace InboxHero.AnalyticsService.Features.Links.TrackClick;
 
 public sealed class TrackClickEndpoint : IEndpoint
@@ -20,6 +16,7 @@ public sealed class TrackClickEndpoint : IEndpoint
                 AnalyticsDbContext db,
                 TrackingUrlSigner signer) =>
                 await HandleAsync(linkId, campaignId, contactId, sig, httpContext, db, signer))
+            .AllowAnonymous()
             .Produces(StatusCodes.Status302Found)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)

@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.2.1">
+<Project Sdk="Aspire.AppHost.Sdk/13.2.2">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsAspireHost>true</IsAspireHost>
@@ -14,6 +14,7 @@
     <PackageReference Include="Aspire.Hosting.Elasticsearch" />
     <PackageReference Include="Aspire.Hosting.Kafka" />
     <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <PackageReference Include="Aspire.Hosting.Keycloak" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Redis" />
     <PackageReference Include="Aspire.Hosting.SqlServer" />
@@ -31,6 +32,7 @@
     <ProjectReference Include="..\..\Services\InboxHero.SegmentationService\InboxHero.SegmentationService.csproj" />
     <ProjectReference Include="..\InboxHero.Shared.Aspire\InboxHero.Shared.Aspire.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="..\..\Services\InboxHero.EngagementProjectionService\InboxHero.EngagementProjectionService.csproj" />
+    <ProjectReference Include="..\..\Services\InboxHero.TenantManagementService\InboxHero.TenantManagementService.csproj" />
   </ItemGroup>
 
   <!-- Run npm install for the Angular project before build -->

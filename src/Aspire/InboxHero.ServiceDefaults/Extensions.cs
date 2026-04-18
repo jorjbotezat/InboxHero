@@ -45,8 +45,8 @@ public static class Extensions
         });
 
         builder.ConfigureGlobalErrorHandlings();
-        
-        // Add tenant context support
+
+        // Register tenant context services (required by UseTenantContext in MapDefaultEndpoints)
         builder.Services.AddTenantContext();
 
         // Uncomment the following to restrict the allowed schemes for service discovery.
@@ -117,9 +117,6 @@ public static class Extensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Add tenant middleware before other middleware
-        app.UseTenantContext();
-        
         // Adding health checks endpoints to applications in non-development environments has security implications.
         // See https://aka.ms/dotnet/aspire/healthchecks for details before enabling these endpoints in non-development environments.
         if (app.Environment.IsDevelopment())

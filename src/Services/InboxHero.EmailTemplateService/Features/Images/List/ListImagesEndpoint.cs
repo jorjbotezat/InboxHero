@@ -1,4 +1,4 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Images.List;
+namespace InboxHero.EmailTemplateService.Features.Images.List;
 
 public sealed class ListImagesEndpoint : IEndpoint
 {
@@ -7,6 +7,7 @@ public sealed class ListImagesEndpoint : IEndpoint
         app.MapGet("/templates/images", 
             async ([AsParameters] PaginationRequest pagination, ISender sender, CancellationToken ct) =>
                 await Handle(pagination, sender, ct))
+        .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
         .WithTags("Templates")
         .WithName(nameof(ListImagesEndpoint))
         .WithSummary("List tenant images")

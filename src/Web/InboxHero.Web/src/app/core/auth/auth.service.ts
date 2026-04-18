@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
-import { map } from 'rxjs/operators';
+import { BehaviorSubject } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
+import { AUTH_CONFIG_ID } from './auth.config';
 
 export interface MembershipClaim {
   tid: string;
@@ -10,6 +12,7 @@ export interface MembershipClaim {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly oidc = inject(OidcSecurityService);
+  private readonly _accessToken$ = new BehaviorSubject<string>('');
 
   readonly isAuthenticated$ = this.oidc.isAuthenticated$.pipe(
     map(({ isAuthenticated }) => isAuthenticated)
@@ -17,23 +20,50 @@ export class AuthService {
 
   readonly userData$ = this.oidc.userData$;
 
+  constructor() {
+    // In v21, getAccessToken(configId) returns Observable<string>.
+    // Keep local BehaviorSubject in sync so we can serve the token synchronously.
+    this.oidc.isAuthenticated$.pipe(
+      switchMap(({ isAuthenticated }) =>
+        isAuthenticated
+          ? this.oidc.getAccessToken(AUTH_CONFIG_ID)
+          : ['' as string]
+      )
+    ).subscribe(token => this._accessToken$.next(token ?? ''));
+  }
+
+  /** Called by APP_INITIALIZER with the token returned by checkAuth(). */
+  setAccessToken(token: string): void {
+    this._accessToken$.next(token ?? '');
+  }
+
   getAccessToken(): string {
-    const token = this.oidc.getAccessToken();
-    return typeof token === 'string' ? token : '';
+    return this._accessToken$.getValue();
+  }
+
+  private getAccessTokenClaims(): Record<string, any> {
+    const token = this.getAccessToken();
+    if (!token) return {};
+    try {
+      const payload = token.split('.')[1];
+      const decoded = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+      return JSON.parse(decoded);
+    } catch {
+      return {};
+    }
   }
 
   login(): void {
-    this.oidc.authorize();
+    this.oidc.authorize(AUTH_CONFIG_ID);
   }
 
   logout(): void {
     sessionStorage.removeItem('currentTenantId');
-    this.oidc.logoff().subscribe();
+    this.oidc.logoff(AUTH_CONFIG_ID).subscribe();
   }
 
   getMemberships(): MembershipClaim[] {
-    // userData is a signal or property, not an observable for synchronous access
-    const userData = this.oidc.getUserData() as any;
+    const userData = this.oidc.getUserData(AUTH_CONFIG_ID) as any;
     return userData?.memberships ?? [];
   }
 
@@ -47,15 +77,14 @@ export class AuthService {
   }
 
   hasRole(role: string): boolean {
-    const userData = this.oidc.getUserData() as any;
-    
-    // Check realm roles first (PlatformAdmin is a realm role)
-    const realmRoles: string[] = userData?.realm_access?.roles ?? [];
+    // realm_access.roles is in the ACCESS token, not the ID token / userData
+    const claims = this.getAccessTokenClaims();
+    const realmRoles: string[] = (claims['realm_access'] as any)?.roles ?? [];
     if (realmRoles.some(r => r.toLowerCase() === role.toLowerCase())) {
       return true;
     }
-    
-    // Then check tenant-scoped roles
+
+    // Then check tenant-scoped roles from memberships
     const tenantId = this.currentTenantId();
     if (!tenantId) return false;
     const memberships = this.getMemberships();

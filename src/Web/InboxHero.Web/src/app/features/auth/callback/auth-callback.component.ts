@@ -21,11 +21,20 @@ export class AuthCallbackComponent implements OnInit {
     // APP_INITIALIZER already called checkAuth(), so just check the current state
     this.oidc.isAuthenticated$.pipe(take(1)).subscribe({
       next: ({ isAuthenticated }) => {
+        const isPlatformAdmin = this.authService.hasRole('PlatformAdmin');
+        const memberships = this.authService.getMemberships();
+
         if (isAuthenticated) {
+          // PlatformAdmins have no tenant memberships — route them directly to home
+          if (isPlatformAdmin) {
+            this.router.navigate(['/']);
+            return;
+          }
+
           // Check if user needs to select a tenant
-          const memberships = this.authService.getMemberships();
           if (memberships.length === 0) {
-            this.router.navigate(['/login']);
+            // Authenticated but no tenant access — back to login with no-access state
+            this.router.navigate(['/login'], { queryParams: { reason: 'no-tenants' } });
           } else if (memberships.length === 1) {
             // Auto-select single tenant and go to dashboard
             this.authService.setCurrentTenantId(memberships[0].tid);

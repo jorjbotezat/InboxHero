@@ -1,8 +1,11 @@
 import { PassedInitialConfig } from 'angular-auth-oidc-client';
 import { environment } from '../../../environments/environment';
 
+export const AUTH_CONFIG_ID = 'inboxhero-web';
+
 export const authConfig: PassedInitialConfig = {
   config: {
+    configId: AUTH_CONFIG_ID,
     authority: `${environment.keycloakUrl}/realms/inboxhero`,
     redirectUrl: `${window.location.origin}/auth/callback`,
     postLogoutRedirectUri: `${window.location.origin}/login`,
@@ -12,8 +15,7 @@ export const authConfig: PassedInitialConfig = {
     silentRenew: true,
     useRefreshToken: true,
     ignoreNonceAfterRefresh: true,
+    autoUserInfo: false,
     customParamsAuthRequest: { kc_locale: 'en' },
-    unauthorizedRoute: '/login',
-    forbiddenRoute: '/login',
   },
 };

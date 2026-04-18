@@ -12,9 +12,13 @@ export const tenantSelectorGuard: CanActivateFn = () => {
   return oidc.isAuthenticated$.pipe(
     take(1),
     map(({ isAuthenticated }) => {
-      if (!isAuthenticated) return router.createUrlTree(['/login']);
-      
+      const isPlatformAdmin = authService.hasRole('PlatformAdmin');
       const memberships = authService.getMemberships();
+      if (!isAuthenticated) return router.createUrlTree(['/login']);
+
+      // PlatformAdmins have no tenant memberships but have global access
+      if (isPlatformAdmin) return true;
+      
       if (memberships.length === 0) return router.createUrlTree(['/login']);
       
       if (memberships.length === 1) {

@@ -11,7 +11,7 @@ var tenantManagementService = builder.AddProject<Projects.InboxHero_TenantManage
 var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions");
 var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions");
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway");
-var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start");
+var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start:aspire");
 
 
 #pragma warning disable ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
@@ -98,6 +98,7 @@ contactServices
     .EnsureTopicExists(kafka, TopicNames.ContactEventsDlq)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
+    .WithKeycloakAuth(keycloak)
     .WithEndpoint("http", e => e.Port = 5100)
     .WithEndpoint("https", e => e.Port = 5101)
     .WithIconName("BookContacts", IconVariant.Filled);
@@ -113,6 +114,7 @@ segmentationService
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.SegmentEvents)
     .EnsureTopicExists(kafka, TopicNames.SegmentEventsDlq)
+    .WithKeycloakAuth(keycloak)
     .WithEndpoint("http", e => e.Port = 5102)
     .WithEndpoint("https", e => e.Port = 5103)
     .WithIconName("Filter", IconVariant.Filled);
@@ -126,6 +128,7 @@ emailTemplateService
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.TemplateEvents)
     .EnsureTopicExists(kafka, TopicNames.TemplateEventsDlq)
+    .WithKeycloakAuth(keycloak)
     .WithEndpoint("http", e => e.Port = 5104)
     .WithEndpoint("https", e => e.Port = 5105)
     .WithIconName("ContentView", IconVariant.Filled);
@@ -140,6 +143,7 @@ analyticsService
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEvents)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
+    .WithKeycloakAuth(keycloak)
     .WithEndpoint("http", e => e.Port = 5106)
     .WithEndpoint("https", e => e.Port = 5107)
     .WithIconName("ChartMultiple", IconVariant.Filled);
@@ -179,6 +183,7 @@ campaignService
     .WaitFor(kafka)
     .WithReference(redis)
     .WaitFor(redis)
+    .WithKeycloakAuth(keycloak)
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
@@ -214,9 +219,8 @@ emailSendingService
 tenantManagementService
     .WithReference(tenantManagementDb)
     .WaitFor(tenantManagementDb)
-    .WithReference(keycloak)
-    .WaitFor(keycloak)
-    .WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"))
+    .WithKeycloakAuth(keycloak)
+    .WithKeycloakAdminApi(keycloak)
     .WithEndpoint("http", e => e.Port = 5114)
     .WithEndpoint("https", e => e.Port = 5115)
     .WithIconName("PeopleTeam", IconVariant.Filled);
@@ -229,9 +233,7 @@ apiGateway
     .WithReference(campaignService)
     .WithReference(analyticsService)
     .WithReference(tenantManagementService)
-    .WithReference(keycloak)
-    .WithEnvironment("Keycloak__auth-server-url", keycloak.GetEndpoint("http"))
-    .WaitFor(keycloak)
+    .WithKeycloakAuth(keycloak)
     .WaitFor(contactServices)
     .WaitFor(segmentationService)
     .WaitFor(emailTemplateService)
@@ -249,7 +251,7 @@ builder.AddDevTunnel("inboxhero-gateway")
 ui
     .WithReference(apiGateway)
     .WaitFor(apiGateway)
-    .WithHttpEndpoint(targetPort: 4200)
+    .WithHttpEndpoint(port: 4200, targetPort: 4201)
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
 

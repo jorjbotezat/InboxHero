@@ -41,15 +41,21 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
 
         var (membershipsSuccess, memberships) = await TryParseMembershipsAsync(context);
         if (!membershipsSuccess)
+        {
             return;
+        }
 
         var (tenantIdSuccess, tenantId) = await TryResolveTenantIdAsync(context, memberships!);
         if (!tenantIdSuccess)
+        {
             return;
+        }
 
         var (membershipSuccess, membership) = await TryValidateMembershipAsync(context, memberships!, tenantId);
         if (!membershipSuccess)
+        {
             return;
+        }
 
         tenantContext.SetTenantId(tenantId);
         
@@ -78,10 +84,14 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
     private static bool ShouldSkip(HttpContext context)
     {
         if (IsInfrastructureEndpoint(context.Request.Path) || IsGrpcRequest(context))
+        {
             return true;
+        }
 
         if (context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+        {
             return true;
+        }
 
         return false;
     }
@@ -130,7 +140,9 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
     private async Task<(bool Success, Guid TenantId)> TryResolveTenantIdAsync(HttpContext context, List<MembershipClaim> memberships)
     {
         if (!context.Request.Headers.TryGetValue(TenantIdHeader, out StringValues headerValue))
+        {
             return await TryAutoInjectTenantIdAsync(context, memberships);
+        }
 
         if (!Guid.TryParse(headerValue.ToString(), out var tenantId) || tenantId == Guid.Empty)
         {

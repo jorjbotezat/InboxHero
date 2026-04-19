@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Actors;
+﻿namespace InboxHero.EmailSendingService.Actors;
 
 public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 {
@@ -141,11 +141,17 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
     private void HandleProcessNextBatch(ProcessNextBatch _)
     {
-        if (_paused || _allDispatched) return;
+        if (_paused || _allDispatched)
+        {
+            return;
+        }
 
         // Backpressure: don't claim more contacts until the pool has capacity.
         // Keeps actor mailboxes bounded regardless of campaign size.
-        if (InFlight >= MaxInFlight) return;
+        if (InFlight >= MaxInFlight)
+        {
+            return;
+        }
 
         _repository.ClaimNextBatchAsync(_cacheContactsKey!, _cachePendingKey!, _settings.BatchSize)
             .PipeTo(Self,
@@ -174,25 +180,39 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
         // Continue pipeline only if there's still capacity — otherwise HandleEmailSendResult drives it
         if (InFlight < MaxInFlight)
+        {
             Self.Tell(new ProcessNextBatch(_campaignId));
+        }
     }
 
     private void HandleEmailSendResult(EmailSendResult result)
     {
-        if (result.Success) _emailsSent++;
-        else _emailsFailed++;
+        if (result.Success)
+        {
+            _emailsSent++;
+        }
+        else
+        {
+            _emailsFailed++;
+        }
+
         _totalCompleted++;
 
         // A slot opened — re-trigger the pipeline if we still have contacts to claim
         if (!_allDispatched && InFlight < MaxInFlight)
+        {
             Self.Tell(new ProcessNextBatch(_campaignId));
+        }
 
         CheckCompletion();
     }
 
     private void CheckCompletion()
     {
-        if (!_allDispatched || _totalCompleted < _totalDispatched) return;
+        if (!_allDispatched || _totalCompleted < _totalDispatched)
+        {
+            return;
+        }
 
         _log.Info("Campaign {CampaignId} complete — sent {Sent}, failed {Failed}", _campaignId, _emailsSent, _emailsFailed);
 

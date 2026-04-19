@@ -36,7 +36,9 @@ public sealed class AzureBlobTemplateStorage(
         var blobClient = _containerClient.GetBlobClient(blobPath);
 
         if (!await blobClient.ExistsAsync(cancellationToken))
+        {
             return string.Empty;
+        }
 
         return await DownloadBlobAsync(blobPath, cancellationToken);
     }
@@ -47,7 +49,9 @@ public sealed class AzureBlobTemplateStorage(
         var blobClient = _containerClient.GetBlobClient(blobPath);
 
         if (!await blobClient.ExistsAsync(cancellationToken))
+        {
             return null;
+        }
 
         return await DownloadBlobAsync(blobPath, cancellationToken);
     }

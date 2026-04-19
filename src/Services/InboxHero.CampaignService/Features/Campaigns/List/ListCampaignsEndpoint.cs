@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Features.Campaigns.List;
+﻿namespace InboxHero.CampaignService.Features.Campaigns.List;
 
 public sealed class ListCampaignsEndpoint : IEndpoint
 {
@@ -22,7 +22,7 @@ public sealed class ListCampaignsEndpoint : IEndpoint
             .WithDescription("Retrieves a paginated list of campaigns with optional filters");
     }
 
-    private async Task<Ok<PaginatedResult<CampaignResponse>>> HandleAsync(
+    private static async Task<Ok<PaginatedResult<CampaignResponse>>> HandleAsync(
         PaginationRequest pagination,
         CampaignStatus? status,
         DateTime? fromDate,

@@ -1,4 +1,4 @@
-var builder = DistributedApplication.CreateBuilder(args);
+﻿var builder = DistributedApplication.CreateBuilder(args);
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService);
 var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>(ResourceNames.Services.SegmentationService);
@@ -12,7 +12,6 @@ var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFu
 var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions");
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway");
 var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start:aspire");
-
 
 #pragma warning disable ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 var cosmos = builder.AddAzureCosmosDB(ResourceNames.Cosmos)
@@ -33,7 +32,7 @@ var keycloak = builder.AddKeycloak(ResourceNames.Keycloak, port: 18080)
     .WithRealmImport("../../../keycloak");
 
 // Register eventing subscriber to create Kafka topics
-builder.Eventing.Subscribe<AfterResourcesCreatedEvent>((e, ct) => KafkaTopicLifecycleHook.HandleAsync(e, ct));
+builder.Eventing.Subscribe<AfterResourcesCreatedEvent>(KafkaTopicLifecycleHook.HandleAsync);
 
 var kafka = builder.AddKafka(ResourceNames.Kafka)
     .WithKafkaUI(k => k.WithHostPort(8080))

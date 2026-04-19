@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Images.Serve;
+﻿namespace InboxHero.EmailTemplateService.Features.Images.Serve;
 
 public sealed class ServeImageEndpoint : IEndpoint
 {
@@ -25,7 +25,9 @@ public sealed class ServeImageEndpoint : IEndpoint
     {
         var result = await storage.GetImageStreamAsync(tenantId, id, ct);
         if (result is null)
+        {
             return Results.NotFound();
+        }
 
         return Results.Stream(result.Stream, result.ContentType, result.FileName);
     }

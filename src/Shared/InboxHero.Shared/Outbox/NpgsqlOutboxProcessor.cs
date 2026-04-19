@@ -47,7 +47,9 @@ public sealed class NpgsqlOutboxProcessor<TContext>(
 
                 // If we published a full batch, immediately check for more.
                 if (published >= batchSize)
+                {
                     continue;
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -129,7 +131,9 @@ public sealed class NpgsqlOutboxProcessor<TContext>(
         foreach (var message in messages)
         {
             if (failed.Contains(message.Id))
+            {
                 continue;
+            }
 
             message.Processed = true;
             message.ProcessedOn = now;

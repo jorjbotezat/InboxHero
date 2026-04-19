@@ -18,13 +18,19 @@ public sealed class ListCampaignsQueryHandler(
             .Where(c => c.TenantId == request.TenantId);
 
         if (request.Status.HasValue)
+        {
             query = query.Where(c => c.Status == request.Status.Value);
+        }
 
         if (request.FromDate.HasValue)
+        {
             query = query.Where(c => c.CreatedAt >= request.FromDate.Value);
+        }
 
         if (request.ToDate.HasValue)
+        {
             query = query.Where(c => c.CreatedAt <= request.ToDate.Value);
+        }
 
         var totalCount = await query.CountAsync(cancellationToken);
 

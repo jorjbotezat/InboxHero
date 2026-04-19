@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.TenantContext;
+﻿namespace InboxHero.Shared.TenantContext;
 
 /// <summary>
 /// Scoped service that holds the current tenant ID and roles extracted from JWT and HTTP headers
@@ -11,7 +11,9 @@ public sealed class CurrentTenantContext : ITenantContext
     public void SetTenantId(Guid tenantId)
     {
         if (tenantId == Guid.Empty)
+        {
             throw new BadRequestException("TenantId cannot be empty");
+        }
 
         TenantId = tenantId;
     }

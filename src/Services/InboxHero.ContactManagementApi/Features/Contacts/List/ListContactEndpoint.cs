@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.List;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.List;
 
 public sealed class ListContactEndpoint : IEndpoint
 {
@@ -17,7 +17,7 @@ public sealed class ListContactEndpoint : IEndpoint
             .WithDescription("List paginated contacts for a tenant");
     }
 
-    private async Task<Ok<PaginatedResult<Contact>>> HandleAsync(
+    private static async Task<Ok<PaginatedResult<Contact>>> HandleAsync(
         PaginationRequest pagination,
         ISender sender,
         ITenantContext tenantContext,

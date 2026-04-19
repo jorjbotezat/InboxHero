@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.Update;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Update;
 
 public sealed class UpdateTemplateEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class UpdateTemplateEndpoint : IEndpoint
             .WithDescription("Updates template name, subject, and description");
     }
 
-    private async Task<NoContent> HandleAsync(
+    private static async Task<NoContent> HandleAsync(
         Guid templateId,
         UpdateTemplateRequest request,
         ISender sender,

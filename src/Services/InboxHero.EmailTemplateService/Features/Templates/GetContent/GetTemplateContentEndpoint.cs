@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.GetContent;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.GetContent;
 
 public sealed class GetTemplateContentEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class GetTemplateContentEndpoint : IEndpoint
             .WithDescription("Retrieve the HTML and BeeFree JSON content from blob storage");
     }
 
-    private async Task<Ok<TemplateContentResponse>> HandleAsync(
+    private static async Task<Ok<TemplateContentResponse>> HandleAsync(
         Guid templateId,
         ISender sender,
         ITenantContext tenantContext,

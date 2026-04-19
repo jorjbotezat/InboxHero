@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.Unpublish;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Unpublish;
 
 public sealed class UnpublishTemplateEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class UnpublishTemplateEndpoint : IEndpoint
             .WithDescription("Unpublish a template (change from published to draft)");
     }
 
-    private async Task<NoContent> HandleAsync(
+    private static async Task<NoContent> HandleAsync(
         Guid templateId,
         ISender sender,
         ITenantContext tenantContext,

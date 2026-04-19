@@ -1,4 +1,4 @@
-using Akka.Hosting;
+﻿using Akka.Hosting;
 using Confluent.Kafka;
 using Microsoft.Extensions.Options;
 
@@ -72,9 +72,9 @@ builder.Services.AddAkka("EmailSendingSystem", akkaBuilder =>
 // Intentionally shared: this service targets a single SMTP server. If multiple SMTP
 // endpoints are introduced, each should get its own CircuitBreaker instance.
 // Registered after AddAkka so the ActorSystem is available in the factory.
-builder.Services.AddSingleton<Akka.Pattern.CircuitBreaker>(sp =>
+builder.Services.AddSingleton(sp =>
 {
-    var system = sp.GetRequiredService<Akka.Actor.ActorSystem>();
+    var system = sp.GetRequiredService<ActorSystem>();
     return new Akka.Pattern.CircuitBreaker(
         system.Scheduler,
         maxFailures: 10,

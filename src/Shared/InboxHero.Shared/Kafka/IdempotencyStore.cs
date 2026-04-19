@@ -31,14 +31,18 @@ public sealed class IdempotencyStore(TimeSpan? ttl = null)
     {
         var now = DateTime.UtcNow;
         if (now - _lastEviction < EvictionInterval)
+        {
             return;
+        }
 
         _lastEviction = now;
         var cutoff = now - _ttl;
         foreach (var kvp in _processed)
         {
             if (kvp.Value < cutoff)
+            {
                 _processed.TryRemove(kvp.Key, out _);
+            }
         }
     }
 }

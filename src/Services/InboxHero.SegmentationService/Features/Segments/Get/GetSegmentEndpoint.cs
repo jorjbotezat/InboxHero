@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Features.Segments.Get;
+﻿namespace InboxHero.SegmentationService.Features.Segments.Get;
 
 public sealed class GetSegmentEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class GetSegmentEndpoint : IEndpoint
             .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
-    private async Task<Ok<Segment>> HandleAsync(Guid segmentId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
+    private static async Task<Ok<Segment>> HandleAsync(Guid segmentId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
     {
         var getSegmentQuery = new GetSegmentQuery(
             tenantId: tenantContext.TenantId,

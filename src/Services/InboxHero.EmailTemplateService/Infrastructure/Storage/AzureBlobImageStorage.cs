@@ -60,13 +60,19 @@ public sealed class AzureBlobImageStorage(
         await foreach (var blobItem in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
         {
             if (skipped < skip) { skipped++; continue; }
-            if (count >= pageSize) break;
+            if (count >= pageSize)
+            {
+                break;
+            }
 
             var relativeName = blobItem.Name.Substring(prefix.Length);
             var blobName = Path.GetFileNameWithoutExtension(relativeName);
             var fileName = Path.GetFileName(relativeName);
 
-            if (!Guid.TryParse(blobName, out var imageId)) continue;
+            if (!Guid.TryParse(blobName, out var imageId))
+            {
+                continue;
+            }
 
             var blobClient = _containerClient.GetBlobClient(blobItem.Name);
             results.Add(new ImageInfo(
@@ -86,7 +92,10 @@ public sealed class AzureBlobImageStorage(
         var prefix = $"{tenantId}/images/";
         var count = 0;
         await foreach (var _ in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
+        {
             count++;
+        }
+
         return count;
     }
 

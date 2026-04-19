@@ -8,7 +8,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { TemplatesService } from '../../templates.service';
 import { NotificationService } from '../../../../shared/services/notification.service';
 import { TenantImage } from '../../models/template.model';
-import { environment } from '../../../../../environments/environment';
+import { resolveTemplateImageUrl } from '../../template-image-url.util';
 
 @Component({
   selector: 'app-image-library-dialog',
@@ -92,12 +92,11 @@ export class ImageLibraryDialogComponent {
   }
 
   select(image: TenantImage): void {
-    // Return the full absolute URL so it can be used in email HTML and clipboard
-    this.dialogRef.close(environment.apiUrl + image.url);
+    this.dialogRef.close(resolveTemplateImageUrl(image.url));
   }
 
   thumbUrl(image: TenantImage): string {
-    return environment.apiUrl + image.url;
+    return resolveTemplateImageUrl(image.url);
   }
 
   formatSize(bytes: number): string {

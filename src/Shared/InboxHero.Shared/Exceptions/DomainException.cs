@@ -1,9 +1,4 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.Shared.Exceptions;
+﻿namespace InboxHero.Shared.Exceptions;
 
 /// <summary>
 /// Base class for domain-specific exceptions
@@ -25,9 +20,7 @@ public abstract class DomainException : Exception
     {
     }
 
-
     public string? AggregateType { get; init; }
-
 
     public object? AggregateId { get; init; }
 

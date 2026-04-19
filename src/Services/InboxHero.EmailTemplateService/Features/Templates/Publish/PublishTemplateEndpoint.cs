@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.Publish;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Publish;
 
 public sealed class PublishTemplateEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class PublishTemplateEndpoint : IEndpoint
             .WithDescription("Publish a template (change from draft to published)");
     }
 
-    private async Task<NoContent> HandleAsync(
+    private static async Task<NoContent> HandleAsync(
         Guid templateId,
         ISender sender,
         ITenantContext tenantContext,

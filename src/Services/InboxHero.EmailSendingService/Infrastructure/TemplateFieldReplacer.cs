@@ -1,22 +1,16 @@
-using Fluid;
+﻿using Fluid;
 
 namespace InboxHero.EmailSendingService.Infrastructure;
 
-public sealed partial class TemplateFieldReplacer
+public sealed partial class TemplateFieldReplacer(IConfiguration configuration, TrackingUrlSigner signer)
 {
     // FluidParser is immutable and thread-safe — one instance shared across all renders.
     private static readonly FluidParser _parser = new();
 
-    private readonly string _trackingBaseUrl;
-    private readonly TrackingUrlSigner _signer;
-
-    public TemplateFieldReplacer(IConfiguration configuration, TrackingUrlSigner signer)
-    {
-        _trackingBaseUrl = configuration["TrackingBaseUrl"]
+    private readonly string _trackingBaseUrl = configuration["TrackingBaseUrl"]
             ?? throw new InvalidOperationException(
                 "TrackingBaseUrl configuration is required for email template rendering.");
-        _signer = signer;
-    }
+    private readonly TrackingUrlSigner _signer = signer;
 
     /// <summary>
     /// Parses the Fluid/Liquid template AST from the link-rewritten HTML stored in Redis.
@@ -29,25 +23,33 @@ public sealed partial class TemplateFieldReplacer
         // The template originates from CampaignService/Redis, but defence-in-depth ensures
         // a compromised template store cannot inject scripts into outgoing emails.
         if (html.Contains("<script", StringComparison.OrdinalIgnoreCase))
+        {
             throw new InvalidOperationException(
                 "Template contains forbidden HTML pattern '<script'. " +
                 "Templates must not include script tags.");
+        }
 
         if (html.Contains("javascript:", StringComparison.OrdinalIgnoreCase))
+        {
             throw new InvalidOperationException(
                 "Template contains forbidden HTML pattern 'javascript:'. " +
                 "Templates must not include javascript: URIs.");
+        }
 
         // Match inline event-handler attributes (onclick=, onload=, onerror=, etc.).
         // Uses a regex rather than " on" substring to avoid false positives on
         // normal prose such as "Click on the link" or attribute values containing "on".
         if (InlineEventHandlerPattern().IsMatch(html))
+        {
             throw new InvalidOperationException(
                 "Template contains an inline event-handler attribute (e.g. onclick=, onload=). " +
                 "Templates must not include inline event handlers.");
+        }
 
         if (!_parser.TryParse(html, out var template, out var error))
+        {
             throw new InvalidOperationException($"Failed to parse email template: {error}");
+        }
 
         return template;
     }

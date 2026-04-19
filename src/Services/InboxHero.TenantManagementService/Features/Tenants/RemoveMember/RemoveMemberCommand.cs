@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Tenants.RemoveMember;
+﻿namespace InboxHero.TenantManagementService.Features.Tenants.RemoveMember;
 
 public sealed record RemoveMemberCommand(Guid TenantId, string UserId) : IRequest;
 
@@ -22,10 +22,12 @@ public sealed class RemoveMemberHandler(
         var groupsResponse = await adminClient.GetAsync(
             $"/admin/realms/{realm}/groups?search={request.TenantId}&exact=true", ct);
         groupsResponse.EnsureSuccessStatusCode();
-        var groups = await groupsResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct) ?? [];
+        var groups = await groupsResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
         
         if (groups.Length == 0)
+        {
             throw new NotFoundException($"Tenant group {request.TenantId} not found in Keycloak");
+        }
 
         var group = groups[0];
         var groupId = group.GetProperty("id").GetString()!;

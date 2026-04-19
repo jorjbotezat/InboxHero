@@ -21,7 +21,9 @@ internal sealed class UploadTemplateContentHandler(
                 cancellationToken);
 
         if (template is null)
+        {
             throw new NotFoundException($"Template with ID {request.TemplateId} not found");
+        }
 
         try
         {

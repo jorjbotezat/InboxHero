@@ -34,7 +34,9 @@ public sealed class OutboxEventTypeResolver
                 && (typeof(IRequest).IsAssignableFrom(t) || typeof(INotification).IsAssignableFrom(t)));
 
         foreach (var type in eventTypes)
+        {
             _map[type.Name] = type;
+        }
     }
 
     public bool TryResolve(string typeName, out Type? type) =>

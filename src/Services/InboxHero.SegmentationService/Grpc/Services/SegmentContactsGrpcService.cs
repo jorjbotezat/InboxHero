@@ -57,7 +57,9 @@ public sealed class SegmentContactsGrpcService(
             foreach (var c in batch.Items)
             {
                 if (context.CancellationToken.IsCancellationRequested)
+                {
                     break;
+                }
 
                 var contact = new ContactContent
                 {
@@ -71,7 +73,9 @@ public sealed class SegmentContactsGrpcService(
             }
 
             if (batch.Items.Count < batchSize || contactCount >= batch.TotalCount)
+            {
                 break;
+            }
 
             page++;
         }

@@ -47,7 +47,10 @@ public sealed class KafkaEventsHandler(
                 try
                 {
                     cr = consumer.Consume(stoppingToken);
-                    if (cr is null || cr.IsPartitionEOF) continue;
+                    if (cr is null || cr.IsPartitionEOF)
+                    {
+                        continue;
+                    }
 
                     await HandleMessageAsync(cr, stoppingToken);
                 }
@@ -63,9 +66,14 @@ public sealed class KafkaEventsHandler(
                 catch (Exception ex)
                 {
                     if (cr is not null)
+                    {
                         logger.LogError(ex, "Unhandled error processing message Partition={Partition} Offset={Offset}", cr.Partition, cr.Offset);
+                    }
                     else
+                    {
                         logger.LogError(ex, "Unhandled error in consumer loop");
+                    }
+
                     await Task.Delay(RandomJitter(1000, 2500), stoppingToken);
                 }
             }

@@ -103,15 +103,19 @@ public sealed class CampaignStartedDomainEventHandler(
     {
         var metadata = await GetJsonAsync<CachedCampaignMetadata>(request.CacheMetadataKey);
         if (metadata is null)
+        {
             logger.LogWarning(
                 "Campaign metadata missing in Redis (key={Key}). Snapshot created with empty fields. CampaignId={CampaignId}",
                 request.CacheMetadataKey, request.Id);
+        }
 
         var segment = await GetJsonAsync<CachedSegment>(request.CacheSegmentedKey);
         if (segment is null)
+        {
             logger.LogWarning(
                 "Segment snapshot missing in Redis (key={Key}). Snapshot created with empty fields. CampaignId={CampaignId}",
                 request.CacheSegmentedKey, request.Id);
+        }
 
         var templateId = Guid.Empty;
         var htmlTemplate = string.Empty;
@@ -179,16 +183,22 @@ public sealed class CampaignStartedDomainEventHandler(
             {
                 var rawContact = entry.Value.ToString();
                 if (string.IsNullOrWhiteSpace(rawContact))
+                {
                     continue;
+                }
 
                 var contact = JsonSerializer.Deserialize<ContactSearchDocument>(rawContact, JsonOptions);
                 if (contact is null)
+                {
                     continue;
+                }
 
                 var contactId = contact.Id;
 
                 if (contactId == Guid.Empty)
+                {
                     continue;
+                }
 
                 await importer.StartRowAsync(cancellationToken);
                 await importer.WriteAsync(Guid.CreateVersion7(), cancellationToken);

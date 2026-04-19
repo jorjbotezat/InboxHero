@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitation;
+﻿namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitation;
 
 public sealed record CreateInvitationCommand(
     Guid TenantId,
@@ -21,7 +21,7 @@ public sealed class CreateInvitationHandler(
         var usersResponse = await adminClient.GetAsync(
             $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(request.InviteeEmail)}&exact=true", ct);
         usersResponse.EnsureSuccessStatusCode();
-        var users = await usersResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct) ?? [];
+        var users = await usersResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
 
         if (users.Length == 0)
         {

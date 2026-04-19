@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 
 using Microsoft.Extensions.Hosting;
@@ -26,9 +26,11 @@ public sealed class TrackingUrlSigner
         // Fail fast in non-development so a misconfigured deployment is caught at startup
         // rather than silently accepting forged tracking events.
         if (!IsConfigured && !environment.IsDevelopment())
+        {
             throw new InvalidOperationException(
                 "Analytics:TrackingSignatureSecret must be configured in non-development environments. " +
                 "Set this secret to enable HMAC-signed tracking URLs.");
+        }
 
         var ipHashSecret = configuration["Analytics:IpHashSecret"];
         IpHashKey = string.IsNullOrWhiteSpace(ipHashSecret)

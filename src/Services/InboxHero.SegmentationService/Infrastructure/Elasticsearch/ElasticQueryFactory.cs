@@ -1,11 +1,8 @@
 ﻿namespace InboxHero.SegmentationService.Infrastructure;
 
-public sealed class ElasticQueryFactory
+public sealed class ElasticQueryFactory(CriteriaQueryStrategyResolver strategyResolver)
 {
-    private readonly CriteriaQueryStrategyResolver _strategyResolver;
-
-    public ElasticQueryFactory(CriteriaQueryStrategyResolver strategyResolver) =>
-        _strategyResolver = strategyResolver;
+    private readonly CriteriaQueryStrategyResolver _strategyResolver = strategyResolver;
 
     public Query BuildQuery(Criteria criteria, Guid TenantId)
     {
@@ -34,7 +31,7 @@ public sealed class ElasticQueryFactory
 
         // Nested group (AND / OR)
         var queries = criteria.SubCriteria!
-            .Select(sc => BuildSegmentQuery(sc))
+            .Select(BuildSegmentQuery)
             .ToList();
 
         return criteria.SegmentOperation switch
@@ -48,7 +45,9 @@ public sealed class ElasticQueryFactory
     private Query BuildLeaf(Criteria criteria)
     {
         if (criteria.Field is null || criteria.Operation is null || criteria.Value is null)
-            throw new InboxHero.Shared.Exceptions.ValidationException("Criteria", "Invalid criteria: Field, Operation, and Value are required for leaf criteria");
+        {
+            throw new Shared.Exceptions.ValidationException("Criteria", "Invalid criteria: Field, Operation, and Value are required for leaf criteria");
+        }
 
         var strategy = _strategyResolver.GetStrategy(criteria.Operation.Value);
         return strategy.BuildQuery(criteria.Field, criteria.Value);

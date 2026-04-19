@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Features.Segments.Delete;
+﻿namespace InboxHero.SegmentationService.Features.Segments.Delete;
 
 public sealed class DeleteSegmentEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class DeleteSegmentEndpoint : IEndpoint
             .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
-    private async Task<NoContent> HandleAsync(Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
+    private static async Task<NoContent> HandleAsync(Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
     {
         var command = new DeleteSegmentCommand(tenantContext.TenantId, id);
         await sender.Send(command, cancellationToken);

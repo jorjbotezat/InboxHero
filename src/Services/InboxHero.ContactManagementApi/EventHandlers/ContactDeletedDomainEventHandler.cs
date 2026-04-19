@@ -21,7 +21,9 @@ public sealed class ContactDeletedDomainEventHandler(
         }
 
         if (!deleteResponse.IsValidResponse)
+        {
             throw new Exception(deleteResponse.DebugInformation);
+        }
 
         logger.LogInformation("Deleted contact. ContactId={ContactId} TenantId={TenantId}", request.Id, request.TenantId);
     }

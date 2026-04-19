@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Features.Segments.Update;
+﻿namespace InboxHero.SegmentationService.Features.Segments.Update;
 
 public sealed class UpdateSegmentEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
             .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
-    private async Task<Ok<Segment>> HandleAsync(
+    private static async Task<Ok<Segment>> HandleAsync(
         Guid id,
         UpdateSegmentRequest request,
         ISender sender,

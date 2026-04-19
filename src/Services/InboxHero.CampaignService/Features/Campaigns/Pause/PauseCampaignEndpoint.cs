@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Features.Campaigns.Pause;
+﻿namespace InboxHero.CampaignService.Features.Campaigns.Pause;
 
 public sealed class PauseCampaignEndpoint : IEndpoint
 {
@@ -17,7 +17,7 @@ public sealed class PauseCampaignEndpoint : IEndpoint
             .WithDescription("Pauses a running campaign");
     }
 
-    private async Task<Ok<CampaignResponse>> HandleAsync(
+    private static async Task<Ok<CampaignResponse>> HandleAsync(
         Guid id,
         ISender sender,
         ITenantContext tenantContext,

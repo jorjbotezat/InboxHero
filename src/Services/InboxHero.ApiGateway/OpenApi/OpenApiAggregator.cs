@@ -168,26 +168,38 @@ public class OpenApiAggregator(
         foreach (var route in config.Routes)
         {
             if (route.RouteId.EndsWith("-openapi", StringComparison.OrdinalIgnoreCase))
+            {
                 continue;
+            }
 
             if (!route.RouteId.EndsWith("-route", StringComparison.OrdinalIgnoreCase))
+            {
                 continue;
+            }
 
             var clusterId = route.ClusterId;
             if (string.IsNullOrEmpty(clusterId) || processedClusters.Contains(clusterId))
+            {
                 continue;
+            }
 
             var cluster = config.Clusters.FirstOrDefault(c => c.ClusterId == clusterId);
             if (cluster == null)
+            {
                 continue;
+            }
 
             var destination = cluster.Destinations?.Values.FirstOrDefault();
             if (destination?.Address == null)
+            {
                 continue;
+            }
 
             var routePrefix = ExtractPathPrefix(route.Match.Path);
             if (string.IsNullOrEmpty(routePrefix))
+            {
                 continue;
+            }
 
             var serviceName = DeriveServiceName(clusterId);
 
@@ -214,7 +226,9 @@ public class OpenApiAggregator(
     private static string ExtractPathPrefix(string? routePath)
     {
         if (string.IsNullOrEmpty(routePath))
+        {
             return string.Empty;
+        }
 
         var prefix = routePath.Replace("/{**catch-all}", "")
                              .Replace("/{*catch-all}", "")

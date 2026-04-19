@@ -1,4 +1,4 @@
-using Grpc.Core;
+﻿using Grpc.Core;
 using Elastic.Clients.Elasticsearch;
 using InboxHero.Shared.Aspire;
 using InboxHero.AnalyticsService.Grpc;
@@ -47,7 +47,10 @@ public sealed class RebuildEngagementDurable(
         var campaignIds = await context.CallActivityAsync<List<string>>(
             nameof(GetAllCampaignsWithEngagementActivity), requestedTenantId);
 
-        if (campaignIds.Count == 0) return "No campaigns found to rebuild.";
+        if (campaignIds.Count == 0)
+        {
+            return "No campaigns found to rebuild.";
+        }
 
         logger.LogInformation("Found {Count} campaigns. Starting parallel rebuild...", campaignIds.Count);
 
@@ -72,7 +75,9 @@ public sealed class RebuildEngagementDurable(
 
         var grpcRequest = new StreamEngagementRequest();
         if (!string.IsNullOrWhiteSpace(tenantId))
+        {
             grpcRequest.TenantId = Google.Protobuf.ByteString.CopyFrom(Guid.Parse(tenantId).ToByteArray());
+        }
 
         try
         {
@@ -135,10 +140,13 @@ public sealed class RebuildEngagementDurable(
             throw;
         }
 
-        if (events.Count == 0) return 0;
+        if (events.Count == 0)
+        {
+            return 0;
+        }
 
         // 2. Project to Elasticsearch
-        
+
         // A. Contact Campaign Interactions
         var interactions = events
             .Where(e => e.EventType == "EmailOpened")
@@ -162,7 +170,9 @@ public sealed class RebuildEngagementDurable(
                     .DocAsUpsert(true)));
 
             if (!response.IsValidResponse)
+            {
                 throw new Exception($"Bulk update interactions failed: {response.DebugInformation}");
+            }
         }
 
         // B. Campaign Engagement Lookup
@@ -175,7 +185,9 @@ public sealed class RebuildEngagementDurable(
             u => u.Doc(new { openerIds, clickerIds }).DocAsUpsert(true));
 
         if (!updateResponse.IsValidResponse)
+        {
             throw new Exception($"Update campaign engagement list failed: {updateResponse.DebugInformation}");
+        }
 
         // C. Detailed Clicks
         var clicks = events
@@ -197,7 +209,9 @@ public sealed class RebuildEngagementDurable(
                 .IndexMany(clicks));
 
             if (!bulkResponse.IsValidResponse)
+            {
                 throw new Exception($"Bulk index link clicks failed: {bulkResponse.DebugInformation}");
+            }
         }
 
         return events.Count;

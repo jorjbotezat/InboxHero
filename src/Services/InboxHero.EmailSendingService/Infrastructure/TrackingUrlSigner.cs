@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 
 namespace InboxHero.EmailSendingService.Infrastructure;
@@ -23,9 +23,11 @@ public sealed class TrackingUrlSigner
         // Fail fast in non-development: tracking signatures computed with an empty key
         // will be rejected by AnalyticsService endpoints, silently breaking open/click tracking.
         if (!IsConfigured && !environment.IsDevelopment())
+        {
             throw new InvalidOperationException(
                 "Analytics:TrackingSignatureSecret must be configured in non-development environments. " +
                 "This secret is shared with AnalyticsService and must match exactly.");
+        }
     }
 
     public bool IsConfigured => _keyBytes.Length > 0;

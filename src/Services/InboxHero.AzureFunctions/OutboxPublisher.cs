@@ -25,7 +25,9 @@ public static class OutboxPublisher
     {
         var toPersist = new List<OutboxMessageDocument>();
         if (changes is null || changes.Count == 0)
+        {
             return toPersist;
+        }
 
         var inflight = new List<OutboxMessageDocument>();
         var failed = new HashSet<string>();
@@ -33,9 +35,14 @@ public static class OutboxPublisher
         foreach (var outbox in changes)
         {
             if (outbox is null || string.IsNullOrWhiteSpace(outbox.Type) || string.IsNullOrWhiteSpace(outbox.Payload))
+            {
                 continue;
+            }
+
             if (outbox.Processed)
+            {
                 continue;
+            }
 
             var envelope = new OutboxEnvelope
             {

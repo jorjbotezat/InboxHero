@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
+﻿namespace InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
 
 public sealed record GetCampaignSummaryQuery(Guid CampaignId, Guid TenantId) : IRequest<CampaignSummaryDto?>;
 
@@ -19,7 +19,9 @@ public sealed class GetCampaignSummaryQueryHandler(
             .FirstOrDefaultAsync(cancellationToken);
 
         if (result is null)
+        {
             logger.LogWarning("Campaign summary not found. CampaignId={CampaignId}", request.CampaignId);
+        }
 
         return result;
     }

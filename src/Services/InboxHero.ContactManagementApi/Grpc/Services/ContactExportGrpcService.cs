@@ -1,4 +1,4 @@
-using Grpc.Core;
+﻿using Grpc.Core;
 using Google.Protobuf;
 using Microsoft.EntityFrameworkCore;
 using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
@@ -30,7 +30,9 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
         ServerCallContext context)
     {
         if (request.TenantId.Length != 16)
+        {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "TenantId must be a 16-byte GUID."));
+        }
 
         var tenantId = new Guid(request.TenantId.ToByteArray());
 
@@ -59,11 +61,17 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
             };
 
             if (!contact.Id.TryWriteBytes(idBuffer))
+            {
                 throw new InvalidOperationException($"Failed to serialize contact ID {contact.Id}");
+            }
+
             response.Id = ByteString.CopyFrom(idBuffer);
 
             if (!contact.TenantId.TryWriteBytes(idBuffer))
+            {
                 throw new InvalidOperationException($"Failed to serialize tenant ID {contact.TenantId} for contact {contact.Id}");
+            }
+
             response.TenantId = ByteString.CopyFrom(idBuffer);
 
             await responseStream.WriteAsync(response);

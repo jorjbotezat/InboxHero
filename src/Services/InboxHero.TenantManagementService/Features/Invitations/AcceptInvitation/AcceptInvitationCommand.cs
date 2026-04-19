@@ -24,7 +24,7 @@ public sealed class AcceptInvitationHandler(
 
         // Find user by email
         var usersResponse = await adminClient.GetAsync(
-            $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(invitation.InviteeEmail)}&exact=true", ct);
+            $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(invitation.InviteeEmail.Value)}&exact=true", ct);
         usersResponse.EnsureSuccessStatusCode();
         var users = await usersResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
         

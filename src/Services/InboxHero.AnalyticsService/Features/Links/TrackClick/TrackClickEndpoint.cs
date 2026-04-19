@@ -59,7 +59,7 @@ public sealed class TrackClickEndpoint : IEndpoint
             TenantId: link.TenantId,
             Timestamp: DateTimeOffset.UtcNow,
             LinkId: linkId,
-            Url: link.OriginalUrl,
+            Url: link.OriginalUrl.Value,
             UserAgent: httpContext.Request.Headers.UserAgent.ToString(),
             IpHash: IpHashHelper.Compute(httpContext.Connection.RemoteIpAddress?.ToString(), signer.IpHashKey));
 
@@ -74,7 +74,7 @@ public sealed class TrackClickEndpoint : IEndpoint
 
         await db.SaveChangesAsync();
 
-        return TypedResults.Redirect(link.OriginalUrl, permanent: false);
+        return TypedResults.Redirect(link.OriginalUrl.Value, permanent: false);
     }
 }
 

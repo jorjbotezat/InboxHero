@@ -40,7 +40,12 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
         {
             entity.HasKey(e => e.Id);
 
+            // InviteeEmail is now EmailAddress value object
             entity.Property(e => e.InviteeEmail)
+                .HasConversion(
+                    v => v.Value,
+                    v => new EmailAddress(v))
+                .HasColumnName("InviteeEmail")
                 .IsRequired()
                 .HasMaxLength(256);
 
@@ -59,6 +64,9 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
                     a => a.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                     a => a.ToArray()));
 
+            // Ignore domain events (Invitation now extends Entity and implements IAggregateRoot)
+            entity.Ignore(e => e.DomainEvents);
+
             entity.HasIndex(e => e.Token).IsUnique();
             entity.HasIndex(e => new { e.TenantId, e.InviteeEmail });
         });
@@ -72,7 +80,12 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
                 .IsRequired()
                 .HasMaxLength(256);
 
+            // UserEmail is now EmailAddress value object
             entity.Property(e => e.UserEmail)
+                .HasConversion(
+                    v => v.Value,
+                    v => new EmailAddress(v))
+                .HasColumnName("UserEmail")
                 .IsRequired()
                 .HasMaxLength(256);
 

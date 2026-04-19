@@ -21,7 +21,7 @@ public sealed class GetMembersHandler(
                 m.Id,
                 m.TenantId,
                 m.UserId,
-                m.UserEmail,
+                m.UserEmail.Value,
                 m.Roles))
             .ToListAsync(ct);
 

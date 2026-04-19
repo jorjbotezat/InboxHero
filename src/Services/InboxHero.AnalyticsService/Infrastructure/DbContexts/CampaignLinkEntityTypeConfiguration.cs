@@ -9,7 +9,12 @@ public sealed class CampaignLinkEntityTypeConfiguration : IEntityTypeConfigurati
         builder.Property(link => link.CampaignId)
             .IsRequired();
 
+        // OriginalUrl is now HttpUrl value object (readonly record struct)
         builder.Property(link => link.OriginalUrl)
+            .HasConversion(
+                v => v.Value,
+                v => new HttpUrl(v))
+            .HasColumnName("OriginalUrl")
             .IsRequired()
             .HasMaxLength(2048);
 

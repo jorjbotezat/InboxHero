@@ -3,5 +3,5 @@ public abstract class AuditableEntity : Entity
 {
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LastModifiedAt { get; set; }
-    public byte[] Version { get; set; } = null!;
+    public Guid Version { get; set; } = Guid.CreateVersion7();
 }

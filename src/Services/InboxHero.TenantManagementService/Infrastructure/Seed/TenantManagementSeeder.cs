@@ -21,6 +21,7 @@ public static class TenantManagementSeeder
         catch (Exception ex)
         {
             logger.LogError(ex, "Error running database migrations.");
+            throw;
         }
 
         // Development-only seed: insert the default Tenant and TenantMembership if they don't already exist

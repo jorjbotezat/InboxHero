@@ -22,7 +22,7 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
             t.Property(x => x.Name).IsRequired().HasMaxLength(200);
             t.Property(x => x.CreatedAt).IsRequired();
             t.Property(x => x.LastModifiedAt);
-            t.Property(x => x.Version).IsRowVersion();
+            t.Property(x => x.Version).IsConcurrencyToken();
             t.Ignore(x => x.Type);  // computed string property, not stored
 
             // One Tenant → many TenantMemberships (cascade delete)

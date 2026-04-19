@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace InboxHero.TenantManagementService.Infrastructure.Migrations
 {
     [DbContext(typeof(TenantManagementDbContext))]
-    [Migration("20260419115933_InitialCreate")]
+    [Migration("20260419191130_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -83,12 +83,11 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("Version")
+                    b.Property<byte[]>("Version")
                         .IsConcurrencyToken()
-                        .HasColumnType("uniqueidentifier");
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.HasKey("Id");
 

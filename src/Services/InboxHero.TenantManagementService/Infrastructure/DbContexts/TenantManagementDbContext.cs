@@ -18,11 +18,11 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
 
             // Id is supplied by the caller — not database-generated
             t.Property(x => x.Id).ValueGeneratedNever();
-            t.Property(x => x.TenantId).IsRequired();
+            t.Ignore(x => x.TenantId);  // self-referential (always equals Id), never queried
             t.Property(x => x.Name).IsRequired().HasMaxLength(200);
             t.Property(x => x.CreatedAt).IsRequired();
             t.Property(x => x.LastModifiedAt);
-            t.Property(x => x.Version).IsRequired().IsConcurrencyToken();
+            t.Property(x => x.Version).IsRowVersion();
             t.Ignore(x => x.Type);  // computed string property, not stored
 
             // One Tenant → many TenantMemberships (cascade delete)
@@ -30,6 +30,9 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
              .WithOne(x => x.Tenant)
              .HasForeignKey(x => x.TenantId)
              .OnDelete(DeleteBehavior.Cascade);
+
+            // Encapsulated collection — EF Core must use the backing field
+            t.Navigation(x => x.Memberships).HasField("_memberships").UsePropertyAccessMode(PropertyAccessMode.Field);
         });
 
         // Invitation configuration

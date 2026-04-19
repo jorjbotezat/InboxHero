@@ -65,23 +65,25 @@ public sealed class AcceptInvitationHandler(
             $"/admin/realms/{realm}/users/{userId}/groups/{groupId}", null, ct);
         addToGroupResponse.EnsureSuccessStatusCode();
 
-        // Upsert TenantMembership
-        var membership = await db.TenantMemberships
-            .FirstOrDefaultAsync(m => m.TenantId == invitation.TenantId && m.UserId == userId, ct);
-        
-        if (membership is null)
+        // Upsert TenantMembership through the aggregate root
+        var tenant = await db.Tenants
+            .Include(t => t.Memberships)
+            .FirstOrDefaultAsync(t => t.Id == invitation.TenantId, ct)
+            ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found");
+
+        var existingMembership = tenant.Memberships.FirstOrDefault(m => m.UserId == userId);
+
+        if (existingMembership is null)
         {
             logger.LogInformation("Creating new membership for user {UserId} in tenant {TenantId}",
                 userId, invitation.TenantId);
-
-            db.TenantMemberships.Add(
-                TenantMembership.Create(invitation.TenantId, userId, invitation.InviteeEmail, invitation.Roles));
+            tenant.AddMembership(userId, invitation.InviteeEmail, invitation.Roles);
         }
         else
         {
             logger.LogInformation("Updating existing membership for user {UserId} in tenant {TenantId}",
                 userId, invitation.TenantId);
-            membership.UpdateRoles(invitation.Roles);
+            existingMembership.UpdateRoles(invitation.Roles);
         }
 
         await db.SaveChangesAsync(ct);

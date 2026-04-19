@@ -1,4 +1,5 @@
 using InboxHero.Shared.Kernel.SeedWork;
+using InboxHero.TenantManagementService.Domain.Events;
 
 namespace InboxHero.TenantManagementService.Domain;
 
@@ -9,10 +10,12 @@ namespace InboxHero.TenantManagementService.Domain;
 /// </summary>
 public sealed class Tenant : AuditableEntity, IAggregateRoot
 {
+    private readonly List<TenantMembership> _memberships = [];
+
     public string Name { get; private set; } = string.Empty;
 
     /// <summary>Navigation — all memberships that belong to this tenant.</summary>
-    public ICollection<TenantMembership> Memberships { get; private set; } = [];
+    public IReadOnlyList<TenantMembership> Memberships => _memberships.AsReadOnly();
 
     /// <summary>EF Core parameterless constructor.</summary>
     private Tenant() { }
@@ -24,12 +27,22 @@ public sealed class Tenant : AuditableEntity, IAggregateRoot
     public static Tenant Create(Guid id, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return new Tenant
+        var tenant = new Tenant
         {
             Id = id,
-            TenantId = id,   // self-referential: Tenant's tenant context is itself
             Name = name
-            // CreatedAt and Version initialised by AuditableEntity defaults
         };
+        tenant.AddDomainEvent(new TenantCreatedDomainEvent(tenant.Id, name));
+        return tenant;
+    }
+
+    /// <summary>
+    /// Adds a membership to this tenant through the aggregate boundary.
+    /// </summary>
+    public TenantMembership AddMembership(string userId, string email, IReadOnlyList<string> roles)
+    {
+        var membership = TenantMembership.Create(Id, userId, email, [..roles]);
+        _memberships.Add(membership);
+        return membership;
     }
 }

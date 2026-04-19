@@ -11,9 +11,8 @@ public sealed class GetAllTenantsHandler(
     public async Task<IReadOnlyList<TenantSummary>> Handle(GetAllTenantsQuery request, CancellationToken ct)
     {
         var tenants = await db.Tenants
-            .Include(t => t.Memberships)
+            .OrderByDescending(t => t.Memberships.Count)
             .Select(t => new TenantSummary(t.Id, t.Name, t.Memberships.Count))
-            .OrderByDescending(s => s.MemberCount)
             .ToListAsync(ct);
 
         logger.LogInformation("Retrieved {Count} tenants for platform admin", tenants.Count);

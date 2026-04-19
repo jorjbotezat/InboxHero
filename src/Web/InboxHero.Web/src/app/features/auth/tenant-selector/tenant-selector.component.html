@@ -29,9 +29,12 @@
                 <div class="tenant-info">
                   <mat-icon class="tenant-icon">admin_panel_settings</mat-icon>
                   <div class="tenant-details">
-                    <h3 class="tenant-name" [title]="tenant.tenantId">
-                      {{ abbreviateTenantId(tenant.tenantId) }}
+                    <h3 class="tenant-name">
+                      {{ tenant.name || tenant.tenantId }}
                     </h3>
+                    @if (tenant.name) {
+                      <span class="tenant-id-label">{{ abbreviateTenantId(tenant.tenantId) }}</span>
+                    }
                     <div class="tenant-meta">
                       <span class="member-count">
                         <mat-icon class="meta-icon">people</mat-icon>

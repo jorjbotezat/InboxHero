@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -28,6 +29,9 @@ export class SettingsComponent {
   private fb = inject(FormBuilder);
   private notifications = inject(NotificationService);
   private authService = inject(AuthService);
+  private router = inject(Router);
+
+  isPlatformAdmin = computed(() => this.authService.hasRole('PlatformAdmin'));
 
   form: FormGroup = this.fb.group({
     appName: ['InboxHero Platform'],
@@ -36,6 +40,10 @@ export class SettingsComponent {
 
   onSave(): void {
     this.notifications.success('Settings saved successfully');
+  }
+
+  switchTenant(): void {
+    this.router.navigate(['/select-tenant']);
   }
 
   signOut(): void {

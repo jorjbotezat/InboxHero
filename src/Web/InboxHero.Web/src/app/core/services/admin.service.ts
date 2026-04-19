@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 export interface TenantSummary {
   tenantId: string;
+  name?: string;
   memberCount: number;
 }
 

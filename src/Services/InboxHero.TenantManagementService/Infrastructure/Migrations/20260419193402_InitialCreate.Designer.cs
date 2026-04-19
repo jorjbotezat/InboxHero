@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace InboxHero.TenantManagementService.Infrastructure.Migrations
 {
     [DbContext(typeof(TenantManagementDbContext))]
-    [Migration("20260404112905_InitialCreate")]
+    [Migration("20260419193402_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -20,7 +20,7 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.5")
+                .HasAnnotation("ProductVersion", "10.0.6")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -67,6 +67,31 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                     b.ToTable("Invitations");
                 });
 
+            modelBuilder.Entity("InboxHero.TenantManagementService.Domain.Tenant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Tenants", (string)null);
+                });
+
             modelBuilder.Entity("InboxHero.TenantManagementService.Domain.TenantMembership", b =>
                 {
                     b.Property<Guid>("Id")
@@ -98,6 +123,22 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("TenantMemberships");
+                });
+
+            modelBuilder.Entity("InboxHero.TenantManagementService.Domain.TenantMembership", b =>
+                {
+                    b.HasOne("InboxHero.TenantManagementService.Domain.Tenant", "Tenant")
+                        .WithMany("Memberships")
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("InboxHero.TenantManagementService.Domain.Tenant", b =>
+                {
+                    b.Navigation("Memberships");
                 });
 #pragma warning restore 612, 618
         }

@@ -16,8 +16,11 @@ export const tenantSelectorGuard: CanActivateFn = () => {
       const memberships = authService.getMemberships();
       if (!isAuthenticated) return router.createUrlTree(['/login']);
 
-      // PlatformAdmins have no tenant memberships but have global access
-      if (isPlatformAdmin) return true;
+      // PlatformAdmins must select a tenant via /select-tenant
+      if (isPlatformAdmin) {
+        if (authService.currentTenantId()) return true;
+        return router.createUrlTree(['/select-tenant']);
+      }
       
       if (memberships.length === 0) return router.createUrlTree(['/login']);
       

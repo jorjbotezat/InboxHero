@@ -4,6 +4,14 @@
 
 ## Learnings
 
+### 2026-04-19 — Keycloak registration URL and signal-based auth route detection
+
+- The Keycloak registration URL pattern is: `{authority}/protocol/openid-connect/registrations?client_id={clientId}&redirect_uri={encodedRedirectUri}&response_type=code&scope=openid`. Use `window.location.href = url` to navigate to it.
+- `AuthService.register()` builds this URL from `environment.keycloakUrl`, the `AUTH_CONFIG_ID` constant (`'inboxhero-web'`), and `window.location.origin` for the redirect URI (must be URL-encoded with `encodeURIComponent`).
+- For signal-based auth route detection in `AppComponent`: inject `Router`, use `toSignal(router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => e.urlAfterRedirects)), { initialValue: router.url })` to get the current URL as a signal, then `computed(() => url().startsWith('/login') || ...)` for `isAuthRoute`. No async pipe or manual subscribe needed.
+- Auth routes (`/login`, `/auth`, `/select-tenant`) must suppress both the sidebar component (via `@if (!isAuthRoute())`) and the sidebar layout offset (via `[class.sidebar-collapsed]="!isSidebarOpen || isAuthRoute()"`).
+
+
 ### 2026 — Auth console.log cleanup (auth flow review)
 
 - `tenant-selector.guard.ts` and `auth-callback.component.ts` both had `accessToken` variables used exclusively for console.log debugging. After removing the logs, both variables were dead and removed.
@@ -36,3 +44,18 @@
 - `unlayer-editor.component.spec.ts` is a proper regression guard for the MatDialog circular dependency fix — it opens the dialog, flushes the HTTP request, and asserts the overlay renders without throwing. Follows the established pattern of stubbing `EmailEditorModule` with a standalone stub component.
 - Both component changes (`image-library-dialog.component.ts`, `unlayer-editor.component.ts`) correctly import and use `resolveTemplateImageUrl()` and `normalizeTemplateImageUrls()`. Components remain standalone, signals usage is preserved, no subscriptions introduced.
 - `environment.ts` change from `http://localhost:5000/api` to `https://g65x8l92-5001.euw.devtunnels.ms/api` is a dev tunnel URL — **this is a local dev config change that should NOT be merged**. It would break other developers' local setups. This must be reverted before merge.
+
+### 2026-04-19 — Sign Out placement and sidebar action pattern
+
+- Sign Out belongs in the sidebar footer (next to Settings), not on the login page
+- Use `mat-list-item` with `(click)` on a `<button>` element for non-navigation actions in the sidebar so it matches the nav item visual style without needing `routerLink`
+
+### 2026-04-19 — Tenant name display and Switch Tenant moved to Settings
+
+- `TenantSummary` interface in `core/services/admin.service.ts` now has `name?: string` (optional, defensive fallback to `tenantId` if absent)
+- Tenant selector card for PlatformAdmin now shows `tenant.name` as the primary `<h3>` label and renders the abbreviated `tenantId` below it in a greyed monospace `tenant-id-label` span only when a name exists
+- "Switch Tenant" button moved from the sidebar footer to the Settings page inside a "Platform Administration" mat-card section, visible only to PlatformAdmin users (`computed(() => authService.hasRole('PlatformAdmin'))`)
+- Sidebar no longer imports `Router`, `AuthService`, or `computed` — no longer needed after removing the switch tenant action
+- Settings component gained `isPlatformAdmin` computed signal and `Router` injection to support `switchTenant()` navigation to `/select-tenant`
+
+

@@ -1,4 +1,4 @@
-# Decisions
+﻿# Decisions
 
 > Team decisions that affect the whole squad. Agents read this before starting work.
 
@@ -502,3 +502,401 @@ export class FeatureComponent {
 - Verifying the first `/templates/images` request confirms the dialog component was created far enough to run its constructor-driven load path.
 
 **Session:** 2026-04-18T20:17:08Z-editor-image-dialog-fix
+
+---
+
+### 2026-04-18: Gateway Auth Policy is Per-Route, Not Global
+
+**By:** Architect  
+**Date:** 2026-04-18  
+**Branch:** chore/editorconfig-rules
+
+**Decision:**  
+`app.MapReverseProxy()` must NOT use `.RequireAuthorization()`. Authorization policies are declared per-route in `appsettings.json` via `"AuthorizationPolicy"`.
+
+**Rationale:**
+- Global `.RequireAuthorization()` makes it impossible to have anonymous routes (e.g., `/api/images` for email-rendered content).
+- Per-route `AuthorizationPolicy` gives explicit, auditable control over each route.
+- Every new YARP route **must** include an explicit `"AuthorizationPolicy"` — omitting it leaves the route unprotected.
+
+**Impact:**
+- When adding new YARP routes, always include `"AuthorizationPolicy": "Default"` (or `"Anonymous"` with justification).
+- The gateway `Program.cs` must never re-add `.RequireAuthorization()` to `MapReverseProxy()`.
+
+---
+
+### 2026-04-18: ApiGateway must use route-level auth for proxied image endpoints
+
+**By:** Backend
+
+**Decision:** Do not apply `RequireAuthorization()` globally to `app.MapReverseProxy()` when the gateway serves both protected APIs and intentionally public asset routes. Instead, configure YARP `AuthorizationPolicy` per route and mark `/api/images/{**catch-all}` as `Anonymous` while protected API routes use `Default`.
+
+**Rationale:**
+- `EmailTemplateService` intentionally exposes `GET /images/{tenantId}/{id}` as anonymous so uploaded images can render in the email editor preview and in delivered emails.
+- Browser image fetches and Unlayer callbacks do not send the SPA's bearer token headers, so a gateway-wide auth requirement blocks legitimate image loads before they reach the backend.
+- Route-level YARP auth preserves protection for `/api/templates/**` and other service APIs without weakening the public-by-design image-serving flow.
+
+**Impact:**
+- Public image URLs remain reachable through the gateway without authentication.
+- Upload/list/delete image APIs remain authenticated under `/api/templates/images`.
+- Future mixed-access proxy routes should follow the same pattern instead of relying on backend endpoint metadata alone.
+
+---
+
+### 2026-04-19: Angular Utils Should Use `.util.ts` Suffix
+
+**By:** Frontend  
+**Date:** 2026-04-19  
+**Branch:** chore/editorconfig-rules
+
+**Decision:**  
+Pure utility functions in Angular should use the `.util.ts` suffix and be co-located with the feature they support. Test files should mirror the pattern: `.util.spec.ts`.
+
+**Rationale:**
+- `.util.ts` clearly signals standalone, pure functions (no Angular DI)
+- Co-location in feature folders (e.g., `features/templates/`) improves discoverability
+- Mirrors backend conventions for utility/helper modules
+- Distinguishes from services (which use DI and `.service.ts`) and pipes (which are Angular components)
+
+**Example:**
+```
+features/templates/
+  template-image-url.util.ts
+  template-image-url.util.spec.ts
+  templates.service.ts
+```
+
+**Impact:**
+- New utilities should follow this pattern
+- Existing utilities can be migrated opportunistically during refactoring
+- Test coverage expectations: all public utility functions must have specs
+
+**Session:** chore/editorconfig-rules code review
+
+---
+
+### 2026-04-18: Template image URLs must be normalized as public asset URLs
+
+**By:** Frontend
+
+**Context:**  
+The Angular templates editor calls `/templates/images` through `HttpClient`, which correctly picks up Bearer auth and tenant headers from the interceptors. The image records returned by the templates service then carry `url: "/images/{tenantId}/{imageId}"`, and those URLs are later used outside `HttpClient` in `<img>` tags, Unlayer image blocks, and copied clipboard text.
+
+**Decision:**  
+Frontend code should treat template image URLs as **public asset URLs**, not as authenticated API calls. Normalize any returned `/images/...`, `/api/images/...`, or stale absolute image origins to the current public API origin before handing them to the editor, dialog thumbnails, or persisted design JSON.
+
+**Why:**
+- Browser image loads and email clients do **not** use Angular `HttpClient`, so they never get auth headers from the frontend interceptors.
+- Relative `/images/...` paths are ambiguous in the SPA and can resolve against the wrong origin.
+- Saved Unlayer designs can retain older origins after host or tunnel changes unless image URLs are rewritten on load.
+
+**Follow-up:**  
+The frontend should continue using `/api/templates/images` only for authenticated metadata calls and `/api/images/{tenantId}/{imageId}` for public assets. If a deployed tunnel still returns `401` for the public asset route, that environment is behind the current gateway config and needs the anonymous image-route change deployed.
+
+---
+
+### 2026-01-23: EditorConfig Style Changes Are Security-Safe
+
+**Decider:** Security  
+**Context:** Review of `chore/editorconfig-rules` branch for security implications
+
+**Summary:**  
+EditorConfig rule changes that enforce code style (braces on single-line statements, primary constructors, static field naming conventions) **do not introduce security risks** as long as they produce zero functional logic changes.
+
+**Decision:**  
+When reviewing code style refactor branches:
+
+1. **Acceptable changes** (security-neutral):
+   - Adding braces to single-line `if`/`for`/`while` statements
+   - Converting constructors to primary constructor syntax
+   - UTF-8 BOM marker additions
+   - Field/parameter naming changes (e.g., `_field` → primary constructor parameter)
+   - Whitespace/indentation normalization
+
+2. **Must verify unchanged** (security-critical):
+   - HMAC signature verification logic (`signer.VerifyOpenSignature()`, `signer.VerifyClickSignature()`)
+   - `[AllowAnonymous]` attribute placement on endpoints
+   - Tenant middleware `ShouldSkip()` bypass logic
+   - Auth claims transformation (role extraction from JWT)
+   - IP anonymization (hashing before storage)
+   - Exception throw/catch clauses in validation guards
+
+3. **EditorConfig diagnostic downgrades require justification:**
+   - `CA2201: warning → suggestion` — allowed if team acknowledges risk and prefers flexibility
+   - `IDE0005: warning → none` — acceptable if temporary (e.g., waiting for doc generation fix)
+   - Any downgrade from `error` → `warning` or lower requires explicit security review
+
+**Verification Method:**  
+Use `git diff HEAD -- <file>` and visually inspect changed lines. For security-critical files, verify:
+```bash
+git show HEAD~1:<file> | Select-String -Pattern "<critical-method>" -Context 3,3
+git show HEAD:<file> | Select-String -Pattern "<critical-method>" -Context 3,3
+```
+If both outputs match (modulo whitespace), the change is safe.
+
+**Outcome:**  
+`chore/editorconfig-rules` branch: **✅ APPROVED** — zero functional changes to security-sensitive logic.
+
+---
+
+# Sign Out Action Lives on Settings Page
+
+**Date:** 2026-04-19  
+**Status:** Decided  
+**Decision Made By:** George Botezat  
+
+## Context
+
+The Sign Out button was initially implemented in the sidebar footer alongside the Settings link. However, this placement didn't fit the sidebar's design intent as a navigation menu.
+
+## Decision
+
+The Sign Out action has been relocated to the Settings page (`/settings`) as a dedicated "Session" section below the account preferences form.
+
+## Implementation
+
+### Removed from Sidebar
+- **File:** `src/Web/InboxHero.Web/src/app/shared/components/sidebar/sidebar.component.html`
+  - Removed the Sign Out button from the footer nav list
+- **File:** `src/Web/InboxHero.Web/src/app/shared/components/sidebar/sidebar.component.ts`
+  - Removed `signOut()` method and `AuthService` injection
+- **File:** `src/Web/InboxHero.Web/src/app/shared/components/sidebar/sidebar.component.scss`
+  - Removed `.sign-out-item` styles
+
+### Added to Settings Page
+- **File:** `src/Web/InboxHero.Web/src/app/features/settings/settings.component.html`
+  - Added a second `mat-card` with title "Session" containing the Sign Out button
+  - Button uses `mat-stroked-button color="warn"` with `logout` icon
+- **File:** `src/Web/InboxHero.Web/src/app/features/settings/settings.component.ts`
+  - Injected `AuthService` from `../../core/auth/auth.service`
+  - Added `signOut()` method that calls `this.authService.logout()`
+  - Added `MatIconModule` to imports
+- **File:** `src/Web/InboxHero.Web/src/app/features/settings/settings.component.scss`
+  - Added styles for `.session-card`, `.section-title`, `.section-description`, and `.session-actions`
+
+## Rationale
+
+- **Design Consistency:** Sidebar is reserved for navigation links only
+- **User Expectations:** Account-related actions (including session management) are typically found in Settings
+- **Reduced Clutter:** Keeps the sidebar clean and focused on navigation
+- **Discoverability:** Users naturally look for sign out in Settings/Account sections
+
+## Consequences
+
+- Users must navigate to Settings to sign out (one additional click vs. sidebar)
+- Sidebar is now purely navigational with no action buttons
+- Settings page becomes the central hub for all account-related actions
+
+## Future Considerations
+
+If additional account actions are added (e.g., "Delete Account", "Export Data"), they should also be placed on the Settings page, potentially as separate cards or sections.
+
+
+---
+
+### 2026-04-19: Tenant Aggregate with Proper 1-to-Many TenantMembership Relation
+
+**Date:** 2026-04-19  
+**Author:** Backend (George's request)  
+**Branch:** feature/platform-admin-tenant-selector  
+**Status:** Implemented ✅
+
+#### Context
+
+Previously, each TenantMembership row carried a Name column intended to represent the tenant's display name. This was a denormalisation workaround — when the admin needed to list tenants, it had to GroupBy(TenantId) over TenantMemberships and pick the name from one of the rows. This was fragile (name inconsistency across rows), wasteful (redundant data per member), and made GetAllTenantsQuery more complex than it needed to be.
+
+There was also no canonical record of a tenant's own attributes — the tenant only existed implicitly through its membership rows.
+
+#### Decision
+
+Introduce a proper Tenant entity as first-class aggregate root with:
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | Matches Keycloak group GUID. Supplied by caller (ValueGeneratedNever). |
+| Name | string | Display name, max 200 chars, required. |
+| CreatedAt | DateTimeOffset | Set at creation time. |
+| Memberships | ICollection<TenantMembership> | Navigation. |
+
+TenantMembership becomes a dependent entity:
+- Name property **removed** entirely.
+- TenantId becomes a proper FK to Tenant.Id (cascade delete).
+- Navigation property Tenant Tenant { get; private set; } added.
+
+Factory methods updated:
+- TenantMembership.Create(tenantId, userId, userEmail, roles) — 
+ame parameter dropped.
+- TenantMembership.CreateWithId(id, tenantId, userId, userEmail, roles) — same.
+
+#### Schema Changes
+
+All prior migrations (3 files across 3 dates) were deleted and replaced with a single InitialCreate migration that creates:
+
+1. Invitations table (unchanged)
+2. Tenants table (new)
+3. TenantMemberships table — now with FK_TenantMemberships_Tenants_TenantId and no Name column
+
+Creation order is correct: Tenants is created before TenantMemberships to satisfy the FK constraint.
+
+#### Feature Updates
+
+| File | Change |
+|------|--------|
+| GetAllTenantsQuery.cs | Replaced TenantMemberships.GroupBy(...) with Tenants.Include(Memberships).Select(...) |
+| AcceptInvitationCommand.cs | Removed the "inherit name from existing member" lookup; TenantMembership.Create no longer takes a name |
+| Program.cs | Dev seeder now seeds Tenant first, then TenantMembership (both idempotent) |
+
+#### Dev Seed
+
+\\\
+Tenant:
+  Id   = 08fa3a83-ceec-411c-90f8-fff7b98f27af
+  Name = "Demo Tenant"
+
+TenantMembership:
+  Id        = a0000000-0000-0000-0000-000000000001
+  TenantId  = 08fa3a83-ceec-411c-90f8-fff7b98f27af
+  UserId    = 22efff06-41c5-4e7a-9351-cfa56595eb51
+  UserEmail = owner@inboxhero.local
+  Roles     = ["TenantOwner"]
+\\\
+
+#### Consequences
+
+- **Positive:** Tenant is now a proper domain citizen. Adding tenant-level attributes (logo, plan, flags) requires only adding columns to Tenants.
+- **Positive:** GetAllTenantsQuery is simpler and avoids GroupBy edge cases.
+- **Positive:** Data integrity — no more possibility of the same tenant appearing with inconsistent names across membership rows.
+- **Breaking:** Existing database must be dropped and recreated (dev only; all migrations reset). Production migration path would need a data migration script.
+- **Note:** No JsonSerializerContext file in this service — TenantSummary continues to rely on the shared context / reflection fallback.
+
+---
+
+### 2026-04-19: Platform Admin Tenant Selector UI
+
+**Date:** 2026-04-19  
+**By:** Frontend Engineering Agent  
+**Status:** Implemented
+
+#### Context
+
+PlatformAdmin users need to select a tenant context before accessing InboxHero's tenant-scoped features. Previously, PlatformAdmins bypassed tenant selection entirely and used a hardcoded fallback tenant ID from environment config. This prevented them from switching between tenants or managing multiple tenant contexts.
+
+#### Decision
+
+Implement a dual-flow tenant selector:
+- **Regular users**: select from their JWT-based membership claims (existing flow)
+- **PlatformAdmin users**: select from all tenants via GET /tenant-management/admin/tenants API
+
+Components:
+- AdminService (core/services/admin.service.ts): calls admin-only endpoints
+- TenantSelectorComponent: detects PlatformAdmin role and switches flow
+- "Switch Tenant" button in sidebar footer (visible to PlatformAdmin only)
+
+#### Implementation
+
+##### AdminService
+
+\\\	ypescript
+@Injectable({ providedIn: 'root' })
+export class AdminService {
+  getAllTenants(): Observable<TenantSummary[]> {
+    return this.http.get<TenantSummary[]>('/tenant-management/admin/tenants');
+  }
+}
+\\\
+
+##### TenantSelectorComponent logic
+
+\\\	ypescript
+ngOnInit(): void {
+  const isPlatformAdmin = this.authService.hasRole('PlatformAdmin');
+  this.isPlatformAdmin.set(isPlatformAdmin);
+
+  if (isPlatformAdmin) {
+    this.adminService.getAllTenants().subscribe(tenants => {
+      this.adminTenants.set(tenants);
+    });
+  } else {
+    this.memberships.set(this.authService.getMemberships());
+  }
+}
+\\\
+
+##### Sidebar "Switch Tenant" button
+
+\\\html
+@if (isPlatformAdmin()) {
+  <button mat-list-item class="nav-item switch-tenant-item" (click)="switchTenant()">
+    <mat-icon matListItemIcon>swap_horiz</mat-icon>
+    <span matListItemTitle>Switch Tenant</span>
+  </button>
+}
+\\\
+
+#### Consequences
+
+- **Positive**: PlatformAdmin can now switch between tenant contexts without re-deploying or changing environment config
+- **Positive**: PlatformAdmin sees all tenants in the system with member counts, making it easy to navigate multi-tenant setups
+- **Positive**: Removed hardcoded platformAdminTenantId fallback from uth.interceptor.ts, simplifying auth logic
+- **Positive**: Sidebar UX is consistent — both Settings and Switch Tenant use mat-list-item with (click) handlers
+
+- **Neutral**: Backend agent already implemented most of the logic changes; frontend agent only added AdminService and sidebar UI
+
+#### Related
+
+- Backend decision: ackend-admin-tenants-endpoint.md
+- Frontend history: 2026-04-19 — Platform Admin tenant selector and AdminService
+
+---
+
+### 2026-04-19: Tenant Name Display and Switch Tenant Relocation
+
+**Date:** 2026-04-19  
+**Author:** Frontend  
+**Feature:** Platform Admin Tenant Workflow
+
+#### Context
+
+The GET /api/tenant-management/admin/tenants endpoint was updated to return a 
+ame field alongside 	enantId and memberCount. The old tenant selector only displayed an abbreviated 	enantId as the primary label, which was not user-friendly.
+
+Additionally, the "Switch Tenant" sidebar button was a PlatformAdmin-only action cluttering the sidebar navigation that all users see (conditionally rendered, but still part of the nav model).
+
+#### Decisions
+
+##### 1. 
+ame is optional on TenantSummary
+
+Added 
+ame?: string (optional) rather than 
+ame: string (required) to the TenantSummary interface. This allows the frontend to be deployed before or independently of the backend change — if 
+ame is absent, the UI falls back to 	enantId. No breaking change.
+
+##### 2. Display hierarchy: name primary, tenantId secondary
+
+When a 
+ame is present, the card <h3> shows the name and a smaller monospace 	enant-id-label span shows the abbreviated 	enantId below it. When no name is present, the <h3> shows the 	enantId directly and no secondary label renders. This matches common admin UI patterns (name as human-readable, ID as technical reference).
+
+##### 3. Switch Tenant moved to Settings page
+
+The "Switch Tenant" action is an occasional admin task, not a frequent navigation action. Moving it to Settings:
+- Keeps the sidebar clean for all users
+- Groups it with other account/admin actions (Sign Out)
+- Follows the principle of "settings/config actions belong in settings"
+
+The Settings page renders a "Platform Administration" card section only when isPlatformAdmin() is true, using the same pattern as other role-gated UI in the app.
+
+##### 4. Sidebar simplified
+
+With Switch Tenant removed, the sidebar no longer needs Router, AuthService, or computed imports. These were removed to keep the component lean.
+
+#### Files Changed
+
+- core/services/admin.service.ts — TenantSummary.name?: string added
+- eatures/auth/tenant-selector/tenant-selector.component.html — name/id display hierarchy
+- eatures/auth/tenant-selector/tenant-selector.component.scss — .tenant-id-label styles
+- shared/components/sidebar/sidebar.component.ts — removed Router, AuthService, computed, switchTenant()
+- shared/components/sidebar/sidebar.component.html — removed Switch Tenant button
+- eatures/settings/settings.component.ts — added isPlatformAdmin, Router, switchTenant()
+- eatures/settings/settings.component.html — added Platform Administration card
+

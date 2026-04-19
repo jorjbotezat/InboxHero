@@ -3,41 +3,86 @@
     <div class="header">
       <mat-icon class="workspace-icon">business</mat-icon>
       <h1 class="title">Select Your Workspace</h1>
-      <p class="subtitle">Choose which workspace you'd like to access</p>
+      <p class="subtitle">
+        @if (isPlatformAdmin()) {
+          Choose which tenant you'd like to manage
+        } @else {
+          Choose which workspace you'd like to access
+        }
+      </p>
     </div>
 
-    <div class="tenant-list">
-      @for (membership of memberships(); track membership.tid) {
-        <mat-card 
-          class="tenant-card"
-          [class.selected]="selectedTenantId() === membership.tid"
-          (click)="selectTenant(membership.tid)">
-          <mat-card-content>
-            <div class="tenant-info">
-              <mat-icon class="tenant-icon">folder</mat-icon>
-              <div class="tenant-details">
-                <h3 class="tenant-name">{{ membership.tid }}</h3>
-                <div class="roles">
-                  @for (role of membership.roles; track role) {
-                    <mat-chip class="role-chip">{{ role }}</mat-chip>
-                  }
+    @if (isLoading()) {
+      <div class="loading-container">
+        <mat-spinner diameter="48"></mat-spinner>
+        <p class="loading-text">Loading tenants...</p>
+      </div>
+    } @else {
+      <div class="tenant-list">
+        @if (isPlatformAdmin()) {
+          @for (tenant of adminTenants(); track tenant.tenantId) {
+            <mat-card 
+              class="tenant-card"
+              [class.selected]="selectedTenantId() === tenant.tenantId"
+              (click)="selectTenant(tenant.tenantId)">
+              <mat-card-content>
+                <div class="tenant-info">
+                  <mat-icon class="tenant-icon">admin_panel_settings</mat-icon>
+                  <div class="tenant-details">
+                    <h3 class="tenant-name">
+                      {{ tenant.name || tenant.tenantId }}
+                    </h3>
+                    @if (tenant.name) {
+                      <span class="tenant-id-label">{{ abbreviateTenantId(tenant.tenantId) }}</span>
+                    }
+                    <div class="tenant-meta">
+                      <span class="member-count">
+                        <mat-icon class="meta-icon">people</mat-icon>
+                        {{ tenant.memberCount }} member{{ tenant.memberCount !== 1 ? 's' : '' }}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-            @if (selectedTenantId() === membership.tid) {
-              <mat-icon class="check-icon">check_circle</mat-icon>
-            }
-          </mat-card-content>
-        </mat-card>
-      }
-    </div>
+                @if (selectedTenantId() === tenant.tenantId) {
+                  <mat-icon class="check-icon">check_circle</mat-icon>
+                }
+              </mat-card-content>
+            </mat-card>
+          }
+        } @else {
+          @for (membership of memberships(); track membership.tid) {
+            <mat-card 
+              class="tenant-card"
+              [class.selected]="selectedTenantId() === membership.tid"
+              (click)="selectTenant(membership.tid)">
+              <mat-card-content>
+                <div class="tenant-info">
+                  <mat-icon class="tenant-icon">folder</mat-icon>
+                  <div class="tenant-details">
+                    <h3 class="tenant-name">{{ membership.tid }}</h3>
+                    <div class="roles">
+                      @for (role of membership.roles; track role) {
+                        <mat-chip class="role-chip">{{ role }}</mat-chip>
+                      }
+                    </div>
+                  </div>
+                </div>
+                @if (selectedTenantId() === membership.tid) {
+                  <mat-icon class="check-icon">check_circle</mat-icon>
+                }
+              </mat-card-content>
+            </mat-card>
+          }
+        }
+      </div>
 
-    <button 
-      mat-raised-button 
-      class="continue-button"
-      [disabled]="!selectedTenantId()"
-      (click)="continue()">
-      Continue
-    </button>
+      <button 
+        mat-raised-button 
+        class="continue-button"
+        [disabled]="!selectedTenantId()"
+        (click)="continue()">
+        Continue
+      </button>
+    }
   </div>
 </div>

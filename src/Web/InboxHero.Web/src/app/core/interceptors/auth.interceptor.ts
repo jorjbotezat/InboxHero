@@ -24,12 +24,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return next(req);
       }
 
-      let tenantId = authService.currentTenantId();
-
-      // PlatformAdmin has no tenant membership — fall back to the hardcoded platform tenant
-      if (!tenantId && authService.hasRole('PlatformAdmin')) {
-        tenantId = environment.platformAdminTenantId;
-      }
+      const tenantId = authService.currentTenantId();
 
       const headers: Record<string, string> = {
         Authorization: `Bearer ${token}`,

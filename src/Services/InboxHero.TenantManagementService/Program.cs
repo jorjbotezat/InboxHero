@@ -67,22 +67,9 @@ app.MapEndpoints();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-
-    using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<TenantManagementDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-
-    logger.LogInformation("Ensuring SQL Server database and running migrations...");
-    try
-    {
-        await dbContext.Database.MigrateAsync();
-        logger.LogInformation("SQL Server database migrations completed successfully.");
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error running database migrations.");
-    }
 }
+
+await TenantManagementSeeder.SeedAsync(app.Services, app.Environment);
 
 if (!app.Environment.IsDevelopment())
 {

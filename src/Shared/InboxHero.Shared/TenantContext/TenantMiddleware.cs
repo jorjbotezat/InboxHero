@@ -242,6 +242,7 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         path.StartsWithSegments("/swagger") ||
         path.StartsWithSegments("/scalar") ||
         path.StartsWithSegments("/api/t") ||
-        path.StartsWithSegments("/api/images");
+        path.StartsWithSegments("/api/images") ||
+        path.StartsWithSegments("/api/admin");
 }
 

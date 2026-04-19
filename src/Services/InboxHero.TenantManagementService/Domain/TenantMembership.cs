@@ -9,7 +9,7 @@ public sealed class TenantMembership
     public Guid Id { get; init; } = Guid.NewGuid();
     public Guid TenantId { get; init; }
     public string UserId { get; init; } = string.Empty;
-    public string UserEmail { get; init; } = string.Empty;
+    public EmailAddress UserEmail { get; init; } = null!;
     public string[] Roles { get; private set; } = [];
 
     /// <summary>Navigation — the tenant this membership belongs to.</summary>
@@ -18,12 +18,11 @@ public sealed class TenantMembership
     public static TenantMembership Create(Guid tenantId, string userId, string userEmail, string[] roles)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(userEmail);
         return new TenantMembership
         {
             TenantId = tenantId,
             UserId = userId,
-            UserEmail = userEmail,
+            UserEmail = new EmailAddress(userEmail),
             Roles = roles
         };
     }
@@ -35,13 +34,12 @@ public sealed class TenantMembership
     public static TenantMembership CreateWithId(Guid id, Guid tenantId, string userId, string userEmail, string[] roles)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(userEmail);
         return new TenantMembership
         {
             Id = id,
             TenantId = tenantId,
             UserId = userId,
-            UserEmail = userEmail,
+            UserEmail = new EmailAddress(userEmail),
             Roles = roles
         };
     }

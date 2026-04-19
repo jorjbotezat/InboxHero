@@ -38,6 +38,9 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
     public string FromName { get; private set; } = default!;
     public string FromEmail { get; private set; } = default!;
     public string Subject { get; private set; } = default!;
+
+    // Composite value object exposing FromName + FromEmail
+    public FromEmailAddress From => new(FromName, FromEmail);
     public CampaignStatus Status { get; private set; }
     public DateTime? ScheduledAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }

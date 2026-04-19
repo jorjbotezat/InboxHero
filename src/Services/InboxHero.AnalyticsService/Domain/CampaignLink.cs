@@ -19,19 +19,14 @@ public sealed class CampaignLink : Entity
             throw new ValidationException(nameof(campaignId), "CampaignId cannot be empty");
         }
 
-        if (string.IsNullOrWhiteSpace(originalUrl))
-        {
-            throw new ValidationException(nameof(originalUrl), "OriginalUrl cannot be empty");
-        }
-
         Id = id;
         TenantId = tenantId;
         CampaignId = campaignId;
-        OriginalUrl = originalUrl.Trim();
+        OriginalUrl = new HttpUrl(originalUrl);
         Position = position;
     }
 
     public Guid CampaignId { get; private set; }
-    public string OriginalUrl { get; private set; } = null!;
+    public HttpUrl OriginalUrl { get; private set; }
     public int Position { get; private set; }
 }

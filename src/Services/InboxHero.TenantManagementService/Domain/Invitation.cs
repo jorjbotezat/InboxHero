@@ -9,7 +9,7 @@ public sealed class Invitation
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public Guid TenantId { get; init; }
-    public string InviteeEmail { get; init; } = string.Empty;
+    public EmailAddress InviteeEmail { get; init; } = null!;
     public string[] Roles { get; init; } = [];
     
     /// <summary>

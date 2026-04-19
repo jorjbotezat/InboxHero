@@ -28,3 +28,10 @@ public sealed record CampaignCompletedDomainEvent(
 public sealed record CampaignFailedDomainEvent(
     Guid Id,
     Guid TenantId) : DomainEvent, IRequest;
+
+public sealed record CampaignStatsUpdatedDomainEvent(
+    Guid Id,
+    Guid TenantId,
+    int TotalRecipients,
+    int EmailsSent,
+    int EmailsFailed) : DomainEvent, IRequest;

@@ -9,6 +9,7 @@ global using InboxHero.SegmentationService;
 global using InboxHero.SegmentationService.Domain;
 global using InboxHero.SegmentationService.Events;
 global using InboxHero.SegmentationService.Features.Segments.Get;
+global using InboxHero.SegmentationService.Features.Validation;
 global using InboxHero.SegmentationService.Grpc.Services;
 global using InboxHero.SegmentationService.Infrastructure;
 global using InboxHero.SegmentationService.Infrastructure.DbContexts;

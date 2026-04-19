@@ -9,6 +9,7 @@ global using InboxHero.CampaignService.Events;
 global using InboxHero.CampaignService.Grpc.Protos.EmailTemplate;
 global using InboxHero.CampaignService.Grpc.Services;
 global using InboxHero.CampaignService.Helpers;
+global using InboxHero.CampaignService.Infrastructure.Cache;
 global using InboxHero.CampaignService.Infrastructure.DbContexts;
 global using InboxHero.CampaignService.Serialization;
 global using InboxHero.SegmentationService.Grpc.Protos.Segments;

@@ -7,13 +7,13 @@ public sealed class Criteria(
     string? value = null,
     CriteriaOperation? operation = null,
     SegmentOperation? segmentOperation = null,
-    List<Criteria>? subCriteria = null)
+    IReadOnlyList<Criteria>? subCriteria = null)
 {
     public string? Field { get; init; } = field;
     public string? Value { get; init; } = value;
     public CriteriaOperation? Operation { get; init; } = operation;
     public SegmentOperation? SegmentOperation { get; init; } = segmentOperation;
-    public List<Criteria>? SubCriteria { get; init; } = subCriteria;
+    public IReadOnlyList<Criteria>? SubCriteria { get; init; } = subCriteria;
 
     public bool IsLeaf => SubCriteria is null || SubCriteria.Count == 0;
 }

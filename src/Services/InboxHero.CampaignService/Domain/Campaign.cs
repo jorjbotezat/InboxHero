@@ -50,20 +50,6 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
     public int EmailsSent { get; private set; }
     public int EmailsFailed { get; private set; }
 
-    public string CacheContactsKey => $"{CacheContactsKeyPrefix}:{TenantId}:{Id}";
-    public string CachePendingContactsKey => $"{CachePendingContactsKeyPrefix}:{TenantId}:{Id}";
-    public string CacheHtmlTemplateKey => $"{CacheHtmlTemplateKeyPrefix}:{TenantId}:{Id}";
-    public string CacheMetadataKey => $"{CacheMetadataKeyPrefix}:{TenantId}:{Id}";
-    public string CacheLinksKey => $"{CacheLinksKeyPrefix}:{TenantId}:{Id}";
-    public string CacheSegmentationKey => $"{SegmentationKeyPrefix}:{TenantId}:{SegmentId}";
-
-    private const string CacheContactsKeyPrefix = "campaign:contacts";
-    private const string CachePendingContactsKeyPrefix = "campaign:contacts:pending";
-    private const string CacheHtmlTemplateKeyPrefix = "campaign:htmltemplate";
-    private const string CacheMetadataKeyPrefix = "campaign:metadata";
-    private const string CacheLinksKeyPrefix = "campaign:links";
-    private const string SegmentationKeyPrefix = "campaign:segmentation";
-
     public void Schedule(DateTime scheduledAt)
     {
         if (Status != CampaignStatus.Draft)
@@ -136,6 +122,15 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
         TotalRecipients = totalRecipients;
         EmailsSent = emailsSent;
         EmailsFailed = emailsFailed;
+        LastModifiedAt = DateTime.UtcNow;
+
+        AddDomainEvent(new CampaignStatsUpdatedDomainEvent(
+            Id: Id,
+            TenantId: TenantId,
+            TotalRecipients: totalRecipients,
+            EmailsSent: emailsSent,
+            EmailsFailed: emailsFailed
+        ));
     }
 
     public void Complete()
@@ -187,12 +182,12 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
         AddDomainEvent(new CampaignStartedDomainEvent(
             Id: Id,
             TenantId: TenantId,
-            CacheMetadataKey: CacheMetadataKey,
-            CacheContactsKey: CacheContactsKey,
-            CacheContactsPendingKey: CachePendingContactsKey,
-            CacheSegmentedKey: CacheSegmentationKey,
-            CacheHtmlTemplateKey: CacheHtmlTemplateKey,
-            CacheLinksKey: CacheLinksKey
+            CacheMetadataKey: CampaignCacheKeys.Metadata(TenantId, Id),
+            CacheContactsKey: CampaignCacheKeys.Contacts(TenantId, Id),
+            CacheContactsPendingKey: CampaignCacheKeys.PendingContacts(TenantId, Id),
+            CacheSegmentedKey: CampaignCacheKeys.Segmentation(TenantId, SegmentId),
+            CacheHtmlTemplateKey: CampaignCacheKeys.HtmlTemplate(TenantId, Id),
+            CacheLinksKey: CampaignCacheKeys.Links(TenantId, Id)
         ));
     }
 

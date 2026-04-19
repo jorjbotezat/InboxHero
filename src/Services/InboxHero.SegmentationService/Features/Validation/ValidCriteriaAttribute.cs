@@ -1,4 +1,4 @@
-﻿namespace InboxHero.SegmentationService.Domain;
+namespace InboxHero.SegmentationService.Features.Validation;
 
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter, AllowMultiple = false)]
 public sealed class ValidCriteriaAttribute : ValidationAttribute

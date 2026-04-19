@@ -1,14 +1,15 @@
-﻿namespace InboxHero.TenantManagementService.Domain;
+﻿using InboxHero.Shared.Kernel.SeedWork;
+using InboxHero.TenantManagementService.Domain.Events;
+
+namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
 /// Invitation entity for inviting users to tenants.
 /// Expiry is determined by <see cref="ExpiresAt"/>.
 /// The <see cref="Token"/> property stores a SHA256 hash of the raw token, not the plaintext.
 /// </summary>
-public sealed class Invitation
+public sealed class Invitation : Entity, IAggregateRoot
 {
-    public Guid Id { get; init; } = Guid.NewGuid();
-    public Guid TenantId { get; init; }
     public EmailAddress InviteeEmail { get; init; } = null!;
     public string[] Roles { get; init; } = [];
     
@@ -45,6 +46,7 @@ public sealed class Invitation
         }
 
         ConsumedAt = DateTime.UtcNow;
+        AddDomainEvent(new InvitationAcceptedDomainEvent(Id, TenantId, InviteeEmail.Value));
     }
 
     public void Revoke()
@@ -60,5 +62,6 @@ public sealed class Invitation
         }
 
         RevokedAt = DateTime.UtcNow;
+        AddDomainEvent(new InvitationRevokedDomainEvent(Id, TenantId));
     }
 }

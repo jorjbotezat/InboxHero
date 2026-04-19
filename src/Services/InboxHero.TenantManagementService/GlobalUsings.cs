@@ -15,6 +15,7 @@ global using InboxHero.Shared.TenantContext;
 global using InboxHero.TenantManagementService;
 global using InboxHero.TenantManagementService.Domain;
 global using InboxHero.TenantManagementService.Infrastructure;
+global using InboxHero.TenantManagementService.Infrastructure.Seed;
 global using InboxHero.TenantManagementService.Infrastructure.DbContexts;
 global using MediatR;
 global using Microsoft.AspNetCore.Http.HttpResults;

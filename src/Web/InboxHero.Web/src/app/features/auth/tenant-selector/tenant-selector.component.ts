@@ -54,6 +54,7 @@ export class TenantSelectorComponent implements OnInit {
         },
         error: () => {
           this.isLoading.set(false);
+          this.notifications.error('Failed to load tenants. Please try again.');
         }
       });
     } else {

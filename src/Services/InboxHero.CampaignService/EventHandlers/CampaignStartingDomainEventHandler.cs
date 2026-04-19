@@ -74,10 +74,13 @@ public sealed class CampaignStartingDomainEventHandler(
         };
 
         await _redisDb.StringSetAsync(
-            campaign.CacheHtmlTemplateKey,
+            CampaignCacheKeys.HtmlTemplate(campaign.TenantId, campaign.Id),
             JsonSerializer.Serialize(cachedTemplate, JsonOptions),
             ttl);
-        await _redisDb.StringSetAsync(campaign.CacheLinksKey, JsonSerializer.Serialize(extractedLinks, JsonOptions), ttl);
+        await _redisDb.StringSetAsync(
+            CampaignCacheKeys.Links(campaign.TenantId, campaign.Id), 
+            JsonSerializer.Serialize(extractedLinks, JsonOptions), 
+            ttl);
     }
 
     private async Task CacheContacts(CampaignStartingDomainEvent request, Campaign campaign, TimeSpan ttl, CancellationToken cancellationToken)
@@ -122,8 +125,8 @@ public sealed class CampaignStartingDomainEventHandler(
 
         if (contactCount > 0)
         {
-            await _redisDb.KeyExpireAsync(campaign.CacheContactsKey, ttl);
-            await _redisDb.KeyExpireAsync(campaign.CachePendingContactsKey, ttl);
+            await _redisDb.KeyExpireAsync(CampaignCacheKeys.Contacts(campaign.TenantId, campaign.Id), ttl);
+            await _redisDb.KeyExpireAsync(CampaignCacheKeys.PendingContacts(campaign.TenantId, campaign.Id), ttl);
         }
 
         logger.LogInformation("Resolved and cached {Count} contacts for CampaignId: {CampaignId}, SegmentId: {SegmentId} with TTL: {Ttl}",
@@ -137,8 +140,8 @@ public sealed class CampaignStartingDomainEventHandler(
 
         foreach (var (id, json) in contacts)
         {
-            tasks.Add(batch.HashSetAsync(campaign.CacheContactsKey, id, json));
-            tasks.Add(batch.SetAddAsync(campaign.CachePendingContactsKey, id));
+            tasks.Add(batch.HashSetAsync(CampaignCacheKeys.Contacts(campaign.TenantId, campaign.Id), id, json));
+            tasks.Add(batch.SetAddAsync(CampaignCacheKeys.PendingContacts(campaign.TenantId, campaign.Id), id));
         }
 
         batch.Execute();
@@ -154,7 +157,10 @@ public sealed class CampaignStartingDomainEventHandler(
             Subject = campaign.Subject,
             Name = campaign.Name
         };
-        await _redisDb.StringSetAsync(campaign.CacheMetadataKey, JsonSerializer.Serialize(metadata, JsonOptions), ttl);
+        await _redisDb.StringSetAsync(
+            CampaignCacheKeys.Metadata(campaign.TenantId, campaign.Id), 
+            JsonSerializer.Serialize(metadata, JsonOptions), 
+            ttl);
 
         logger.LogInformation("Cached campaign metadata for CampaignId: {CampaignId}", campaign.Id);
     }
@@ -170,7 +176,10 @@ public sealed class CampaignStartingDomainEventHandler(
             deadline: DateTime.UtcNow.AddMinutes(2),
             cancellationToken: cancellationToken);
 
-        await _redisDb.StringSetAsync(campaign.CacheSegmentationKey, JsonSerializer.Serialize(segment, JsonOptions), ttl);
+        await _redisDb.StringSetAsync(
+            CampaignCacheKeys.Segmentation(campaign.TenantId, campaign.SegmentId), 
+            JsonSerializer.Serialize(segment, JsonOptions), 
+            ttl);
 
         logger.LogInformation("Cached segment {SegmentId} for CampaignId: {CampaignId}", segment.SegmentId, campaign.Id);
     }

@@ -43,7 +43,7 @@ public sealed class CreateInvitationHandler(
         var invitation = new Invitation
         {
             TenantId = request.TenantId,
-            InviteeEmail = request.InviteeEmail,
+            InviteeEmail = new EmailAddress(request.InviteeEmail),
             Roles = request.Roles,
             Token = tokenHash,  // Store hash, not raw token
             ExpiresAt = DateTime.UtcNow.AddHours(72)
@@ -60,7 +60,7 @@ public sealed class CreateInvitationHandler(
 
         return new CreateInvitationResponse(
             InvitationId: invitation.Id,
-            InviteeEmail: invitation.InviteeEmail,
+            InviteeEmail: invitation.InviteeEmail.Value,
             ExpiresAt: invitation.ExpiresAt,
             InvitationUrl: invitationUrl);
     }

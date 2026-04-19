@@ -9,6 +9,7 @@ global using System.Text.Json.Serialization;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Kernel.ValueObjects;
 global using InboxHero.Shared.Outbox;
+global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;

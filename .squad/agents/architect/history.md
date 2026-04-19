@@ -93,3 +93,29 @@
 9. **`IEndpoint.cs` and `RegisterEndpointExtensions.cs`** — removed file-scoped `using` directives (covered by GlobalUsings). No API surface change.
 
 **Verdict:** ⚠️ APPROVED WITH NOTES — gateway auth refactor is correct and all routes are covered.
+
+### 2026-04-19: README Architecture Audit and Documentation Update
+
+**Context:** Reviewed `README.md` against current codebase to verify accuracy of service list, tech stack, architecture patterns, and infrastructure descriptions.
+
+**Key findings:**
+
+1. **Missing EngagementProjectionService** — The service existed in the codebase (`src/Services/InboxHero.EngagementProjectionService`) but was completely absent from README. This is an internal event-projection service (Port 5112/5113) that consumes Analytics events from Kafka and projects them into Elasticsearch for behavioral segmentation. It has no user-facing API and should not be documented in API routes.
+
+2. **Inconsistent service port documentation** — README listed only HTTP ports (5100, 5102, etc.) but the AppHost (`src/Aspire/InboxHero.AppHost/Program.cs`) explicitly configures HTTPS ports for all services. Updated all service entries to show both HTTP and HTTPS ports (e.g., "Port 5100 (HTTP) / 5101 (HTTPS)").
+
+3. **TenantManagementService port was wrong** — README claimed it was on port 5115, but AppHost shows it uses 5114 HTTP and 5115 HTTPS. This was a simple documentation bug, not an actual port misconfiguration.
+
+4. **API Gateway was not listed first in services** — The README services section began with Contact Management API, not the API Gateway. Reordered to place API Gateway (5000/5001) at the top for clarity — it's the entry point all traffic flows through.
+
+5. **Platform admin tenant selector feature documented** — TenantManagementService description now mentions it "Provides a tenant selector UI for `PlatformAdmin` users to operate across tenants" — this feature allows global admins to switch between tenants.
+
+6. **Architecture diagram had orphaned text** — Lines showing "TenantManagementService (Port 5115)" with sub-bullets were floating outside the ASCII diagram box, suggesting they were once part of a more complex diagram. Removed them since the service is now properly described in the Services section.
+
+7. **Analytics Service description strengthened** — Changed "aggregates them into campaign summaries" to "aggregates them into campaign summaries **via the Outbox Pattern**" to make the event-driven contract explicit.
+
+8. **Email Sending Service description updated** — Changed "Akka.NET + Redis + Mailpit (dev)" to "Akka.NET + Redis + SMTP" — Mailpit is a dev-only dependency not central to the service's architecture. Updated to reflect the actual protocol used.
+
+**Verdict:** ✅ README is now accurate and complete. All 9 services (API Gateway + 8 microservices) documented with correct ports, HTTPS support, and architectural roles. No broken links or outdated references found in the rest of the README.
+
+**Branch:** Updated on feature/platform-admin-tenant-selector (commit c7362c4)

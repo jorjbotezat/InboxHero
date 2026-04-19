@@ -72,12 +72,6 @@ Cosmos DB Cosmos DB  SQL Srv   SQL Srv   (Akka.NET) PostgreSQL
                │  Outbox Relays + Scheduling  │
                └─────────────────────────────┘
 
-              TenantManagementService (Port 5115)
-              ├── Invitations (72h token lifecycle)
-              ├── TenantMemberships (roles per tenant)
-              └── Keycloak Admin API proxy (user provisioning)
-```
-
 ### Core Patterns
 
 | Pattern | Where Used |
@@ -93,47 +87,52 @@ Cosmos DB Cosmos DB  SQL Srv   SQL Srv   (Akka.NET) PostgreSQL
 
 ## Services
 
+### API Gateway
+**Port 5000 (HTTP) / 5001 (HTTPS)** · YARP
+
+Single entry point for the Angular frontend. Validates JWT Bearer tokens (issued by Keycloak) before forwarding requests. Routes all `/api/*` requests to the appropriate backend service. Aggregates OpenAPI specs from every service and exposes them through a unified [Scalar](https://scalar.com) interactive documentation UI at `/scalar/v1`.
+
 ### Contact Management API
-**Port 5100** · Cosmos DB + Elasticsearch
+**Port 5100 (HTTP) / 5101 (HTTPS)** · Cosmos DB + Elasticsearch
 
 Manages the contact database. Publishes `ContactCreated`, `ContactUpdated`, and `ContactDeleted` domain events. A Kafka consumer indexes contacts into Elasticsearch to enable fast full-text and field-based searches used by the Segmentation Service.
 
 ### Segmentation Service
-**Port 5102** · Cosmos DB + Elasticsearch · gRPC
+**Port 5102 (HTTP) / 5103 (HTTPS)** · Cosmos DB + Elasticsearch · gRPC
 
 Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasticsearch. Exposes gRPC endpoints (`ListSegmentContacts`, `GetSegment`) consumed by the Campaign Service to resolve recipients at send time.
 
 **Supported criteria operations:** `Equals`, `Contains`, `StartsWith`, `EndsWith`, `GreaterThan`, `LessThan`, `IsEmpty`, `IsNotEmpty`
 
 ### Email Template Service
-**Port 5104** · SQL Server + Azure Blob Storage · gRPC
+**Port 5104 (HTTP) / 5105 (HTTPS)** · SQL Server + Azure Blob Storage · gRPC
 
 Stores email template metadata in SQL Server and the rendered HTML + BeeFree JSON design in Azure Blob Storage. Supports publish/unpublish lifecycle. Exposes a gRPC endpoint (`GetHtmlEmailTemplate`) so the sending service can retrieve the compiled HTML at send time.
 
+### Analytics Service
+**Port 5106 (HTTP) / 5107 (HTTPS)** · PostgreSQL + Redis · Event Ingestion
+
+Ingests `EmailSent`, `EmailFailed`, `EmailOpened`, and `LinkClicked` events from Kafka and aggregates them into campaign summaries via the Outbox Pattern. Materialized views are periodically refreshed for fast dashboard queries. Provides endpoints for campaign-level and per-link analytics.
+
 ### Campaign Service
-**Port 5108** · SQL Server + Redis · gRPC client
+**Port 5108 (HTTP) / 5109 (HTTPS)** · SQL Server + Redis · gRPC client
 
 Manages the full campaign lifecycle: **Draft → Scheduled → Starting → Running → Completed** (also supports Paused, Cancelled, Failed). Links a campaign to a segment, a template, and sender configuration. Uses Redis to cache resolved contacts and template data during execution. Calls Segmentation and Template services via gRPC.
 
 ### Email Sending Service
-**Port 5110** · Akka.NET + Redis + Mailpit (dev)
+**Port 5110 (HTTP) / 5111 (HTTPS)** · Akka.NET + Redis + SMTP
 
 The high-throughput sending engine. A `TenantCoordinatorActor` manages per-tenant state; `CampaignCoordinatorActor` drives per-campaign batches; a pool of 50 `EmailSenderActor` workers dispatch via SMTP with circuit-breaker protection. Each email has contact-specific field substitution (e.g. `{{FirstName}}`) and HMAC-signed open/click tracking URLs injected before sending.
 
-### Analytics Service
-**Port 5106** · PostgreSQL + Redis
+### Engagement Projection Service
+**Port 5112 (HTTP) / 5113 (HTTPS)** · Elasticsearch · Event Projection
 
-Ingests `EmailSent`, `EmailFailed`, `EmailOpened`, and `LinkClicked` events from Kafka and aggregates them into campaign summaries. Materialized views are periodically refreshed for fast dashboard queries. Provides endpoints for campaign-level and per-link analytics.
-
-### API Gateway
-**Port 5000** · YARP
-
-Single entry point for the Angular frontend. Validates JWT Bearer tokens (issued by Keycloak) before forwarding requests. Routes all `/api/*` requests to the appropriate backend service. Aggregates OpenAPI specs from every service and exposes them through a unified [Scalar](https://scalar.com) interactive documentation UI at `/scalar/v1`.
+Internal event-processing service that consumes Analytics events from Kafka and projects them into Elasticsearch indexes for behavioral segmentation and engagement tracking. No user-facing API.
 
 ### Tenant Management Service
-**Port 5115** · SQL Server
+**Port 5114 (HTTP) / 5115 (HTTPS)** · SQL Server
 
-Owns the platform user lifecycle: invitations, tenant membership records, and Keycloak user provisioning. A `TenantOwner` triggers an invitation via the API; the service creates a shadow user in Keycloak (disabled), stores a 72-hour single-use token, and activates the user when the invitation is accepted. It is the sole service that calls the Keycloak Admin API.
+Owns the platform user lifecycle: invitations, tenant membership records, and Keycloak user provisioning. A `TenantOwner` triggers an invitation via the API; the service creates a shadow user in Keycloak (disabled), stores a 72-hour single-use token, and activates the user when the invitation is accepted. It is the sole service that calls the Keycloak Admin API. Provides a tenant selector UI for `PlatformAdmin` users to operate across tenants.
 
 > **Distinct from ContactManagementApi**: this service manages *platform users* (people operating InboxHero), not *marketing contacts* (email recipients).
 

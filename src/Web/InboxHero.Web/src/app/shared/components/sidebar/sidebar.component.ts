@@ -1,9 +1,10 @@
-import { Component, input, output } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, computed, inject, input, output } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
+import { AuthService } from '../../core/auth/auth.service';
 
 interface NavItem {
   path: string;
@@ -26,8 +27,13 @@ interface NavItem {
   styleUrl: './sidebar.component.scss'
 })
 export class SidebarComponent {
+  private authService = inject(AuthService);
+  private router = inject(Router);
+
   isOpen = input(true);
   toggle = output<void>();
+
+  isPlatformAdmin = computed(() => this.authService.hasRole('PlatformAdmin'));
 
   navItems: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -42,5 +48,9 @@ export class SidebarComponent {
 
   onToggle(): void {
     this.toggle.emit();
+  }
+
+  switchTenant(): void {
+    this.router.navigate(['/select-tenant']);
   }
 }

@@ -102,6 +102,15 @@
         color: inherit !important;
       }
     }
+
+    .switch-tenant-item {
+      opacity: 0.85;
+      
+      &:hover {
+        opacity: 1;
+        background-color: #374151;
+      }
+    }
   }
 }
 

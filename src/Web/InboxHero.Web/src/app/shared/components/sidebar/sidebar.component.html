@@ -30,6 +30,12 @@
         <mat-icon matListItemIcon>{{ settingsItem.icon }}</mat-icon>
         <span matListItemTitle>{{ settingsItem.label }}</span>
       </a>
+      @if (isPlatformAdmin()) {
+        <button mat-list-item class="nav-item switch-tenant-item" (click)="switchTenant()">
+          <mat-icon matListItemIcon>swap_horiz</mat-icon>
+          <span matListItemTitle>Switch Tenant</span>
+        </button>
+      }
     </mat-nav-list>
   </div>
 </aside>

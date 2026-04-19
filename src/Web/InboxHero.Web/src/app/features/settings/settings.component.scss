@@ -12,6 +12,10 @@
   mat-card-content {
     padding: 24px;
   }
+
+  &:not(:last-child) {
+    margin-bottom: 24px;
+  }
 }
 
 .settings-description {
@@ -44,4 +48,29 @@
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+
+.session-card {
+  .section-title {
+    font-size: 18px;
+    font-weight: 500;
+    margin: 0 0 8px 0;
+  }
+
+  .section-description {
+    color: rgba(0, 0, 0, 0.6);
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
+  .session-actions {
+    display: flex;
+    gap: 12px;
+
+    button {
+      mat-icon {
+        margin-right: 8px;
+      }
+    }
+  }
 }

@@ -5,7 +5,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatIconModule } from '@angular/material/icon';
 import { NotificationService } from '../../shared/services/notification.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-settings',
@@ -16,7 +18,8 @@ import { NotificationService } from '../../shared/services/notification.service'
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    MatIconModule
   ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss'
@@ -24,6 +27,7 @@ import { NotificationService } from '../../shared/services/notification.service'
 export class SettingsComponent {
   private fb = inject(FormBuilder);
   private notifications = inject(NotificationService);
+  private authService = inject(AuthService);
 
   form: FormGroup = this.fb.group({
     appName: ['InboxHero Platform'],
@@ -32,5 +36,9 @@ export class SettingsComponent {
 
   onSave(): void {
     this.notifications.success('Settings saved successfully');
+  }
+
+  signOut(): void {
+    this.authService.logout();
   }
 }

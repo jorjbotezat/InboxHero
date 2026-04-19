@@ -1,10 +1,9 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
-import { AuthService } from '../../../core/auth/auth.service';
 
 interface NavItem {
   path: string;
@@ -27,8 +26,6 @@ interface NavItem {
   styleUrl: './sidebar.component.scss'
 })
 export class SidebarComponent {
-  private authService = inject(AuthService);
-
   isOpen = input(true);
   toggle = output<void>();
 
@@ -45,9 +42,5 @@ export class SidebarComponent {
 
   onToggle(): void {
     this.toggle.emit();
-  }
-
-  signOut(): void {
-    this.authService.logout();
   }
 }

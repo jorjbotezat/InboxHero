@@ -29,4 +29,19 @@
       </form>
     </mat-card-content>
   </mat-card>
+
+  <mat-card class="settings-card session-card">
+    <mat-card-content>
+      <h2 class="section-title">Session</h2>
+      <p class="section-description">
+        End your current session and return to the login page.
+      </p>
+      <div class="session-actions">
+        <button mat-stroked-button color="warn" (click)="signOut()">
+          <mat-icon>logout</mat-icon>
+          Sign Out
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
 </div>

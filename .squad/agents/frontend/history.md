@@ -44,3 +44,8 @@
 - `unlayer-editor.component.spec.ts` is a proper regression guard for the MatDialog circular dependency fix — it opens the dialog, flushes the HTTP request, and asserts the overlay renders without throwing. Follows the established pattern of stubbing `EmailEditorModule` with a standalone stub component.
 - Both component changes (`image-library-dialog.component.ts`, `unlayer-editor.component.ts`) correctly import and use `resolveTemplateImageUrl()` and `normalizeTemplateImageUrls()`. Components remain standalone, signals usage is preserved, no subscriptions introduced.
 - `environment.ts` change from `http://localhost:5000/api` to `https://g65x8l92-5001.euw.devtunnels.ms/api` is a dev tunnel URL — **this is a local dev config change that should NOT be merged**. It would break other developers' local setups. This must be reverted before merge.
+
+### 2026-04-19 — Sign Out placement and sidebar action pattern
+
+- Sign Out belongs in the sidebar footer (next to Settings), not on the login page
+- Use `mat-list-item` with `(click)` on a `<button>` element for non-navigation actions in the sidebar so it matches the nav item visual style without needing `routerLink`

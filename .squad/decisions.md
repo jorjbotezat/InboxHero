@@ -502,3 +502,137 @@ export class FeatureComponent {
 - Verifying the first `/templates/images` request confirms the dialog component was created far enough to run its constructor-driven load path.
 
 **Session:** 2026-04-18T20:17:08Z-editor-image-dialog-fix
+
+---
+
+### 2026-04-18: Gateway Auth Policy is Per-Route, Not Global
+
+**By:** Architect  
+**Date:** 2026-04-18  
+**Branch:** chore/editorconfig-rules
+
+**Decision:**  
+`app.MapReverseProxy()` must NOT use `.RequireAuthorization()`. Authorization policies are declared per-route in `appsettings.json` via `"AuthorizationPolicy"`.
+
+**Rationale:**
+- Global `.RequireAuthorization()` makes it impossible to have anonymous routes (e.g., `/api/images` for email-rendered content).
+- Per-route `AuthorizationPolicy` gives explicit, auditable control over each route.
+- Every new YARP route **must** include an explicit `"AuthorizationPolicy"` — omitting it leaves the route unprotected.
+
+**Impact:**
+- When adding new YARP routes, always include `"AuthorizationPolicy": "Default"` (or `"Anonymous"` with justification).
+- The gateway `Program.cs` must never re-add `.RequireAuthorization()` to `MapReverseProxy()`.
+
+---
+
+### 2026-04-18: ApiGateway must use route-level auth for proxied image endpoints
+
+**By:** Backend
+
+**Decision:** Do not apply `RequireAuthorization()` globally to `app.MapReverseProxy()` when the gateway serves both protected APIs and intentionally public asset routes. Instead, configure YARP `AuthorizationPolicy` per route and mark `/api/images/{**catch-all}` as `Anonymous` while protected API routes use `Default`.
+
+**Rationale:**
+- `EmailTemplateService` intentionally exposes `GET /images/{tenantId}/{id}` as anonymous so uploaded images can render in the email editor preview and in delivered emails.
+- Browser image fetches and Unlayer callbacks do not send the SPA's bearer token headers, so a gateway-wide auth requirement blocks legitimate image loads before they reach the backend.
+- Route-level YARP auth preserves protection for `/api/templates/**` and other service APIs without weakening the public-by-design image-serving flow.
+
+**Impact:**
+- Public image URLs remain reachable through the gateway without authentication.
+- Upload/list/delete image APIs remain authenticated under `/api/templates/images`.
+- Future mixed-access proxy routes should follow the same pattern instead of relying on backend endpoint metadata alone.
+
+---
+
+### 2026-04-19: Angular Utils Should Use `.util.ts` Suffix
+
+**By:** Frontend  
+**Date:** 2026-04-19  
+**Branch:** chore/editorconfig-rules
+
+**Decision:**  
+Pure utility functions in Angular should use the `.util.ts` suffix and be co-located with the feature they support. Test files should mirror the pattern: `.util.spec.ts`.
+
+**Rationale:**
+- `.util.ts` clearly signals standalone, pure functions (no Angular DI)
+- Co-location in feature folders (e.g., `features/templates/`) improves discoverability
+- Mirrors backend conventions for utility/helper modules
+- Distinguishes from services (which use DI and `.service.ts`) and pipes (which are Angular components)
+
+**Example:**
+```
+features/templates/
+  template-image-url.util.ts
+  template-image-url.util.spec.ts
+  templates.service.ts
+```
+
+**Impact:**
+- New utilities should follow this pattern
+- Existing utilities can be migrated opportunistically during refactoring
+- Test coverage expectations: all public utility functions must have specs
+
+**Session:** chore/editorconfig-rules code review
+
+---
+
+### 2026-04-18: Template image URLs must be normalized as public asset URLs
+
+**By:** Frontend
+
+**Context:**  
+The Angular templates editor calls `/templates/images` through `HttpClient`, which correctly picks up Bearer auth and tenant headers from the interceptors. The image records returned by the templates service then carry `url: "/images/{tenantId}/{imageId}"`, and those URLs are later used outside `HttpClient` in `<img>` tags, Unlayer image blocks, and copied clipboard text.
+
+**Decision:**  
+Frontend code should treat template image URLs as **public asset URLs**, not as authenticated API calls. Normalize any returned `/images/...`, `/api/images/...`, or stale absolute image origins to the current public API origin before handing them to the editor, dialog thumbnails, or persisted design JSON.
+
+**Why:**
+- Browser image loads and email clients do **not** use Angular `HttpClient`, so they never get auth headers from the frontend interceptors.
+- Relative `/images/...` paths are ambiguous in the SPA and can resolve against the wrong origin.
+- Saved Unlayer designs can retain older origins after host or tunnel changes unless image URLs are rewritten on load.
+
+**Follow-up:**  
+The frontend should continue using `/api/templates/images` only for authenticated metadata calls and `/api/images/{tenantId}/{imageId}` for public assets. If a deployed tunnel still returns `401` for the public asset route, that environment is behind the current gateway config and needs the anonymous image-route change deployed.
+
+---
+
+### 2026-01-23: EditorConfig Style Changes Are Security-Safe
+
+**Decider:** Security  
+**Context:** Review of `chore/editorconfig-rules` branch for security implications
+
+**Summary:**  
+EditorConfig rule changes that enforce code style (braces on single-line statements, primary constructors, static field naming conventions) **do not introduce security risks** as long as they produce zero functional logic changes.
+
+**Decision:**  
+When reviewing code style refactor branches:
+
+1. **Acceptable changes** (security-neutral):
+   - Adding braces to single-line `if`/`for`/`while` statements
+   - Converting constructors to primary constructor syntax
+   - UTF-8 BOM marker additions
+   - Field/parameter naming changes (e.g., `_field` → primary constructor parameter)
+   - Whitespace/indentation normalization
+
+2. **Must verify unchanged** (security-critical):
+   - HMAC signature verification logic (`signer.VerifyOpenSignature()`, `signer.VerifyClickSignature()`)
+   - `[AllowAnonymous]` attribute placement on endpoints
+   - Tenant middleware `ShouldSkip()` bypass logic
+   - Auth claims transformation (role extraction from JWT)
+   - IP anonymization (hashing before storage)
+   - Exception throw/catch clauses in validation guards
+
+3. **EditorConfig diagnostic downgrades require justification:**
+   - `CA2201: warning → suggestion` — allowed if team acknowledges risk and prefers flexibility
+   - `IDE0005: warning → none` — acceptable if temporary (e.g., waiting for doc generation fix)
+   - Any downgrade from `error` → `warning` or lower requires explicit security review
+
+**Verification Method:**  
+Use `git diff HEAD -- <file>` and visually inspect changed lines. For security-critical files, verify:
+```bash
+git show HEAD~1:<file> | Select-String -Pattern "<critical-method>" -Context 3,3
+git show HEAD:<file> | Select-String -Pattern "<critical-method>" -Context 3,3
+```
+If both outputs match (modulo whitespace), the change is safe.
+
+**Outcome:**  
+`chore/editorconfig-rules` branch: **✅ APPROVED** — zero functional changes to security-sensitive logic.

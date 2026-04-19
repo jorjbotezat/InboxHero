@@ -691,3 +691,212 @@ The Sign Out action has been relocated to the Settings page (`/settings`) as a d
 
 If additional account actions are added (e.g., "Delete Account", "Export Data"), they should also be placed on the Settings page, potentially as separate cards or sections.
 
+
+---
+
+### 2026-04-19: Tenant Aggregate with Proper 1-to-Many TenantMembership Relation
+
+**Date:** 2026-04-19  
+**Author:** Backend (George's request)  
+**Branch:** eature/platform-admin-tenant-selector  
+**Status:** Implemented ✅
+
+#### Context
+
+Previously, each TenantMembership row carried a Name column intended to represent the tenant's display name. This was a denormalisation workaround — when the admin needed to list tenants, it had to GroupBy(TenantId) over TenantMemberships and pick the name from one of the rows. This was fragile (name inconsistency across rows), wasteful (redundant data per member), and made GetAllTenantsQuery more complex than it needed to be.
+
+There was also no canonical record of a tenant's own attributes — the tenant only existed implicitly through its membership rows.
+
+#### Decision
+
+Introduce a proper Tenant entity as first-class aggregate root with:
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | Matches Keycloak group GUID. Supplied by caller (ValueGeneratedNever). |
+| Name | string | Display name, max 200 chars, required. |
+| CreatedAt | DateTimeOffset | Set at creation time. |
+| Memberships | ICollection<TenantMembership> | Navigation. |
+
+TenantMembership becomes a dependent entity:
+- Name property **removed** entirely.
+- TenantId becomes a proper FK to Tenant.Id (cascade delete).
+- Navigation property Tenant Tenant { get; private set; } added.
+
+Factory methods updated:
+- TenantMembership.Create(tenantId, userId, userEmail, roles) — 
+ame parameter dropped.
+- TenantMembership.CreateWithId(id, tenantId, userId, userEmail, roles) — same.
+
+#### Schema Changes
+
+All prior migrations (3 files across 3 dates) were deleted and replaced with a single InitialCreate migration that creates:
+
+1. Invitations table (unchanged)
+2. Tenants table (new)
+3. TenantMemberships table — now with FK_TenantMemberships_Tenants_TenantId and no Name column
+
+Creation order is correct: Tenants is created before TenantMemberships to satisfy the FK constraint.
+
+#### Feature Updates
+
+| File | Change |
+|------|--------|
+| GetAllTenantsQuery.cs | Replaced TenantMemberships.GroupBy(...) with Tenants.Include(Memberships).Select(...) |
+| AcceptInvitationCommand.cs | Removed the "inherit name from existing member" lookup; TenantMembership.Create no longer takes a name |
+| Program.cs | Dev seeder now seeds Tenant first, then TenantMembership (both idempotent) |
+
+#### Dev Seed
+
+\\\
+Tenant:
+  Id   = 08fa3a83-ceec-411c-90f8-fff7b98f27af
+  Name = "Demo Tenant"
+
+TenantMembership:
+  Id        = a0000000-0000-0000-0000-000000000001
+  TenantId  = 08fa3a83-ceec-411c-90f8-fff7b98f27af
+  UserId    = 22efff06-41c5-4e7a-9351-cfa56595eb51
+  UserEmail = owner@inboxhero.local
+  Roles     = ["TenantOwner"]
+\\\
+
+#### Consequences
+
+- **Positive:** Tenant is now a proper domain citizen. Adding tenant-level attributes (logo, plan, flags) requires only adding columns to Tenants.
+- **Positive:** GetAllTenantsQuery is simpler and avoids GroupBy edge cases.
+- **Positive:** Data integrity — no more possibility of the same tenant appearing with inconsistent names across membership rows.
+- **Breaking:** Existing database must be dropped and recreated (dev only; all migrations reset). Production migration path would need a data migration script.
+- **Note:** No JsonSerializerContext file in this service — TenantSummary continues to rely on the shared context / reflection fallback.
+
+---
+
+### 2026-04-19: Platform Admin Tenant Selector UI
+
+**Date:** 2026-04-19  
+**By:** Frontend Engineering Agent  
+**Status:** Implemented
+
+#### Context
+
+PlatformAdmin users need to select a tenant context before accessing InboxHero's tenant-scoped features. Previously, PlatformAdmins bypassed tenant selection entirely and used a hardcoded fallback tenant ID from environment config. This prevented them from switching between tenants or managing multiple tenant contexts.
+
+#### Decision
+
+Implement a dual-flow tenant selector:
+- **Regular users**: select from their JWT-based membership claims (existing flow)
+- **PlatformAdmin users**: select from all tenants via GET /tenant-management/admin/tenants API
+
+Components:
+- AdminService (core/services/admin.service.ts): calls admin-only endpoints
+- TenantSelectorComponent: detects PlatformAdmin role and switches flow
+- "Switch Tenant" button in sidebar footer (visible to PlatformAdmin only)
+
+#### Implementation
+
+##### AdminService
+
+\\\	ypescript
+@Injectable({ providedIn: 'root' })
+export class AdminService {
+  getAllTenants(): Observable<TenantSummary[]> {
+    return this.http.get<TenantSummary[]>('/tenant-management/admin/tenants');
+  }
+}
+\\\
+
+##### TenantSelectorComponent logic
+
+\\\	ypescript
+ngOnInit(): void {
+  const isPlatformAdmin = this.authService.hasRole('PlatformAdmin');
+  this.isPlatformAdmin.set(isPlatformAdmin);
+
+  if (isPlatformAdmin) {
+    this.adminService.getAllTenants().subscribe(tenants => {
+      this.adminTenants.set(tenants);
+    });
+  } else {
+    this.memberships.set(this.authService.getMemberships());
+  }
+}
+\\\
+
+##### Sidebar "Switch Tenant" button
+
+\\\html
+@if (isPlatformAdmin()) {
+  <button mat-list-item class="nav-item switch-tenant-item" (click)="switchTenant()">
+    <mat-icon matListItemIcon>swap_horiz</mat-icon>
+    <span matListItemTitle>Switch Tenant</span>
+  </button>
+}
+\\\
+
+#### Consequences
+
+- **Positive**: PlatformAdmin can now switch between tenant contexts without re-deploying or changing environment config
+- **Positive**: PlatformAdmin sees all tenants in the system with member counts, making it easy to navigate multi-tenant setups
+- **Positive**: Removed hardcoded platformAdminTenantId fallback from uth.interceptor.ts, simplifying auth logic
+- **Positive**: Sidebar UX is consistent — both Settings and Switch Tenant use mat-list-item with (click) handlers
+
+- **Neutral**: Backend agent already implemented most of the logic changes; frontend agent only added AdminService and sidebar UI
+
+#### Related
+
+- Backend decision: ackend-admin-tenants-endpoint.md
+- Frontend history: 2026-04-19 — Platform Admin tenant selector and AdminService
+
+---
+
+### 2026-04-19: Tenant Name Display and Switch Tenant Relocation
+
+**Date:** 2026-04-19  
+**Author:** Frontend  
+**Feature:** Platform Admin Tenant Workflow
+
+#### Context
+
+The GET /api/tenant-management/admin/tenants endpoint was updated to return a 
+ame field alongside 	enantId and memberCount. The old tenant selector only displayed an abbreviated 	enantId as the primary label, which was not user-friendly.
+
+Additionally, the "Switch Tenant" sidebar button was a PlatformAdmin-only action cluttering the sidebar navigation that all users see (conditionally rendered, but still part of the nav model).
+
+#### Decisions
+
+##### 1. 
+ame is optional on TenantSummary
+
+Added 
+ame?: string (optional) rather than 
+ame: string (required) to the TenantSummary interface. This allows the frontend to be deployed before or independently of the backend change — if 
+ame is absent, the UI falls back to 	enantId. No breaking change.
+
+##### 2. Display hierarchy: name primary, tenantId secondary
+
+When a 
+ame is present, the card <h3> shows the name and a smaller monospace 	enant-id-label span shows the abbreviated 	enantId below it. When no name is present, the <h3> shows the 	enantId directly and no secondary label renders. This matches common admin UI patterns (name as human-readable, ID as technical reference).
+
+##### 3. Switch Tenant moved to Settings page
+
+The "Switch Tenant" action is an occasional admin task, not a frequent navigation action. Moving it to Settings:
+- Keeps the sidebar clean for all users
+- Groups it with other account/admin actions (Sign Out)
+- Follows the principle of "settings/config actions belong in settings"
+
+The Settings page renders a "Platform Administration" card section only when isPlatformAdmin() is true, using the same pattern as other role-gated UI in the app.
+
+##### 4. Sidebar simplified
+
+With Switch Tenant removed, the sidebar no longer needs Router, AuthService, or computed imports. These were removed to keep the component lean.
+
+#### Files Changed
+
+- core/services/admin.service.ts — TenantSummary.name?: string added
+- eatures/auth/tenant-selector/tenant-selector.component.html — name/id display hierarchy
+- eatures/auth/tenant-selector/tenant-selector.component.scss — .tenant-id-label styles
+- shared/components/sidebar/sidebar.component.ts — removed Router, AuthService, computed, switchTenant()
+- shared/components/sidebar/sidebar.component.html — removed Switch Tenant button
+- eatures/settings/settings.component.ts — added isPlatformAdmin, Router, switchTenant()
+- eatures/settings/settings.component.html — added Platform Administration card
+

@@ -73,8 +73,15 @@ public sealed class AcceptInvitationHandler(
         {
             logger.LogInformation("Creating new membership for user {UserId} in tenant {TenantId}",
                 userId, invitation.TenantId);
+
+            // Inherit tenant name from an existing member of the same tenant
+            var tenantName = await db.TenantMemberships
+                .Where(m => m.TenantId == invitation.TenantId)
+                .Select(m => m.Name)
+                .FirstOrDefaultAsync(ct) ?? string.Empty;
+
             db.TenantMemberships.Add(
-                TenantMembership.Create(invitation.TenantId, userId, invitation.InviteeEmail, invitation.Roles));
+                TenantMembership.Create(invitation.TenantId, tenantName, userId, invitation.InviteeEmail, invitation.Roles));
         }
         else
         {

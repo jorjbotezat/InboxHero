@@ -96,6 +96,7 @@ if (app.Environment.IsDevelopment())
         var seedMembership = TenantMembership.CreateWithId(
             id: seedId,
             tenantId: seedTenantId,
+            name: "Demo Tenant",
             userId: seedUserId,
             userEmail: "owner@inboxhero.local",
             roles: ["TenantOwner"]);

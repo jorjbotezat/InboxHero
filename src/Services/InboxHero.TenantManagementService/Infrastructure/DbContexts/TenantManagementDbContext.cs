@@ -42,6 +42,10 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
         {
             entity.HasKey(e => e.Id);
 
+            entity.Property(e => e.Name)
+                .IsRequired()
+                .HasMaxLength(200);
+
             entity.Property(e => e.UserId)
                 .IsRequired()
                 .HasMaxLength(256);

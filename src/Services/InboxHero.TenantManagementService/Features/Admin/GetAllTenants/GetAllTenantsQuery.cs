@@ -2,7 +2,7 @@ namespace InboxHero.TenantManagementService.Features.Admin.GetAllTenants;
 
 public sealed record GetAllTenantsQuery : IRequest<IReadOnlyList<TenantSummary>>;
 
-public sealed record TenantSummary(Guid TenantId, int MemberCount);
+public sealed record TenantSummary(Guid TenantId, string Name, int MemberCount);
 
 public sealed class GetAllTenantsHandler(
     TenantManagementDbContext db,
@@ -12,11 +12,11 @@ public sealed class GetAllTenantsHandler(
     {
         var rows = await db.TenantMemberships
             .GroupBy(m => m.TenantId)
-            .Select(g => new { TenantId = g.Key, MemberCount = g.Count() })
+            .Select(g => new { TenantId = g.Key, Name = g.Min(m => m.Name), MemberCount = g.Count() })
             .OrderByDescending(r => r.MemberCount)
             .ToListAsync(ct);
 
-        var tenants = rows.Select(r => new TenantSummary(r.TenantId, r.MemberCount)).ToList();
+        var tenants = rows.Select(r => new TenantSummary(r.TenantId, r.Name ?? string.Empty, r.MemberCount)).ToList();
 
         logger.LogInformation("Retrieved {Count} tenants for platform admin", tenants.Count);
 

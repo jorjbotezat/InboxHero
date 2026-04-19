@@ -50,12 +50,12 @@
 - Sign Out belongs in the sidebar footer (next to Settings), not on the login page
 - Use `mat-list-item` with `(click)` on a `<button>` element for non-navigation actions in the sidebar so it matches the nav item visual style without needing `routerLink`
 
-### 2026-04-19 — Platform Admin tenant selector and AdminService
+### 2026-04-19 — Tenant name display and Switch Tenant moved to Settings
 
-- Created `core/services/admin.service.ts` to encapsulate admin-only endpoints like `GET /tenant-management/admin/tenants` that return all tenants for PlatformAdmin users
-- PlatformAdmin users now must select a tenant explicitly via `/select-tenant` instead of bypassing tenant selection
-- `TenantSelectorComponent` supports dual flow: regular users see their JWT-based memberships; PlatformAdmin users fetch all tenants from `AdminService.getAllTenants()` and pick one to impersonate
-- Added "Switch Tenant" button to sidebar footer (PlatformAdmin only) with `swap_horiz` icon — navigates to `/select-tenant` to allow switching context between tenants
-- Import path for `AuthService` in `sidebar.component.ts` is `../../../core/auth/auth.service` (3 levels up from `shared/components/sidebar`)
-- Backend agent had already updated `tenant-selector.guard.ts`, `auth.interceptor.ts`, and `TenantSelectorComponent` for the PlatformAdmin flow; frontend agent only added `AdminService` and sidebar Switch Tenant UI
+- `TenantSummary` interface in `core/services/admin.service.ts` now has `name?: string` (optional, defensive fallback to `tenantId` if absent)
+- Tenant selector card for PlatformAdmin now shows `tenant.name` as the primary `<h3>` label and renders the abbreviated `tenantId` below it in a greyed monospace `tenant-id-label` span only when a name exists
+- "Switch Tenant" button moved from the sidebar footer to the Settings page inside a "Platform Administration" mat-card section, visible only to PlatformAdmin users (`computed(() => authService.hasRole('PlatformAdmin'))`)
+- Sidebar no longer imports `Router`, `AuthService`, or `computed` — no longer needed after removing the switch tenant action
+- Settings component gained `isPlatformAdmin` computed signal and `Router` injection to support `switchTenant()` navigation to `/select-tenant`
+
 

@@ -25,6 +25,7 @@ global using InboxHero.Shared.Kafka;
 global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Kernel.Serialization;
+global using InboxHero.Shared.Kernel.ValueObjects;
 global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.TenantContext;
 global using MediatR;

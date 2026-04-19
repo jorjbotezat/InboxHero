@@ -1,4 +1,9 @@
-﻿namespace InboxHero.ContactManagement.Domain.ContactAggregate;
+using System.Text.Json.Serialization;
+
+using InboxHero.Shared.Kernel.SeedWork;
+using InboxHero.Shared.Kernel.Serialization;
+
+namespace InboxHero.Shared.Kernel.ValueObjects;
 
 [JsonConverter(typeof(ValueObjectJsonConverterFactory))]
 public sealed class EmailAddress : ValueObject
@@ -39,4 +44,6 @@ public sealed class EmailAddress : ValueObject
     }
 
     public override string ToString() => Value;
+
+    public static implicit operator string(EmailAddress email) => email.Value;
 }

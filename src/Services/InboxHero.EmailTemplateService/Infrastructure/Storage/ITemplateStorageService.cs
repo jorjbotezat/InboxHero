@@ -1,4 +1,4 @@
-﻿namespace InboxHero.EmailTemplateService.Domain;
+namespace InboxHero.EmailTemplateService.Infrastructure.Storage;
 
 public interface ITemplateStorageService
 {

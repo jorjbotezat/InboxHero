@@ -5,6 +5,7 @@ global using InboxHero.AnalyticsService;
 global using InboxHero.AnalyticsService.Domain;
 global using InboxHero.AnalyticsService.Infrastructure;
 global using InboxHero.AnalyticsService.Infrastructure.DbContexts;
+global using InboxHero.AnalyticsService.Infrastructure.ReadModels;
 global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Analytics;

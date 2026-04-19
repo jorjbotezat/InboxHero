@@ -1,4 +1,4 @@
-namespace InboxHero.EngagementProjectionService.Domain;
+namespace InboxHero.EngagementProjectionService.Projections;
 
 public sealed record ContactCampaignInteractionDocument(
     Guid TenantId,

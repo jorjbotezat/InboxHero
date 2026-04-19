@@ -2,7 +2,7 @@
 
 namespace InboxHero.SegmentationService.Domain;
 
-public sealed class Segment : AuditableEntity
+public sealed class Segment : AuditableEntity, IAggregateRoot
 {
     public string Name { get; private set; } = null!;
     public Criteria Criteria { get; private set; } = null!;

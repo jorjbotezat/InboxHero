@@ -15,7 +15,9 @@ internal sealed class GetTemplateContentQueryHandler(
                 cancellationToken);
 
         if (template is null)
+        {
             throw new NotFoundException($"Template with ID {request.TemplateId} not found");
+        }
 
         var html = await storageService.GetHtmlAsync(
             template.TenantId,

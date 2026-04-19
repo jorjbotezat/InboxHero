@@ -1,9 +1,5 @@
 ﻿namespace InboxHero.Shared.Endpoints;
 
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
 public static class RegisterEndpointExtensions
 {
     public static void AddEndpoints(this IServiceCollection services, Type type)

@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Opens.TrackOpen;
+﻿namespace InboxHero.AnalyticsService.Features.Opens.TrackOpen;
 
 public sealed class TrackOpenEndpoint : IEndpoint
 {
@@ -40,7 +40,9 @@ public sealed class TrackOpenEndpoint : IEndpoint
         // Always return the pixel — email clients must not retry on errors.
         // Absent signature: silently skip recording (no event, no error to email client).
         if (string.IsNullOrEmpty(sig))
+        {
             return TypedResults.File(TrackingPixel, "image/gif");
+        }
 
         // If signer is configured verify the signature; reject on mismatch.
         if (signer.IsConfigured && !signer.VerifyOpenSignature(campaignId, contactId, sig))

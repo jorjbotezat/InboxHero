@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Infrastructure;
+﻿namespace InboxHero.EmailSendingService.Infrastructure;
 
 public interface IRedisContactRepository
 {
@@ -25,7 +25,7 @@ public interface IRedisContactRepository
     /// <summary>
     /// Deletes all campaign cache keys (contacts Hash, pending Set, template, links, metadata).
     /// Called by <c>CampaignCoordinatorActor</c> after publishing
-    /// <see cref="Shared.Contracts.Campaigns.CampaignEmailsCompletedEvent"/>.
+    /// <see cref="CampaignEmailsCompletedEvent"/>.
     /// </summary>
     Task DeleteCampaignCacheAsync(
         string contactsKey, string pendingKey, string htmlTemplateKey,

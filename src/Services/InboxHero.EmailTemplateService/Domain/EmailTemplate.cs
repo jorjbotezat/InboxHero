@@ -34,7 +34,9 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
         bool isDraft)
     {
         if (tenantId == Guid.Empty)
+        {
             throw new ValidationException("TenantId", "TenantId cannot be empty");
+        }
 
         TenantId = tenantId;
         SetName(name);
@@ -110,7 +112,10 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
 
     public void Publish()
     {
-        if (!IsDraft) return;
+        if (!IsDraft)
+        {
+            return;
+        }
 
         IsDraft = false;
         PublishedAt = DateTime.UtcNow;
@@ -121,7 +126,10 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
 
     public void Unpublish()
     {
-        if (IsDraft) return;
+        if (IsDraft)
+        {
+            return;
+        }
 
         IsDraft = true;
         PublishedAt = null;
@@ -130,7 +138,10 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
 
     public void Delete()
     {
-        if (IsDeleted) return;
+        if (IsDeleted)
+        {
+            return;
+        }
 
         IsDeleted = true;
         DeletedAt = DateTime.UtcNow;
@@ -141,7 +152,10 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
 
     public void Restore()
     {
-        if (!IsDeleted) return;
+        if (!IsDeleted)
+        {
+            return;
+        }
 
         IsDeleted = false;
         DeletedAt = null;
@@ -159,7 +173,9 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
     private void SetName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new InboxHero.Shared.Exceptions.ValidationException("Name", "Template name cannot be empty");
+        {
+            throw new ValidationException(nameof(Name), "Template name cannot be empty");
+        }
 
         Name = name.Trim();
     }

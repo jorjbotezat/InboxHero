@@ -14,7 +14,9 @@ internal sealed class UnpublishTemplateCommandHandler(
                 cancellationToken);
 
         if (template is null)
+        {
             throw new NotFoundException($"Template with ID {request.TemplateId} not found");
+        }
 
         template.Unpublish();
         await dbContext.SaveChangesAsync(cancellationToken);

@@ -67,3 +67,29 @@
 3. **Relevant control path is centralized at the repo root** — this repo’s migration folders currently live under service infrastructure paths such as `src\Services\InboxHero.AnalyticsService\Infrastructure\Migrations\` and `src\Services\InboxHero.TenantManagementService\Infrastructure\Migrations\`, so one root override covers every service consistently.
 
 📌 **Team update (2026-04-18T18:58:02Z):** EditorConfig updated to treat migration files as generated code. Decision merged to decisions.md with supporting rationale on build-time enforcement and static-field naming. All Architect decisions in inbox merged and deleted. Orchestration log and session log created. Status: Ready for validation and merge.
+
+### 2026-04-18: Architecture Review of chore/editorconfig-rules Branch
+
+**Context:** Full architecture review of ~90 changed files. Branch enforces `.editorconfig` brace rules, removes redundant defaults, and includes one significant gateway auth refactor.
+
+**Key findings:**
+
+1. **Gateway auth moved from global to per-route** — `app.MapReverseProxy().RequireAuthorization()` replaced with per-route `AuthorizationPolicy` in `appsettings.json`. All 13 routes verified to have explicit policies (`Default` or `Anonymous`). `images-route` correctly uses `Anonymous` for email editor/rendered content. No unprotected routes found. This is a cleaner pattern.
+
+2. **Campaign.Schedule had misleading indentation** — `if (scheduledAt <= DateTime.UtcNow)` was indented as if inside the preceding `if` block but was actually at method scope. The brace refactor corrected this without changing behavior — a genuine code quality fix.
+
+3. **`ServiceDescriptor.Singleton` type inference in KafkaEventsHandlerExtensions** — second overload dropped explicit `<IHostedService>` type parameter, relying on return-type inference from `(IHostedService)` cast. Behaviorally identical; first overload (line 24) retains explicit type.
+
+4. **`_settings.Password!` null-forgiving in EmailSenderActor** — safe because `SmtpSettingsValidator` enforces Username/Password as a pair. Guard `!string.IsNullOrWhiteSpace(Username)` guarantees Password is also populated at runtime.
+
+5. **Domain model changes are purely cosmetic** — `Campaign.cs`, `Invitation.cs`, `EmailTemplate.cs`, `CampaignLink.cs` only add braces and fix whitespace. No invariant changes. `EmailTemplate.SetName` replaced FQN with `nameof(Name)` — same behavior.
+
+6. **Shared kernel `ValueObject.cs` and `ValueObjectJsonConverterFactory.cs`** — brace-only changes, no behavioral impact on equality or serialization.
+
+7. **Outbox pattern intact** — `OutboxMessage.Processed` removed redundant `= false` default (bool defaults to false). Outbox processors and event resolver changes are brace-only.
+
+8. **Akka.NET actors** — `CampaignCoordinatorActor` and `EmailSenderActor` changes are brace-only. No message passing, lifecycle, or backpressure logic altered.
+
+9. **`IEndpoint.cs` and `RegisterEndpointExtensions.cs`** — removed file-scoped `using` directives (covered by GlobalUsings). No API surface change.
+
+**Verdict:** ⚠️ APPROVED WITH NOTES — gateway auth refactor is correct and all routes are covered.

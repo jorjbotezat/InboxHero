@@ -8,9 +8,14 @@ public sealed class EmailAddress : ValueObject
     public EmailAddress(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
+        {
             throw new ArgumentException("Email address cannot be null or empty.", nameof(value));
+        }
+
         if (!IsValidEmail(value))
+        {
             throw new ArgumentException("Invalid email address format.", nameof(value));
+        }
 
         Value = value.ToLowerInvariant();
     }

@@ -6,7 +6,11 @@ public abstract class ValueObject
 
     public override bool Equals(object? obj)
     {
-        if (obj == null || obj.GetType() != GetType()) return false;
+        if (obj == null || obj.GetType() != GetType())
+        {
+            return false;
+        }
+
         var other = (ValueObject)obj;
         return GetEqualityComponents().SequenceEqual(other.GetEqualityComponents());
     }
@@ -20,8 +24,16 @@ public abstract class ValueObject
 
     public static bool operator ==(ValueObject? left, ValueObject? right)
     {
-        if (ReferenceEquals(left, null) && ReferenceEquals(right, null)) return true;
-        if (ReferenceEquals(left, null) || ReferenceEquals(right, null)) return false;
+        if (ReferenceEquals(left, null) && ReferenceEquals(right, null))
+        {
+            return true;
+        }
+
+        if (ReferenceEquals(left, null) || ReferenceEquals(right, null))
+        {
+            return false;
+        }
+
         return left.Equals(right);
     }
 

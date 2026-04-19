@@ -45,7 +45,11 @@ public static class KafkaTopicLifecycleHook
                 }
                 catch (Exception)
                 {
-                    if (i == maxRetries - 1) throw;
+                    if (i == maxRetries - 1)
+                    {
+                        throw;
+                    }
+
                     await Task.Delay(delayMs, cancellationToken);
                 }
             }

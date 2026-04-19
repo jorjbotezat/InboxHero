@@ -6,11 +6,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { TemplatesService } from '../templates.service';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { environment } from '../../../../environments/environment';
 import { ImageLibraryDialogComponent } from './image-library-dialog/image-library-dialog.component';
+import { normalizeTemplateImageUrls, resolveTemplateImageUrl } from '../template-image-url.util';
 
 const BLANK_DESIGN = {
   counters: { u_column: 1, u_row: 1, u_content_text: 1 },
@@ -34,8 +35,7 @@ const BLANK_DESIGN = {
     MatIconModule,
     MatProgressSpinnerModule,
     MatToolbarModule,
-    MatTooltipModule,
-    MatDialogModule
+    MatTooltipModule
   ],
   templateUrl: './unlayer-editor.component.html',
   styleUrl: './unlayer-editor.component.scss'
@@ -67,13 +67,7 @@ export class UnlayerEditorComponent implements OnInit {
       next: (content) => {
         if (content.designJson) {
           try {
-            // Rewrite any baked-in API origins to the current environment URL.
-            // This handles designs saved with a different origin (e.g. http→https migration).
-            const normalized = content.designJson.replace(
-              /https?:\/\/localhost:\d+\/api/g,
-              environment.apiUrl
-            );
-            this.existingDesign = JSON.parse(normalized);
+            this.existingDesign = normalizeTemplateImageUrls(JSON.parse(content.designJson));
           } catch {
             this.existingDesign = null;
           }
@@ -93,7 +87,7 @@ export class UnlayerEditorComponent implements OnInit {
         const attachment = file.attachments[0];
         if (!attachment) return;
         this.templatesService.uploadImage(attachment).subscribe({
-          next: ({ url }) => done({ progress: 100, url }),
+          next: ({ url }) => done({ progress: 100, url: resolveTemplateImageUrl(url) }),
           error: () => this.notifications.error('Failed to upload image')
         });
       }

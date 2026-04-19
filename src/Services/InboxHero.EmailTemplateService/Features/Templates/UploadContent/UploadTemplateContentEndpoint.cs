@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.UploadContent;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.UploadContent;
 
 public sealed class UploadTemplateContentEndpoint : IEndpoint
 {
@@ -19,7 +19,7 @@ public sealed class UploadTemplateContentEndpoint : IEndpoint
             .WithDescription("Uploads HTML and optional BeeFree JSON content to Azure Blob Storage");
     }
 
-    private async Task<NoContent> HandleAsync(
+    private static async Task<NoContent> HandleAsync(
         Guid templateId,
         UploadContentRequest request,
         ISender sender,

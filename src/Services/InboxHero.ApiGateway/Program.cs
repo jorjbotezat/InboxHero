@@ -60,6 +60,9 @@ if (app.Environment.IsDevelopment())
     app.MapScalarDocumentation();
 }
 
-app.MapReverseProxy().RequireAuthorization();
+// Route-level authorization is configured in ReverseProxy:Routes.AuthorizationPolicy.
+// This keeps most proxied APIs protected while allowing explicitly public routes
+// such as /api/images used by the email editor and rendered email content.
+app.MapReverseProxy();
 
 app.Run();

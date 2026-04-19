@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.Get;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Get;
 
 public sealed class GetTemplateEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class GetTemplateEndpoint : IEndpoint
             .WithDescription("Retrieve a template by its ID");
     }
 
-    private async Task<Ok<TemplateResponse>> HandleAsync(
+    private static async Task<Ok<TemplateResponse>> HandleAsync(
         Guid templateId,
         ISender sender,
         ITenantContext tenantContext,

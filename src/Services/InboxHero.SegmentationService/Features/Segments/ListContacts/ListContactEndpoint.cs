@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
+﻿namespace InboxHero.SegmentationService.Features.Segments.ListContacts;
 
 public class ListContactEndpoint : IEndpoint
 {
@@ -16,7 +16,7 @@ public class ListContactEndpoint : IEndpoint
             .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
-    private async Task<Ok<PaginatedResult<ContactSearchDocument>>> HandleAsync(Guid segmentId, PaginationRequest pagination, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
+    private static async Task<Ok<PaginatedResult<ContactSearchDocument>>> HandleAsync(Guid segmentId, PaginationRequest pagination, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
     {
         var listSegmentQuery = new ListContactsQuery(
             TenantId: tenantContext.TenantId,

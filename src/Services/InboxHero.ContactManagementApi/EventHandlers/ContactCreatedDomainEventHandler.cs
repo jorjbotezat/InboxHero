@@ -24,7 +24,9 @@ public sealed class ContactCreatedDomainEventHandler(
             cancellationToken);
 
         if (!response.IsValidResponse)
+        {
             throw new Exception(response.DebugInformation);
+        }
 
         logger.LogInformation("Indexed contact. ContactId={ContactId} TenantId={TenantId}", doc.Id, doc.TenantId);
     }

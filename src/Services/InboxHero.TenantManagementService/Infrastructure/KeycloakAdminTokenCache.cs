@@ -1,25 +1,19 @@
-namespace InboxHero.TenantManagementService.Infrastructure;
+﻿namespace InboxHero.TenantManagementService.Infrastructure;
 
 /// <summary>
 /// Singleton service that manages Keycloak admin token caching.
 /// Separates token cache lifetime from the transient message handler lifetime.
 /// </summary>
-public sealed class KeycloakAdminTokenCache
+public sealed class KeycloakAdminTokenCache(
+    IHttpClientFactory httpClientFactory,
+    ILogger<KeycloakAdminTokenCache> logger)
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<KeycloakAdminTokenCache> _logger;
+    private readonly IHttpClientFactory _httpClientFactory = httpClientFactory;
+    private readonly ILogger<KeycloakAdminTokenCache> _logger = logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     private string? _cachedToken;
     private DateTime _tokenExpiry = DateTime.MinValue;
-
-    public KeycloakAdminTokenCache(
-        IHttpClientFactory httpClientFactory,
-        ILogger<KeycloakAdminTokenCache> logger)
-    {
-        _httpClientFactory = httpClientFactory;
-        _logger = logger;
-    }
 
     public async Task<string> GetOrRefreshTokenAsync(
         KeycloakAdminOptions options,

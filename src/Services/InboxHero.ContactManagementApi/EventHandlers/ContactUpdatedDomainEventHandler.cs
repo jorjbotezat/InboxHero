@@ -25,7 +25,9 @@ public sealed class ContactUpdatedDomainEventHandler(
             cancellationToken);
 
         if (!response.IsValidResponse)
+        {
             throw new Exception(response.DebugInformation);
+        }
 
         logger.LogInformation("Upserted contact. ContactId={ContactId} TenantId={TenantId}", doc.Id, doc.TenantId);
     }

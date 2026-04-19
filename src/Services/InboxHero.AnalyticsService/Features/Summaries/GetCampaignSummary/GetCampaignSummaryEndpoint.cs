@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
+﻿namespace InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
 
 public sealed class GetCampaignSummaryEndpoint : IEndpoint
 {
@@ -26,7 +26,10 @@ public sealed class GetCampaignSummaryEndpoint : IEndpoint
         var query = new GetCampaignSummaryQuery(campaignId, tenantContext.TenantId);
         var result = await sender.Send(query, cancellationToken);
 
-        if (result is null) return TypedResults.NotFound();
+        if (result is null)
+        {
+            return TypedResults.NotFound();
+        }
 
         httpContext.Response.Headers.CacheControl = "public, max-age=30";
         return TypedResults.Ok(result);

@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Delete;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Delete;
 
 public sealed class DeleteContactEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class DeleteContactEndpoint : IEndpoint
             .WithDescription("Delete a contact by ID");
     }
 
-    private async Task<NoContent> HandleAsync(Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
+    private static async Task<NoContent> HandleAsync(Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken)
     {
         var query = new DeleteContactCommand(tenantContext.TenantId, id);
         await sender.Send(query, cancellationToken);

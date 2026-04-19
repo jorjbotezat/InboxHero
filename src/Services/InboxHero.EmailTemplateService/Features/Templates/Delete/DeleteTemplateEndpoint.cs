@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.Delete;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Delete;
 
 public sealed class DeleteTemplateEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class DeleteTemplateEndpoint : IEndpoint
             .WithDescription("Soft delete a template by ID");
     }
 
-    private async Task<NoContent> HandleAsync(
+    private static async Task<NoContent> HandleAsync(
         Guid templateId,
         ISender sender,
         ITenantContext tenantContext,

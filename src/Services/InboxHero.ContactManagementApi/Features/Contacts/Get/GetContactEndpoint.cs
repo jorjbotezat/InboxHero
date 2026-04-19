@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagement.Features.Contacts.Get;
+﻿namespace InboxHero.ContactManagement.Features.Contacts.Get;
 
 public sealed class GetContactEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class GetContactEndpoint : IEndpoint
             .WithDescription("Get a contact");
     }
 
-    private async Task<Ok<Contact>> HandleAsync(
+    private static async Task<Ok<Contact>> HandleAsync(
         Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken = default)
     {
         var result = await sender.Send(new GetContactQuery(tenantContext.TenantId, id), cancellationToken);

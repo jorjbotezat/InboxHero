@@ -14,7 +14,9 @@ internal sealed class DeleteTemplateCommandHandler(
                 cancellationToken);
 
         if (template is null)
+        {
             throw new NotFoundException($"Template with ID {request.TemplateId} not found");
+        }
 
         template.Delete();
         await dbContext.SaveChangesAsync(cancellationToken);

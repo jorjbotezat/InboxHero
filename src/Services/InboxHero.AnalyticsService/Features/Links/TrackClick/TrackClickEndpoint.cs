@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Links.TrackClick;
+﻿namespace InboxHero.AnalyticsService.Features.Links.TrackClick;
 
 public sealed class TrackClickEndpoint : IEndpoint
 {
@@ -38,14 +38,18 @@ public sealed class TrackClickEndpoint : IEndpoint
         // Always reject when signature is absent — no anonymous click tracking allowed.
         // When signer is configured, also verify the HMAC.
         if (string.IsNullOrEmpty(sig) || (signer.IsConfigured && !signer.VerifyClickSignature(linkId, campaignId, contactId, sig)))
+        {
             return TypedResults.BadRequest();
+        }
 
         var link = await db.CampaignLinks
             .Where(l => l.Id == linkId)
             .FirstOrDefaultAsync();
 
         if (link is null)
+        {
             return TypedResults.NotFound();
+        }
 
         var eventPayload = new AnalyticsEventIngested(
             Id: $"{campaignId}-{contactId}-LinkClicked-{linkId}-{DateTimeOffset.UtcNow.Ticks}",

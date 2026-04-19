@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 
 namespace InboxHero.AnalyticsService.Infrastructure;
@@ -11,7 +11,10 @@ public static class IpHashHelper
     /// </summary>
     public static string? Compute(string? ip, byte[]? key = null)
     {
-        if (string.IsNullOrWhiteSpace(ip)) return null;
+        if (string.IsNullOrWhiteSpace(ip))
+        {
+            return null;
+        }
 
         var inputBytes = Encoding.UTF8.GetBytes(ip);
 

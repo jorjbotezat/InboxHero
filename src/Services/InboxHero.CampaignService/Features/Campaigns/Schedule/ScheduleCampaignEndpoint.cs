@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Features.Campaigns.Schedule;
+﻿namespace InboxHero.CampaignService.Features.Campaigns.Schedule;
 
 public sealed class ScheduleCampaignEndpoint : IEndpoint
 {
@@ -17,7 +17,7 @@ public sealed class ScheduleCampaignEndpoint : IEndpoint
             .WithDescription("Schedules a campaign to start at a specific time");
     }
 
-    private async Task<Ok<CampaignResponse>> HandleAsync(
+    private static async Task<Ok<CampaignResponse>> HandleAsync(
         Guid id,
         ScheduleCampaignRequest request,
         ISender sender,

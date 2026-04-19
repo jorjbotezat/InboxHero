@@ -1,4 +1,4 @@
-using Confluent.Kafka;
+﻿using Confluent.Kafka;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -39,7 +39,7 @@ public static class KafkaEventsHandlerExtensions
         string topicName,
         AutoOffsetReset autoOffsetReset = AutoOffsetReset.Earliest)
     {
-        services.Add(ServiceDescriptor.Singleton<IHostedService>(sp =>
+        services.Add(ServiceDescriptor.Singleton(sp =>
         {
             var consumer = new ConsumerBuilder<string, string>(new ConsumerConfig
             {

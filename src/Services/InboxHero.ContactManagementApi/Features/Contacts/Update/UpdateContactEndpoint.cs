@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
 
 public class UpdateContactEndpoint : IEndpoint
 {
@@ -17,7 +17,7 @@ public class UpdateContactEndpoint : IEndpoint
             .WithDescription("Update an existing contact");
     }
 
-    private async Task<Ok<Contact>> HandleAsync(
+    private static async Task<Ok<Contact>> HandleAsync(
         Guid id,
         UpdateContactRequest request,
         ISender sender,

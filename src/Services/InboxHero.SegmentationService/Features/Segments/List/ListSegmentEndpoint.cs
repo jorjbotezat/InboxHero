@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Features.Segments.List;
+﻿namespace InboxHero.SegmentationService.Features.Segments.List;
 
 public sealed class ListSegmentEndpoint : IEndpoint
 {
@@ -17,7 +17,7 @@ public sealed class ListSegmentEndpoint : IEndpoint
             .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
-    private async Task<Ok<PaginatedResult<Segment>>> HandleAsync(
+    private static async Task<Ok<PaginatedResult<Segment>>> HandleAsync(
         PaginationRequest pagination,
         ISender sender,
         ITenantContext tenantContext,

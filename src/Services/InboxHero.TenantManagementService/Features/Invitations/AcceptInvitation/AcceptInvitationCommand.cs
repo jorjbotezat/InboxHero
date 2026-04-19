@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
+﻿namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
 
 public sealed record AcceptInvitationCommand(string Token) : IRequest;
 
@@ -26,10 +26,12 @@ public sealed class AcceptInvitationHandler(
         var usersResponse = await adminClient.GetAsync(
             $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(invitation.InviteeEmail)}&exact=true", ct);
         usersResponse.EnsureSuccessStatusCode();
-        var users = await usersResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct) ?? [];
+        var users = await usersResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
         
         if (users.Length == 0)
+        {
             throw new NotFoundException("User not found in Keycloak");
+        }
 
         var user = users[0];
         var userId = user.GetProperty("id").GetString()!;
@@ -46,10 +48,12 @@ public sealed class AcceptInvitationHandler(
         var groupsResponse = await adminClient.GetAsync(
             $"/admin/realms/{realm}/groups?search={invitation.TenantId}&exact=true", ct);
         groupsResponse.EnsureSuccessStatusCode();
-        var groups = await groupsResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>(ct) ?? [];
+        var groups = await groupsResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
         
         if (groups.Length == 0)
+        {
             throw new NotFoundException($"Tenant group {invitation.TenantId} not found in Keycloak");
+        }
 
         var group = groups[0];
         var groupId = group.GetProperty("id").GetString()!;

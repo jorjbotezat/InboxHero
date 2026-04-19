@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Auth;
+﻿namespace InboxHero.Shared.Auth;
 
 /// <summary>
 /// Authorization requirement that validates the user has at least one of the specified tenant-level roles.
@@ -9,7 +9,9 @@ public sealed class TenantRoleRequirement : IAuthorizationRequirement
     public TenantRoleRequirement(params string[] roles)
     {
         if (roles.Length == 0)
+        {
             throw new ArgumentException("At least one role must be specified.", nameof(roles));
+        }
 
         Roles = roles;
     }

@@ -11,7 +11,7 @@ public sealed class OutboxMessage
     public string Type { get; set; } = default!;
     public string Payload { get; set; } = default!;
     public DateTime OccurredOn { get; set; } = DateTime.UtcNow;
-    public bool Processed { get; set; } = false;
+    public bool Processed { get; set; }
 
     /// <summary>
     /// UTC timestamp of when the message was successfully published.

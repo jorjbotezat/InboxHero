@@ -33,7 +33,11 @@ public sealed class ValueObjectJsonConverterFactory : JsonConverterFactory
             var param = JsonSerializer.Deserialize(ref reader, paramType, options);
             if (param is null)
             {
-                if (reader.TokenType == JsonTokenType.Null) return null;
+                if (reader.TokenType == JsonTokenType.Null)
+                {
+                    return null;
+                }
+
                 throw new JsonException(
                     $"Cannot deserialize {paramType.Name} for {typeToConvert.Name}.");
             }

@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Features.Campaigns.Resume;
+﻿namespace InboxHero.CampaignService.Features.Campaigns.Resume;
 
 public sealed class ResumeCampaignEndpoint : IEndpoint
 {
@@ -17,7 +17,7 @@ public sealed class ResumeCampaignEndpoint : IEndpoint
             .WithDescription("Resumes a paused campaign");
     }
 
-    private async Task<Ok<CampaignResponse>> HandleAsync(
+    private static async Task<Ok<CampaignResponse>> HandleAsync(
         Guid id,
         ISender sender,
         ITenantContext tenantContext,

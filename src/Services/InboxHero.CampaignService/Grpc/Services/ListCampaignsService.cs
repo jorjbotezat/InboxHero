@@ -40,7 +40,9 @@ public sealed class CampaignGrpcService(
                 .ToListAsync(context.CancellationToken);
 
             if (page.Count == 0)
+            {
                 break;
+            }
 
             var batch = new ListCampaignsBatch();
             batch.Campaigns.AddRange(page.Select(c =>
@@ -56,7 +58,9 @@ public sealed class CampaignGrpcService(
             lastId = page[^1].Id;
 
             if (page.Count < pageSize)
+            {
                 break;
+            }
         }
 
         logger.LogInformation("Streamed {Count} scheduled campaigns", totalStreamed);

@@ -19,5 +19,20 @@
 - `src/Web/InboxHero.Web/src/app/features/templates/editor/image-library-dialog/image-library-dialog.component.ts` can stay as a normal standalone dialog import. The regression lived in the opener injector scope, not in the dialog component itself.
 - `src/Web/InboxHero.Web/src/app/features/templates/editor/unlayer-editor.component.spec.ts` is the regression guard. It opens the dialog, flushes the `/templates/images?page=1&pageSize=12` request, and asserts the overlay renders the “Image Library” title without throwing.
 
+### 2026-04-18 — Template image URL tracing and normalization
+
+- `TemplatesService.listImages()` and `uploadImage()` are authenticated `HttpClient` calls to `/templates/images`, so Angular adds Bearer and `X-Tenant-Id` through the interceptors before they become `/api/templates/images`.
+- The backend returns image metadata with `url: "/images/{tenantId}/{imageId}"`, which is meant to be a public asset route. Once that URL leaves `HttpClient` and is used in `<img>` tags, Unlayer, or clipboard text, no Angular auth interceptor participates anymore.
+- `src/Web/InboxHero.Web/src/app/features/templates/template-image-url.util.ts` now centralizes public image URL normalization so the editor, image library, and saved Unlayer designs all use the current public API origin consistently instead of mixing relative `/images/...` paths with baked-in older hosts.
+- The Angular client does **not** call bare `/api/images`; it calls authenticated `/api/templates/images` for metadata and then public `/api/images/{tenantId}/{imageId}` for the asset itself. If a deployed environment still returns `401` for image assets, it is behind the current anonymous gateway image-route config rather than dropping auth in the browser.
+
 
 📌 Team update (2026-04-18T20:17:08Z): Merged decisions on standalone dialog opener pattern and regression testing approach — decided by Frontend, Testing
+
+### 2026-04-19 — EditorConfig rules cleanup code review
+
+- Reviewed `template-image-url.util.ts` and confirmed the refactoring from inline string replacement to proper URL parsing and normalization is clean. The util handles all edge cases: absolute URLs with `http://localhost:5001/api/images`, relative `/images/...` paths, URLs with basePath prefix, and query strings/hashes.
+- `template-image-url.util.spec.ts` covers the major flows: relative paths, absolute URL rewriting, unrelated URLs left untouched, and recursive normalization through nested objects. All 4 tests pass in Karma.
+- `unlayer-editor.component.spec.ts` is a proper regression guard for the MatDialog circular dependency fix — it opens the dialog, flushes the HTTP request, and asserts the overlay renders without throwing. Follows the established pattern of stubbing `EmailEditorModule` with a standalone stub component.
+- Both component changes (`image-library-dialog.component.ts`, `unlayer-editor.component.ts`) correctly import and use `resolveTemplateImageUrl()` and `normalizeTemplateImageUrls()`. Components remain standalone, signals usage is preserved, no subscriptions introduced.
+- `environment.ts` change from `http://localhost:5000/api` to `https://g65x8l92-5001.euw.devtunnels.ms/api` is a dev tunnel URL — **this is a local dev config change that should NOT be merged**. It would break other developers' local setups. This must be reverted before merge.

@@ -1,4 +1,4 @@
-using Grpc.Core;
+﻿using Grpc.Core;
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Microsoft.EntityFrameworkCore;
@@ -42,24 +42,38 @@ public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : Engage
             };
 
             if (e.Url is not null)
+            {
                 response.Url = e.Url;
+            }
 
             if (!e.CampaignId.TryWriteBytes(idBuffer))
+            {
                 throw new InvalidOperationException($"Failed to serialize campaign ID {e.CampaignId}");
+            }
+
             response.CampaignId = ByteString.CopyFrom(idBuffer);
 
             if (!e.ContactId.TryWriteBytes(idBuffer))
+            {
                 throw new InvalidOperationException($"Failed to serialize contact ID {e.ContactId}");
+            }
+
             response.ContactId = ByteString.CopyFrom(idBuffer);
 
             if (!e.TenantId.TryWriteBytes(idBuffer))
+            {
                 throw new InvalidOperationException($"Failed to serialize tenant ID {e.TenantId}");
+            }
+
             response.TenantId = ByteString.CopyFrom(idBuffer);
 
             if (e.LinkId.HasValue)
             {
                 if (!e.LinkId.Value.TryWriteBytes(idBuffer))
+                {
                     throw new InvalidOperationException($"Failed to serialize link ID {e.LinkId}");
+                }
+
                 response.LinkId = ByteString.CopyFrom(idBuffer);
             }
 

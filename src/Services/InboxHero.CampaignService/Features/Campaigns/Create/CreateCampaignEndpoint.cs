@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Features.Campaigns.Create;
+﻿namespace InboxHero.CampaignService.Features.Campaigns.Create;
 
 public sealed class CreateCampaignEndpoint : IEndpoint
 {
@@ -16,7 +16,7 @@ public sealed class CreateCampaignEndpoint : IEndpoint
             .WithDescription("Creates a new campaign in draft status");
     }
 
-    private async Task<Created<CampaignResponse>> HandleAsync(
+    private static async Task<Created<CampaignResponse>> HandleAsync(
         CreateCampaignRequest request,
         ISender sender,
         ITenantContext tenantContext,

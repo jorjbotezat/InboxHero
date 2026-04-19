@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Infrastructure;
+﻿namespace InboxHero.AnalyticsService.Infrastructure;
 
 /// <summary>
 /// Periodically refreshes PostgreSQL materialized views so dashboard queries
@@ -34,9 +34,13 @@ public sealed class MaterializedViewRefreshService(
                 sw.Stop();
 
                 if (sw.Elapsed.TotalSeconds > 5)
+                {
                     logger.LogWarning("Materialized view refresh took {ElapsedMs}ms — consider tuning query or index coverage", sw.ElapsedMilliseconds);
+                }
                 else
+                {
                     logger.LogDebug("Materialized views refreshed in {ElapsedMs}ms", sw.ElapsedMilliseconds);
+                }
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {

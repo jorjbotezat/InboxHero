@@ -100,7 +100,9 @@ public sealed class CampaignStartingDomainEventHandler(
         {
             var contactDocument = JsonSerializer.Deserialize<ContactSearchDocument>(contact.ContentJson, JsonOptions);
             if (contactDocument is null)
+            {
                 continue;
+            }
 
             buffer.Add((contactDocument.Id.ToString(), JsonSerializer.Serialize(contactDocument, JsonOptions)));
 

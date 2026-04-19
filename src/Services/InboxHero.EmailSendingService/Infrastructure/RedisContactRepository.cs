@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Infrastructure;
+﻿namespace InboxHero.EmailSendingService.Infrastructure;
 
 public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedisContactRepository
 {
@@ -15,7 +15,9 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         // Safe for multiple replicas; no Lua script needed.
         var claimed = await _db.SetPopAsync(pendingKey, batchSize);
         if (claimed.Length == 0)
+        {
             return [];
+        }
 
         // Pipeline all HGET calls in a single round-trip
         var batch = _db.CreateBatch();
@@ -29,10 +31,16 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         var contacts = new List<ContactSearchDocument>(rawValues.Length);
         foreach (var value in rawValues)
         {
-            if (value.IsNullOrEmpty) continue;
+            if (value.IsNullOrEmpty)
+            {
+                continue;
+            }
+
             var doc = JsonSerializer.Deserialize<ContactSearchDocument>((string)value!, JsonOptions);
             if (doc is not null)
+            {
                 contacts.Add(doc);
+            }
         }
 
         return contacts;
@@ -43,7 +51,9 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         ct.ThrowIfCancellationRequested();
         var raw = await _db.StringGetAsync(htmlTemplateKey);
         if (raw.IsNullOrEmpty)
+        {
             return null;
+        }
 
         var template = JsonSerializer.Deserialize<CachedCampaignTemplate>((string)raw!, JsonOptions);
         return template?.HtmlTemplate;
@@ -55,7 +65,9 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         ct.ThrowIfCancellationRequested();
         var raw = await _db.StringGetAsync(metadataKey);
         if (raw.IsNullOrEmpty)
+        {
             return null;
+        }
 
         return JsonSerializer.Deserialize<CachedCampaignMetadata>((string)raw!, JsonOptions);
     }
@@ -66,7 +78,9 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         ct.ThrowIfCancellationRequested();
         var raw = await _db.StringGetAsync(linksKey);
         if (raw.IsNullOrEmpty)
+        {
             return null;
+        }
 
         return JsonSerializer.Deserialize<List<ExtractedLink>>((string)raw!, JsonOptions);
     }

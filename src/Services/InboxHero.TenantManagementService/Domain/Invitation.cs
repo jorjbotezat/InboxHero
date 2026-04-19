@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Domain;
+﻿namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
 /// Invitation entity for inviting users to tenants.
@@ -29,16 +29,36 @@ public sealed class Invitation
 
     public void Accept()
     {
-        if (IsConsumed) throw new ConflictException("Invitation has already been accepted.");
-        if (IsRevoked) throw new BadRequestException("Invitation has been revoked.");
-        if (IsExpired) throw new BadRequestException("Invitation has expired.");
+        if (IsConsumed)
+        {
+            throw new ConflictException("Invitation has already been accepted.");
+        }
+
+        if (IsRevoked)
+        {
+            throw new BadRequestException("Invitation has been revoked.");
+        }
+
+        if (IsExpired)
+        {
+            throw new BadRequestException("Invitation has expired.");
+        }
+
         ConsumedAt = DateTime.UtcNow;
     }
 
     public void Revoke()
     {
-        if (IsConsumed) throw new ConflictException("Invitation has already been accepted and cannot be revoked.");
-        if (IsRevoked) throw new ConflictException("Invitation has already been revoked.");
+        if (IsConsumed)
+        {
+            throw new ConflictException("Invitation has already been accepted and cannot be revoked.");
+        }
+
+        if (IsRevoked)
+        {
+            throw new ConflictException("Invitation has already been revoked.");
+        }
+
         RevokedAt = DateTime.UtcNow;
     }
 }

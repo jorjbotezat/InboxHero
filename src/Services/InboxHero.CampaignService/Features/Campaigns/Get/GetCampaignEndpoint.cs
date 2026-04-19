@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Features.Campaigns.Get;
+﻿namespace InboxHero.CampaignService.Features.Campaigns.Get;
 
 public sealed class GetCampaignEndpoint : IEndpoint
 {
@@ -16,7 +16,7 @@ public sealed class GetCampaignEndpoint : IEndpoint
             .WithDescription("Retrieves a single campaign by its ID");
     }
 
-    private async Task<Ok<CampaignResponse>> HandleAsync(
+    private static async Task<Ok<CampaignResponse>> HandleAsync(
         Guid id,
         ISender sender,
         ITenantContext tenantContext,

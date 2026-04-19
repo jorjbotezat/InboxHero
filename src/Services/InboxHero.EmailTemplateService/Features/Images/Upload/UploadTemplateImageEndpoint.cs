@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Images.Upload;
+﻿namespace InboxHero.EmailTemplateService.Features.Images.Upload;
 
 public sealed class UploadTemplateImageEndpoint : IEndpoint
 {
@@ -18,15 +18,21 @@ public sealed class UploadTemplateImageEndpoint : IEndpoint
     private static async Task<IResult> Handle(IFormFile file, ISender sender, CancellationToken ct)
     {
         if (file is null || file.Length == 0)
+        {
             return Results.BadRequest("No file provided.");
+        }
 
         var allowedTypes = new[] { "image/jpeg", "image/png", "image/gif", "image/webp" };
         if (!allowedTypes.Contains(file.ContentType))
+        {
             return Results.BadRequest("Invalid file type. Allowed: JPEG, PNG, GIF, WebP");
+        }
 
         const long maxSize = 5 * 1024 * 1024; // 5MB
         if (file.Length > maxSize)
+        {
             return Results.Problem("File too large. Maximum size: 5MB", statusCode: 413);
+        }
 
         // Buffer the upload so we can inspect magic bytes without consuming the stream.
         // The size is already checked above, so this allocation is bounded to ≤5 MB.
@@ -40,7 +46,9 @@ public sealed class UploadTemplateImageEndpoint : IEndpoint
         var header = new byte[12];
         var bytesRead = await buffer.ReadAsync(header.AsMemory(0, 12), ct);
         if (!IsValidImageMagicBytes(header.AsSpan(0, bytesRead), file.ContentType))
+        {
             return Results.BadRequest("File content does not match the declared content type.");
+        }
 
         buffer.Position = 0;
         var command = new UploadTemplateImageCommand(buffer, file.FileName, file.ContentType, file.Length);

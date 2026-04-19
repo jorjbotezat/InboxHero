@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.EventHandlers;
+﻿namespace InboxHero.EmailSendingService.EventHandlers;
 
 public sealed class CampaignStartedDomainEventHandler(IRequiredActor<TenantCoordinatorActor> actor)
     : IRequestHandler<CampaignStartedDomainEvent>
@@ -36,8 +36,10 @@ public sealed class CampaignStartedDomainEventHandler(IRequiredActor<TenantCoord
     {
         var expected = $"{expectedPrefix}:{tenantId}:{campaignId}";
         if (!key.Equals(expected, StringComparison.Ordinal))
+        {
             throw new InvalidOperationException(
                 $"Cache key '{key}' does not match expected pattern '{expected}'. Possible cross-tenant key injection.");
+        }
     }
 }
 

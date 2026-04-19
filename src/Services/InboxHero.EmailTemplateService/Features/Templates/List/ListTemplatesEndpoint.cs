@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.List;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.List;
 
 public sealed class ListTemplatesEndpoint : IEndpoint
 {
@@ -17,7 +17,7 @@ public sealed class ListTemplatesEndpoint : IEndpoint
             .WithDescription("List paginated templates for a tenant");
     }
 
-    private async Task<Ok<PaginatedResult<TemplateResponse>>> HandleAsync(
+    private static async Task<Ok<PaginatedResult<TemplateResponse>>> HandleAsync(
         PaginationRequest pagination,
         bool? draftsOnly,
         ISender sender,

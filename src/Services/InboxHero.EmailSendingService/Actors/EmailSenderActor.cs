@@ -1,4 +1,4 @@
-using Akka.Pattern;
+﻿using Akka.Pattern;
 
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -161,14 +161,20 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
             Receive<SendCompleted>(msg =>
             {
                 if (msg.Result is not null)
+                {
                     msg.Coordinator.Tell(msg.Result);
+                }
 
                 Stash.UnstashAll();
 
                 if (_smtp.IsConnected)
+                {
                     BecomeConnected();
+                }
                 else
+                {
                     BecomeDisconnected();
+                }
             });
         });
     }
@@ -191,7 +197,9 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
                 await _smtp.ConnectAsync(_settings.Host, _settings.Port, socketOptions, linked.Token);
 
                 if (!string.IsNullOrWhiteSpace(_settings.Username))
-                    await _smtp.AuthenticateAsync(_settings.Username, _settings.Password, linked.Token);
+                {
+                    await _smtp.AuthenticateAsync(_settings.Username, _settings.Password!, linked.Token);
+                }
             });
 
         _log.Info("SMTP connected to {Host}:{Port}", _settings.Host, _settings.Port);
@@ -233,7 +241,9 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
         catch (OperationCanceledException)
         {
             if (_cts.IsCancellationRequested)
+            {
                 return null;
+            }
 
             const string cancelReason = "Operation cancelled";
             _log.Warning("OperationCanceledException from external source. ContactId={ContactId} CampaignId={CampaignId}",

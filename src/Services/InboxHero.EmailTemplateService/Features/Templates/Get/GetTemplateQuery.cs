@@ -13,7 +13,9 @@ internal sealed class GetTemplateQueryHandler(EmailTemplateDbContext dbContext) 
                 cancellationToken);
 
         if (template is null)
+        {
             throw new NotFoundException($"Template with ID {request.TemplateId} not found");
+        }
 
         return template;
     }

@@ -49,3 +49,13 @@
 
 - Sign Out belongs in the sidebar footer (next to Settings), not on the login page
 - Use `mat-list-item` with `(click)` on a `<button>` element for non-navigation actions in the sidebar so it matches the nav item visual style without needing `routerLink`
+
+### 2026-04-19 — Platform Admin tenant selector and AdminService
+
+- Created `core/services/admin.service.ts` to encapsulate admin-only endpoints like `GET /tenant-management/admin/tenants` that return all tenants for PlatformAdmin users
+- PlatformAdmin users now must select a tenant explicitly via `/select-tenant` instead of bypassing tenant selection
+- `TenantSelectorComponent` supports dual flow: regular users see their JWT-based memberships; PlatformAdmin users fetch all tenants from `AdminService.getAllTenants()` and pick one to impersonate
+- Added "Switch Tenant" button to sidebar footer (PlatformAdmin only) with `swap_horiz` icon — navigates to `/select-tenant` to allow switching context between tenants
+- Import path for `AuthService` in `sidebar.component.ts` is `../../../core/auth/auth.service` (3 levels up from `shared/components/sidebar`)
+- Backend agent had already updated `tenant-selector.guard.ts`, `auth.interceptor.ts`, and `TenantSelectorComponent` for the PlatformAdmin flow; frontend agent only added `AdminService` and sidebar Switch Tenant UI
+

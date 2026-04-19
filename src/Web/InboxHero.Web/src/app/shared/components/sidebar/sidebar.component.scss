@@ -102,6 +102,23 @@
         color: inherit !important;
       }
     }
+
+    .sign-out-item {
+      color: rgba(255, 255, 255, 0.6) !important;
+
+      mat-icon {
+        color: rgba(255, 255, 255, 0.6) !important;
+      }
+
+      &:hover {
+        background-color: rgba(239, 68, 68, 0.12) !important;
+        color: #fca5a5 !important;
+
+        mat-icon {
+          color: #fca5a5 !important;
+        }
+      }
+    }
   }
 }
 

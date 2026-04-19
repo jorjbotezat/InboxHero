@@ -17,6 +17,7 @@
 | Performance tuning | Performance ⚡ | PostgreSQL query tuning, EF Core optimization, Redis caching, Angular bundle size |
 | Akka.NET specifics | AkkaNet 🎭 | Actor lifecycle, message passing, cluster coordination, persistence, stream processing |
 | Concurrency issues | Concurrency 🔀 | Thread safety, async/await patterns, race conditions, synchronization primitives |
+| Domain modeling | Domain 🏛️ | Aggregate roots, value objects, domain events, invariants, DDD entity design |
 
 ## Service Ownership
 
@@ -33,6 +34,7 @@
 | `src/Shared/InboxHero.Shared/` | Architect 🏗️ | Backend 🔧 |
 | `src/Shared/InboxHero.Shared.Contracts/` | Architect 🏗️ | Backend 🔧 |
 | `src/Shared/InboxHero.Shared.Kernel/` | Architect 🏗️ | Data 💾 |
+| `*/Domain/` | Domain 🏛️ | Architect 🏗️ |
 | `src/Web/InboxHero.Web/` | Frontend ⚛️ | — |
 | `tests/` | Testing 🧪 | — |
 

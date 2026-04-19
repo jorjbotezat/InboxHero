@@ -26,6 +26,7 @@
 | Performance | Performance Engineer | `.squad/agents/performance/charter.md` | ✅ Active |
 | AkkaNet | Akka.NET Specialist | `.squad/agents/akka-net/charter.md` | ✅ Active |
 | Concurrency | Concurrency Specialist | `.squad/agents/concurrency/charter.md` | ✅ Active |
+| Domain | Domain Modeling Agent | `.squad/agents/domain/charter.md` | ✅ Active |
 | Scribe | Session Logger | `.squad/agents/scribe/charter.md` | 📋 Silent |
 | Ralph | Work Monitor | — | 🔄 Monitor |
 

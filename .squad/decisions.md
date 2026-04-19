@@ -1,4 +1,4 @@
-# Decisions
+﻿# Decisions
 
 > Team decisions that affect the whole squad. Agents read this before starting work.
 
@@ -698,7 +698,7 @@ If additional account actions are added (e.g., "Delete Account", "Export Data"),
 
 **Date:** 2026-04-19  
 **Author:** Backend (George's request)  
-**Branch:** eature/platform-admin-tenant-selector  
+**Branch:** feature/platform-admin-tenant-selector  
 **Status:** Implemented ✅
 
 #### Context

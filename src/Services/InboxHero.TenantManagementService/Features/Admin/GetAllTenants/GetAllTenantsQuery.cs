@@ -10,11 +10,13 @@ public sealed class GetAllTenantsHandler(
 {
     public async Task<IReadOnlyList<TenantSummary>> Handle(GetAllTenantsQuery request, CancellationToken ct)
     {
-        var tenants = await db.TenantMemberships
+        var rows = await db.TenantMemberships
             .GroupBy(m => m.TenantId)
-            .Select(g => new TenantSummary(g.Key, g.Count()))
-            .OrderByDescending(t => t.MemberCount)
+            .Select(g => new { TenantId = g.Key, MemberCount = g.Count() })
+            .OrderByDescending(r => r.MemberCount)
             .ToListAsync(ct);
+
+        var tenants = rows.Select(r => new TenantSummary(r.TenantId, r.MemberCount)).ToList();
 
         logger.LogInformation("Retrieved {Count} tenants for platform admin", tenants.Count);
 

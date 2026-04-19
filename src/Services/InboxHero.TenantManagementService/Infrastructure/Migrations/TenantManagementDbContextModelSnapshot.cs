@@ -64,16 +64,29 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                     b.ToTable("Invitations");
                 });
 
-            modelBuilder.Entity("InboxHero.TenantManagementService.Domain.TenantMembership", b =>
+            modelBuilder.Entity("InboxHero.TenantManagementService.Domain.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Tenants", (string)null);
+                });
+
+            modelBuilder.Entity("InboxHero.TenantManagementService.Domain.TenantMembership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Roles")
                         .IsRequired()
@@ -100,6 +113,22 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("TenantMemberships");
+                });
+
+            modelBuilder.Entity("InboxHero.TenantManagementService.Domain.TenantMembership", b =>
+                {
+                    b.HasOne("InboxHero.TenantManagementService.Domain.Tenant", "Tenant")
+                        .WithMany("Memberships")
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("InboxHero.TenantManagementService.Domain.Tenant", b =>
+                {
+                    b.Navigation("Memberships");
                 });
 #pragma warning restore 612, 618
         }

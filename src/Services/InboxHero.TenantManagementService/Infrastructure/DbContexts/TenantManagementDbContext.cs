@@ -2,12 +2,37 @@ namespace InboxHero.TenantManagementService.Infrastructure.DbContexts;
 
 public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementDbContext> options) : DbContext(options)
 {
+    public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<TenantMembership> TenantMemberships => Set<TenantMembership>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // Tenant configuration
+        modelBuilder.Entity<Tenant>(entity =>
+        {
+            entity.ToTable("Tenants");
+            entity.HasKey(e => e.Id);
+
+            // Id is supplied by the caller — not database-generated
+            entity.Property(e => e.Id)
+                .ValueGeneratedNever();
+
+            entity.Property(e => e.Name)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            entity.Property(e => e.CreatedAt)
+                .IsRequired();
+
+            // One Tenant → many TenantMemberships (cascade delete)
+            entity.HasMany(e => e.Memberships)
+                .WithOne(m => m.Tenant)
+                .HasForeignKey(m => m.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         // Invitation configuration
         modelBuilder.Entity<Invitation>(entity =>
@@ -41,10 +66,6 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
         modelBuilder.Entity<TenantMembership>(entity =>
         {
             entity.HasKey(e => e.Id);
-
-            entity.Property(e => e.Name)
-                .IsRequired()
-                .HasMaxLength(200);
 
             entity.Property(e => e.UserId)
                 .IsRequired()

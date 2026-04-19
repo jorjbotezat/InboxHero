@@ -25,5 +25,23 @@ public sealed class TenantMembership
         };
     }
 
+    /// <summary>
+    /// Creates a <see cref="TenantMembership"/> with an explicit, caller-supplied Id.
+    /// Use this overload only when a stable, known Id is required (e.g. dev seed data).
+    /// </summary>
+    public static TenantMembership CreateWithId(Guid id, Guid tenantId, string userId, string userEmail, string[] roles)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(userEmail);
+        return new TenantMembership
+        {
+            Id = id,
+            TenantId = tenantId,
+            UserId = userId,
+            UserEmail = userEmail,
+            Roles = roles
+        };
+    }
+
     public void UpdateRoles(string[] roles) => Roles = roles;
 }

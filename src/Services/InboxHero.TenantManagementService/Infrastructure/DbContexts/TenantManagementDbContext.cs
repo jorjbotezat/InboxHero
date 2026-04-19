@@ -11,27 +11,25 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
         base.OnModelCreating(modelBuilder);
 
         // Tenant configuration
-        modelBuilder.Entity<Tenant>(entity =>
+        modelBuilder.Entity<Tenant>(t =>
         {
-            entity.ToTable("Tenants");
-            entity.HasKey(e => e.Id);
+            t.ToTable("Tenants");
+            t.HasKey(x => x.Id);
 
             // Id is supplied by the caller — not database-generated
-            entity.Property(e => e.Id)
-                .ValueGeneratedNever();
-
-            entity.Property(e => e.Name)
-                .IsRequired()
-                .HasMaxLength(200);
-
-            entity.Property(e => e.CreatedAt)
-                .IsRequired();
+            t.Property(x => x.Id).ValueGeneratedNever();
+            t.Property(x => x.TenantId).IsRequired();
+            t.Property(x => x.Name).IsRequired().HasMaxLength(200);
+            t.Property(x => x.CreatedAt).IsRequired();
+            t.Property(x => x.LastModifiedAt);
+            t.Property(x => x.Version).IsRequired().IsConcurrencyToken();
+            t.Ignore(x => x.Type);  // computed string property, not stored
 
             // One Tenant → many TenantMemberships (cascade delete)
-            entity.HasMany(e => e.Memberships)
-                .WithOne(m => m.Tenant)
-                .HasForeignKey(m => m.TenantId)
-                .OnDelete(DeleteBehavior.Cascade);
+            t.HasMany(x => x.Memberships)
+             .WithOne(x => x.Tenant)
+             .HasForeignKey(x => x.TenantId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
 
         // Invitation configuration

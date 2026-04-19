@@ -1,15 +1,15 @@
+using InboxHero.Shared.Kernel.SeedWork;
+
 namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
 /// Represents a tenant (organisation) in InboxHero.
-/// The <see cref="Id"/> matches the Keycloak group GUID and the TenantId used
+/// The <see cref="InboxHero.Shared.Kernel.SeedWork.Entity.Id"/> matches the Keycloak group GUID and the TenantId used
 /// throughout the system.
 /// </summary>
-public sealed class Tenant
+public sealed class Tenant : AuditableEntity, IAggregateRoot
 {
-    public Guid Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
-    public DateTimeOffset CreatedAt { get; private set; }
 
     /// <summary>Navigation — all memberships that belong to this tenant.</summary>
     public ICollection<TenantMembership> Memberships { get; private set; } = [];
@@ -27,8 +27,9 @@ public sealed class Tenant
         return new Tenant
         {
             Id = id,
-            Name = name,
-            CreatedAt = DateTimeOffset.UtcNow
+            TenantId = id,   // self-referential: Tenant's tenant context is itself
+            Name = name
+            // CreatedAt and Version initialised by AuditableEntity defaults
         };
     }
 }

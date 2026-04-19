@@ -16,4 +16,8 @@ export class LoginComponent {
   login(): void {
     this.authService.login();
   }
+
+  register(): void {
+    this.authService.register();
+  }
 }

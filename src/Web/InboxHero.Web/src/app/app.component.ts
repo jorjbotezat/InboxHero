@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { Router, NavigationEnd, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs/operators';
 import { SidebarComponent } from './shared/components/sidebar/sidebar.component';
 
 @Component({
@@ -10,8 +12,23 @@ import { SidebarComponent } from './shared/components/sidebar/sidebar.component'
   styleUrl: './app.component.scss'
 })
 export class AppComponent {
+  private router = inject(Router);
+
   title = 'InboxHero';
   isSidebarOpen = true;
+
+  private currentUrl = toSignal(
+    this.router.events.pipe(
+      filter(e => e instanceof NavigationEnd),
+      map(e => (e as NavigationEnd).urlAfterRedirects)
+    ),
+    { initialValue: this.router.url }
+  );
+
+  isAuthRoute = computed(() => {
+    const url = this.currentUrl();
+    return url.startsWith('/login') || url.startsWith('/auth') || url.startsWith('/select-tenant');
+  });
 
   toggleSidebar(): void {
     this.isSidebarOpen = !this.isSidebarOpen;

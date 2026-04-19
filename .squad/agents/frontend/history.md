@@ -4,6 +4,14 @@
 
 ## Learnings
 
+### 2026-04-19 — Keycloak registration URL and signal-based auth route detection
+
+- The Keycloak registration URL pattern is: `{authority}/protocol/openid-connect/registrations?client_id={clientId}&redirect_uri={encodedRedirectUri}&response_type=code&scope=openid`. Use `window.location.href = url` to navigate to it.
+- `AuthService.register()` builds this URL from `environment.keycloakUrl`, the `AUTH_CONFIG_ID` constant (`'inboxhero-web'`), and `window.location.origin` for the redirect URI (must be URL-encoded with `encodeURIComponent`).
+- For signal-based auth route detection in `AppComponent`: inject `Router`, use `toSignal(router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => e.urlAfterRedirects)), { initialValue: router.url })` to get the current URL as a signal, then `computed(() => url().startsWith('/login') || ...)` for `isAuthRoute`. No async pipe or manual subscribe needed.
+- Auth routes (`/login`, `/auth`, `/select-tenant`) must suppress both the sidebar component (via `@if (!isAuthRoute())`) and the sidebar layout offset (via `[class.sidebar-collapsed]="!isSidebarOpen || isAuthRoute()"`).
+
+
 ### 2026 — Auth console.log cleanup (auth flow review)
 
 - `tenant-selector.guard.ts` and `auth-callback.component.ts` both had `accessToken` variables used exclusively for console.log debugging. After removing the logs, both variables were dead and removed.

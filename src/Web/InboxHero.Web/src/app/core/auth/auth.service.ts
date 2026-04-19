@@ -3,6 +3,7 @@ import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { BehaviorSubject } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { AUTH_CONFIG_ID } from './auth.config';
+import { environment } from '../../../environments/environment';
 
 export interface MembershipClaim {
   tid: string;
@@ -55,6 +56,14 @@ export class AuthService {
 
   login(): void {
     this.oidc.authorize(AUTH_CONFIG_ID);
+  }
+
+  register(): void {
+    const authority = `${environment.keycloakUrl}/realms/inboxhero`;
+    const clientId = AUTH_CONFIG_ID;
+    const redirectUri = encodeURIComponent(`${window.location.origin}/auth/callback`);
+    const url = `${authority}/protocol/openid-connect/registrations?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid`;
+    window.location.href = url;
   }
 
   logout(): void {

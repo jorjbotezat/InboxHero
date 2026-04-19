@@ -1,10 +1,12 @@
 <div class="app-container">
-  <app-sidebar 
-    [isOpen]="isSidebarOpen" 
-    (toggle)="toggleSidebar()">
-  </app-sidebar>
+  @if (!isAuthRoute()) {
+    <app-sidebar 
+      [isOpen]="isSidebarOpen" 
+      (toggle)="toggleSidebar()">
+    </app-sidebar>
+  }
   
-  <main class="main-content" [class.sidebar-collapsed]="!isSidebarOpen">
+  <main class="main-content" [class.sidebar-collapsed]="!isSidebarOpen || isAuthRoute()">
     <router-outlet></router-outlet>
   </main>
 </div>

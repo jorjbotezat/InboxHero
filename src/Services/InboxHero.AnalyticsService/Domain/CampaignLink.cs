@@ -2,6 +2,11 @@
 
 public sealed class CampaignLink : Entity
 {
+    // Private parameterless constructor for EF Core materialization
+    #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor
+    private CampaignLink() { }
+    #pragma warning restore CS8618
+
     public CampaignLink(Guid id, Guid tenantId, Guid campaignId, string originalUrl, int position)
     {
         if (id == Guid.Empty)

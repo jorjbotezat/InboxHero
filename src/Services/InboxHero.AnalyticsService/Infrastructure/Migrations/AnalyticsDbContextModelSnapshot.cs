@@ -17,12 +17,44 @@ namespace InboxHero.AnalyticsService.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.2")
+                .HasAnnotation("ProductVersion", "10.0.6")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("InboxHero.AnalyticsService.Domain.AnalyticsEvent", b =>
+            modelBuilder.Entity("InboxHero.AnalyticsService.Domain.CampaignLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OriginalUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("OriginalUrl");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id", "TenantId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "CampaignId");
+
+                    b.HasIndex("TenantId", "CampaignId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("CampaignLinks");
+                });
+
+            modelBuilder.Entity("InboxHero.AnalyticsService.Infrastructure.ReadModels.AnalyticsEvent", b =>
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(200)
@@ -71,38 +103,7 @@ namespace InboxHero.AnalyticsService.Infrastructure.Migrations
                     b.ToTable("AnalyticsEvents");
                 });
 
-            modelBuilder.Entity("InboxHero.AnalyticsService.Domain.CampaignLink", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("CampaignId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("OriginalUrl")
-                        .IsRequired()
-                        .HasMaxLength(2048)
-                        .HasColumnType("character varying(2048)");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id", "TenantId");
-
-                    b.HasIndex("TenantId");
-
-                    b.HasIndex("TenantId", "CampaignId");
-
-                    b.HasIndex("TenantId", "CampaignId", "Position")
-                        .IsUnique();
-
-                    b.ToTable("CampaignLinks");
-                });
-
-            modelBuilder.Entity("InboxHero.AnalyticsService.Domain.CampaignRecipient", b =>
+            modelBuilder.Entity("InboxHero.AnalyticsService.Infrastructure.ReadModels.CampaignRecipient", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -134,7 +135,7 @@ namespace InboxHero.AnalyticsService.Infrastructure.Migrations
                     b.ToTable("CampaignRecipients");
                 });
 
-            modelBuilder.Entity("InboxHero.AnalyticsService.Domain.CampaignSnapshot", b =>
+            modelBuilder.Entity("InboxHero.AnalyticsService.Infrastructure.ReadModels.CampaignSnapshot", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()

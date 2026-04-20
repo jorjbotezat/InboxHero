@@ -37,7 +37,8 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                     b.Property<string>("InviteeEmail")
                         .IsRequired()
                         .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("InviteeEmail");
 
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("datetime2");
@@ -105,7 +106,8 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                     b.Property<string>("UserEmail")
                         .IsRequired()
                         .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("UserEmail");
 
                     b.Property<string>("UserId")
                         .IsRequired()

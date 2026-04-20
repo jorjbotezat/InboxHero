@@ -2,4 +2,36 @@
 
 > Learnings and context accumulated from working on InboxHero.
 
-*No history recorded yet. This file will be updated as the agent works on the project.*
+## Learnings
+
+### EF Core Value Object Conversions (2025-04-20)
+
+**Services and Patterns:**
+- **TenantManagementService** (SQL Server): Uses inline entity configuration in `TenantManagementDbContext.OnModelCreating()` rather than separate `IEntityTypeConfiguration<T>` files
+- **AnalyticsService** (PostgreSQL): Uses separate `IEntityTypeConfiguration<T>` files per entity in `Infrastructure/DbContexts/`
+
+**Value Converter Pattern for Single-Property Value Objects:**
+```csharp
+builder.Property(e => e.EmailAddress)
+    .HasConversion(
+        v => v.Value,           // to database: extract string
+        v => new EmailAddress(v)) // from database: construct VO
+    .HasColumnName("EmailAddress")
+    .IsRequired()
+    .HasMaxLength(200);
+```
+
+**Constructor Binding with Value Objects:**
+When an entity has a constructor that takes a `string` parameter but the property is a value object (e.g., `HttpUrl`), EF Core cannot bind the constructor parameter. Solutions:
+1. Add a `private` parameterless constructor (preferred for EF materialization)
+2. Use shadow properties (complex, not recommended)
+3. Configure custom factory (overkill for simple cases)
+
+**Migration Outcomes:**
+- `TenantManagementService`: `20260419204907_DomainValueObjects` — no schema changes (value converters transparent)
+- `AnalyticsService`: `20260420062746_DomainValueObjects` — no schema changes (value converters transparent)
+- Value converters that store the same column type (string → string) don't generate schema migrations
+
+**Namespace Changes:**
+- AnalyticsService moved `AnalyticsEvent`, `CampaignSnapshot`, `CampaignRecipient` from `Domain/` to `Infrastructure/ReadModels/`
+- GlobalUsings.cs already included the new namespace, so entity configurations didn't need updates

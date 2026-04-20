@@ -35,3 +35,5 @@ When an entity has a constructor that takes a `string` parameter but the propert
 **Namespace Changes:**
 - AnalyticsService moved `AnalyticsEvent`, `CampaignSnapshot`, `CampaignRecipient` from `Domain/` to `Infrastructure/ReadModels/`
 - GlobalUsings.cs already included the new namespace, so entity configurations didn't need updates
+
+**2026-04-20 (team update):** Domain audit decisions merged into `.squad/decisions.md`. All three migration outcomes documented. Backend and Domain agents completed integration work. All decisions documented: domain-audit-findings, domain-audit-implementation, domain-value-objects, backend-tenant-aggregate-boundary, backend-vo-handler-updates, data-vo-ef-conversions. PR squad/domain-analysis ready for review.

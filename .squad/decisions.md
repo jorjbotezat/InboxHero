@@ -1,4 +1,4 @@
-﻿# Decisions
+# Decisions
 
 > Team decisions that affect the whole squad. Agents read this before starting work.
 
@@ -899,4 +899,471 @@ With Switch Tenant removed, the sidebar no longer needs Router, AuthService, or 
 - shared/components/sidebar/sidebar.component.html — removed Switch Tenant button
 - eatures/settings/settings.component.ts — added isPlatformAdmin, Router, switchTenant()
 - eatures/settings/settings.component.html — added Platform Administration card
+
+
+---
+
+# Domain Audit Findings — Not All Services Need Domain Layers
+
+**By:** Domain Modeling Agent  
+**Date:** 2026-04-19  
+**Context:** Comprehensive domain modeling audit across all InboxHero microservices
+
+## Decision
+
+Not all microservices require a domain layer. CQRS read-side projection services and pure orchestration services may intentionally lack domain models. Services should not have "Domain" folders containing only DTOs, read models, or projection documents — these are infrastructure concerns.
+
+## Rationale
+
+During the domain audit, three distinct service patterns emerged:
+
+1. **Domain-rich services** (ContactManagementApi, TenantManagementService, EmailTemplateService, CampaignService) — These have complex business rules, invariants, state transitions, and aggregate boundaries. They correctly use domain entities, value objects, and domain events.
+
+2. **CQRS read-side services** (EngagementProjectionService, potentially AnalyticsService) — These consume Kafka events and project them into query-optimized stores (Elasticsearch, PostgreSQL materialized views). They have no business logic, only data transformation. Their "domain" folders contain projection documents or read models, not true domain entities.
+
+3. **Pure orchestration services** (EmailSendingService) — These coordinate infrastructure components (Akka.NET actors, SMTP, Redis) without complex business logic. Actor messages are commands/DTOs, not domain entities.
+
+Services in categories 2 and 3 do not benefit from domain modeling. Forcing a domain layer where none exists leads to:
+- Anemic domain models (public setters, no behavior)
+- Misnamed folders (calling projection documents "domain entities")
+- Confusion about DDD boundaries
+- Over-engineering
+
+## Pattern
+
+### For CQRS read-side services:
+- Folder structure: `Infrastructure/Projections/` or `Infrastructure/ReadModels/`
+- No domain layer required
+- Projection documents are immutable records or DTOs
+- No domain events (they consume events, don't produce domain events)
+
+### For orchestration services:
+- Folder structure: `Infrastructure/Actors/` (for Akka.NET), `Application/Commands/`, etc.
+- No domain layer required unless business complexity emerges
+- Messages/commands are DTOs, not domain entities
+
+### For domain-rich services:
+- Folder structure: `Domain/` with aggregates, entities, value objects, domain events
+- Follow DDD tactical patterns strictly
+- Use ContactManagementApi as reference implementation
+
+## Impact
+
+- **EngagementProjectionService**: Rename `Domain/` to `Projections/` or move to `Infrastructure/Elasticsearch/Documents/`
+- **AnalyticsService**: Determine if read models or domain entities. If read models, move to `Infrastructure/ReadModels/`
+- **EmailSendingService**: Document that no domain layer exists by design (orchestration-only service)
+- **Architecture docs**: Clarify which services have/need domain layers and why
+
+## Future Work
+
+- Document this pattern in architecture decision records (ADRs)
+- Create service classification matrix (domain-rich vs. read-side vs. orchestration)
+- Establish guidelines for when to introduce a domain layer in initially domain-free services (e.g., if EmailSendingService gains retry logic/delivery tracking, create an `EmailMessage` aggregate)
+
+## References
+
+- `.squad/agents/domain/domain-audit-plan.md` — full audit findings
+- ContactManagementApi — reference domain model implementation
+- EngagementProjectionService — example of misnamed "Domain" folder (should be Projections)
+- EmailSendingService — example of intentionally domain-free orchestration service
+
+---
+
+### 2026-04-19: Domain audit implementation complete
+
+**By:** Domain (via George)
+
+**What:** Implemented all Priority 1 and Priority 2 domain audit fixes and all value object recommendations across all 8 InboxHero microservices on the `squad/domain-analysis` branch.
+
+#### Value Objects Created
+
+1. **EmailAddress** (`Shared.Kernel/ValueObjects/EmailAddress.cs`)
+   - Moved from ContactManagementApi to Shared.Kernel for cross-service reuse
+   - Validates email format using `System.Net.Mail.MailAddress`
+   - Normalizes to lowercase
+   - Extends `ValueObject` abstract class for equality semantics
+
+2. **FromEmailAddress** (`Shared.Kernel/ValueObjects/FromEmailAddress.cs`)
+   - Composite value object encapsulating sender name + email
+   - Properties: `string Name`, `EmailAddress Email`
+   - Validates name is non-empty and max 200 chars
+   - Extends `ValueObject` for proper equality
+
+3. **HttpUrl** (`Shared.Kernel/ValueObjects/HttpUrl.cs`)
+   - `readonly record struct` for lightweight immutability
+   - Validates HTTP/HTTPS scheme only
+   - Uses `Uri.TryCreate` for parsing validation
+
+#### Domain Entity Updates
+
+- **CampaignService.Campaign**: Added computed `From` property returning `FromEmailAddress` (keeps underlying `FromName` and `FromEmail` properties for backward compatibility with EF Core mappings)
+- **AnalyticsService.CampaignLink**: Changed `OriginalUrl` from `string` to `HttpUrl` (eliminates manual validation)
+- **TenantManagementService.TenantMembership**: Changed `UserEmail` from `string` to `EmailAddress`
+- **TenantManagementService.Invitation**: Changed `InviteeEmail` from `string` to `EmailAddress`
+
+#### Priority 1 Fixes (Structural)
+
+1. **SegmentationService**: Added `IAggregateRoot` marker to `Segment` aggregate
+2. **EngagementProjectionService**: Renamed `Domain/` to `Projections/` (files are Elasticsearch index documents, not domain entities)
+3. **EmailTemplateService**: Moved `ITemplateStorageService`, `IImageStorageService`, `ImageInfo`, `ImageStreamResult` from `Domain/` to `Infrastructure/Storage/` (infrastructure interfaces don't belong in domain layer)
+4. **AnalyticsService**: Moved `AnalyticsEvent`, `CampaignSnapshot`, `CampaignRecipient` from `Domain/` to `Infrastructure/ReadModels/` (anemic POCOs with public setters and no behavior — confirmed as read models, not domain entities)
+
+#### Priority 2 Fixes (Domain Events & Encapsulation)
+
+1. **TenantManagementService — Domain Events**:
+   - Created `InvitationAcceptedDomainEvent` (raised in `Invitation.Accept()`)
+   - Created `InvitationRevokedDomainEvent` (raised in `Invitation.Revoke()`)
+   - Made `Invitation` extend `Entity` and implement `IAggregateRoot` (was a POCO with manual Id/TenantId properties, now inherits from base classes and can raise domain events)
+
+2. **CampaignService — Domain Events & Cache Keys**:
+   - Created `CampaignStatsUpdatedDomainEvent` (raised in `SetStats()`)
+   - `SetStats()` now updates `LastModifiedAt` (was missing)
+   - Moved cache key construction from `Campaign` domain entity to `Infrastructure/Cache/CampaignCacheKeys` static class
+   - Updated `Campaign.Start()` to use `CampaignCacheKeys` helper instead of removed instance properties
+   - Updated `CampaignStartingDomainEventHandler` to use `CampaignCacheKeys` (no longer accesses Campaign properties)
+
+3. **SegmentationService — Immutability & Validation**:
+   - Changed `Criteria.SubCriteria` from `List<Criteria>?` to `IReadOnlyList<Criteria>?` for immutability (Criteria is a tree structure; must be immutable by design)
+   - Moved `ValidCriteriaAttribute` from `Domain/` to `Features/Validation/` (validation attribute used on endpoint DTOs, not a domain concern)
+
+#### Architectural Decisions
+
+- **Value object storage strategy**: For now, kept underlying primitive properties on aggregates (e.g., Campaign still has `FromName` and `FromEmail` as separate properties) and exposed value objects via computed properties. This minimizes breaking changes to EF Core entity configurations and handlers. Backend agent can optionally refactor to use value objects directly with EF Core conversions later.
+- **Cache key construction**: Moved from domain entity properties to a static infrastructure helper class (`CampaignCacheKeys`). Domain events still carry cache keys as strings (part of the event contract), but the keys are now constructed by the domain method (`Start()`) using the infrastructure helper, not stored as instance properties.
+- **Invitation as aggregate root**: Made `Invitation` a proper aggregate root (extends `Entity`, implements `IAggregateRoot`) so it can raise domain events. This aligns with the pattern used by `Tenant` and other aggregates in the codebase.
+
+#### EF Core Changes Needed (Data Agent's Job)
+
+1. **Shared.Kernel — Value Object Conversions**:
+   - No EF Core config needed for `EmailAddress` (uses `ValueObjectJsonConverterFactory` for JSON serialization)
+   - `HttpUrl` is a `readonly record struct` — EF Core will need a value converter if stored directly
+
+2. **CampaignService**:
+   - `Campaign.FromName` and `FromEmail` remain as-is (backward compatible)
+   - Computed `From` property is not mapped (EF Core ignores computed properties by default)
+
+3. **AnalyticsService**:
+   - `CampaignLink.OriginalUrl` changed from `string` to `HttpUrl` — needs `.HasConversion()` to store as string
+
+4. **TenantManagementService**:
+   - `TenantMembership.UserEmail` changed to `EmailAddress` — needs `.HasConversion()` OR `.OwnsOne()` depending on storage preference
+   - `Invitation.InviteeEmail` changed to `EmailAddress` — needs `.HasConversion()` OR `.OwnsOne()`
+   - `Invitation` now extends `Entity` — needs `Ignore(x => x.TenantId)` (self-referential, like Tenant) and `Ignore(x => x.DomainEvents)` (or use `.HasField("_domainEvents").UsePropertyAccessMode(PropertyAccessMode.Field)` if Events table exists)
+
+#### Handler Changes Needed (Backend Agent's Job)
+
+1. **TenantManagementService.CreateInvitationCommand**: Already fixed to wrap `InviteeEmail` string as `EmailAddress` in the handler (line 46: `InviteeEmail = new EmailAddress(request.InviteeEmail)`)
+2. **TenantManagementService**: Other handlers that access `TenantMembership.UserEmail` or `Invitation.InviteeEmail` will need to call `.Value` to unwrap the EmailAddress VO
+3. **CampaignService**: Handlers that reference `campaign.CacheContactsKey`, `campaign.CacheMetadataKey`, etc. have already been updated to use `CampaignCacheKeys` static methods
+4. **AnalyticsService**: Handlers that create or use `CampaignLink.OriginalUrl` will need to wrap/unwrap `HttpUrl` VO
+
+#### Testing Impact
+
+- All changes build successfully with `TreatWarningsAsErrors=true`
+- Unit tests may need updates where EmailAddress, HttpUrl, or FromEmailAddress are now used (constructors now validate format)
+- Integration tests should verify EF Core conversions work correctly once Data agent implements them
+
+#### Git Commits
+
+All work completed on `squad/domain-analysis` branch with 5 commits:
+1. `feat: add EmailAddress, FromEmailAddress, HttpUrl value objects to Shared.Kernel`
+2. `feat: update domain entities to use shared value objects`
+3. `fix: resolve priority 1 DDD violations`
+4. `feat: add missing domain events, fix Criteria immutability, move cache keys to infrastructure`
+5. `fix: resolve compilation errors after domain changes`
+
+**Ready for:** Data agent to implement EF Core value object conversions, Backend agent to update remaining handlers if needed.
+
+---
+
+# Decision: Shared Value Objects in InboxHero.Shared.Kernel
+
+**Date:** 2026-04-19  
+**Status:** Proposed  
+**Decider:** Domain (Domain Modeling Agent)  
+**Context:** Value Object Opportunity Analysis
+
+## Context
+
+During a comprehensive domain audit and value object analysis across all InboxHero services, we identified that the `EmailAddress` value object (currently in `InboxHero.ContactManagementApi`) is needed in multiple services:
+- **ContactManagementApi:** `Contact.Email`
+- **TenantManagementService:** `Invitation.InviteeEmail`, `TenantMembership.UserEmail`
+- **CampaignService:** Potentially `Campaign.FromEmail` (currently validated via `[EmailAddress]` attribute)
+
+Additionally, the concept of a "sender email address" (`FromEmail` + `FromName`) appears consistently across:
+- **CampaignService:** `Campaign.FromEmail` and `Campaign.FromName`
+- **AnalyticsService:** `CampaignSnapshot.FromEmail` and `CampaignSnapshot.FromName` (read model)
+- **EmailSendingService:** `SendEmail.FromEmail` and `SendEmail.FromName` (actor message)
+
+## Decision
+
+We propose the following shared value objects in `InboxHero.Shared.Kernel/ValueObjects/`:
+
+### 1. Move `EmailAddress` to Shared.Kernel (Tier 1 — High Priority)
+
+**Current location:** `InboxHero.ContactManagementApi/Domain/ContactAggregate/EmailAddress.cs`  
+**Target location:** `InboxHero.Shared.Kernel/ValueObjects/EmailAddress.cs`
+
+**Rationale:**
+- Email validation is a cross-cutting domain concern
+- Eliminates duplicated `[EmailAddress]` attribute validation at endpoint level
+- Centralizes RFC email format validation and normalization logic
+- Already well-implemented as a `ValueObject` subclass — just needs to be moved
+
+**Services affected:**
+- ContactManagementApi (update namespace reference)
+- TenantManagementService (use for InviteeEmail, UserEmail)
+- Potentially CampaignService (use for FromEmail)
+
+**Implementation:** Already exists — move file, update namespace to `InboxHero.Shared.Kernel.ValueObjects`, register in `SharedContractsJsonContext` for JSON serialization.
+
+---
+
+### 2. Create `FromEmailAddress` Composite Value Object (Tier 1 — High Priority)
+
+**Location:** `InboxHero.Shared.Kernel/ValueObjects/FromEmailAddress.cs`
+
+**Rationale:**
+- `FromEmail` and `FromName` are always used together as a pair in campaign/email sending contexts
+- Encapsulating them together ensures consistency and prevents partial updates
+- Centralizes "sender" validation logic (email format + name presence)
+
+**Design decision:** Two options proposed:
+
+**Option A (Simple):** Reuse `EmailAddress` for `FromEmail` field only, keep `FromName` as string
+```csharp
+public EmailAddress FromEmail { get; private set; }
+public string FromName { get; private set; }
+```
+
+**Option B (Composite — RECOMMENDED):** Combine into a single value object
+```csharp
+public sealed class FromEmailAddress : ValueObject
+{
+    public string Name { get; }
+    public EmailAddress Email { get; }
+    
+    public FromEmailAddress(string name, string email)
+    {
+        Name = !string.IsNullOrWhiteSpace(name) ? name.Trim() 
+            : throw new ArgumentException("Sender name cannot be empty.", nameof(name));
+        Email = new EmailAddress(email);
+    }
+    
+    protected override IEnumerable<object> GetEqualityComponents()
+    {
+        yield return Name;
+        yield return Email;
+    }
+}
+
+// Usage:
+public FromEmailAddress FromAddress { get; private set; }
+```
+
+**Recommended:** **Option B (composite)** — FromEmail and FromName are semantically a single concept (the email sender). Treating them as a composite value object enforces consistency and makes the domain model more expressive.
+
+**Services affected:**
+- CampaignService (refactor `Campaign` to use `FromEmailAddress` instead of two string properties)
+- AnalyticsService (read model — may keep as strings or project from VO)
+- EmailSendingService (actor messages — may keep as strings or use VO for consistency)
+
+---
+
+### 3. Create `HttpUrl` Value Object (Tier 2 — Nice to Have)
+
+**Location:** `InboxHero.Shared.Kernel/ValueObjects/HttpUrl.cs`
+
+**Rationale:**
+- `CampaignLink.OriginalUrl` is currently validated only via `.Trim()` and non-empty check
+- URL validation (format, scheme) would prevent invalid URLs from being stored
+- Could be useful for other services in the future (image URLs, webhook URLs, etc.)
+
+**Implementation:** Use `readonly record struct` for performance (no heap allocation)
+
+```csharp
+public readonly record struct HttpUrl
+{
+    public string Value { get; }
+    
+    public HttpUrl(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            throw new ArgumentException("URL cannot be null or empty.", nameof(value));
+        
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri))
+            throw new ArgumentException("Invalid URL format.", nameof(value));
+        
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            throw new ArgumentException("URL must use HTTP or HTTPS scheme.", nameof(value));
+        
+        Value = value.Trim();
+    }
+    
+    public override string ToString() => Value;
+}
+```
+
+**Services affected:**
+- AnalyticsService (`CampaignLink.OriginalUrl`)
+
+**Priority:** Medium — improves validation but not critical.
+
+---
+
+## Consequences
+
+### Positive
+- ✅ Centralizes email validation logic across all services
+- ✅ Eliminates duplicated `[EmailAddress]` attribute validation at endpoints
+- ✅ Enforces domain invariants at construction time (invalid state is impossible)
+- ✅ Makes domain model more expressive (`FromEmailAddress` is clearer than two separate strings)
+- ✅ Shared value objects in Shared.Kernel follow established DDD patterns in the codebase
+
+### Negative
+- ⚠️ Requires refactoring `Campaign` aggregate to use composite VO (breaking change to entity structure)
+- ⚠️ EF Core configuration needs `OwnsOne` for composite value objects (more complex mapping)
+- ⚠️ JSON serialization needs explicit registration in `SharedContractsJsonContext`
+- ⚠️ Read models (AnalyticsService) may need projection logic to flatten `FromEmailAddress` back to two columns
+
+### Neutral
+- 🔹 Value objects add one level of indirection (constructor call instead of direct string assignment)
+- 🔹 Shared.Kernel grows in scope (acceptable — this is exactly what Shared.Kernel is for)
+
+---
+
+## Alternatives Considered
+
+### Alternative 1: Keep validation attributes at endpoints
+**Rejected because:**
+- Validation attributes are application-layer concerns, not domain
+- Domain entities can be constructed in invalid states if attributes are bypassed
+- Validation logic is scattered across endpoints instead of centralized
+
+### Alternative 2: Create `NonEmptyString` value object for all string properties
+**Rejected because:**
+- Over-engineering — most strings (Name, Subject, Description) have no format rules beyond non-empty
+- Simple guard clauses (`ArgumentException.ThrowIfNullOrWhiteSpace`) are sufficient and more readable
+- Would add ceremony without clear benefit
+
+### Alternative 3: Use `readonly record struct` for `EmailAddress`
+**Rejected because:**
+- `EmailAddress` already extends `ValueObject` base class (works well)
+- Switching to struct would require manually implementing equality for multi-property VOs
+- Structs can't inherit from classes (would lose `ValueObject` abstraction)
+- Performance gain is negligible for email addresses (not hot path)
+
+---
+
+## Implementation Checklist
+
+If this decision is accepted:
+
+- [ ] Move `EmailAddress.cs` from ContactManagementApi to `Shared.Kernel/ValueObjects/`
+- [ ] Update namespace to `InboxHero.Shared.Kernel.ValueObjects`
+- [ ] Register in `SharedContractsJsonContext` for JSON serialization
+- [ ] Update ContactManagementApi to reference shared VO (namespace change)
+- [ ] Update TenantManagementService to use `EmailAddress` for InviteeEmail, UserEmail
+- [ ] Create `FromEmailAddress` composite VO in Shared.Kernel (if Option B chosen)
+- [ ] Refactor `Campaign` to use `FromEmailAddress` instead of `FromEmail + FromName` strings
+- [ ] Update CampaignService EF Core configuration to use `OwnsOne` for `FromEmailAddress`
+- [ ] Update CampaignService handlers and endpoints to work with composite VO
+- [ ] Update AnalyticsService `CampaignSnapshot` projection (decide if read model keeps strings or uses VO)
+- [ ] (Optional) Create `HttpUrl` value object and refactor `CampaignLink.OriginalUrl`
+
+---
+
+## Open Questions for Architecture Team
+
+1. **FromEmailAddress design:** Do we prefer Option A (simple reuse of EmailAddress) or Option B (composite value object)? Recommend Option B for semantic clarity.
+
+2. **Read model handling:** Should AnalyticsService `CampaignSnapshot` (PostgreSQL read model) use the `FromEmailAddress` VO, or keep two string columns and project from the VO? Recommend keeping strings in read models for query simplicity.
+
+3. **Actor message DTOs:** Should EmailSendingService actor messages (`SendEmail`) use the `FromEmailAddress` VO for consistency, or keep DTOs as simple strings? Recommend keeping DTOs simple unless actors need to enforce domain validation.
+
+4. **HttpUrl priority:** Should we implement `HttpUrl` now (Tier 2) or defer until we have more URL validation needs across services? Recommend defer — low priority.
+
+---
+
+**Next steps:** Await Architecture team decision. If approved, Domain agent will implement Phase 1 (move EmailAddress) and Phase 2 (create FromEmailAddress) as separate PRs.
+
+---
+
+# Decision: TenantMembership must be added through Tenant.AddMembership()
+
+**Date:** 2026-04-19  
+**Author:** Backend (Copilot)  
+**Context:** PR #45 — Architect review raised that direct `db.TenantMemberships.Add()` bypasses the aggregate boundary.
+
+## Decision
+
+`TenantMembership` must always be added through `Tenant.AddMembership(userId, email, roles)`, never by calling `db.TenantMemberships.Add()` directly.
+
+## Rationale
+
+- `Tenant` is the aggregate root. Memberships are part of its consistency boundary.
+- Direct DbSet writes bypass invariant enforcement and domain event emission.
+- EF Core is configured to populate `Tenant._memberships` via the backing field — the collection is only exposed as `IReadOnlyList<TenantMembership>`.
+
+## Pattern
+
+```csharp
+var tenant = await db.Tenants
+    .Include(t => t.Memberships)
+    .FirstOrDefaultAsync(t => t.Id == tenantId, ct)
+    ?? throw new NotFoundException(...);
+
+tenant.AddMembership(userId, email, roles);
+await db.SaveChangesAsync(ct);
+```
+
+## Affected Files
+
+- `Domain/Tenant.cs` — `AddMembership()` method + `_memberships` backing field
+- `Infrastructure/DbContexts/TenantManagementDbContext.cs` — `.HasField("_memberships").UsePropertyAccessMode(PropertyAccessMode.Field)`
+- `Features/Invitations/AcceptInvitation/AcceptInvitationCommand.cs` — updated to load tenant first
+
+---
+
+### 2026-04-19 22:48: Handler updates for domain value objects
+
+**By:** Backend
+
+**What:** Updated handlers after Domain implemented EmailAddress/HttpUrl/FromEmailAddress value objects
+
+**Changes:**
+- `TenantManagementService/Features/Tenants/GetMembers/GetMembersQuery.cs` — Added `.Value` to `m.UserEmail` in EF Core projection for `TenantMemberResponse`
+- `TenantManagementService/Features/Invitations/AcceptInvitation/AcceptInvitationCommand.cs` — Added `.Value` to `invitation.InviteeEmail` when building Keycloak user query URL
+- `AnalyticsService/Features/Links/TrackClick/TrackClickEndpoint.cs` — Added `.Value` to `link.OriginalUrl` in two places: response DTO (`AnalyticsEventIngested.Url`) and redirect return statement
+
+**Patterns established:**
+- Use `.Value` to unwrap `EmailAddress`/`HttpUrl` value objects in handlers when:
+  - Building EF Core projections (`.Select(m => new Response(m.Field.Value))`)
+  - Passing to URI escaping/building (`Uri.EscapeDataString(email.Value)`)
+  - Returning from redirect endpoints (`TypedResults.Redirect(url.Value)`)
+  - Constructing response DTOs with string properties
+- Both value objects have implicit string conversions, but EF Core projections and explicit string operations require `.Value`
+- JSON serialization is handled by `ValueObjectJsonConverterFactory` — no manual context registration needed
+
+---
+
+### 2026-04-20 08:28: EF Core value converter configs for domain VOs
+
+**By:** Data  
+**What:** Added `HasConversion()` configurations for `EmailAddress` and `HttpUrl` value objects introduced by Domain  
+**Migrations created:**
+- `TenantManagementService`: `20260419204907_DomainValueObjects` (no schema changes)
+- `AnalyticsService`: `20260420062746_DomainValueObjects` (no schema changes)
+
+**Schema changes:** None. Value converters store VOs as strings with the same column name and type as before. The conversions are transparent to the database schema.
+
+**Pattern:** `HasConversion(v => v.Value, v => new VO(v))` for single-property value objects
+
+**Constructor Binding Fix:**  
+`CampaignLink` had a constructor expecting `string originalUrl` but property was `HttpUrl OriginalUrl`. EF Core couldn't bind the constructor parameter. Fixed by adding a private parameterless constructor to `CampaignLink` for EF materialization (standard pattern for entities with constructors).
+
+**Entity Type Configuration Styles:**
+- `TenantManagementService`: Inline configuration in `DbContext.OnModelCreating()`
+- `AnalyticsService`: Separate `IEntityTypeConfiguration<T>` files per entity
+- Both patterns work; AnalyticsService pattern is more modular for complex configurations
 

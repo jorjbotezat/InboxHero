@@ -1,0 +1,21 @@
+h2[mat-dialog-title] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subtitle {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+mat-spinner {
+  display: inline-block;
+}

@@ -26,4 +26,11 @@ export class TeamService {
   removeMember(tenantId: string, userId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/tenants/${tenantId}/members/${userId}`);
   }
+
+  updateMemberRoles(tenantId: string, userId: string, roles: string[]): Observable<void> {
+    return this.http.put<void>(
+      `${this.baseUrl}/tenants/${tenantId}/members/${userId}/roles`,
+      { roles }
+    );
+  }
 }

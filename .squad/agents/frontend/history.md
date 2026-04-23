@@ -34,8 +34,24 @@
 - `src/Web/InboxHero.Web/src/app/features/templates/template-image-url.util.ts` now centralizes public image URL normalization so the editor, image library, and saved Unlayer designs all use the current public API origin consistently instead of mixing relative `/images/...` paths with baked-in older hosts.
 - The Angular client does **not** call bare `/api/images`; it calls authenticated `/api/templates/images` for metadata and then public `/api/images/{tenantId}/{imageId}` for the asset itself. If a deployed environment still returns `401` for image assets, it is behind the current anonymous gateway image-route config rather than dropping auth in the browser.
 
+
+### 2026-04-23 — Team role management UI (Edit Roles dialog + PlatformAdmin access)
 
-📌 Team update (2026-04-18T20:17:08Z): Merged decisions on standalone dialog opener pattern and regression testing approach — decided by Frontend, Testing
+- `isTenantOwner` signal in `team-list.component.ts` was renamed to `canManageTeam`.
+  The check now includes both `TenantOwner` and `PlatformAdmin` roles, because PlatformAdmin
+  selects a tenant at login and carries `X-Tenant-Id` for the whole session — same flow as TenantOwner.
+- `TeamService.updateMemberRoles(tenantId, userId, roles)` added — a `PUT` to
+  `/tenant-management/tenants/{tenantId}/members/{userId}/roles` with `{ roles }` body.
+- `EditRolesDialogComponent` created at `features/team/edit-roles/`. Receives a `TeamMember` via
+  `MAT_DIALOG_DATA`, exposes role checkboxes via a `signal<RoleOption[]>`, uses `computed()` for
+  `selectedRoles`, and saves with `teamService.updateMemberRoles()`. Save button is disabled while
+  submitting or when no roles are selected.
+- Error callbacks in `team-list.component.ts` (`loadMembers`, `removeMember`) were cleaned up to
+  only reset loading state — the global `errorInterceptor` already shows the error toast, so
+  component-level `notifications.error()` calls were removed to prevent duplicate toasts.
+  Same pattern applied to `EditRolesDialogComponent.save()` error callback.
+- The access-denied message now reads "TenantOwner or PlatformAdmin role".
+
 
 ### 2026-04-19 — EditorConfig rules cleanup code review
 

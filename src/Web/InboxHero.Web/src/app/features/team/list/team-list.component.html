@@ -1,7 +1,7 @@
-@if (!isTenantOwner()) {
+@if (!canManageTeam()) {
   <mat-card>
     <mat-card-content>
-      <p>You need the TenantOwner role to manage team members.</p>
+      <p>You need the TenantOwner or PlatformAdmin role to manage team members.</p>
     </mat-card-content>
   </mat-card>
 } @else {
@@ -43,6 +43,13 @@
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef>Actions</th>
             <td mat-cell *matCellDef="let member">
+              <button
+                mat-icon-button
+                color="primary"
+                (click)="openEditRolesDialog(member)"
+                matTooltip="Edit roles">
+                <mat-icon>manage_accounts</mat-icon>
+              </button>
               <button
                 mat-icon-button
                 color="warn"

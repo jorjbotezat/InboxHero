@@ -1,0 +1,32 @@
+<h2 mat-dialog-title>
+  <mat-icon>manage_accounts</mat-icon>
+  Edit Roles — {{ member.userEmail }}
+</h2>
+
+<mat-dialog-content>
+  <p class="subtitle">Select the roles this member should have.</p>
+  <div class="roles-list">
+    @for (role of roleOptions(); track role.value) {
+      <mat-checkbox
+        [checked]="role.selected"
+        (change)="toggleRole(role)">
+        {{ role.label }}
+      </mat-checkbox>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()" [disabled]="isSubmitting()">Cancel</button>
+  <button
+    mat-raised-button
+    color="primary"
+    (click)="save()"
+    [disabled]="isSubmitting() || selectedRoles().length === 0">
+    @if (isSubmitting()) {
+      <mat-spinner diameter="20"></mat-spinner>
+    } @else {
+      Save
+    }
+  </button>
+</mat-dialog-actions>

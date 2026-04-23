@@ -14,6 +14,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { InviteMemberDialogComponent } from '../invite/invite-member-dialog.component';
+import { EditRolesDialogComponent } from '../edit-roles/edit-roles-dialog.component';
 
 @Component({
   selector: 'app-team-list',
@@ -39,13 +40,15 @@ export class TeamListComponent implements OnInit {
 
   members = signal<TeamMember[]>([]);
   isLoading = signal(false);
-  isTenantOwner = signal(false);
+  canManageTeam = signal(false);
 
   displayedColumns = ['userEmail', 'roles', 'actions'];
 
   ngOnInit(): void {
-    this.isTenantOwner.set(this.authService.hasRole('TenantOwner'));
-    if (this.isTenantOwner()) {
+    this.canManageTeam.set(
+      this.authService.hasRole('TenantOwner') || this.authService.hasRole('PlatformAdmin')
+    );
+    if (this.canManageTeam()) {
       this.loadMembers();
     }
   }
@@ -63,7 +66,6 @@ export class TeamListComponent implements OnInit {
           this.isLoading.set(false);
         },
         error: () => {
-          this.notifications.error('Failed to load team members');
           this.isLoading.set(false);
         }
       });
@@ -102,10 +104,21 @@ export class TeamListComponent implements OnInit {
             this.loadMembers();
             this.notifications.success('Team member removed');
           },
-          error: () => {
-            this.notifications.error('Failed to remove team member');
-          }
+          error: () => {}
         });
+      }
+    });
+  }
+
+  openEditRolesDialog(member: TeamMember): void {
+    const dialogRef = this.dialog.open(EditRolesDialogComponent, {
+      width: '400px',
+      data: member
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.loadMembers();
       }
     });
   }

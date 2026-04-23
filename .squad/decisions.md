@@ -632,6 +632,64 @@ Use `git diff HEAD -- <file>` and visually inspect changed lines. For security-c
 git show HEAD~1:<file> | Select-String -Pattern "<critical-method>" -Context 3,3
 git show HEAD:<file> | Select-String -Pattern "<critical-method>" -Context 3,3
 ```
+
+---
+
+### 2026-04-23: UpdateMemberRoles Vertical Slice
+
+**By:** Backend Engineering Agent
+
+**Decision:** Implemented a new vertical slice `Features/Tenants/UpdateMemberRoles/` in `TenantManagementService` to allow tenant owners to update the roles assigned to a tenant member.
+
+**Endpoint:**
+```
+PUT /tenants/{tenantId:guid}/members/{userId}/roles
+Authorization: RequiresTenantOwner
+Body: { "roles": ["CampaignManager", "TemplateDesigner"] }
+Response: 204 No Content
+```
+
+**Design Notes:**
+1. **Roles live only in the local DB** — Fine-grained tenant roles (`CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`, `TenantOwner`) are stored exclusively in `TenantMembership.Roles` (SQL Server). No Keycloak realm-role assignment is performed.
+2. **Validation via `BadRequestException`** — GlobalUsings imports both `System.ComponentModel.DataAnnotations` and `InboxHero.Shared.Exceptions`, making `ValidationException` ambiguous. `BadRequestException` is unambiguous and semantically correct, mapping to HTTP 400.
+3. **Allowed roles validated against `InboxHeroRoles` constants** — Handler maintains a `HashSet<string> AllowedRoles` populated from `InboxHeroRoles` constants, ensuring role validation is always consistent.
+4. **Tenant context guard** — Endpoint validates `tenantId` (route param) against `tenantContext.TenantId` before dispatching, consistent with `GetMembersEndpoint` and `RemoveMemberEndpoint`.
+
+**Files Created:**
+- `Features/Tenants/UpdateMemberRoles/UpdateMemberRolesCommand.cs` — `UpdateMemberRolesRequest` DTO + `UpdateMemberRolesCommand` IRequest + `UpdateMemberRolesHandler`
+- `Features/Tenants/UpdateMemberRoles/UpdateMemberRolesEndpoint.cs` — `IEndpoint` mapping
+
+**Build Status:** 0 errors, 0 warnings
+
+**Session:** 2026-04-23T17-52-55Z-user-management-roles
+
+---
+
+### 2026-04-23: Frontend Role Management UI
+
+**By:** Frontend Engineering Agent
+
+**Decision:** Extended the Team page to support role management for both `TenantOwner` and `PlatformAdmin` users, adding in-place role editing via `EditRolesDialogComponent`.
+
+**Key Decisions:**
+1. **`canManageTeam` replaces `isTenantOwner`** — Signal returns `true` for both `TenantOwner` and `PlatformAdmin` roles. PlatformAdmin users select a tenant at login and carry `X-Tenant-Id` for their entire session, giving them the same access flow.
+2. **`TeamService.updateMemberRoles` endpoint** — Calls `PUT /tenant-management/tenants/{tenantId}/members/{userId}/roles` with full role array replacement (not a patch).
+3. **`EditRolesDialogComponent`** — Standalone component, signals-based, receives `TeamMember` via `MAT_DIALOG_DATA`. Role options managed as `signal<RoleOption[]>` with `computed()` for selected subset. Closes with `true` on success (triggering `loadMembers()` refresh), `false` on cancel.
+4. **Error notification hygiene** — Component-level `notifications.error()` calls not used in error callbacks. Global `errorInterceptor` already shows error toast for every failed HTTP request; duplicate toasts would result.
+
+**Files Created:**
+- `features/team/edit-roles/edit-roles-dialog.component.ts` — dialog logic with role option management
+- `features/team/edit-roles/edit-roles-dialog.component.html` — template with Material Form and role checkboxes
+- `features/team/edit-roles/edit-roles-dialog.component.scss` — minimal styling
+
+**Files Modified:**
+- `team.service.ts` — added `updateMemberRoles()`
+- `team-list.component.ts` — renamed `isTenantOwner` → `canManageTeam`, added `openEditRolesDialog()`
+- `team-list.component.html` — updated guard conditions, added Edit Roles button
+
+**Build Status:** Angular build exit code 0
+
+**Session:** 2026-04-23T17-52-55Z-user-management-roles
 If both outputs match (modulo whitespace), the change is safe.
 
 **Outcome:**  

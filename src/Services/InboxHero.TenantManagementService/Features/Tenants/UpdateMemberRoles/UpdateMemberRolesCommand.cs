@@ -20,6 +20,11 @@ public sealed class UpdateMemberRolesHandler(
 
     public async Task Handle(UpdateMemberRolesCommand request, CancellationToken ct)
     {
+        if (request.Roles is null || request.Roles.Length == 0)
+        {
+            throw new BadRequestException("Roles must not be null or empty. Provide at least one role.");
+        }
+
         var membership = await db.TenantMemberships
             .FirstOrDefaultAsync(m => m.TenantId == request.TenantId && m.UserId == request.UserId, ct)
             ?? throw new NotFoundException($"Membership for user {request.UserId} in tenant {request.TenantId} not found");
@@ -27,7 +32,7 @@ public sealed class UpdateMemberRolesHandler(
         var invalidRoles = request.Roles.Where(r => !AllowedRoles.Contains(r)).ToArray();
         if (invalidRoles.Length > 0)
         {
-            throw new BadRequestException($"Invalid roles: {string.Join(", ", invalidRoles)}. Allowed roles are: {string.Join(", ", AllowedRoles)}");
+            throw new BadRequestException($"Invalid roles: {string.Join(", ", invalidRoles)}. Allowed roles are: {string.Join(", ", AllowedRoles.OrderBy(role => role, StringComparer.Ordinal))}");
         }
 
         membership.UpdateRoles(request.Roles);

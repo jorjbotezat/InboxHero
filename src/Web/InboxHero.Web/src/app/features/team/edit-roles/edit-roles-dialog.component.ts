@@ -8,12 +8,7 @@ import { TeamService } from '../team.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { TeamMember } from '../models/team-member.model';
-
-interface RoleOption {
-  value: string;
-  label: string;
-  selected: boolean;
-}
+import { ROLE_OPTIONS, RoleOption } from '../team-roles';
 
 @Component({
   selector: 'app-edit-roles-dialog',
@@ -29,13 +24,9 @@ export class EditRolesDialogComponent {
   private notifications = inject(NotificationService);
   member = inject<TeamMember>(MAT_DIALOG_DATA);
 
-  roleOptions = signal<RoleOption[]>([
-    { value: 'CampaignManager', label: 'Campaign Manager', selected: this.member.roles.includes('CampaignManager') },
-    { value: 'TemplateDesigner', label: 'Template Designer', selected: this.member.roles.includes('TemplateDesigner') },
-    { value: 'ContactManager', label: 'Contact Manager', selected: this.member.roles.includes('ContactManager') },
-    { value: 'Analyst', label: 'Analyst', selected: this.member.roles.includes('Analyst') },
-    { value: 'TenantOwner', label: 'Tenant Owner', selected: this.member.roles.includes('TenantOwner') }
-  ]);
+  roleOptions = signal(
+    ROLE_OPTIONS.map(r => ({ ...r, selected: this.member.roles.includes(r.value) }))
+  );
 
   isSubmitting = signal(false);
 

@@ -10,12 +10,7 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { TeamService } from '../team.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/services/notification.service';
-
-interface RoleOption {
-  value: string;
-  label: string;
-  selected: boolean;
-}
+import { ROLE_OPTIONS, RoleOption } from '../team-roles';
 
 @Component({
   selector: 'app-invite-member-dialog',
@@ -44,13 +39,9 @@ export class InviteMemberDialogComponent {
     email: ['', [Validators.required, Validators.email]]
   });
 
-  roleOptions = signal<RoleOption[]>([
-    { value: 'CampaignManager', label: 'Campaign Manager', selected: false },
-    { value: 'TemplateDesigner', label: 'Template Designer', selected: false },
-    { value: 'ContactManager', label: 'Contact Manager', selected: false },
-    { value: 'Analyst', label: 'Analyst', selected: false },
-    { value: 'TenantOwner', label: 'Tenant Owner', selected: false }
-  ]);
+  roleOptions = signal(
+    ROLE_OPTIONS.map(r => ({ ...r, selected: false }))
+  );
 
   invitationUrl = signal<string | null>(null);
   isSubmitting = signal(false);

@@ -17,7 +17,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         // Server-side error
         switch (error.status) {
           case 400:
-            errorMessage = error.error?.message || 'Bad request';
+            errorMessage = error.error?.detail ?? error.error?.title ?? error.error?.message ?? 'Bad request';
             break;
           case 401:
             errorMessage = 'Unauthorized access';

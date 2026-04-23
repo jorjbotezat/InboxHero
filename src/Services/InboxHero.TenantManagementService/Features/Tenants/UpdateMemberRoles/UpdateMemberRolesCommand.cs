@@ -1,7 +1,5 @@
 namespace InboxHero.TenantManagementService.Features.Tenants.UpdateMemberRoles;
 
-public sealed record UpdateMemberRolesRequest(string[] Roles);
-
 public sealed record UpdateMemberRolesCommand(
     Guid TenantId,
     string UserId,

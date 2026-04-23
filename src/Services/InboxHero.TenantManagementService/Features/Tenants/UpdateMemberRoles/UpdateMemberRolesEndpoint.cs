@@ -1,5 +1,7 @@
 namespace InboxHero.TenantManagementService.Features.Tenants.UpdateMemberRoles;
 
+public sealed record UpdateMemberRolesRequest(string[] Roles);
+
 public sealed class UpdateMemberRolesEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)

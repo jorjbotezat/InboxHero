@@ -27,6 +27,17 @@
 - JSON source generation for API serialization performance
 - Avoid AuditableEntity fields when not needed
 
+## Slice File Layout (Convention)
+
+Each slice folder contains exactly two files:
+
+| File | Contains |
+|------|----------|
+| `{Operation}Command.cs` / `{Operation}Query.cs` | Command/Query record + Handler only |
+| `{Operation}Endpoint.cs` | Request DTO + IEndpoint implementation |
+
+The **request DTO** (the body shape the HTTP endpoint accepts) lives in the **Endpoint file**, not the Command file. The Command is an internal MediatR contract and does not own HTTP concerns.
+
 ## Boundaries
 
 **I handle:** .NET backend features, API endpoints, MediatR handlers, EF Core, domain models, Cosmos DB operations.

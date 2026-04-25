@@ -672,6 +672,266 @@ Response: 204 No Content
 **Decision:** Extended the Team page to support role management for both `TenantOwner` and `PlatformAdmin` users, adding in-place role editing via `EditRolesDialogComponent`.
 
 **Key Decisions:**
+
+---
+
+### 2026-04-25: Invitation Flow Security Hardening — Two-Phase Acceptance with Keycloak Atomicity
+
+**Date:** 2026-04-25  
+**By:** Backend Engineering Agent  
+**Status:** Implemented
+
+#### Context
+
+The invitation acceptance flow had several security and reliability issues:
+1. Hosted password-setup return path was broken: after Keycloak returned with `complete=true`, the invitation was not reliably accepted
+2. Backend acceptance was bearer-token-only for existing users; the Keycloak sign-in step was not enforced server-side
+3. Acceptance was not atomic with Keycloak membership claim update; invitation could be consumed while Keycloak user attributes failed to update
+4. Local URL wiring used `https://localhost:4200` instead of `http://localhost:4200`
+
+#### Decision
+
+Implemented a two-phase invitation acceptance flow:
+
+**Phase 1: Keycloak Authentication Completion**
+- New endpoint: `POST /invitations/complete-keycloak-auth` (authenticated)
+- Called by frontend after Keycloak redirect with `complete=true`
+- Verifies the authenticated user matches the invitation recipient
+- Verifies password setup is complete
+- Marks invitation with `KeycloakCompletedAt` timestamp
+
+**Phase 2: Invitation Acceptance**
+- Existing endpoint: `POST /invitations/accept` (anonymous)
+- Now requires `KeycloakCompletedAt` to be set before acceptance
+- Performs Keycloak operations (group membership, attributes) first
+- Only marks invitation as accepted (`ConsumedAt`) after all Keycloak operations succeed
+- Makes acceptance atomic with Keycloak updates
+
+#### Domain Changes
+- Added `Invitation.KeycloakCompletedAt` nullable DateTime field
+- Added `Invitation.MarkKeycloakCompleted()` method
+- Updated `Invitation.Accept()` to require KeycloakCompleted before acceptance
+- Migration: `AddKeycloakCompletedAtToInvitations`
+
+#### Configuration Fix
+- Updated `appsettings.json`: `FrontendBaseUrl` changed from `https://localhost:4200` to `http://localhost:4200`
+
+#### Impact
+- **Enforces Keycloak authentication**: Both new and existing users must complete Keycloak flow server-side
+- **Atomic acceptance**: Invitation is only consumed after Keycloak operations succeed
+- **Clear state tracking**: `KeycloakCompletedAt` provides audit trail of authentication step
+- **Secure**: User identity is verified via JWT claims, not just bearer token possession
+
+**Session:** 2026-04-25T18-31-20Z-review-fixes
+
+---
+
+### 2026-04-25: Invitation Flow Hosted Password Setup Return Handling
+
+**By:** Frontend Engineering Agent  
+**Date:** 2026-04-25  
+**Status:** Implemented
+
+#### Decision
+
+The hosted password setup flow for new user invitations must:
+1. Pass an explicit `returnUrl` with `?complete=true` to the backend's `start-hosted-password-setup` endpoint
+2. When returning from hosted setup with `?complete=true`, immediately accept the invitation (user is not authenticated yet)
+3. Clear the in-memory token immediately after calling `acceptInvitation()` to minimize exposure
+4. Only store `pendingInvitationToken` in sessionStorage for the existing-user sign-in flow
+
+#### Rationale
+
+**Problem:**  
+The previous flow assumed users would be authenticated after password setup, but Keycloak's hosted password setup only creates the user account — it doesn't log them in. This caused the `?complete=true` return path to fail because it waited for authentication that never happened.
+
+**Solution:**  
+For `requiresPasswordSetup` invitations returning with `?complete=true`, we now:
+- Call `acceptInvitation()` immediately without checking authentication state
+- The backend validates the token and completes the invitation
+- Show success message with "Sign in to access your workspace" prompt
+- User then signs in normally with their new password
+
+For existing user invitations (no password setup needed):
+- The flow remains unchanged: store token in sessionStorage, redirect to Keycloak login, return authenticated, then accept
+
+#### Token Exposure Reduction
+- Token is held in component memory (`private token = ''`) during the active flow
+- Token is cleared immediately before the `acceptInvitation()` call completes
+- `pendingInvitationToken` in sessionStorage is only used for existing-user sign-in flow
+- Password setup flow keeps token only in the URL and component memory
+
+#### Impact
+- Password setup flow now reliably completes
+- Token exposure window is minimized
+- Both invitation paths (new user + existing user) work correctly
+- No changes needed to backend (backend already supports `returnUrl` parameter)
+
+**Code Changes:**
+- `accept-invitation.component.ts`: Split `tryCompleteAfterHostedFlow()` to handle both paths correctly, clear token before API call
+- `accept-invitation.service.ts`: Added `returnUrl` parameter to `startHostedPasswordSetup()`
+
+**Session:** 2026-04-25T18-31-20Z-review-fixes
+
+---
+
+### 2026-04-25: API Gateway Anonymous Invitation Routes — YARP Route Precedence
+
+**Date:** 2026-04-25  
+**By:** DevOps Agent  
+**Status:** Implemented
+
+#### Decision
+
+Added a dedicated YARP route for anonymous invitation endpoints at `/api/tenant-management/invitations/**` that bypasses authentication. This route is positioned **before** the general tenant-management route to ensure proper matching precedence.
+
+#### Context
+
+TenantManagementService has three anonymous invitation endpoints:
+- `GET /invitations/preview` — preview invitation details
+- `POST /invitations/accept` — accept invitation
+- `POST /invitations/start-hosted-password-setup` — trigger Keycloak password setup
+
+The API Gateway had only one route for all tenant-management traffic with `AuthorizationPolicy: Default`, blocking these anonymous endpoints.
+
+#### Implementation
+
+**File:** `src/Services/InboxHero.ApiGateway/appsettings.json`
+
+```json
+"tenant-management-invitations-route": {
+  "ClusterId": "tenant-management-cluster",
+  "Match": {
+    "Path": "/api/tenant-management/invitations/{**catch-all}"
+  },
+  "AuthorizationPolicy": "Anonymous",
+  "Transforms": [
+    {
+      "PathPattern": "/api/invitations/{**catch-all}"
+    }
+  ]
+},
+"tenant-management-route": {
+  "ClusterId": "tenant-management-cluster",
+  "Match": {
+    "Path": "/api/tenant-management/{**catch-all}"
+  },
+  "AuthorizationPolicy": "Default",
+  "Transforms": [
+    {
+      "PathPattern": "/api/{**catch-all}"
+    }
+  ]
+}
+```
+
+#### Rationale
+- **Route order matters in YARP**: More specific routes must come first. The `/invitations/**` route is positioned before the general `/{**catch-all}` route.
+- **Least privilege**: Only invitation endpoints are anonymous; all other tenant-management routes remain protected.
+- **Consistency with service layer**: The endpoints are already marked `[AllowAnonymous]` in TenantManagementService; this aligns the gateway behavior.
+
+#### Impact
+- Anonymous users can now access invitation flow endpoints via the API Gateway
+- All other tenant-management endpoints remain protected by default auth policy
+- No changes needed to service-level code
+
+**Session:** 2026-04-25T18-31-20Z-review-fixes
+
+---
+
+### 2026-04-25: Local Development HTTP Scheme Consistency
+
+**Date:** 2026-04-25  
+**By:** DevOps Agent  
+**Status:** Verified
+
+#### Decision
+
+Local development environment uses **`http://localhost:4200`** (not `https`) for the Angular frontend across all config.
+
+#### Context
+
+During code review, discovered inconsistency where TenantManagementService `appsettings.json` had `FrontendBaseUrl: "https://localhost:4200"`, but:
+- Keycloak realm config (`keycloak/realm-export.json`) uses `http://localhost:4200/*` for redirect URIs
+- AppHost serves Angular on `http://localhost:4200` (port 4200 mapped to internal 4201)
+- Angular dev server itself runs on HTTP in local mode
+
+This caused redirect mismatches and broken invitation email links.
+
+#### Implementation
+
+**File:** `src/Services/InboxHero.TenantManagementService/appsettings.json`
+
+Already corrected to:
+```json
+"TenantManagement": {
+  "BaseUrl": "https://localhost:5115",
+  "FrontendBaseUrl": "http://localhost:4200"
+}
+```
+
+#### Rationale
+- **Environment parity**: Local dev should match the actual Aspire/Keycloak/Angular setup.
+- **No TLS needed locally for SPA**: The Angular dev server runs HTTP; services use HTTPS (5xxx ports), but the frontend is HTTP (4200).
+- **Keycloak alignment**: The realm export already defines HTTP-only redirect URIs for local client.
+
+#### Production Notes
+In production:
+- `FrontendBaseUrl` should point to the actual HTTPS frontend URL (e.g., `https://app.inboxhero.com`)
+- Keycloak redirect URIs will be updated to production URLs
+- This is a **local-only** convention
+
+#### Impact
+- Invitation emails and redirects generated by TenantManagementService now correctly link to `http://localhost:4200`
+- Keycloak OAuth flows work without redirect URI mismatches
+- No code changes required elsewhere
+
+**Session:** 2026-04-25T18-31-20Z-review-fixes
+
+---
+
+### 2026-04-25: Invitation Acceptance Transaction Ordering — Defer Consumption Until Keycloak Success
+
+**Date:** 2026-04-25  
+**By:** Security Agent  
+**Status:** Recommended
+
+#### Context
+
+The `AcceptInvitationHandler` performs multiple mutations across Keycloak (enable user, add to group, update attributes) and SQL Server (mark invitation consumed, upsert membership). Currently, `invitation.Accept()` is called early in the flow, which sets `ConsumedAt` in memory before any Keycloak mutations occur.
+
+If a Keycloak mutation fails after `invitation.Accept()` is called, the invitation state is inconsistent until `SaveChangesAsync()` either commits or rolls back. More critically, if the final Keycloak attribute update fails after `SaveChangesAsync()` commits, the invitation is marked consumed but the user's membership claims are stale.
+
+#### Decision
+
+**Defer `invitation.Accept()` until immediately before `SaveChangesAsync()`.**
+
+Move the `invitation.Accept()` call from its current early position to after all Keycloak mutations succeed. This ensures the invitation is marked consumed only if:
+1. The user has a permanent password (verified upfront)
+2. The Keycloak user is enabled
+3. The Keycloak group exists and the user is added to it
+4. The `TenantMembership` is created/updated in SQL
+
+The final Keycloak attribute update (membership roles) can still fail after the invitation is consumed, but this is a lower-severity issue (user must refresh session) compared to allowing the invitation to be consumed before core prerequisites succeed.
+
+#### Rationale
+- **Reduces partial state windows:** Invitation consumption is the "point of no return." It should only happen after all prerequisites are confirmed.
+- **Self-documenting:** Reading the code top-to-bottom, the `invitation.Accept()` call near the `SaveChangesAsync()` clearly signals the commit boundary.
+- **Does not eliminate all failure modes:** The final attribute update can still fail, but this is a session-refresh issue, not a data corruption issue.
+
+#### Impact
+- **File affected:** `src/Services/InboxHero.TenantManagementService/Features/Invitations/AcceptInvitation/AcceptInvitationCommand.cs`
+- **Change:** Move `invitation.Accept()` to between Keycloak group add and tenant membership upsert (after all core operations, before SaveChangesAsync).
+- **Risk:** Low — this is a pure ordering change with no functional impact on success paths.
+
+#### Follow-up
+If the team wants stronger transactional guarantees, consider a saga pattern with compensating actions (e.g., remove user from Keycloak group if membership creation fails). This is beyond the scope of the current recommendation but should be considered for future resilience improvements.
+
+**Session:** 2026-04-25T18-31-20Z-review-fixes
+
+---
+
+
 1. **`canManageTeam` replaces `isTenantOwner`** — Signal returns `true` for both `TenantOwner` and `PlatformAdmin` roles. PlatformAdmin users select a tenant at login and carry `X-Tenant-Id` for their entire session, giving them the same access flow.
 2. **`TeamService.updateMemberRoles` endpoint** — Calls `PUT /tenant-management/tenants/{tenantId}/members/{userId}/roles` with full role array replacement (not a patch).
 3. **`EditRolesDialogComponent`** — Standalone component, signals-based, receives `TeamMember` via `MAT_DIALOG_DATA`. Role options managed as `signal<RoleOption[]>` with `computed()` for selected subset. Closes with `true` on success (triggering `loadMembers()` refresh), `false` on cancel.

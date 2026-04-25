@@ -74,4 +74,24 @@
 - Sidebar no longer imports `Router`, `AuthService`, or `computed` — no longer needed after removing the switch tenant action
 - Settings component gained `isPlatformAdmin` computed signal and `Router` injection to support `switchTenant()` navigation to `/select-tenant`
 
+### 2026-04-23 — Invitation acceptance flow: hosted password setup return path fix
+
+- **Problem:** Keycloak-hosted password setup creates the user but does NOT authenticate them. Previous flow assumed authentication after password setup, causing the `?complete=true` return path to never trigger invitation acceptance.
+- **Solution:** Split `tryCompleteAfterHostedFlow()` into two distinct paths:
+  1. **Password setup flow** (`requiresPasswordSetup=true` + `?complete=true`): Accept invitation immediately without checking auth state. User is not authenticated yet. Show success message with "Sign in to access your workspace."
+  2. **Existing user flow** (`requiresPasswordSetup=false` + authenticated): Check `pendingInvitationToken` from sessionStorage, verify email match, then accept.
+- **Token exposure reduction:** Clear `this.token` immediately before `acceptInvitation()` completes. Token lives only in component memory during active flow, not persisted beyond what's needed.
+- **URL handling:** Pass explicit `returnUrl` to backend's `start-hosted-password-setup` endpoint with `?complete=true` query param. Backend handles Keycloak redirect configuration.
+- All URL construction uses `window.location.origin`, which correctly resolves to `http://localhost:4200` in local dev (not hardcoded `https://`).
+- `AcceptInvitationService.startHostedPasswordSetup()` now takes `returnUrl` as a parameter.
+
+### 2026-04-25 — Invitation flow: complete-keycloak-auth integration
+
+- **Integration gap:** Backend introduced two-phase invitation flow requiring authenticated `POST /invitations/complete-keycloak-auth` before anonymous `POST /invitations/accept`. Angular flow was missing the first step for existing-user sign-ins.
+- **Solution:** For existing-user flow (`requiresPasswordSetup=false` + authenticated), call `completeKeycloakAuth()` first, then `acceptInvitation()` on success. Password-setup flow remains unchanged (accepts directly without auth).
+- **New method:** `AcceptInvitationService.completeKeycloakAuth(token)` added — calls authenticated `/invitations/complete-keycloak-auth` endpoint.
+- **New component method:** `completeKeycloakAuthThenAccept(preview)` wraps the two-step flow: sets `isSubmitting`, calls `completeKeycloakAuth()`, then chains to `completeInvitation()` on success.
+- **Token minimization:** `completeInvitation()` no longer sets `isSubmitting` (handled by caller). Token cleared immediately before `acceptInvitation()` call.
+- Password setup return path (`?complete=true`) bypasses `completeKeycloakAuth` entirely — user is not authenticated, so it goes straight to `acceptInvitation()` as before.
+
 

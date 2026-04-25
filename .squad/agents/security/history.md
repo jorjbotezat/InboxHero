@@ -76,3 +76,47 @@
    - `[**/Migrations/**.cs]` marked as `generated_code = true` — **correct**, EF migrations should not trigger style warnings
 
 **Verdict:** ✅ **APPROVED** — no security issues. This is a pure code style refactor with zero functional changes to authentication, authorization, HMAC verification, IP anonymization, tenant isolation, or tracking endpoint logic.
+
+### 2026-invitation-password-flow-audit — Invitation/Password-Setup/Sign-In Flow Security Audit
+
+**Date:** Current session  
+**Scope:** Invitation acceptance flow, password setup flow, Keycloak-hosted enforcement, anonymous endpoint exposure, token storage, failure modes
+
+**Key findings:**
+
+1. **✅ Server enforces Keycloak-hosted password setup before accepting invitation.** `AcceptInvitationHandler` (line 31-40) calls `RequiresPasswordSetupAsync()` and throws `BadRequestException("Complete the Keycloak password setup flow before accepting this invitation.")` if the user has no permanent password credential. The invitation cannot be consumed until the user completes the Keycloak `UPDATE_PASSWORD` required action flow.
+
+2. **✅ Anonymous exposure is correctly constrained to exactly three invitation endpoints.** The API Gateway (`appsettings.json` line 60-71) defines a route `tenant-management-invitations-route` with `AuthorizationPolicy: "Anonymous"` that matches `/api/tenant-management/invitations/{**catch-all}`. This delegates to the TenantManagementService, where exactly three endpoints are marked `[AllowAnonymous]`:
+   - `GET /invitations/preview` — reads invitation details (requires token)
+   - `POST /invitations/start-hosted-password-setup` — triggers Keycloak password setup email
+   - `POST /invitations/accept` — consumes invitation (requires Keycloak password already set)
+   
+   All other TenantManagementService endpoints (create, revoke, list members, update roles) require authenticated users and specific policies (`RequiresTenantOwner`, `RequiresPlatformAdmin`). The tenant middleware (`TenantMiddleware.cs` line 91-94) explicitly skips tenant context resolution for endpoints marked `[AllowAnonymous]`, preventing false positives from tenant ID validation.
+
+3. **✅ Raw invitation tokens are never stored.** `CreateInvitationHandler` (line 37-41) generates a 32-byte random token, then immediately hashes it with SHA256 before storing: `tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)))`. The database stores only the hash. All lookup paths (`AcceptInvitation`, `GetInvitationPreview`, `StartHostedPasswordSetup`) hash the incoming token via `InvitationAcceptanceHelper.HashToken()` before querying. The raw token is returned only once in the `CreateInvitationResponse` and appears in the invitation URL, but is never persisted.
+
+4. **⚠️ MODERATE RISK: Frontend stores raw invitation token in sessionStorage.** The Angular `auth.service.ts` (line 62) calls `sessionStorage.setItem('pendingInvitationToken', token)` during `loginForInvitation()`. The token is also included in the `redirectUrl` query parameter sent to Keycloak (line 64). While sessionStorage is scoped to the tab and cleared on close, it is accessible to any script in the same origin. **Mitigation:** The token is short-lived (72-hour expiry), single-use (marked consumed on acceptance), and requires either Keycloak authentication or email access to the invitee's inbox to complete password setup. The sessionStorage pattern is acceptable for this flow but should be documented as a deliberate trade-off.
+
+5. **⚠️ MODERATE RISK: Invitation acceptance is not transactional across Keycloak and SQL Server.** `AcceptInvitationHandler` performs the following sequence:
+   - Line 42: `invitation.Accept()` (in-memory mutation, sets `ConsumedAt`)
+   - Line 46-49: Enable user in Keycloak
+   - Line 52-64: Resolve Keycloak group and add user to group
+   - Line 74-92: Upsert `TenantMembership` in SQL Server
+   - Line 94: `db.SaveChangesAsync()` — commits `ConsumedAt` and membership to SQL
+   - Line 100-104: Update Keycloak user attributes with membership roles
+
+   **Failure scenarios:**
+   - If Keycloak group resolution fails (line 58-61), the invitation is NOT marked consumed (exception before `SaveChangesAsync`). Safe.
+   - If `SaveChangesAsync` fails after Keycloak group add (line 94), the user is added to the Keycloak group but the invitation remains unconsumed and no `TenantMembership` is created. User gains Keycloak group membership but has no backend membership claim. **This is a partial state.** The user could retry invitation acceptance, which would succeed and create the membership. Temporary inconsistency but self-healing.
+   - If the final Keycloak attribute update fails (line 100-104), the invitation is consumed and membership exists in SQL, but the user's Keycloak `membershipRoles` attribute is stale. The user would need to sign out/in or `forceRefreshSession()` to trigger a new JWT with updated membership claims. **This leaves the user unable to access the tenant until they refresh.**
+
+   **Recommended fix:** Defer `invitation.Accept()` until after all Keycloak mutations succeed, immediately before `SaveChangesAsync()`. Move line 42 to between lines 71 and 73. This ensures the invitation is marked consumed only if all prerequisites succeed.
+
+6. **✅ Invitation token is hashed with SHA256 (hex-encoded).** SHA256 is collision-resistant and irreversible. 32-byte random tokens (256 bits) provide sufficient entropy to resist brute force. The use of `RandomNumberGenerator.GetBytes(32)` (cryptographically secure) is correct.
+
+7. **✅ Invitation expiry is enforced.** `Invitation.IsExpired` checks `DateTime.UtcNow >= ExpiresAt` (default 72 hours from creation, line 49 in `CreateInvitationHandler`). `EnsureInvitationCanBeAccepted()` throws `BadRequestException` for expired invitations.
+
+8. **✅ Invitation is single-use.** `Invitation.Accept()` throws `ConflictException("Invitation has already been accepted.")` if `ConsumedAt` is already set. The domain aggregate enforces this invariant.
+
+**Verdict:**  
+**🟢 LOW RISK with recommended improvement.** The flow correctly enforces Keycloak-hosted password setup, constrains anonymous access to only the necessary endpoints, and never stores raw tokens in the database. The frontend sessionStorage usage is acceptable given the short expiry and single-use nature of the token. The main improvement area is the non-transactional invitation acceptance logic, which can leave the user in a temporarily inconsistent state if the final Keycloak attribute update fails. This is self-healing on retry but should be fixed by deferring `invitation.Accept()` until immediately before `SaveChangesAsync()`.

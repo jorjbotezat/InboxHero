@@ -393,7 +393,7 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "bearerOnly": false,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": true
     }
   ],
   "clientScopes": [
@@ -424,17 +424,14 @@
         {
           "name": "memberships-script-mapper",
           "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "protocolMapper": "oidc-script-based-protocol-mapper",
           "consentRequired": false,
           "config": {
             "userinfo.token.claim": "true",
-            "user.attribute": "membershipRoles",
             "id.token.claim": "true",
             "access.token.claim": "true",
             "claim.name": "memberships",
-            "jsonType.label": "JSON",
-            "multivalued": "true",
-            "aggregate.attrs": "false"
+            "script": "var memberships = []; var attrs = user.getAttributes(); if (attrs.get('membershipRoles') != null) { var roles = attrs.get('membershipRoles'); for (var i = 0; i < roles.length; i++) { memberships.push(JSON.parse(roles[i])); } } memberships;"
           }
         }
       ]
@@ -549,7 +546,7 @@
       "description": "OpenID Connect scope for add user roles to the access token",
       "protocol": "openid-connect",
       "attributes": {
-        "include.in.token.scope": "false",
+        "include.in.token.scope": "true",
         "display.on.consent.screen": "true",
         "consent.screen.text": "${rolesScopeConsentText}"
       },

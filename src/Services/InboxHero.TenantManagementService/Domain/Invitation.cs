@@ -21,13 +21,27 @@ public sealed class Invitation
     public DateTime ExpiresAt { get; init; }
     public DateTime? ConsumedAt { get; private set; }
     public DateTime? RevokedAt { get; private set; }
+    
+    /// <summary>
+    /// Timestamp when the Keycloak authentication step was completed (password setup or sign-in).
+    /// Set when the frontend calls accept with complete=true after Keycloak redirect.
+    /// </summary>
+    public DateTime? KeycloakCompletedAt { get; private set; }
+    
+    /// <summary>
+    /// Timestamp when hosted password setup was initiated for a new user.
+    /// Set by StartHostedPasswordSetup. Indicates the invitation is in new-user flow.
+    /// If null, the invitation is for an existing user and requires authenticated sign-in.
+    /// </summary>
+    public DateTime? PasswordSetupStartedAt { get; private set; }
+    public string? HostedSetupCompletionTokenHash { get; private set; }
 
     public bool IsExpired => DateTime.UtcNow >= ExpiresAt;
     public bool IsConsumed => ConsumedAt.HasValue;
     public bool IsRevoked => RevokedAt.HasValue;
     public bool IsValid => !IsExpired && !IsConsumed && !IsRevoked;
 
-    public void Accept()
+    public void EnsureCanBeAccepted()
     {
         if (IsConsumed)
         {
@@ -43,7 +57,30 @@ public sealed class Invitation
         {
             throw new BadRequestException("Invitation has expired.");
         }
+    }
 
+    public void MarkKeycloakCompleted()
+    {
+        EnsureCanBeAccepted();
+        KeycloakCompletedAt = DateTime.UtcNow;
+    }
+    
+    public void MarkPasswordSetupStarted(string hostedSetupCompletionTokenHash)
+    {
+        EnsureCanBeAccepted();
+        HostedSetupCompletionTokenHash = hostedSetupCompletionTokenHash;
+        PasswordSetupStartedAt = DateTime.UtcNow;
+    }
+
+    public void ResetPasswordSetupStarted()
+    {
+        HostedSetupCompletionTokenHash = null;
+        PasswordSetupStartedAt = null;
+    }
+
+    public void Accept()
+    {
+        EnsureCanBeAccepted();
         ConsumedAt = DateTime.UtcNow;
     }
 

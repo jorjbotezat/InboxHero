@@ -7,31 +7,13 @@ public sealed record CreateInvitationCommand(
 
 public sealed class CreateInvitationHandler(
     TenantManagementDbContext db,
-    IHttpClientFactory httpClientFactory,
-    IOptions<KeycloakAdminOptions> keycloakOptions,
+    IKeycloakService keycloakService,
     IOptions<TenantManagementOptions> serviceOptions,
     ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, CreateInvitationResponse>
 {
     public async Task<CreateInvitationResponse> Handle(CreateInvitationCommand request, CancellationToken ct)
     {
-        var adminClient = httpClientFactory.CreateClient("keycloak-admin");
-        var realm = keycloakOptions.Value.Realm;
-
-        // Check if user exists
-        var usersResponse = await adminClient.GetAsync(
-            $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(request.InviteeEmail)}&exact=true", ct);
-        usersResponse.EnsureSuccessStatusCode();
-        var users = await usersResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
-
-        if (users.Length == 0)
-        {
-            // Create shadow user
-            logger.LogInformation("Creating shadow user for {Email}", request.InviteeEmail);
-            var createResponse = await adminClient.PostAsJsonAsync(
-                $"/admin/realms/{realm}/users",
-                new { email = request.InviteeEmail, enabled = false, emailVerified = false }, ct);
-            createResponse.EnsureSuccessStatusCode();
-        }
+        await keycloakService.EnsureUserExistsByEmailAsync(request.InviteeEmail, ct);
 
         // Generate secure token (raw, returned to caller but never stored)
         var tokenBytes = RandomNumberGenerator.GetBytes(32);

@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Keycloak;
+﻿namespace InboxHero.AppHost.Keycloak;
 
 public static class KeycloakExtensions
 {
@@ -21,15 +21,30 @@ public static class KeycloakExtensions
     }
 
     /// <summary>
-    /// Injects the Keycloak admin API URL for services that use the Keycloak admin client.
+    /// Injects the Keycloak admin API credentials for services that use the Keycloak admin client.
     /// Call <see cref="WithKeycloakAuth{TResource}"/> first — it handles the reference and wait.
+    /// 
+    /// The admin client secret is managed via Aspire ParameterResource and can be configured
+    /// via the Aspire Dashboard or stored securely in `.aspire/secrets.json`.
+    /// 
+    /// Injects:
+    /// - KeycloakAdmin__AuthServerUrl: Keycloak server URL
+    /// - KeycloakAdmin__Realm: The Keycloak realm name (inboxhero)
+    /// - KeycloakAdmin__Resource: The admin client ID (inboxhero-backend)
+    /// - KeycloakAdmin__Credentials__Secret: The admin client secret (from ParameterResource)
     /// </summary>
     public static IResourceBuilder<TResource> WithKeycloakAdminApi<TResource>(
         this IResourceBuilder<TResource> builder,
-        IResourceBuilder<KeycloakResource> keycloak)
+        IResourceBuilder<KeycloakResource> keycloak,
+        IResourceBuilder<ParameterResource> adminClientSecretParameter)
         where TResource : IResourceWithEnvironment
     {
+        // Use the parameter resource (properly handles secrets in Aspire)
         return builder
-            .WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"));
+            .WithReference(keycloak)
+            .WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"))
+            .WithEnvironment("KeycloakAdmin__Realm", "inboxhero")
+            .WithEnvironment("KeycloakAdmin__Resource", "inboxhero-backend")
+            .WithEnvironment("KeycloakAdmin__Credentials__Secret", adminClientSecretParameter);
     }
 }

@@ -47,7 +47,8 @@ public sealed class KeycloakAdminTokenCache(
                 {
                     ["grant_type"] = "client_credentials",
                     ["client_id"] = options.Resource,
-                    ["client_secret"] = options.Credentials.Secret
+                    ["client_secret"] = options.Credentials.Secret,
+                    ["scope"] = "profile email roles"
                 }),
                 ct);
 

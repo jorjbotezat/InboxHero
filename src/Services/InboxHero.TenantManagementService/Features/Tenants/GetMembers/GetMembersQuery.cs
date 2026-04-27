@@ -2,13 +2,6 @@ namespace InboxHero.TenantManagementService.Features.Tenants.GetMembers;
 
 public sealed record GetMembersQuery(Guid TenantId) : IRequest<IReadOnlyList<TenantMemberResponse>>;
 
-public sealed record TenantMemberResponse(
-    Guid Id,
-    Guid TenantId,
-    string UserId,
-    string UserEmail,
-    string[] Roles);
-
 public sealed class GetMembersHandler(
     TenantManagementDbContext db,
     ILogger<GetMembersHandler> logger) : IRequestHandler<GetMembersQuery, IReadOnlyList<TenantMemberResponse>>

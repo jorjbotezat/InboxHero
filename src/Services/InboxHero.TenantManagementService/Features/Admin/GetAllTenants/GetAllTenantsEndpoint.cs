@@ -23,3 +23,5 @@ public sealed class GetAllTenantsEndpoint : IEndpoint
         return TypedResults.Ok(tenants);
     }
 }
+
+public sealed record TenantSummary(Guid TenantId, string Name, int MemberCount);

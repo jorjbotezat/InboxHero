@@ -34,10 +34,20 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("HostedSetupCompletionTokenHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<string>("InviteeEmail")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("KeycloakCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PasswordSetupStartedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("datetime2");
@@ -58,6 +68,10 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
 
                     b.HasIndex("Token")
                         .IsUnique();
+
+                    b.HasIndex("HostedSetupCompletionTokenHash")
+                        .IsUnique()
+                        .HasFilter("[HostedSetupCompletionTokenHash] IS NOT NULL");
 
                     b.HasIndex("TenantId", "InviteeEmail");
 

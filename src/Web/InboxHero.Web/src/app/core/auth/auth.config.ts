@@ -10,7 +10,7 @@ export const authConfig: PassedInitialConfig = {
     redirectUrl: `${window.location.origin}/auth/callback`,
     postLogoutRedirectUri: `${window.location.origin}/login`,
     clientId: 'inboxhero-web',
-    scope: 'openid profile email',
+    scope: 'openid profile email memberships',
     responseType: 'code',
     silentRenew: true,
     useRefreshToken: true,

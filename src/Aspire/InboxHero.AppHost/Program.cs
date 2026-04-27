@@ -1,5 +1,10 @@
 ﻿var builder = DistributedApplication.CreateBuilder(args);
 
+// Add Keycloak admin secret as a parameter (editable via Aspire Dashboard)
+var keycloakAdminSecret = builder.AddParameter(
+    "keycloak-admin-secret",
+    secret: true);
+
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService);
 var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>(ResourceNames.Services.SegmentationService);
 var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(ResourceNames.Services.CampaignService);
@@ -29,6 +34,7 @@ var contactDb = cosmos.AddCosmosDatabase(ResourceNames.ContactManagementDb, Reso
 // Keycloak — Identity Provider for authentication and authorization
 var keycloak = builder.AddKeycloak(ResourceNames.Keycloak, port: 18080)
     .WithLifetime(ContainerLifetime.Persistent)
+    .WithDataVolume("inboxHero-keycloak")
     .WithRealmImport("../../../keycloak");
 
 // Register eventing subscriber to create Kafka topics
@@ -219,9 +225,10 @@ tenantManagementService
     .WithReference(tenantManagementDb)
     .WaitFor(tenantManagementDb)
     .WithKeycloakAuth(keycloak)
-    .WithKeycloakAdminApi(keycloak)
+    .WithKeycloakAdminApi(keycloak, keycloakAdminSecret)
     .WithEndpoint("http", e => e.Port = 5114)
     .WithEndpoint("https", e => e.Port = 5115)
+    .WithEnvironment("TenantManagement__FrontendBaseUrl", ui.GetEndpoint("http"))
     .WithIconName("PeopleTeam", IconVariant.Filled);
 
 // API Gateway - aggregates all services with YARP and Scalar UI

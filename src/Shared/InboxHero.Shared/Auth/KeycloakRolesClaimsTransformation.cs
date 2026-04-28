@@ -12,50 +12,57 @@ public sealed class KeycloakRolesClaimsTransformation : IClaimsTransformation
 
     public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
+        var newRoles = new List<string>();
+
+        // 1. Try standard Keycloak nested realm_access claim
         var realmAccess = principal.FindFirst("realm_access")?.Value;
-        if (string.IsNullOrWhiteSpace(realmAccess))
+        if (!string.IsNullOrWhiteSpace(realmAccess))
+        {
+            try
+            {
+                var parsed = JsonSerializer.Deserialize<RealmAccess>(realmAccess, _jsonOptions);
+                if (parsed?.Roles != null)
+                {
+                    newRoles.AddRange(parsed.Roles);
+                }
+            }
+            catch (JsonException) { /* Ignore invalid JSON */ }
+        }
+
+        // 2. Try flat 'realm_role' claim (added for backend-to-backend compatibility)
+        var flatRoles = principal.FindAll("realm_role").Select(c => c.Value);
+        newRoles.AddRange(flatRoles);
+
+        if (newRoles.Count == 0)
         {
             return Task.FromResult(principal);
         }
 
-        RealmAccess? parsed;
-        try
-        {
-            parsed = JsonSerializer.Deserialize<RealmAccess>(realmAccess, _jsonOptions);
-        }
-        catch (JsonException)
-        {
-            return Task.FromResult(principal);
-        }
-
-        if (parsed?.Roles is not { Length: > 0 })
-        {
-            return Task.FromResult(principal);
-        }
-
-        // Only create a new identity if we have roles to add that aren't already present
+        // Only add roles that aren't already present as ClaimTypes.Role
         var existingRoles = new HashSet<string>(
             principal.FindAll(ClaimTypes.Role).Select(c => c.Value),
             StringComparer.OrdinalIgnoreCase);
 
-        var newRoles = parsed.Roles
+        var filteredRoles = newRoles
             .Where(r => !existingRoles.Contains(r))
+            .Distinct()
+            .Select(r => new Claim(ClaimTypes.Role, r))
             .ToArray();
 
-        if (newRoles.Length == 0)
+        if (filteredRoles.Length == 0)
         {
             return Task.FromResult(principal);
         }
 
-        var sourceIdentity = principal.Identity as ClaimsIdentity;
-        var clonedIdentity = new ClaimsIdentity(
-            principal.Identity,
-            newRoles.Select(r => new Claim(ClaimTypes.Role, r)),
-            sourceIdentity?.AuthenticationType,
-            sourceIdentity?.NameClaimType ?? ClaimTypes.Name,
-            ClaimTypes.Role); // explicitly set so IsInRole() checks ClaimTypes.Role claims
+        // Add a new identity with the mapped roles instead of replacing the whole principal
+        var appIdentity = new ClaimsIdentity(
+            filteredRoles, 
+            "KeycloakMapping", 
+            ClaimTypes.Name, 
+            ClaimTypes.Role);
 
-        return Task.FromResult(new ClaimsPrincipal(clonedIdentity));
+        principal.AddIdentity(appIdentity);
+        return Task.FromResult(principal);
     }
 
     private sealed class RealmAccess

@@ -18,34 +18,13 @@ export class AuthCallbackComponent implements OnInit {
   private router = inject(Router);
 
   ngOnInit(): void {
-    // APP_INITIALIZER already called checkAuth(), so just check the current state
+    // APP_INITIALIZER already called checkAuth(), so we just wait for authentication
+    // to be confirmed and then redirect to the home page.
+    // The TenantSelectorGuard will handle the multi-tenant redirection logic.
     this.oidc.isAuthenticated$.pipe(take(1)).subscribe({
       next: ({ isAuthenticated }) => {
-        const isPlatformAdmin = this.authService.hasRole('PlatformAdmin');
-        const memberships = this.authService.getMemberships();
-
         if (isAuthenticated) {
-          // PlatformAdmins have no tenant memberships — route them directly to home
-          if (isPlatformAdmin) {
-            this.router.navigate(['/']);
-            return;
-          }
-
-          // Check if user needs to select a tenant
-          if (memberships.length === 0) {
-            // Authenticated but no tenant access — back to login with no-access state
-            this.router.navigate(['/login'], { queryParams: { reason: 'no-tenants' } });
-          } else if (memberships.length === 1) {
-            // Auto-select single tenant and go to dashboard
-            this.authService.setCurrentTenantId(memberships[0].tid);
-            this.router.navigate(['/']);
-          } else if (!this.authService.currentTenantId()) {
-            // Multiple tenants, needs selection
-            this.router.navigate(['/select-tenant']);
-          } else {
-            // Tenant already selected
-            this.router.navigate(['/']);
-          }
+          this.router.navigate(['/']);
         } else {
           this.router.navigate(['/login']);
         }

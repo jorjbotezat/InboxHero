@@ -356,6 +356,34 @@
       "description": "Confidential client for backend services (e.g. TenantManagementService) to call the Keycloak Admin API via Client Credentials grant",
       "nodeReRegistrationTimeout": -1,
       "frontchannelLogout": false,
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "user.attribute": "foo",
+            "access.token.claim": "true",
+            "claim.name": "realm_role",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "client roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "user.attribute": "foo",
+            "access.token.claim": "true",
+            "claim.name": "client_role",
+            "jsonType.label": "String"
+          }
+        }
+      ],
       "authenticationFlowBindingOverrides": {},
       "webOrigins": [],
       "clientId": "inboxhero-backend",
@@ -427,6 +455,7 @@
           "protocolMapper": "oidc-script-based-protocol-mapper",
           "consentRequired": false,
           "config": {
+            "multivalued": "true",
             "userinfo.token.claim": "true",
             "id.token.claim": "true",
             "access.token.claim": "true",

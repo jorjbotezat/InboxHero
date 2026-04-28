@@ -14,6 +14,16 @@ export const routes: Routes = [
     title: 'Signing In - InboxHero'
   },
   {
+    path: 'auth/accept-invitation',
+    loadComponent: () => import('./features/auth/accept-invitation/accept-invitation.component').then(m => m.AcceptInvitationComponent),
+    title: 'Accept Invitation - InboxHero'
+  },
+  {
+    path: 'unauthorized',
+    loadComponent: () => import('./features/auth/unauthorized/unauthorized.component').then(m => m.UnauthorizedComponent),
+    title: 'Access Restricted - InboxHero'
+  },
+  {
     path: 'select-tenant',
     loadComponent: () => import('./features/auth/tenant-selector/tenant-selector.component').then(m => m.TenantSelectorComponent),
     canActivate: [authGuard],

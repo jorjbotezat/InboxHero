@@ -13,7 +13,7 @@ public sealed class TenantMembership
     public string[] Roles { get; private set; } = [];
 
     /// <summary>Navigation — the tenant this membership belongs to.</summary>
-    public Tenant Tenant { get; private set; } = null!;
+    public Tenant? Tenant { get; private set; }
 
     public static TenantMembership Create(Guid tenantId, string userId, string userEmail, string[] roles)
     {

@@ -1,0 +1,96 @@
+<div class="accept-invitation-page">
+  <mat-card class="accept-invitation-card">
+    @if (isLoading()) {
+      <div class="state-container">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Loading invitation...</p>
+      </div>
+    } @else if (loadError(); as errorMessage) {
+      <div class="state-container">
+        <mat-icon class="state-icon error">error</mat-icon>
+        <h1>Invitation unavailable</h1>
+        <p>{{ errorMessage }}</p>
+        <button mat-raised-button color="primary" (click)="navigateToLogin()">
+          Go to sign in
+        </button>
+      </div>
+    } @else if (successMessage(); as message) {
+      <div class="state-container">
+        <mat-icon class="state-icon success">check_circle</mat-icon>
+        <h1>Invitation accepted</h1>
+        <p>{{ message }}</p>
+        <button mat-raised-button color="primary" (click)="navigateToLogin()">
+          Sign in
+        </button>
+      </div>
+    } @else if (preview(); as invitation) {
+      <div class="header">
+        <mat-icon class="header-icon">mail</mat-icon>
+        <div>
+          <h1>Join {{ invitation.tenantName }}</h1>
+          <p>Accept your InboxHero invitation for {{ invitation.inviteeEmail }}</p>
+        </div>
+      </div>
+
+      <div class="invitation-details">
+        <div class="detail-row">
+          <span class="label">Workspace</span>
+          <span>{{ invitation.tenantName }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Roles</span>
+          <span>{{ invitation.roles.join(', ') }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Expires</span>
+          <span>{{ invitation.expiresAt | date:'medium' }}</span>
+        </div>
+      </div>
+
+      @if (invitation.requiresPasswordSetup) {
+        <div class="instructions">
+          <p>Use Keycloak's hosted password setup to create your password, then you will return here to finish accepting the invitation.</p>
+        </div>
+
+        @if (setupEmailSent()) {
+          <div class="instructions success-panel">
+            <p>We sent a Keycloak password setup link to <strong>{{ invitation.inviteeEmail }}</strong>. Open that email, complete the hosted password setup, and you will be returned here automatically.</p>
+          </div>
+        }
+      } @else {
+        <div class="instructions">
+          <p>This email already has an InboxHero account. Continue to Keycloak, sign in with that account, and InboxHero will finish the invitation when you return.</p>
+        </div>
+      }
+
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="navigateToLogin()">
+          Back to sign in
+        </button>
+        @if (invitation.requiresPasswordSetup) {
+          <button
+            mat-raised-button
+            color="primary"
+            type="button"
+            [disabled]="!canStartPasswordSetup()"
+            (click)="startPasswordSetup()">
+            @if (isSubmitting()) {
+              Starting...
+            } @else {
+              Set password in Keycloak
+            }
+          </button>
+        } @else {
+          <button
+            mat-raised-button
+            color="primary"
+            type="button"
+            [disabled]="!canSignInWithKeycloak()"
+            (click)="signInWithKeycloak()">
+            Continue with Keycloak
+          </button>
+        }
+      </div>
+    }
+  </mat-card>
+</div>

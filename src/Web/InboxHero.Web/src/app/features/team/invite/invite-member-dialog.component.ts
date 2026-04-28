@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,6 +7,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TeamService } from '../team.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/services/notification.service';
@@ -28,7 +29,7 @@ import { ROLE_OPTIONS, RoleOption } from '../team-roles';
   templateUrl: './invite-member-dialog.component.html',
   styleUrl: './invite-member-dialog.component.scss'
 })
-export class InviteMemberDialogComponent {
+export class InviteMemberDialogComponent implements OnInit {
   private dialogRef = inject(MatDialogRef<InviteMemberDialogComponent>);
   private teamService = inject(TeamService);
   private authService = inject(AuthService);
@@ -46,13 +47,30 @@ export class InviteMemberDialogComponent {
   invitationUrl = signal<string | null>(null);
   isSubmitting = signal(false);
 
+  // Convert form valueChanges to a signal so computed can track it
+  formValue = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+
   selectedRoles = computed(() => 
     this.roleOptions().filter(r => r.selected).map(r => r.value)
   );
 
-  canSubmit = computed(() => 
-    this.form.valid && this.selectedRoles().length > 0 && !this.isSubmitting()
-  );
+  canSubmit = computed(() => {
+    // Access formValue() to make this computed reactive to form changes
+    this.formValue();
+    
+    const emailControl = this.form.get('email');
+    const email = emailControl?.value?.trim() || '';
+    const hasValidEmail = email.length > 0 && !emailControl?.hasError('email') && !emailControl?.hasError('required');
+    const hasSelectedRoles = this.selectedRoles().length > 0;
+    const isNotSubmitting = !this.isSubmitting();
+    
+    return hasValidEmail && hasSelectedRoles && isNotSubmitting;
+  });
+
+  ngOnInit(): void {
+    // Ensure form updates trigger reactivity
+    this.form.statusChanges.subscribe();
+  }
 
   toggleRole(role: RoleOption): void {
     this.roleOptions.update(roles =>

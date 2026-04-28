@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Infrastructure.Keycloak;
+﻿namespace InboxHero.TenantManagementService.Infrastructure.Keycloak;
 
 public sealed class KeycloakService(
     IHttpClientFactory httpClientFactory,
@@ -195,11 +195,15 @@ public sealed class KeycloakService(
         CancellationToken ct)
     {
         var adminClient = CreateAdminClient();
-        var executeActionsResponse = await adminClient.PostAsJsonAsync(
-            $"/admin/realms/{_realm}/users/{userId}/execute-actions-email?client_id={Uri.EscapeDataString(clientId)}&redirect_uri={Uri.EscapeDataString(redirectUri)}",
-            actions,
-            ct);
-        executeActionsResponse.EnsureSuccessStatusCode();
+        var url = $"/admin/realms/{_realm}/users/{userId}/execute-actions-email?client_id={Uri.EscapeDataString(clientId)}&redirect_uri={Uri.EscapeDataString(redirectUri)}";
+        var executeActionsResponse = await adminClient.PutAsJsonAsync(url, actions, ct);
+        
+        if (!executeActionsResponse.IsSuccessStatusCode)
+        {
+            var errorContent = await executeActionsResponse.Content.ReadAsStringAsync(ct);
+            throw new InvalidOperationException(
+                $"Failed to send execute actions email to Keycloak. Status: {executeActionsResponse.StatusCode}, Reason: {executeActionsResponse.ReasonPhrase}, URL: {url}, Response: {errorContent}");
+        }
     }
 
     private async Task<JsonElement[]> GetUsersByEmailAsync(

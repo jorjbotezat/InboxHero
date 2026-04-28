@@ -31,7 +31,7 @@
 - **Real-Time Analytics** — Aggregated campaign summaries (opens, clicks, sends, failures) backed by PostgreSQL materialized views.
 - **Authentication & RBAC** — Keycloak OIDC with JWT validation, six tenant-scoped roles (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`) and a global `PlatformAdmin` realm role.
 - **Multi-Tenancy** — Tenant ID propagated via `X-Tenant-Id` header; `TenantMiddleware` validates the header and sets up tenant context. Membership validation is enforced by `TenantRoleHandler` (authorization policy).
-- **Invitation Workflow** — `TenantOwner` invites users via email; `TenantManagementService` provisions them in Keycloak with a 72-hour single-use token.
+- **Invitation Workflow** — `TenantOwner` invites users via email; `TenantManagementService` provisions them in Keycloak with a 72-hour single-use token, and new users complete password setup through a Keycloak-hosted email flow.
 - **Reliable Event Publishing** — Outbox Pattern guarantees at-least-once delivery of domain events to Kafka.
 - **API Gateway** — Single YARP-based entry point with JWT validation, aggregated OpenAPI docs via Scalar UI.
 
@@ -132,7 +132,7 @@ Internal event-processing service that consumes Analytics events from Kafka and 
 ### Tenant Management Service
 **Port 5114 (HTTP) / 5115 (HTTPS)** · SQL Server
 
-Owns the platform user lifecycle: invitations, tenant membership records, and Keycloak user provisioning. A `TenantOwner` triggers an invitation via the API; the service creates a shadow user in Keycloak (disabled), stores a 72-hour single-use token, and activates the user when the invitation is accepted. It is the sole service that calls the Keycloak Admin API. Provides a tenant selector UI for `PlatformAdmin` users to operate across tenants.
+Owns the platform user lifecycle: invitations, tenant membership records, and Keycloak user provisioning. A `TenantOwner` triggers an invitation via the API; the service creates a shadow user in Keycloak (disabled), stores a 72-hour single-use token, and then either redirects existing users through Keycloak sign-in or sends new users a Keycloak-hosted password setup email before acceptance completes. It is the sole service that calls the Keycloak Admin API. Provides a tenant selector UI for `PlatformAdmin` users to operate across tenants.
 
 > **Distinct from ContactManagementApi**: this service manages *platform users* (people operating InboxHero), not *marketing contacts* (email recipients).
 
@@ -307,7 +307,7 @@ Before you can log in, you need at least one `PlatformAdmin` user and one tenant
 
 ### Step 1 — Configure Keycloak realm
 
-> Keycloak starts with a fresh `inboxhero` realm (auto-imported from `keycloak/realm-export.json` on first run — file is added in PR #37). The realm is pre-configured with the `memberships` protocol mapper and all required client scopes. See `keycloak/README.md` for full realm configuration details.
+> Keycloak starts with a fresh `inboxhero` realm (auto-imported from `keycloak/realm-export.json` on first run — file is added in PR #37). The realm is pre-configured with the `memberships` protocol mapper, required client scopes, and a local SMTP server that points to Mailpit so Keycloak can send hosted password setup emails during development. See `keycloak/README.md` for full realm configuration details.
 
 1. Open the Keycloak Admin Console at `http://localhost:18080`.
 2. Log in with the default admin credentials (set via Aspire secrets / environment):
@@ -357,15 +357,16 @@ http://localhost:4200/auth/accept-invitation?token={invitationToken}
 
 ### Step 5 — Accept the invitation
 
-The invitee opens the link, logs in (or registers) via Keycloak, and is redirected to the acceptance endpoint. The service:
+The invitee opens the link in the Angular app:
 
-1. Validates the token (not expired, not consumed).
-2. Enables the Keycloak user.
-3. Adds them to the tenant group.
-4. Assigns the requested roles within that group.
-5. Marks the token as consumed.
+1. The app loads the invitation preview from `TenantManagementService`.
+2. **Existing Keycloak users** are redirected to Keycloak sign-in and then returned to `/auth/accept-invitation`.
+3. **New users** trigger Keycloak's `execute-actions-email` flow, which sends a password setup email through Mailpit in local development.
+4. After Keycloak sign-in or password setup completes, the service validates the invitation, adds the user to the tenant group, updates membership attributes, and marks the invitation as consumed.
 
-The user can now log in to InboxHero and will see their tenant in the tenant selector.
+The user can now sign in to InboxHero and will see their tenant in the tenant selector.
+
+> In local development, open `http://localhost:8025` to inspect the Keycloak-hosted password setup email sent for newly invited users.
 
 ### Inviting additional team members
 

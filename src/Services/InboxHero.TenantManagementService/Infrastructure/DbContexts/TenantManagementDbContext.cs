@@ -91,6 +91,11 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
                     a => a.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                     a => a.ToArray()));
 
+            entity.HasOne(e => e.Tenant)
+                .WithMany(t => t.Memberships)
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             entity.HasIndex(e => new { e.TenantId, e.UserId }).IsUnique();
             entity.HasIndex(e => e.UserEmail);
         });

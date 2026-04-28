@@ -1,4 +1,4 @@
-using InboxHero.TenantManagementService.Features.Invitations;
+﻿using InboxHero.TenantManagementService.Features.Invitations;
 using InboxHero.TenantManagementService.Features.Invitations.Services;
 
 namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
@@ -158,6 +158,7 @@ public sealed class AcceptInvitationHandler(
         CancellationToken ct)
     {
         return await db.Tenants
+            .AsNoTracking()
             .Include(t => t.Memberships)
             .FirstOrDefaultAsync(t => t.Id == invitation.TenantId, ct)
             ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found");
@@ -207,7 +208,6 @@ public sealed class AcceptInvitationHandler(
     {
         var membershipsForUser = await db.TenantMemberships
             .Where(membership => membership.UserId == user.Id && membership.TenantId != invitation.TenantId)
-            .AsNoTracking()
             .ToListAsync(ct);
 
         if (context.ExistingMembership is null)

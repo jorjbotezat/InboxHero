@@ -12,17 +12,23 @@ export const tenantSelectorGuard: CanActivateFn = () => {
   return oidc.isAuthenticated$.pipe(
     take(1),
     map(({ isAuthenticated }) => {
-      const isPlatformAdmin = authService.hasRole('PlatformAdmin');
-      const memberships = authService.getMemberships();
       if (!isAuthenticated) return router.createUrlTree(['/login']);
 
-      // PlatformAdmins must select a tenant via /select-tenant
+      const isPlatformAdmin = authService.hasRole('PlatformAdmin');
+      const memberships = authService.getMemberships();
+
+      // Path A: PlatformAdmins
+      // They must select a tenant via /select-tenant to Pick one to act upon
       if (isPlatformAdmin) {
         if (authService.currentTenantId()) return true;
         return router.createUrlTree(['/select-tenant']);
       }
       
-      if (memberships.length === 0) return router.createUrlTree(['/login']);
+      // Path B: Regular Users
+      if (memberships.length === 0) {
+        // Authenticated but no tenants? Show unauthorized instead of /login to avoid loops
+        return router.createUrlTree(['/unauthorized']); 
+      }
       
       if (memberships.length === 1) {
         authService.setCurrentTenantId(memberships[0].tid);

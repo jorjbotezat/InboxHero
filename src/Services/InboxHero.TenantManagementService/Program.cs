@@ -1,3 +1,6 @@
+using InboxHero.TenantManagementService.Features.Invitations.Services;
+using InboxHero.TenantManagementService.Infrastructure.Keycloak;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -23,6 +26,8 @@ builder.Services.AddSingleton<KeycloakAdminTokenCache>();
 
 // Register Keycloak Admin Token Handler (transient — used by HttpClientFactory)
 builder.Services.AddTransient<KeycloakAdminTokenHandler>();
+builder.Services.AddScoped<IInvitationLookup, InvitationLookup>();
+builder.Services.AddScoped<IKeycloakService, KeycloakService>();
 
 // Configure Keycloak Admin HTTP Client with token injection
 builder.Services.AddHttpClient("keycloak-admin", (sp, client) =>

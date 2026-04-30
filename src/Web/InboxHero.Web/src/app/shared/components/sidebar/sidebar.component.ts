@@ -70,7 +70,7 @@ export class SidebarComponent {
           }
           break;
         case '/team':
-          if (this.authz.isTenantOwner()) {
+          if (this.authz.isTenantOwner() || this.authz.isPlatformAdmin()) {
             visibleItems.push(item);
           }
           break;

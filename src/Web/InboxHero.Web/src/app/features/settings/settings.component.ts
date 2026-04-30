@@ -1,40 +1,47 @@
-import { Component, inject, computed } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatIconModule } from '@angular/material/icon';
+import { IdentityService } from '../../core/auth/identity.service';
+import { AuthorizationService } from '../../core/auth/authorization.service';
+import { TenantStateService } from '../../core/auth/tenant-state.service';
 import { NotificationService } from '../../shared/services/notification.service';
-import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
   imports: [
+    CommonModule,
     ReactiveFormsModule,
     MatCardModule,
+    MatButtonModule,
+    MatIconModule,
     MatFormFieldModule,
     MatInputModule,
-    MatButtonModule,
-    MatCheckboxModule,
-    MatIconModule
+    MatCheckboxModule
   ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss'
 })
 export class SettingsComponent {
-  private fb = inject(FormBuilder);
-  private notifications = inject(NotificationService);
-  private authService = inject(AuthService);
-  private router = inject(Router);
+  private readonly identity = inject(IdentityService);
+  private readonly authz = inject(AuthorizationService);
+  private readonly tenantState = inject(TenantStateService);
+  private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
+  private readonly notifications = inject(NotificationService);
 
-  isPlatformAdmin = computed(() => this.authService.hasRole('PlatformAdmin'));
+  userContext = this.identity.userContext;
+  isPlatformAdmin = this.authz.isPlatformAdmin;
 
-  form: FormGroup = this.fb.group({
-    appName: ['InboxHero Platform'],
+  form = this.fb.group({
+    appName: ['InboxHero'],
     emailNotifications: [true]
   });
 
@@ -42,11 +49,12 @@ export class SettingsComponent {
     this.notifications.success('Settings saved successfully');
   }
 
-  switchTenant(): void {
-    this.router.navigate(['/select-tenant']);
+  signOut(): void {
+    this.identity.logout().subscribe();
   }
 
-  signOut(): void {
-    this.authService.logout();
+  switchTenant(): void {
+    this.tenantState.clearTenant();
+    this.router.navigate(['/select-tenant']);
   }
 }

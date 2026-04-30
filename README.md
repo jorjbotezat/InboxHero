@@ -29,8 +29,8 @@
 - **High-Throughput Email Sending** — Akka.NET actor pool (50 workers) handles large campaign sends with circuit-breaker resiliency, per-contact field substitution, and HMAC-signed tracking URLs.
 - **Open & Click Tracking** — Pixel-based open tracking and signed redirect URLs for link-click tracking.
 - **Real-Time Analytics** — Aggregated campaign summaries (opens, clicks, sends, failures) backed by PostgreSQL materialized views.
-- **Authentication & RBAC** — Keycloak OIDC with JWT validation, six tenant-scoped roles (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`) and a global `PlatformAdmin` realm role.
-- **Multi-Tenancy** — Tenant ID propagated via `X-Tenant-Id` header; `TenantMiddleware` validates the header and sets up tenant context. Membership validation is enforced by `TenantRoleHandler` (authorization policy).
+- **Authentication & RBAC** — Keycloak OIDC with JWT validation. Uses a fine-grained, permission-based model where Keycloak is the source of truth for roles and their capabilities. Supports six tenant-scoped roles (`TenantOwner`, `CampaignManager`, etc.) and a global `PlatformAdmin`.
+- **Multi-Tenancy** — Tenant ID propagated via `X-Tenant-Id` header; `TenantMiddleware` validates the header and sets up tenant context. Permission validation is enforced by `PermissionHandler` using the `IPermissionProvider` abstraction.
 - **Invitation Workflow** — `TenantOwner` invites users via email; `TenantManagementService` provisions them in Keycloak with a 72-hour single-use token, and new users complete password setup through a Keycloak-hosted email flow.
 - **Reliable Event Publishing** — Outbox Pattern guarantees at-least-once delivery of domain events to Kafka.
 - **API Gateway** — Single YARP-based entry point with JWT validation, aggregated OpenAPI docs via Scalar UI.
@@ -191,20 +191,22 @@ Owns the platform user lifecycle: invitations, tenant membership records, and Ke
 
 | Technology | Purpose |
 |---|---|
-| Keycloak 26 | OIDC Identity Provider — JWT issuance, user management, group-based tenancy |
-| `Keycloak.AuthServices` | .NET JWT Bearer validation + Keycloak-specific claims mapping *(added in PR #36)* |
-| `angular-auth-oidc-client` | Angular OIDC client — login, token refresh, silent renew *(added in PR #41)* |
+| Keycloak 26 | OIDC Identity Provider — Source of truth for roles and permissions using Composite Roles. |
+| `Keycloak.AuthServices` | .NET JWT Bearer validation + Keycloak-specific claims mapping. |
+| `angular-auth-oidc-client` | Angular OIDC client — login, token refresh, silent renew. |
 
-### RBAC
+### RBAC (Keycloak-Driven)
 
-| Role | Scope | Permissions |
+| Role | Scope | Permissions (Composite) |
 |---|---|---|
-| `PlatformAdmin` | Global (realm) | System-wide admin, all tenants |
-| `TenantOwner` | Tenant | Full tenant control, invite users, campaigns, analytics |
-| `CampaignManager` | Tenant | Create, schedule, pause, cancel campaigns |
-| `TemplateDesigner` | Tenant | Create, edit, publish templates |
-| `ContactManager` | Tenant | Import and manage contact lists |
-| `Analyst` | Tenant | View analytics dashboards |
+| `PlatformAdmin` | Global (realm) | `permission:platform:admin` (Global bypass) |
+| `TenantOwner` | Tenant | All `permission:*` roles for the tenant |
+| `CampaignManager`| Tenant | `campaigns:manage`, `contacts:view`, `segments:view`, `templates:view` |
+| `TemplateDesigner`| Tenant | `templates:manage`, `templates:view` |
+| `ContactManager` | Tenant | `contacts:manage`, `segments:manage`, `contacts:view`, `segments:view` |
+| `Analyst` | Tenant | `analytics:view`, `campaigns:view` |
+
+> **Note**: Permissions are delivered as `permission:module:action` claims in the JWT. See `docs/auth-architecture.md` for details.
 
 > **Note**: See `docs/auth-architecture.md` and `keycloak/README.md` for the complete role definitions.
 

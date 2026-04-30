@@ -1,10 +1,12 @@
 <div class="segments-page fade-in">
   <div class="page-header">
     <h1 class="page-title">Your Segments</h1>
-    <button mat-flat-button color="primary" (click)="openCreateDialog()">
-      <mat-icon>add</mat-icon>
-      Add New Segment
-    </button>
+    @if (canManage()) {
+      <button mat-flat-button color="primary" (click)="openCreateDialog()">
+        <mat-icon>add</mat-icon>
+        Add New Segment
+      </button>
+    }
   </div>
 
   <mat-card>
@@ -18,10 +20,12 @@
         <mat-icon>filter_list</mat-icon>
         <h3>No segments yet</h3>
         <p>Create segments to organize your contacts by criteria.</p>
-        <button mat-flat-button color="primary" (click)="openCreateDialog()">
-          <mat-icon>add</mat-icon>
-          Create Segment
-        </button>
+        @if (canManage()) {
+          <button mat-flat-button color="primary" (click)="openCreateDialog()">
+            <mat-icon>add</mat-icon>
+            Create Segment
+          </button>
+        }
       </div>
     } @else {
       <table mat-table [dataSource]="segments()" class="segments-table">
@@ -54,12 +58,14 @@
             <button mat-icon-button color="primary" [routerLink]="[segment.id, 'contacts']" matTooltip="View Contacts" aria-label="View Contacts">
               <mat-icon>people</mat-icon>
             </button>
-            <button mat-icon-button color="primary" (click)="openEditDialog(segment)" matTooltip="Edit">
-              <mat-icon>edit</mat-icon>
-            </button>
-            <button mat-icon-button color="warn" (click)="openDeleteDialog(segment)" matTooltip="Delete">
-              <mat-icon>delete</mat-icon>
-            </button>
+            @if (canManage()) {
+              <button mat-icon-button color="primary" (click)="openEditDialog(segment)" matTooltip="Edit">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" (click)="openDeleteDialog(segment)" matTooltip="Delete">
+                <mat-icon>delete</mat-icon>
+              </button>
+            }
           </td>
         </ng-container>
 

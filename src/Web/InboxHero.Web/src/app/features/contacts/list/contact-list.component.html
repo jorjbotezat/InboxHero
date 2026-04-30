@@ -1,10 +1,12 @@
 <div class="contacts-page fade-in">
   <div class="page-header">
     <h1 class="page-title">Your Contacts</h1>
-    <button mat-flat-button color="primary" (click)="openCreateDialog()">
-      <mat-icon>add</mat-icon>
-      Add New Contact
-    </button>
+    @if (canManage()) {
+      <button mat-flat-button color="primary" (click)="openCreateDialog()">
+        <mat-icon>add</mat-icon>
+        Add New Contact
+      </button>
+    }
   </div>
 
   <mat-card>
@@ -18,10 +20,12 @@
         <mat-icon>people_outline</mat-icon>
         <h3>No contacts yet</h3>
         <p>Get started by adding your first contact.</p>
-        <button mat-flat-button color="primary" (click)="openCreateDialog()">
-          <mat-icon>add</mat-icon>
-          Add Contact
-        </button>
+        @if (canManage()) {
+          <button mat-flat-button color="primary" (click)="openCreateDialog()">
+            <mat-icon>add</mat-icon>
+            Add Contact
+          </button>
+        }
       </div>
     } @else {
       <table mat-table [dataSource]="contacts()" class="contacts-table">

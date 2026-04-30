@@ -9,7 +9,7 @@ public sealed class ListContactEndpoint : IEndpoint
                 async ([AsParameters] PaginationRequest pagination, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(pagination, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization(InboxHeroPolicies.RequiresContactManager)
+            .RequireAuthorization(InboxHeroPolicies.RequiresContactView)
             .Produces<PaginatedResult<Contact>>(StatusCodes.Status200OK)
             .WithTags(nameof(Contact))
             .WithName(nameof(ListContactEndpoint))

@@ -52,7 +52,184 @@
       {
         "name": "PlatformAdmin",
         "description": "Global platform administrator with access to all tenants and system-wide operations",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "permission:platform:admin"
+          ]
+        },
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:platform:admin",
+        "description": "Global platform administration permission",
         "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:contacts:view",
+        "description": "Permission to view contacts",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:contacts:manage",
+        "description": "Permission to manage contacts (create, update, delete)",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:campaigns:view",
+        "description": "Permission to view campaigns",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:campaigns:manage",
+        "description": "Permission to manage campaigns",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:templates:view",
+        "description": "Permission to view email templates",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:templates:manage",
+        "description": "Permission to manage email templates",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:segments:view",
+        "description": "Permission to view segments",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:segments:manage",
+        "description": "Permission to manage segments",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:analytics:view",
+        "description": "Permission to view analytics",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "permission:tenant:manage",
+        "description": "Permission to manage tenant settings and members",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "CampaignManager",
+        "description": "Role for managing campaigns, can also view contacts, segments, and templates",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "permission:campaigns:manage",
+            "permission:campaigns:view",
+            "permission:contacts:view",
+            "permission:segments:view",
+            "permission:templates:view",
+            "permission:analytics:view"
+          ]
+        },
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "TemplateDesigner",
+        "description": "Role for designing email templates",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "permission:templates:manage",
+            "permission:templates:view"
+          ]
+        },
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "ContactManager",
+        "description": "Role for managing contacts and segments",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "permission:contacts:manage",
+            "permission:contacts:view",
+            "permission:segments:manage",
+            "permission:segments:view"
+          ]
+        },
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "Analyst",
+        "description": "Role for viewing analytics and campaign data",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "permission:analytics:view",
+            "permission:campaigns:view"
+          ]
+        },
+        "clientRole": false,
+        "containerId": "inboxhero",
+        "attributes": {}
+      },
+      {
+        "name": "TenantOwner",
+        "description": "Superuser role for the tenant, inherits all tenant permissions",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "permission:contacts:view",
+            "permission:contacts:manage",
+            "permission:campaigns:view",
+            "permission:campaigns:manage",
+            "permission:templates:view",
+            "permission:templates:manage",
+            "permission:segments:view",
+            "permission:segments:manage",
+            "permission:analytics:view",
+            "permission:tenant:manage"
+          ]
+        },
         "clientRole": false,
         "containerId": "inboxhero",
         "attributes": {}
@@ -450,17 +627,18 @@
           }
         },
         {
-          "name": "memberships-script-mapper",
+          "name": "memberships-attribute-mapper",
           "protocol": "openid-connect",
-          "protocolMapper": "oidc-script-based-protocol-mapper",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
           "consentRequired": false,
           "config": {
+            "user.attribute": "membershipRoles",
+            "claim.name": "memberships",
             "multivalued": "true",
+            "jsonType.label": "JSON",
             "userinfo.token.claim": "true",
             "id.token.claim": "true",
-            "access.token.claim": "true",
-            "claim.name": "memberships",
-            "script": "var memberships = []; var attrs = user.getAttributes(); if (attrs.get('membershipRoles') != null) { var roles = attrs.get('membershipRoles'); for (var i = 0; i < roles.length; i++) { memberships.push(JSON.parse(roles[i])); } } memberships;"
+            "access.token.claim": "true"
           }
         }
       ]
@@ -954,7 +1132,53 @@
   "supportedLocales": [],
   "authenticationFlows": [],
   "authenticatorConfig": [],
-  "requiredActions": [],
+  "requiredActions": [
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 10,
+      "config": {}
+    },
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "TERMS_AND_CONDITIONS",
+      "name": "Terms and Conditions",
+      "providerId": "TERMS_AND_CONDITIONS",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 50,
+      "config": {}
+    }
+  ],
   "browserFlow": "browser",
   "registrationFlow": "registration",
   "directGrantFlow": "direct grant",

@@ -9,7 +9,7 @@ public sealed class GetContactEndpoint : IEndpoint
                 async ([Description("The unique identifier of the contact to be retrieved.")] Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(id, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization(InboxHeroPolicies.RequiresContactManager)
+            .RequireAuthorization(InboxHeroPolicies.RequiresContactView)
             .Produces<Contact>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags(nameof(Contact))

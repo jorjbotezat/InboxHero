@@ -7,7 +7,7 @@ public sealed class GetCampaignEndpoint : IEndpoint
         app.MapGet("/campaigns/{id:guid}",
             async (Guid id, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                 await HandleAsync(id, sender, tenantContext, cancellationToken))
-            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner)
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignView)
             .Produces<CampaignResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Campaigns")

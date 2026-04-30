@@ -16,6 +16,7 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SegmentFormDialogComponent } from '../form/segment-form-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { AuthorizationService } from '../../../core/auth/authorization.service';
 
 @Component({
   selector: 'app-segment-list',
@@ -38,6 +39,7 @@ export class SegmentListComponent implements OnInit {
   private segmentsService = inject(SegmentsService);
   private dialog = inject(MatDialog);
   private notifications = inject(NotificationService);
+  private authz = inject(AuthorizationService);
   private destroyRef = inject(DestroyRef);
 
   segments = signal<Segment[]>([]);
@@ -46,6 +48,8 @@ export class SegmentListComponent implements OnInit {
   totalItems = signal(0);
   totalPages = signal(0);
   isLoading = signal(false);
+
+  canManage = this.authz.canManageSegments;
 
   displayedColumns = ['name', 'criteria', 'contactCount', 'actions'];
 

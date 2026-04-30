@@ -18,6 +18,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/compo
 import { CampaignFormDialogComponent } from '../form/campaign-form-dialog.component';
 import { ScheduleCampaignDialogComponent, ScheduleCampaignDialogData } from '../schedule/schedule-campaign-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { AuthorizationService } from '../../../core/auth/authorization.service';
 
 @Component({
   selector: 'app-campaign-list',
@@ -43,6 +44,7 @@ export class CampaignListComponent implements OnInit {
   private campaignsService = inject(CampaignsService);
   private dialog = inject(MatDialog);
   private notifications = inject(NotificationService);
+  private authz = inject(AuthorizationService);
   private destroyRef = inject(DestroyRef);
 
   campaigns = signal<Campaign[]>([]);
@@ -51,6 +53,8 @@ export class CampaignListComponent implements OnInit {
   totalItems = signal(0);
   totalPages = signal(0);
   isLoading = signal(false);
+
+  canManage = this.authz.canManageCampaigns;
 
   displayedColumns = ['name', 'status', 'recipients', 'stats', 'analytics', 'actions'];
 

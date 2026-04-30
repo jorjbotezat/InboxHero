@@ -1,0 +1,33 @@
+.unauthorized-container {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+  padding: 24px;
+}
+
+.unauthorized-card {
+  max-width: 480px;
+  text-align: center;
+  padding: 32px;
+  border-radius: 12px;
+}
+
+.error-icon {
+  font-size: 64px;
+  width: 64px;
+  height: 64px;
+  color: #dc2626;
+  margin-bottom: 16px;
+}
+
+h1 {
+  margin-bottom: 16px;
+}
+
+p {
+  color: rgba(0, 0, 0, 0.6);
+  margin-bottom: 24px;
+  line-height: 1.5;
+}

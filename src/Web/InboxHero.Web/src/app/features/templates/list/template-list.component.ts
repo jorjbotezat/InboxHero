@@ -16,6 +16,7 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { TemplateFormDialogComponent } from '../form/template-form-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { AuthorizationService } from '../../../core/auth/authorization.service';
 
 @Component({
   selector: 'app-template-list',
@@ -38,6 +39,7 @@ export class TemplateListComponent implements OnInit {
   private templatesService = inject(TemplatesService);
   private dialog = inject(MatDialog);
   private notifications = inject(NotificationService);
+  private authz = inject(AuthorizationService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
 
@@ -47,6 +49,8 @@ export class TemplateListComponent implements OnInit {
   totalItems = signal(0);
   totalPages = signal(0);
   isLoading = signal(false);
+
+  canManage = this.authz.canManageTemplates;
 
   displayedColumns = ['name', 'subject', 'status', 'lastModified', 'actions', 'content'];
 

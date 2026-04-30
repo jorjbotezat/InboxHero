@@ -9,7 +9,7 @@ public sealed class ListTemplatesEndpoint : IEndpoint
                 async ([AsParameters] PaginationRequest pagination, bool? draftsOnly, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(pagination, draftsOnly, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
+            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateView)
             .Produces<PaginatedResult<TemplateResponse>>(StatusCodes.Status200OK)
             .WithTags("Templates")
             .WithName(nameof(ListTemplatesEndpoint))

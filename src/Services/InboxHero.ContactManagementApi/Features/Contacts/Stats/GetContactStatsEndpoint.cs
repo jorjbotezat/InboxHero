@@ -9,7 +9,7 @@ public sealed class GetContactStatsEndpoint : IEndpoint
                 async (ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization(InboxHeroPolicies.RequiresContactManager)
+            .RequireAuthorization(InboxHeroPolicies.RequiresContactView)
             .Produces<ContactStatsResponse>(StatusCodes.Status200OK)
             .WithTags(nameof(Contact))
             .WithName(nameof(GetContactStatsEndpoint))

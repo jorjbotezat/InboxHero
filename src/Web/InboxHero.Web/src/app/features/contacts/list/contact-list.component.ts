@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, OnInit, inject, signal, DestroyRef, computed } from '@angular/core';
+import { DatePipe, CommonModule } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,11 +15,13 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ContactFormDialogComponent } from '../form/contact-form-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { AuthorizationService } from '../../../core/auth/authorization.service';
 
 @Component({
   selector: 'app-contact-list',
   standalone: true,
   imports: [
+    CommonModule,
     DatePipe,
     MatTableModule,
     MatButtonModule,
@@ -33,10 +35,11 @@ import { NotificationService } from '../../../shared/services/notification.servi
   styleUrl: './contact-list.component.scss'
 })
 export class ContactListComponent implements OnInit {
-  private contactsService = inject(ContactsService);
-  private dialog = inject(MatDialog);
-  private notifications = inject(NotificationService);
-  private destroyRef = inject(DestroyRef);
+  private readonly contactsService = inject(ContactsService);
+  private readonly dialog = inject(MatDialog);
+  private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly authz = inject(AuthorizationService);
 
   contacts = signal<Contact[]>([]);
   currentPage = signal(1);
@@ -45,7 +48,15 @@ export class ContactListComponent implements OnInit {
   totalPages = signal(0);
   isLoading = signal(false);
 
-  displayedColumns = ['name', 'email', 'createdAt', 'actions'];
+  canManage = this.authz.canManageContacts;
+
+  displayedColumns = computed(() => {
+    const columns = ['name', 'email', 'createdAt'];
+    if (this.canManage()) {
+      columns.push('actions');
+    }
+    return columns;
+  });
 
   ngOnInit(): void {
     this.loadContacts();

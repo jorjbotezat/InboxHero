@@ -14,7 +14,7 @@ public sealed class ListCampaignsEndpoint : IEndpoint
                 ITenantContext tenantContext,
                 CancellationToken cancellationToken) =>
                 await HandleAsync(pagination, status, fromDate, toDate, sender, tenantContext, cancellationToken))
-            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner)
+            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignView)
             .Produces<PaginatedResult<CampaignResponse>>(StatusCodes.Status200OK)
             .WithTags("Campaigns")
             .WithName(nameof(ListCampaignsEndpoint))

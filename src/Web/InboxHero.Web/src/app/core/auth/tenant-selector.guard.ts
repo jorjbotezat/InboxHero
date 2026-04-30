@@ -1,45 +1,63 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { AuthService } from './auth.service';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
-import { map, take } from 'rxjs/operators';
+import { map, take, switchMap } from 'rxjs/operators';
+import { AUTH_CONFIG_ID } from './auth.config';
+import { IdentityService } from './identity.service';
+import { TenantStateService } from './tenant-state.service';
+import { AuthorizationService } from './authorization.service';
 
 export const tenantSelectorGuard: CanActivateFn = () => {
-  const authService = inject(AuthService);
+  const identity = inject(IdentityService);
+  const tenantState = inject(TenantStateService);
+  const authz = inject(AuthorizationService);
   const oidc = inject(OidcSecurityService);
   const router = inject(Router);
 
   return oidc.isAuthenticated$.pipe(
-    take(1),
-    map(({ isAuthenticated }) => {
-      if (!isAuthenticated) return router.createUrlTree(['/login']);
+    switchMap(({ isAuthenticated }) => {
+      if (!isAuthenticated) {
+        return [router.createUrlTree(['/login'])];
+      }
 
-      const isPlatformAdmin = authService.hasRole('PlatformAdmin');
-      const memberships = authService.getMemberships();
+      // Wait for the access token to be available to ensure userContext is ready
+      return oidc.getAccessToken(AUTH_CONFIG_ID).pipe(
+        take(1),
+        map((token) => {
+          // Use the token directly to parse memberships to avoid signal race conditions
+          const userContext = IdentityService.parseContext(token);
+          const isPlatformAdmin = userContext?.globalRoles.some(r => r.toLowerCase() === 'platformadmin') ?? false;
+          const memberships = userContext?.memberships ?? [];
 
-      // Path A: PlatformAdmins
-      // They must select a tenant via /select-tenant to Pick one to act upon
-      if (isPlatformAdmin) {
-        if (authService.currentTenantId()) return true;
-        return router.createUrlTree(['/select-tenant']);
-      }
-      
-      // Path B: Regular Users
-      if (memberships.length === 0) {
-        // Authenticated but no tenants? Show unauthorized instead of /login to avoid loops
-        return router.createUrlTree(['/unauthorized']); 
-      }
-      
-      if (memberships.length === 1) {
-        authService.setCurrentTenantId(memberships[0].tid);
-        return true;
-      }
-      
-      if (!authService.currentTenantId()) {
-        return router.createUrlTree(['/select-tenant']);
-      }
-      
-      return true;
-    })
+          console.log('Guard Debug:', {
+            hasToken: !!token,
+            isPlatformAdmin,
+            userContextReady: !!userContext,
+            membershipsCount: memberships.length,
+            activeTenantId: tenantState.activeTenantId()
+          });
+
+          // Path A: PlatformAdmins
+          if (isPlatformAdmin) {
+            if (tenantState.activeTenantId()) return true;
+            return router.createUrlTree(['/select-tenant']);
+          }
+          
+          // Path B: Regular Users
+          if (memberships.length === 0) {
+            return router.createUrlTree(['/unauthorized']); 
+          }
+          
+          // Auto-selection is handled by the TenantStateService signal itself,
+          // but we check if it resolved to anything here.
+          if (!tenantState.activeTenantId()) {
+            return router.createUrlTree(['/select-tenant']);
+          }
+          
+          return true;
+        })
+      );
+    }),
+    take(1)
   );
 };

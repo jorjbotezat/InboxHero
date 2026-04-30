@@ -158,7 +158,6 @@ public sealed class AcceptInvitationHandler(
         CancellationToken ct)
     {
         return await db.Tenants
-            .AsNoTracking()
             .Include(t => t.Memberships)
             .FirstOrDefaultAsync(t => t.Id == invitation.TenantId, ct)
             ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found");
@@ -214,7 +213,9 @@ public sealed class AcceptInvitationHandler(
         {
             logger.LogInformation("Creating new membership for user {UserId} in tenant {TenantId}",
                 user.Id, invitation.TenantId);
-            membershipsForUser.Add(context.Tenant.AddMembership(user.Id, invitation.InviteeEmail, invitation.Roles));
+            var newMembership = context.Tenant.AddMembership(user.Id, invitation.InviteeEmail, invitation.Roles);
+            db.TenantMemberships.Add(newMembership); // Explicitly track the new membership
+            membershipsForUser.Add(newMembership);
             return membershipsForUser;
         }
 

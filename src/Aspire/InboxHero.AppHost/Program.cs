@@ -35,7 +35,8 @@ var contactDb = cosmos.AddCosmosDatabase(ResourceNames.ContactManagementDb, Reso
 var keycloak = builder.AddKeycloak(ResourceNames.Keycloak, port: 18080)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithDataVolume("inboxHero-keycloak")
-    .WithRealmImport("../../../keycloak");
+    .WithRealmImport("../../../keycloak")
+    .WithEnabledFeatures("scripts");
 
 // Register eventing subscriber to create Kafka topics
 builder.Eventing.Subscribe<AfterResourcesCreatedEvent>(KafkaTopicLifecycleHook.HandleAsync);

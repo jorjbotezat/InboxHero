@@ -1,39 +1,36 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { OidcSecurityService } from 'angular-auth-oidc-client';
-import { switchMap, take } from 'rxjs/operators';
-import { AuthService } from '../auth/auth.service';
-import { AUTH_CONFIG_ID } from '../auth/auth.config';
-import { environment } from '../../../environments/environment';
+import { IdentityService } from '../auth/identity.service';
+import { TenantStateService } from '../auth/tenant-state.service';
 
+/**
+ * Interceptor that adds the JWT Bearer token and the current Tenant ID to outgoing requests.
+ * Only applies to internal API requests to avoid CORS issues with Identity Providers (Keycloak).
+ */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const authService = inject(AuthService);
-  const oidc = inject(OidcSecurityService);
-  const keycloakUrl = environment.keycloakUrl;
-
-  // Skip auth headers for Keycloak OIDC requests
-  if (req.url.includes(keycloakUrl)) {
+  // Skip interceptor for external requests (like Keycloak OIDC endpoints)
+  const isInternalRequest = req.url.startsWith('/') || req.url.includes('localhost:5000') || req.url.includes('localhost:5001');
+  
+  if (!isInternalRequest) {
     return next(req);
   }
 
-  // Always fetch the current token reactively to pick up silent renews
-  return oidc.getAccessToken(AUTH_CONFIG_ID).pipe(
-    take(1),
-    switchMap(token => {
-      if (!token) {
-        return next(req);
-      }
+  const identity = inject(IdentityService);
+  const tenantState = inject(TenantStateService);
 
-      const tenantId = authService.currentTenantId();
+  const token = identity.getAccessToken();
+  const tenantId = tenantState.activeTenantId();
 
-      const headers: Record<string, string> = {
-        Authorization: `Bearer ${token}`,
-      };
-      if (tenantId) {
-        headers['X-Tenant-Id'] = tenantId;
-      }
+  let headers = req.headers;
 
-      return next(req.clone({ setHeaders: headers }));
-    })
-  );
+  if (token) {
+    headers = headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  if (tenantId) {
+    headers = headers.set('X-Tenant-Id', tenantId);
+  }
+
+  const authReq = req.clone({ headers });
+  return next(authReq);
 };

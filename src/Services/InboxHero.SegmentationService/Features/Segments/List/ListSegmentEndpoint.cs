@@ -14,7 +14,7 @@ public sealed class ListSegmentEndpoint : IEndpoint
             .WithName(nameof(ListSegmentEndpoint))
             .WithSummary("List segments (paginated)")
             .WithDescription("Retrieve paginated segments")
-            .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
+            .RequireAuthorization(InboxHeroPolicies.RequiresSegmentView);
     }
 
     private static async Task<Ok<PaginatedResult<Segment>>> HandleAsync(

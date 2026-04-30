@@ -20,40 +20,56 @@ public static class AuthServiceCollectionExtensions
         // Map Keycloak realm_access.roles → ClaimTypes.Role so IsInRole() and RequireRole() work.
         services.AddTransient<IClaimsTransformation, KeycloakRolesClaimsTransformation>();
 
-        // Add tenant context services (required for TenantRoleHandler DI dependency)
+        // Add tenant context services (required for PermissionHandler DI dependency)
         services.AddTenantContext();
 
-        // Add authorization with role-based policies
+        // Register permission provider (Static implementation for now, can be swapped for Keycloak-driven)
+        services.AddSingleton<IPermissionProvider, StaticPermissionProvider>();
+
+        // Add authorization with permission-based policies
         services.AddAuthorizationBuilder()
             // Global role - PlatformAdmin is a realm role in Keycloak.
-            // KeycloakRolesClaimsTransformation maps realm_access.roles → ClaimTypes.Role.
             .AddPolicy(InboxHeroPolicies.RequiresPlatformAdmin, policy =>
                 policy.RequireRole(InboxHeroRoles.PlatformAdmin))
             
-            // Tenant-level roles - validated via TenantRoleHandler against ITenantContext.Roles
+            // Tenant Management
             .AddPolicy(InboxHeroPolicies.RequiresTenantOwner, policy =>
-                policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.TenantOwner)))
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.TenantManage)))
             
-            // Campaign management - TenantOwner can manage campaigns
-            .AddPolicy(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner, policy =>
-                policy.AddRequirements(new TenantRoleRequirement(
-                    InboxHeroRoles.CampaignManager, 
-                    InboxHeroRoles.TenantOwner)))
+            // Campaign management
+            .AddPolicy(InboxHeroPolicies.RequiresCampaignManager, policy =>
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.CampaignsManage)))
             
-            .AddPolicy(InboxHeroPolicies.RequiresTemplateDesigner, policy =>
-                policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.TemplateDesigner)))
+            .AddPolicy(InboxHeroPolicies.RequiresCampaignView, policy =>
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.CampaignsView)))
             
-            // Analytics - TenantOwner can view all analytics
-            .AddPolicy(InboxHeroPolicies.RequiresAnalystOrTenantOwner, policy =>
-                policy.AddRequirements(new TenantRoleRequirement(
-                    InboxHeroRoles.Analyst, 
-                    InboxHeroRoles.TenantOwner)))
+            // Template management
+            .AddPolicy(InboxHeroPolicies.RequiresTemplateManager, policy =>
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.TemplatesManage)))
             
+            .AddPolicy(InboxHeroPolicies.RequiresTemplateView, policy =>
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.TemplatesView)))
+            
+            // Analytics
+            .AddPolicy(InboxHeroPolicies.RequiresAnalyst, policy =>
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.AnalyticsView)))
+            
+            // Contact management
             .AddPolicy(InboxHeroPolicies.RequiresContactManager, policy =>
-                policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.ContactManager)));
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.ContactsManage)))
+            
+            .AddPolicy(InboxHeroPolicies.RequiresContactView, policy =>
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.ContactsView)))
+            
+            // Segment management
+            .AddPolicy(InboxHeroPolicies.RequiresSegmentManager, policy =>
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.SegmentsManage)))
+            
+            .AddPolicy(InboxHeroPolicies.RequiresSegmentView, policy =>
+                policy.AddRequirements(new PermissionRequirement(InboxHeroPermissions.SegmentsView)));
 
-        // Register authorization handler for tenant-level role requirements
-        services.AddScoped<IAuthorizationHandler, TenantRoleHandler>();
+        // Register authorization handler for permission requirements
+        services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 
         return services;
     }

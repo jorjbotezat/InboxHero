@@ -15,6 +15,12 @@
     margin-left: 0;
     width: 100%;
   }
+
+  &.is-auth-route {
+    margin-left: 0;
+    padding: 0;
+    width: 100%;
+  }
 }
 
 @media (max-width: 768px) {
@@ -23,5 +29,9 @@
     width: 100%;
     padding: 1rem;
     padding-top: 4rem;
+
+    &.is-auth-route {
+      padding: 0;
+    }
   }
 }

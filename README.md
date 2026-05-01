@@ -150,6 +150,30 @@ dotnet run --project src/Aspire/InboxHero.AppHost
 
 ---
 
+## 🗺️ Strategic Roadmap
+
+We are evolving InboxHero from a robust prototype into a production-grade enterprise platform. Our roadmap is focused on scalability, intelligence, and seamless developer experience.
+
+### 🎯 Short-Term (Next Sprints)
+- [ ] **Cloud-Ready Deployment**: Full integration with `azd` (Azure Developer CLI) for one-command deployment to Azure Container Apps.
+- [ ] **Real-Time Analytics Push**: Implementation of **SignalR hubs** in the Analytics service for live dashboard updates without polling.
+- [ ] **Bulk Data I/O**: High-performance CSV/Parquet import/export for contacts using **System.IO.Pipelines**.
+- [ ] **Enhanced Health Checks**: Custom Aspire dashboard metrics for monitoring Akka.NET actor mailbox saturation and circuit breaker states.
+
+### 🚀 Mid-Term (Scale & Compliance)
+- [ ] **Campaign A/B Testing**: Side-by-side template performance tracking with automated winner selection.
+- [ ] **Subscription Center**: A self-service portal for recipients to manage preferences and opt-out (unsubscribes).
+- [ ] **Webhook Gateway**: Outbound event notifications for third-party integrations (CRM, Slack, etc.).
+- [ ] **GDPR / CCPA Toolkit**: Automated "Right to be Forgotten" flows and data portability exports.
+
+### 🔮 Future Vision (AI & Ecosystem)
+- [ ] **AI Content Copilot**: Integration with **Semantic Kernel** to generate subject lines and email body content based on segment behavior.
+- [ ] **Predictive Send-Time**: ML models to analyze historical open rates and recommend the optimal dispatch window per contact.
+- [ ] **Template Marketplace**: A plugin architecture allowing users to share and import community-designed MJML templates.
+- [ ] **Multi-Channel Orchestration**: Expanding beyond email to support SMS and Push notifications via a unified delivery API.
+
+---
+
 ## 🤝 Contributing
 We follow **Vertical Slice Architecture**. When adding a new feature, keep the Endpoint, Request, Handler, and Response co-located within the service's `Features` directory.
 

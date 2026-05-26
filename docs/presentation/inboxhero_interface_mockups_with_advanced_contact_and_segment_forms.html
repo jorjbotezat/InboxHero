@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InboxHero Interface Mockups</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafd; /* Light background */
+            min-height: 100vh;
+            display: flex; /* Use flexbox for main layout */
+            margin: 0;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 250px; /* Fixed width for desktop */
+            background-color: #36454F; /* Charcoal for sidebar background */
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            padding: 1rem 0;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            position: fixed; /* Keep sidebar fixed */
+            top: 0;
+            left: 0;
+            height: 100%;
+            z-index: 1000; /* Ensure it's above content */
+            transition: transform 0.3s ease-in-out; /* For mobile slide-in/out */
+            transform: translateX(0); /* Default to visible on desktop */
+        }
+
+        .sidebar-logo {
+            padding: 1rem 1.5rem;
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .sidebar-logo .text-inbox {
+            color: #f0f2f5; /* Lighter charcoal for contrast */
+        }
+        .sidebar-logo .text-hero {
+            color: #009688; /* Teal */
+        }
+
+        .sidebar-nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 1.5rem;
+            margin: 0.25rem 0;
+            color: #e5e7eb; /* Light gray for inactive items */
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border-radius: 8px; /* Rounded corners */
+            margin-left: 0.75rem;
+            margin-right: 0.75rem;
+        }
+        .sidebar-nav-item:hover {
+            background-color: #4a5568; /* Slightly lighter charcoal on hover */
+            color: #ffffff;
+        }
+        .sidebar-nav-item.active {
+            background-color: #009688; /* Teal for active item */
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 150, 136, 0.3); /* Subtle shadow for active */
+        }
+        .sidebar-nav-item svg {
+            margin-right: 0.75rem;
+            width: 20px;
+            height: 20px;
+            fill: currentColor; /* Inherit color from parent */
+        }
+
+        /* Main Content Area */
+        .main-content {
+            flex-grow: 1; /* Takes remaining space */
+            margin-left: 250px; /* Offset for fixed sidebar */
+            padding: 20px;
+            transition: margin-left 0.3s ease-in-out;
+        }
+
+        /* Mobile Menu Button */
+        .mobile-menu-button {
+            display: none; /* Hidden on desktop */
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001; /* Above sidebar when collapsed */
+            background-color: #009688;
+            color: #ffffff;
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        /* General Tab Content Styling */
+        .tab-content {
+            display: none;
+            padding: 1.5rem;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .table-header-cell {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #36454F; /* Charcoal */
+            background-color: #f9fafb; /* Light gray */
+            border-bottom: 1px solid #e5e7eb; /* Gray-200 */
+        }
+        .table-data-cell {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #e5e7eb; /* Gray-200 */
+            color: #4b5563; /* Gray-600 */
+        }
+        .table-row:last-child .table-data-cell {
+            border-bottom: none; /* No border for the last row */
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px; /* Full rounded */
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .status-active { background-color: #d1fae5; color: #065f46; }
+        .status-pending { background-color: #fffbeb; color: #92400e; }
+        .status-sent { background-color: #dbeafe; color: #1e40af; }
+        .status-draft { background-color: #f3e8ff; color: #6b21a8; }
+        .status-delivered { background-color: #e0f2fe; color: #0284c7; }
+        .status-scheduled { background-color: #e0e7ff; color: #4338ca; }
+
+        .action-button {
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .action-button.edit {
+            background-color: #e0f2f7; /* Light teal */
+            color: #009688; /* Teal */
+        }
+        .action-button.edit:hover {
+            background-color: #b2e2ec;
+        }
+        .action-button.delete {
+            background-color: #ffe4e6; /* Light red */
+            color: #dc2626; /* Red */
+            margin-left: 0.5rem;
+        }
+        .action-button.delete:hover {
+            background-color: #fecaca;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            max-width: 700px;
+            width: 90%;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease-in-out;
+            max-height: 90vh; /* Limit height for scrollable content */
+            overflow-y: auto; /* Enable scrolling for forms with many fields */
+        }
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 1rem;
+        }
+        .modal-header h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #36454F;
+        }
+        .modal-close-button {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6b7280;
+        }
+        .modal-close-button:hover {
+            color: #36454F;
+        }
+        .form-label {
+            display: block;
+            font-weight: 500;
+            color: #4b5563;
+            margin-bottom: 0.5rem;
+        }
+        .form-input, .form-textarea, .form-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+            color: #374151;
+        }
+        .form-input:focus, .form-textarea:focus, .form-select:focus {
+            outline: none;
+            border-color: #009688;
+            box-shadow: 0 0 0 3px rgba(0, 150, 136, 0.2);
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        .btn-primary {
+            background-color: #009688;
+            color: #ffffff;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .btn-primary:hover {
+            background-color: #007a6d;
+        }
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+        .btn-danger {
+            background-color: #dc2626;
+            color: #ffffff;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .btn-danger:hover {
+            background-color: #b91c1c;
+        }
+        .criteria-row-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 2fr auto;
+            gap: 1rem;
+            align-items: center;
+        }
+        .criteria-row-grid .form-input,
+        .criteria-row-grid .form-select {
+            margin-bottom: 0;
+        }
+        .criteria-row-grid .remove-criteria-btn {
+            background-color: #fecaca;
+            color: #ef4444;
+            padding: 0.5rem;
+            border-radius: 8px;
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%); /* Hide sidebar by default on mobile */
+            }
+            .sidebar.active {
+                transform: translateX(0); /* Show sidebar when active */
+            }
+            .main-content {
+                margin-left: 0; /* No offset for content on mobile */
+                width: 100%; /* Take full width */
+            }
+            .mobile-menu-button {
+                display: block; /* Show hamburger menu button */
+            }
+            .table-auto {
+                width: 100%; /* Ensure table takes full width */
+                display: block; /* Make table scrollable horizontally */
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .table-auto thead, .table-auto tbody, .table-auto tr {
+                display: block; /* For stacking rows/columns on small screens */
+            }
+            .table-auto tr {
+                margin-bottom: 0.75rem;
+                border: 1px solid #e5e7eb;
+                border-radius: 8px;
+                overflow: hidden;
+            }
+            .table-auto td, .table-auto th {
+                display: block;
+                width: 100%; /* Each cell takes full width */
+                text-align: right;
+                padding: 0.5rem 1rem;
+                position: relative;
+            }
+            .table-auto td::before {
+                content: attr(data-label);
+                position: absolute;
+                left: 1rem;
+                font-weight: 600;
+                color: #36454F; /* Charcoal */
+            }
+            .table-auto thead {
+                display: none; /* Hide header on small screens */
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="mobile-menu-button" onclick="toggleSidebar()">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+            <path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+        </svg>
+    </button>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <span class="text-inbox">inbox</span><span class="text-hero">hero</span>
+        </div>
+        <nav class="flex-grow">
+            <ul>
+                <li>
+                    <a href="#" class="sidebar-nav-item active" data-tab="dashboard">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                        Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="sidebar-nav-item" data-tab="contacts">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
+                        Contacts
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="sidebar-nav-item" data-tab="segments">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>
+                        </svg>
+                        Segments
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="sidebar-nav-item" data-tab="templates">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M19 8H5c-1.65 0-3 1.35-3 3v6c0 1.65 1.35 3 3 3h14c1.65 0 3-1.35 3-3V11c0-1.65-1.35-3-3-3zm1 9c0 .55-.45 1-1 1H5c-.55 0-1-.45-1-1v-6c0-.55.45-1 1-1h14c.55 0 1 .45 1 1v6zM7 13h10v2H7z"/>
+                        </svg>
+                        Email Templates
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="sidebar-nav-item" data-tab="campaigns">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-10C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-2-9h4V7h-4v3zm0 5h4V13h-4v2z"/>
+                        </svg>
+                        Campaigns
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="mt-auto"> <ul>
+                <li>
+                    <a href="#" class="sidebar-nav-item" data-tab="settings">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.09-.75-1.7-.98L14 2.1c-.09-.2-.25-.3-.45-.3h-4c-.2 0-.36.1-.45.3L7.3 4.29c-.6.23-1.17.58-1.7.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.12.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.09.75 1.7.98L9.55 21.9c.09.2.25.3.45.3h4c.2 0 .36-.1.45-.3l.36-2.11c.6-.23 1.17-.58 1.7-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zm-2.06-4.82l-1.46.77c-.5.26-.95.6-1.31.99l-.88.94-.9-.45-1.5-.75L9.2 8.3c-.45-.25-.9-.37-1.38-.37s-.93.12-1.38-.37l-1.5.75-.9.45-.88-.94c-.36-.39-.81-.73-1.31-.99L4.57 8.16l-.77 1.46c-.26.5-.6 1.05-.99 1.31L1.22 12l2.11 1.65c.39.36.73.81.99 1.31l.77 1.46 1.46-.77c.5-.26.95-.6 1.31-.99l.88-.94.9.45 1.5.75c.45.25.9.37 1.38.37s.93-.12 1.38-.37l1.5-.75.9-.45.88.94c.36.39.81.73 1.31.99l1.46-.77c.26-.5.6-1.05.99-1.31L22.78 12l-2.11-1.65c-.39-.36-.73-.81-.99-1.31zM12 15c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/>
+                        </svg>
+                        Settings
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </aside>
+
+    <div class="main-content" id="main-content">
+        <div id="dashboard" class="tab-content active">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">Dashboard Overview</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-700 mb-2">Total Contacts</h3>
+                    <p class="text-4xl font-bold text-teal-700" id="dashboard-total-contacts">0</p>
+                    <p class="text-sm text-gray-500 mt-1">Updated recently</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-700 mb-2">Active Campaigns</h3>
+                    <p class="text-4xl font-bold text-teal-700" id="dashboard-active-campaigns">0</p>
+                    <p class="text-sm text-gray-500 mt-1">Currently running</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-700 mb-2">Total Segments</h3>
+                    <p class="text-4xl font-bold text-teal-700" id="dashboard-total-segments">0</p>
+                    <p class="text-sm text-gray-500 mt-1">Dynamic filters</p>
+                </div>
+            </div>
+            <div class="mt-8 bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">Recent Activity</h3>
+                <ul class="divide-y divide-gray-200">
+                    <li class="py-3 flex justify-between items-center">
+                        <span class="text-gray-700">Campaign "Q3 Product Update" sent</span>
+                        <span class="text-sm text-gray-500">2 hours ago</span>
+                    </li>
+                    <li class="py-3 flex justify-between items-center">
+                        <span class="text-gray-700">New segment "Loyalty Members" created</span>
+                        <span class="text-sm text-gray-500">1 day ago</span>
+                    </li>
+                    <li class="py-3 flex justify-between items-center">
+                        <span class="text-gray-700">Email Template "Welcome Series - Email 1" modified</span>
+                        <span class="text-sm text-gray-500">3 days ago</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="contacts" class="tab-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold text-gray-800">Your Contacts</h2>
+                <button class="btn-primary flex items-center gap-2" onclick="showEditModal('contacts')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                    </svg>
+                    Add New Contact
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200 table-auto" id="contacts-table">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="table-header-cell rounded-tl-lg">Name</th>
+                            <th scope="col" class="table-header-cell">Email</th>
+                            <th scope="col" class="table-header-cell">Company</th>
+                            <th scope="col" class="table-header-cell">Status</th>
+                            <th scope="col" class="table-header-cell rounded-tr-lg">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="segments" class="tab-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold text-gray-800">Your Segments</h2>
+                <button class="btn-primary flex items-center gap-2" onclick="showEditModal('segments')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                    </svg>
+                    Add New Segment
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200 table-auto" id="segments-table">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="table-header-cell rounded-tl-lg">Segment Name</th>
+                            <th scope="col" class="table-header-cell">Criteria</th>
+                            <th scope="col" class="table-header-cell">Member Count</th>
+                            <th scope="col" class="table-header-cell rounded-tr-lg">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="templates" class="tab-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold text-gray-800">Your Email Templates</h2>
+                <button class="btn-primary flex items-center gap-2" onclick="showEditModal('templates')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                    </svg>
+                    Add New Template
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200 table-auto" id="templates-table">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="table-header-cell rounded-tl-lg">Template Name</th>
+                            <th scope="col" class="table-header-cell">Subject Line</th>
+                            <th scope="col" class="table-header-cell rounded-tr-lg">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="campaigns" class="tab-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold text-gray-800">Your Campaigns</h2>
+                <button class="btn-primary flex items-center gap-2" onclick="showEditModal('campaigns')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                    </svg>
+                    Add New Campaign
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200 table-auto" id="campaigns-table">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="table-header-cell rounded-tl-lg">Campaign Name</th>
+                            <th scope="col" class="table-header-cell">Status</th>
+                            <th scope="col" class="table-header-cell">Recipients</th>
+                            <th scope="col" class="table-header-cell">Open Rate</th>
+                            <th scope="col" class="table-header-cell rounded-tr-lg">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="settings" class="tab-content">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">Account Settings</h2>
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <p class="text-gray-700 mb-4">Manage your account preferences, integrations, and user access here.</p>
+                <form>
+                    <div class="mb-4">
+                        <label for="appName" class="block text-gray-700 text-sm font-bold mb-2">Application Name</label>
+                        <input type="text" id="appName" class="form-input" value="InboxHero Platform">
+                    </div>
+                    <div class="mb-4">
+                        <label for="emailNotifications" class="block text-gray-700 text-sm font-bold mb-2">Email Notifications</label>
+                        <input type="checkbox" id="emailNotifications" class="mr-2 leading-tight">
+                        <span class="text-sm">Receive marketing performance updates</span>
+                    </div>
+                    <button type="submit" class="btn-primary">
+                        Save Settings
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="edit-modal-title"></h3>
+                <button class="modal-close-button" onclick="hideModal('edit-modal')">&times;</button>
+            </div>
+            <form id="edit-form">
+                <input type="hidden" id="edit-id">
+                <input type="hidden" id="edit-type">
+                <div id="form-fields">
+                    </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="hideModal('edit-modal')">Cancel</button>
+                    <button type="submit" class="btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="delete-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="delete-modal-title">Confirm Deletion</h3>
+                <button class="modal-close-button" onclick="hideModal('delete-modal')">&times;</button>
+            </div>
+            <p class="text-gray-700 mb-6" id="delete-modal-message">Are you sure you want to delete this item?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="hideModal('delete-modal')">Cancel</button>
+                <button type="button" class="btn-danger" id="confirm-delete-button">Delete</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // Data storage for mockups (in-memory)
+        let contactsData = [
+            { id: 1, firstName: 'Alice', lastName: 'Johnson', email: 'alice.j@example.com', companyName: 'Acme Corp', address: '123 Main St', phoneNumber: '555-111-2222', customFields: [{name: 'Lead Score', value: '90'}, {name: 'Source', value: 'Website'}], status: 'Active', dateAdded: '2023-01-15' },
+            { id: 2, firstName: 'Bob', lastName: 'Williams', email: 'bob.w@example.com', companyName: 'Global Solutions', address: '456 Oak Ave', phoneNumber: '555-333-4444', customFields: [{name: 'Industry', value: 'Tech'}], status: 'Pending', dateAdded: '2023-03-22' },
+            { id: 3, firstName: 'Charlie', lastName: 'Brown', email: 'charlie.b@example.com', companyName: 'Innovate Ltd', address: '789 Pine Ln', phoneNumber: '555-555-6666', customFields: [{name: 'Tier', value: 'Premium'}], status: 'Active', dateAdded: '2023-02-10' },
+            { id: 4, firstName: 'Diana', lastName: 'Prince', email: 'diana.p@example.com', companyName: 'Wonder Corp', address: '101 Hero Blvd', phoneNumber: '555-777-8888', customFields: [{name: 'Status CRM', value: 'Qualified'}], status: 'Active', dateAdded: '2023-04-01' },
+            { id: 5, firstName: 'Eve', lastName: 'Adams', email: 'eve.a@example.com', companyName: 'Data Analytics Inc.', address: '202 Byte Rd', phoneNumber: '555-999-0000', customFields: [{name: 'Source', value: 'Referral'}], status: 'Pending', dateAdded: '2023-05-05' },
+        ];
+
+        let segmentsData = [
+            { id: 1, name: 'Active Website Users', combinator: 'AND', criteria: [{ field: 'status', operator: 'is', value: 'Active' }, { field: 'custom', customFieldName: 'Source', operator: 'is', value: 'Website'}] },
+            { id: 2, name: 'Tech Company Contacts', combinator: 'AND', criteria: [{ field: 'companyName', operator: 'contains', value: 'Tech' }] },
+            { id: 3, name: 'High Lead Score', combinator: 'AND', criteria: [{ field: 'custom', customFieldName: 'Lead Score', operator: '>', value: '80' }] },
+            { id: 4, name: 'Referral Leads (Pending)', combinator: 'AND', criteria: [{ field: 'status', operator: 'is', value: 'Pending' }, { field: 'custom', customFieldName: 'Source', operator: 'is', value: 'Referral' }] },
+        ];
+        
+        let templatesData = [
+            { id: 1, name: 'Welcome Series - Email 1', subjectLine: 'Welcome to InboxHero! 🎉', lastModified: '2024-07-20' },
+            { id: 2, name: 'Monthly Newsletter', subjectLine: 'July 2024 Product Updates!', lastModified: '2024-07-25' },
+            { id: 3, name: 'Abandoned Cart Reminder', subjectLine: 'Did you forget something? 🤔', lastModified: '2024-06-10' },
+            { id: 4, name: 'Product Launch Announcement', subjectLine: 'Introducing Feature X! ✨', lastModified: '2024-07-18' },
+            { id: 5, name: 'Customer Feedback Survey', subjectLine: 'Your feedback matters!', lastModified: '2024-05-01' },
+        ];
+
+        let campaignsData = [
+            { id: 1, name: 'Q3 Product Update Blast', status: 'Sent', recipients: '15,000', openRate: '35.2%', clickRate: '5.8%' },
+            { id: 2, name: 'Welcome Series Automation', status: 'Active', recipients: 'Ongoing', openRate: '42.1%', clickRate: '8.1%' },
+            { id: 3, name: 'Holiday Sales Promo', status: 'Scheduled', recipients: '22,000', openRate: 'N/A', clickRate: 'N/A' },
+            { id: 4, name: 'Webinar Invitation - August', status: 'Draft', recipients: '1,800', openRate: 'N/A', clickRate: 'N/A' },
+            { id: 5, name: 'Customer Re-engagement', status: 'Sent', recipients: '950', openRate: '18.5%', clickRate: '2.3%' },
+        ];
+        
+        const contactFields = {
+            'email': { label: 'Email', type: 'text' },
+            'firstName': { label: 'First Name', type: 'text' },
+            'lastName': { label: 'Last Name', type: 'text' },
+            'companyName': { label: 'Company Name', type: 'text' },
+            'address': { label: 'Address', type: 'text' },
+            'phoneNumber': { label: 'Phone Number', type: 'text' },
+            'status': { label: 'Status', type: 'select', options: ['Active', 'Pending'] },
+            'custom': { label: 'Custom Field', type: 'custom' },
+        };
+        const textOperators = ['is', 'contains', 'starts with', 'ends with'];
+        const numericOperators = ['is', '>', '<'];
+
+        // --- Navigation Logic ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('active');
+        }
+
+        function openTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.querySelectorAll('.sidebar-nav-item').forEach(item => item.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            const activeNavItem = document.querySelector(`.sidebar-nav-item[data-tab="${tabName}"]`);
+            if (activeNavItem) {
+                activeNavItem.classList.add('active');
+            }
+            renderTable(tabName);
+            if (window.innerWidth <= 768) {
+                toggleSidebar();
+            }
+        }
+
+        // --- Table Rendering Logic ---
+        function renderTable(type) {
+            const tbody = document.querySelector(`#${type}-table tbody`);
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+
+            let dataArray;
+            let rowGenerator;
+
+            switch (type) {
+                case 'contacts':
+                    dataArray = contactsData;
+                    rowGenerator = createContactRow;
+                    break;
+                case 'segments':
+                    segmentsData.forEach(segment => {
+                        segment.memberCount = calculateSegmentMembers(segment.criteria, segment.combinator);
+                    });
+                    dataArray = segmentsData;
+                    rowGenerator = createSegmentRow;
+                    break;
+                case 'templates':
+                    dataArray = templatesData;
+                    rowGenerator = createTemplateRow;
+                    break;
+                case 'campaigns':
+                    dataArray = campaignsData;
+                    rowGenerator = createCampaignRow;
+                    break;
+                default:
+                    return;
+            }
+
+            dataArray.forEach(item => {
+                const row = rowGenerator(item);
+                tbody.appendChild(row);
+            });
+
+            updateDashboardCounts();
+        }
+
+        function createContactRow(contact) {
+            const row = document.createElement('tr');
+            row.className = 'table-row';
+            row.setAttribute('data-id', contact.id);
+            row.innerHTML = `
+                <td class="table-data-cell" data-label="Name">${contact.firstName} ${contact.lastName}</td>
+                <td class="table-data-cell" data-label="Email">${contact.email}</td>
+                <td class="table-data-cell" data-label="Company">${contact.companyName || 'N/A'}</td>
+                <td class="table-data-cell" data-label="Status">
+                    <span class="status-badge status-${contact.status.toLowerCase()}">${contact.status}</span>
+                </td>
+                <td class="table-data-cell" data-label="Actions">
+                    <button class="action-button edit" onclick="showEditModal('contacts', ${contact.id})">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                        </svg>
+                        Edit
+                    </button>
+                    <button class="action-button delete" onclick="showDeleteModal('contacts', ${contact.id})">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                        Delete
+                    </button>
+                </td>
+            `;
+            return row;
+        }
+
+        function createSegmentRow(segment) {
+            const row = document.createElement('tr');
+            row.className = 'table-row';
+            row.setAttribute('data-id', segment.id);
+
+            const criteriaSummary = segment.criteria.map((c, index) => {
+                const fieldLabel = c.field === 'custom' ? `Custom Field '${c.customFieldName}'` : contactFields[c.field].label;
+                const combiner = index > 0 ? ` <strong>${segment.combinator}</strong> ` : '';
+                return `${combiner}${fieldLabel} ${c.operator} '${c.value}'`;
+            }).join('');
+
+            row.innerHTML = `
+                <td class="table-data-cell" data-label="Segment Name">${segment.name}</td>
+                <td class="table-data-cell" data-label="Criteria">${criteriaSummary || 'No criteria defined'}</td>
+                <td class="table-data-cell" data-label="Member Count">${segment.memberCount}</td>
+                <td class="table-data-cell" data-label="Actions">
+                    <button class="action-button edit" onclick="showEditModal('segments', ${segment.id})">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                        </svg>
+                        Edit
+                    </button>
+                    <button class="action-button delete" onclick="showDeleteModal('segments', ${segment.id})">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                        Delete
+                    </button>
+                </td>
+            `;
+            return row;
+        }
+
+        function createTemplateRow(template) {
+            const row = document.createElement('tr');
+            row.className = 'table-row';
+            row.setAttribute('data-id', template.id);
+            row.innerHTML = `
+                <td class="table-data-cell" data-label="Template Name">${template.name}</td>
+                <td class="table-data-cell" data-label="Subject Line">${template.subjectLine}</td>
+                <td class="table-data-cell" data-label="Actions">
+                    <button class="action-button edit" onclick="showEditModal('templates', ${template.id})">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                        </svg>
+                        Edit
+                    </button>
+                    <button class="action-button delete" onclick="showDeleteModal('templates', ${template.id})">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                        Delete
+                    </button>
+                </td>
+            `;
+            return row;
+        }
+
+        function createCampaignRow(campaign) {
+            const row = document.createElement('tr');
+            row.className = 'table-row';
+            row.setAttribute('data-id', campaign.id);
+            row.innerHTML = `
+                <td class="table-data-cell" data-label="Campaign Name">${campaign.name}</td>
+                <td class="table-data-cell" data-label="Status">
+                    <span class="status-badge status-${campaign.status.toLowerCase()}">${campaign.status}</span>
+                </td>
+                <td class="table-data-cell" data-label="Recipients">${campaign.recipients}</td>
+                <td class="table-data-cell" data-label="Open Rate">${campaign.openRate}</td>
+                <td class="table-data-cell" data-label="Actions">
+                    <button class="action-button edit" onclick="showEditModal('campaigns', ${campaign.id})">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                        </svg>
+                        Edit
+                    </button>
+                    <button class="action-button delete" onclick="showDeleteModal('campaigns', ${campaign.id})">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                        Delete
+                    </button>
+                </td>
+            `;
+            return row;
+        }
+        
+        // --- Modal Logic ---
+        const editModal = document.getElementById('edit-modal');
+        const deleteModal = document.getElementById('delete-modal');
+        const editForm = document.getElementById('edit-form');
+        const editModalTitle = document.getElementById('edit-modal-title');
+        const formFieldsContainer = document.getElementById('form-fields');
+        const deleteModalMessage = document.getElementById('delete-modal-message');
+        const confirmDeleteButton = document.getElementById('confirm-delete-button');
+
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            if (modalId === 'edit-modal') {
+                editForm.reset();
+                formFieldsContainer.innerHTML = '';
+            }
+        }
+
+        function showEditModal(type, id = null) {
+            editModalTitle.textContent = id ? `Edit ${capitalizeFirstLetter(type.slice(0, -1))}` : `Add New ${capitalizeFirstLetter(type.slice(0, -1))}`;
+            document.getElementById('edit-type').value = type;
+            document.getElementById('edit-id').value = id || '';
+
+            formFieldsContainer.innerHTML = '';
+
+            const item = id ? getDataArray(type).find(i => i.id === id) : null;
+            
+            // Generate form fields dynamically based on type
+            let fieldsHtml = '';
+            switch (type) {
+                case 'contacts':
+                    fieldsHtml = createContactForm(item);
+                    break;
+                case 'segments':
+                    fieldsHtml = createSegmentForm(item);
+                    break;
+                case 'templates':
+                    fieldsHtml = createTemplateForm(item);
+                    break;
+                case 'campaigns':
+                    fieldsHtml = createCampaignForm(item);
+                    break;
+            }
+            formFieldsContainer.innerHTML = fieldsHtml;
+            
+            // Add dynamic form listeners
+            if (type === 'contacts') {
+                setupContactFormListeners(item);
+            } else if (type === 'segments') {
+                setupSegmentFormListeners(item);
+            }
+
+            showModal('edit-modal');
+        }
+
+        function createContactForm(item) {
+            const contact = item || {};
+            const customFieldsHtml = (contact.customFields || []).map((field, index) =>
+                `
+                <div class="flex items-center gap-2 mb-2">
+                    <input type="text" class="form-input w-2/5" placeholder="Key (e.g., 'Source')" value="${field.name}" name="custom-key-${index}" required>
+                    <input type="text" class="form-input w-3/5" placeholder="Value (e.g., 'Website')" value="${field.value}" name="custom-value-${index}" required>
+                    <button type="button" class="action-button delete remove-custom-field-btn" onclick="this.parentNode.remove()">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                    </button>
+                </div>
+                `
+            ).join('');
+
+            return `
+                <div>
+                    <label for="contact-firstName" class="form-label">First Name</label>
+                    <input type="text" id="contact-firstName" name="firstName" class="form-input" value="${contact.firstName || ''}" required>
+                </div>
+                <div>
+                    <label for="contact-lastName" class="form-label">Last Name</label>
+                    <input type="text" id="contact-lastName" name="lastName" class="form-input" value="${contact.lastName || ''}" required>
+                </div>
+                <div>
+                    <label for="contact-email" class="form-label">Email</label>
+                    <input type="email" id="contact-email" name="email" class="form-input" value="${contact.email || ''}" required>
+                </div>
+                <div>
+                    <label for="contact-companyName" class="form-label">Company Name</label>
+                    <input type="text" id="contact-companyName" name="companyName" class="form-input" value="${contact.companyName || ''}">
+                </div>
+                <div>
+                    <label for="contact-address" class="form-label">Address</label>
+                    <input type="text" id="contact-address" name="address" class="form-input" value="${contact.address || ''}">
+                </div>
+                <div>
+                    <label for="contact-phoneNumber" class="form-label">Phone Number</label>
+                    <input type="tel" id="contact-phoneNumber" name="phoneNumber" class="form-input" value="${contact.phoneNumber || ''}">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Custom Fields</label>
+                    <div id="custom-fields-container">${customFieldsHtml}</div>
+                    <button type="button" class="btn-secondary flex items-center gap-1 mt-2" id="add-custom-field-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                        </svg>
+                        Add Custom Field
+                    </button>
+                </div>
+                <div>
+                    <label for="contact-status" class="form-label">Status</label>
+                    <select id="contact-status" name="status" class="form-select">
+                        <option value="Active" ${contact.status === 'Active' ? 'selected' : ''}>Active</option>
+                        <option value="Pending" ${contact.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                    </select>
+                </div>
+            `;
+        }
+
+        function createSegmentForm(item) {
+            const segment = item || { name: '', combinator: 'AND', criteria: [] };
+            const criteriaHtml = segment.criteria.map((c, index) =>
+                createCriteriaRowHtml(c, index)
+            ).join('');
+
+            return `
+                <div>
+                    <label for="segment-name" class="form-label">Segment Name</label>
+                    <input type="text" id="segment-name" name="name" class="form-input" value="${segment.name}" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Criteria</label>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-sm font-medium">Match</span>
+                        <select id="criteria-combinator" name="combinator" class="form-select w-auto">
+                            <option value="AND" ${segment.combinator === 'AND' ? 'selected' : ''}>all</option>
+                            <option value="OR" ${segment.combinator === 'OR' ? 'selected' : ''}>any</option>
+                        </select>
+                        <span class="text-sm font-medium">of the following conditions:</span>
+                    </div>
+                    <div id="criteria-container">
+                        ${criteriaHtml || createCriteriaRowHtml({})}
+                    </div>
+                    <button type="button" class="btn-secondary flex items-center gap-1 mt-2" id="add-criteria-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                        </svg>
+                        Add Condition
+                    </button>
+                </div>
+            `;
+        }
+
+        function createCriteriaRowHtml(criteria, index) {
+            const fieldOptions = Object.keys(contactFields).map(key =>
+                `<option value="${key}" ${criteria.field === key ? 'selected' : ''}>${contactFields[key].label}</option>`
+            ).join('');
+            const operatorsHtml = getOperatorOptions(criteria.field, criteria.customFieldName, criteria.operator);
+            const valueInputHtml = getValueInputHtml(criteria.field, criteria.value, criteria.customFieldName);
+            const customFieldInput = criteria.field === 'custom' ? `<input type="text" class="form-input" placeholder="Custom Field Name" value="${criteria.customFieldName || ''}" name="customFieldName" required>` : '';
+            
+            return `
+                <div class="criteria-row-grid mb-2" data-index="${index}">
+                    <div class="criteria-field-container">
+                        <select class="form-select criteria-field" name="field" data-index="${index}" required>${fieldOptions}</select>
+                        ${customFieldInput}
+                    </div>
+                    <div class="criteria-operator-container">
+                        <select class="form-select criteria-operator" name="operator" required>${operatorsHtml}</select>
+                    </div>
+                    <div class="criteria-value-container">${valueInputHtml}</div>
+                    <button type="button" class="remove-criteria-btn" onclick="this.parentNode.remove()">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                    </button>
+                </div>
+            `;
+        }
+
+        function getOperatorOptions(field, customFieldName, selectedOperator) {
+            let operators = [];
+            let fieldType = contactFields[field] ? contactFields[field].type : 'text';
+
+            if (field === 'custom' && customFieldName) {
+                 // Try to infer custom field type from existing data
+                const exampleContact = contactsData.find(c => c.customFields.some(cf => cf.name === customFieldName));
+                if (exampleContact) {
+                    const customValue = exampleContact.customFields.find(cf => cf.name === customFieldName).value;
+                    if (!isNaN(parseFloat(customValue)) && isFinite(customValue)) {
+                        fieldType = 'number';
+                    }
+                }
+            }
+
+            if (fieldType === 'text' || fieldType === 'custom') {
+                operators = textOperators;
+            } else if (fieldType === 'select') {
+                operators = ['is'];
+            } else if (fieldType === 'number') {
+                operators = numericOperators;
+            } else {
+                operators = ['is']; // Default
+            }
+
+            return operators.map(op => `<option value="${op}" ${selectedOperator === op ? 'selected' : ''}>${op}</option>`).join('');
+        }
+        
+        function getValueInputHtml(field, selectedValue, customFieldName) {
+            const fieldDef = contactFields[field];
+            if (field === 'custom') {
+                // For custom fields, always use a text input for the value for simplicity
+                return `<input type="text" class="form-input criteria-value" placeholder="Value" value="${selectedValue || ''}" name="value" required>`;
+            } else if (fieldDef && fieldDef.type === 'select') {
+                const optionsHtml = fieldDef.options.map(option => `<option value="${option}" ${selectedValue === option ? 'selected' : ''}>${option}</option>`).join('');
+                return `<select class="form-select criteria-value" name="value" required>${optionsHtml}</select>`;
+            } else { // 'text' or default
+                return `<input type="text" class="form-input criteria-value" placeholder="Value" value="${selectedValue || ''}" name="value" required>`;
+            }
+        }
+        
+        function createTemplateForm(item) {
+            const template = item || {};
+            return `
+                <div>
+                    <label for="template-name" class="form-label">Template Name</label>
+                    <input type="text" id="template-name" name="name" class="form-input" value="${template.name || ''}" required>
+                </div>
+                <div>
+                    <label for="template-subject" class="form-label">Subject Line</label>
+                    <input type="text" id="template-subject" name="subjectLine" class="form-input" value="${template.subjectLine || ''}" required>
+                </div>
+            `;
+        }
+        
+        function createCampaignForm(item) {
+            const campaign = item || {};
+            return `
+                <div>
+                    <label for="campaign-name" class="form-label">Campaign Name</label>
+                    <input type="text" id="campaign-name" name="name" class="form-input" value="${campaign.name || ''}" required>
+                </div>
+                <div>
+                    <label for="campaign-status" class="form-label">Status</label>
+                    <select id="campaign-status" name="status" class="form-select">
+                        <option value="Active" ${campaign.status === 'Active' ? 'selected' : ''}>Active</option>
+                        <option value="Pending" ${campaign.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                        <option value="Sent" ${campaign.status === 'Sent' ? 'selected' : ''}>Sent</option>
+                        <option value="Draft" ${campaign.status === 'Draft' ? 'selected' : ''}>Draft</option>
+                        <option value="Scheduled" ${campaign.status === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="campaign-recipients" class="form-label">Recipients</label>
+                    <input type="text" id="campaign-recipients" name="recipients" class="form-input" value="${campaign.recipients || ''}">
+                </div>
+                <div>
+                    <label for="campaign-openRate" class="form-label">Open Rate</label>
+                    <input type="text" id="campaign-openRate" name="openRate" class="form-input" value="${campaign.openRate || ''}">
+                </div>
+                <div>
+                    <label for="campaign-clickRate" class="form-label">Click Rate</label>
+                    <input type="text" id="campaign-clickRate" name="clickRate" class="form-input" value="${campaign.clickRate || ''}">
+                </div>
+            `;
+        }
+
+        function setupContactFormListeners(item) {
+            const container = document.getElementById('custom-fields-container');
+            let fieldCount = (item && item.customFields) ? item.customFields.length : 0;
+            
+            document.getElementById('add-custom-field-btn').addEventListener('click', () => {
+                const html = `
+                    <div class="flex items-center gap-2 mb-2">
+                        <input type="text" class="form-input w-2/5" placeholder="Key (e.g., 'Source')" name="custom-key-${fieldCount}" required>
+                        <input type="text" class="form-input w-3/5" placeholder="Value (e.g., 'Website')" name="custom-value-${fieldCount}" required>
+                        <button type="button" class="action-button delete remove-custom-field-btn" onclick="this.parentNode.remove()">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+                fieldCount++;
+            });
+        }
+        
+        function setupSegmentFormListeners(item) {
+            const container = document.getElementById('criteria-container');
+            const addBtn = document.getElementById('add-criteria-btn');
+            
+            addBtn.addEventListener('click', () => {
+                container.insertAdjacentHTML('beforeend', createCriteriaRowHtml({}));
+            });
+
+            container.addEventListener('change', (e) => {
+                const target = e.target;
+                if (target.classList.contains('criteria-field')) {
+                    const parent = target.closest('.criteria-row-grid');
+                    const fieldName = target.value;
+                    const operatorContainer = parent.querySelector('.criteria-operator-container');
+                    const valueContainer = parent.querySelector('.criteria-value-container');
+                    const customFieldContainer = parent.querySelector('.criteria-field-container');
+
+                    // Handle custom field name input
+                    let customFieldInput = parent.querySelector('[name="customFieldName"]');
+                    if (fieldName === 'custom') {
+                        if (!customFieldInput) {
+                           customFieldInput = document.createElement('input');
+                           customFieldInput.type = 'text';
+                           customFieldInput.className = 'form-input mt-1';
+                           customFieldInput.placeholder = "Custom Field Name";
+                           customFieldInput.name = 'customFieldName';
+                           customFieldInput.required = true;
+                           customFieldContainer.appendChild(customFieldInput);
+                        }
+                    } else if (customFieldInput) {
+                        customFieldInput.remove();
+                    }
+
+                    operatorContainer.innerHTML = `<select class="form-select criteria-operator" name="operator" required>${getOperatorOptions(fieldName, null, null)}</select>`;
+                    valueContainer.innerHTML = getValueInputHtml(fieldName, null, null);
+                }
+            });
+        }
+
+        function showDeleteModal(type, id) {
+            const dataArray = getDataArray(type);
+            const item = dataArray.find(i => i.id === id);
+            if (item) {
+                deleteModalMessage.textContent = `Are you sure you want to delete "${item.name || item.firstName + ' ' + item.lastName || item.subjectLine}" from your ${type}? This action cannot be undone.`;
+                confirmDeleteButton.onclick = () => deleteItem(type, id);
+                showModal('delete-modal');
+            }
+        }
+
+        editForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const formData = new FormData(editForm);
+            const type = formData.get('type');
+            const id = formData.get('id') ? parseInt(formData.get('id')) : null;
+            
+            const newItem = {};
+            if (type === 'contacts') {
+                // Collect standard fields
+                for (let [key, value] of formData.entries()) {
+                    if (key.startsWith('custom-')) continue;
+                    newItem[key] = value;
+                }
+                // Collect custom fields
+                newItem.customFields = [];
+                const customFieldKeys = Array.from(editForm.querySelectorAll('[name^="custom-key-"]'));
+                customFieldKeys.forEach((keyInput, index) => {
+                    const valueInput = editForm.querySelector(`[name="custom-value-${index}"]`);
+                    if (keyInput && valueInput && keyInput.value && valueInput.value) {
+                        newItem.customFields.push({ name: keyInput.value, value: valueInput.value });
+                    }
+                });
+            } else if (type === 'segments') {
+                // Collect segment data
+                newItem.name = formData.get('name');
+                newItem.combinator = formData.get('combinator');
+                newItem.criteria = [];
+                const criteriaRows = editForm.querySelectorAll('.criteria-row-grid');
+                criteriaRows.forEach(row => {
+                    const field = row.querySelector('[name="field"]').value;
+                    const operator = row.querySelector('[name="operator"]').value;
+                    const value = row.querySelector('[name="value"]').value;
+                    const customFieldName = field === 'custom' ? row.querySelector('[name="customFieldName"]').value : undefined;
+                    newItem.criteria.push({ field, operator, value, customFieldName });
+                });
+            } else {
+                // Generic form data for other types
+                for (let [key, value] of formData.entries()) {
+                    newItem[key] = value;
+                }
+            }
+
+            if (id) {
+                const dataArray = getDataArray(type);
+                const index = dataArray.findIndex(item => item.id === id);
+                if (index !== -1) {
+                    Object.assign(dataArray[index], newItem);
+                }
+            } else {
+                const dataArray = getDataArray(type);
+                const newId = (dataArray.length > 0 ? Math.max(...dataArray.map(item => item.id)) : 0) + 1;
+                newItem.id = newId;
+
+                if (type === 'contacts' && !newItem.dateAdded) newItem.dateAdded = new Date().toISOString().slice(0, 10);
+                if (type === 'campaigns' && !newItem.openRate) newItem.openRate = 'N/A';
+                if (type === 'campaigns' && !newItem.clickRate) newItem.clickRate = 'N/A';
+                if (type === 'templates' && !newItem.lastModified) newItem.lastModified = new Date().toISOString().slice(0, 10);
+                
+                dataArray.push(newItem);
+            }
+            renderTable(type);
+            hideModal('edit-modal');
+        });
+
+        function deleteItem(type, id) {
+            let dataArray = getDataArray(type);
+            const initialLength = dataArray.length;
+
+            if (type === 'contacts') {
+                contactsData = contactsData.filter(item => item.id !== id);
+            } else if (type === 'segments') {
+                segmentsData = segmentsData.filter(item => item.id !== id);
+            } else if (type === 'templates') {
+                templatesData = templatesData.filter(item => item.id !== id);
+            } else if (type === 'campaigns') {
+                campaignsData = campaignsData.filter(item => item.id !== id);
+            }
+
+            if (getDataArray(type).length < initialLength) {
+                renderTable(type);
+            } else {
+                console.warn(`Attempted to delete item with ID ${id} from ${type}, but it was not found.`);
+            }
+
+            hideModal('delete-modal');
+        }
+
+        function getDataArray(type) {
+            switch (type) {
+                case 'contacts': return contactsData;
+                case 'segments': return segmentsData;
+                case 'templates': return templatesData;
+                case 'campaigns': return campaignsData;
+                default: return [];
+            }
+        }
+        
+        function capitalizeFirstLetter(string) {
+            return string.charAt(0).toUpperCase() + string.slice(1);
+        }
+
+        // --- Dashboard Counts Update ---
+        function updateDashboardCounts() {
+            document.getElementById('dashboard-total-contacts').textContent = contactsData.length;
+            const activeCampaigns = campaignsData.filter(c => c.status === 'Active').length;
+            document.getElementById('dashboard-active-campaigns').textContent = activeCampaigns;
+            document.getElementById('dashboard-total-segments').textContent = segmentsData.length;
+        }
+
+        // --- Segment Member Calculation Logic ---
+        function calculateSegmentMembers(criteria, combinator) {
+            if (!criteria || criteria.length === 0) return contactsData.length;
+            
+            // Filter contacts based on the structured criteria
+            const filteredContacts = contactsData.filter(contact => {
+                // Check if the contact satisfies all conditions (if AND) or any condition (if OR)
+                const conditionsMet = criteria.map(c => {
+                    let fieldValue;
+                    
+                    if (c.field === 'custom') {
+                        const customField = contact.customFields ? contact.customFields.find(f => f.name === c.customFieldName) : null;
+                        fieldValue = customField ? customField.value : undefined;
+                    } else {
+                        fieldValue = contact[c.field];
+                    }
+
+                    if (fieldValue === undefined) return false;
+
+                    const contactValue = String(fieldValue).toLowerCase();
+                    const filterValue = String(c.value).toLowerCase();
+
+                    switch (c.operator) {
+                        case 'is':
+                            return contactValue === filterValue;
+                        case 'contains':
+                            return contactValue.includes(filterValue);
+                        case 'starts with':
+                            return contactValue.startsWith(filterValue);
+                        case 'ends with':
+                            return contactValue.endsWith(filterValue);
+                        case '>':
+                            return parseFloat(fieldValue) > parseFloat(c.value);
+                        case '<':
+                            return parseFloat(fieldValue) < parseFloat(c.value);
+                        default:
+                            return false;
+                    }
+                });
+
+                if (combinator === 'AND') {
+                    return conditionsMet.every(result => result);
+                } else if (combinator === 'OR') {
+                    return conditionsMet.some(result => result);
+                }
+                return false;
+            });
+            
+            return filteredContacts.length;
+        }
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const navLinks = document.querySelectorAll('.sidebar-nav-item');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(event) {
+                    event.preventDefault();
+                    const tabName = this.getAttribute('data-tab');
+                    openTab(tabName);
+                });
+            });
+
+            // Initialize the default active tab (Dashboard)
+            openTab('dashboard');
+        });
+    </script>
+</body>
+</html>

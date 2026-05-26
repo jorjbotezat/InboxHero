@@ -1,4 +1,6 @@
-﻿namespace InboxHero.TenantManagementService.Infrastructure.Keycloak;
+﻿using System.Text.Json.Nodes;
+
+namespace InboxHero.TenantManagementService.Infrastructure.Keycloak;
 
 public sealed class KeycloakService(
     IHttpClientFactory httpClientFactory,
@@ -151,12 +153,8 @@ public sealed class KeycloakService(
         Dictionary<string, string[]> attributes,
         CancellationToken ct)
     {
-        var adminClient = CreateAdminClient();
-        var updateUserResponse = await adminClient.PutAsJsonAsync(
-            $"/admin/realms/{_realm}/users/{userId}",
-            new { attributes },
-            ct);
-        updateUserResponse.EnsureSuccessStatusCode();
+        var user = await GetUserByIdAsync(userId, ct);
+        await UpdateUserAsync(user, attributes: attributes, ct: ct);
     }
 
     public async Task UpdateMembershipAttributesAsync(
@@ -166,7 +164,7 @@ public sealed class KeycloakService(
     {
         var user = await GetUserByIdAsync(userId, ct);
         var attributes = MembershipAttributesBuilder.MergeMembershipAttributes(user, memberships);
-        await UpdateUserAttributesAsync(userId, attributes, ct);
+        await UpdateUserAsync(user, attributes: attributes, ct: ct);
     }
 
     public async Task UpdateUserStateAsync(
@@ -175,16 +173,8 @@ public sealed class KeycloakService(
         string[] requiredActions,
         CancellationToken ct)
     {
-        var adminClient = CreateAdminClient();
-        var updateUserResponse = await adminClient.PutAsJsonAsync(
-            $"/admin/realms/{_realm}/users/{userId}",
-            new
-            {
-                enabled,
-                requiredActions
-            },
-            ct);
-        updateUserResponse.EnsureSuccessStatusCode();
+        var user = await GetUserByIdAsync(userId, ct);
+        await UpdateUserAsync(user, enabled: enabled, requiredActions: requiredActions, ct: ct);
     }
 
     public async Task SendExecuteActionsEmailAsync(
@@ -217,6 +207,28 @@ public sealed class KeycloakService(
         usersResponse.EnsureSuccessStatusCode();
 
         return await usersResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
+    }
+
+    private async Task UpdateUserAsync(
+        KeycloakUser user,
+        Dictionary<string, string[]>? attributes = null,
+        bool? enabled = null,
+        string[]? requiredActions = null,
+        CancellationToken ct = default)
+    {
+        var adminClient = CreateAdminClient();
+        var representation = user.Representation.DeepClone() as JsonObject
+            ?? throw new InvalidOperationException("Failed to clone Keycloak user representation.");
+
+        representation["attributes"] = JsonSerializer.SerializeToNode(attributes ?? user.Attributes);
+        representation["enabled"] = enabled ?? user.Enabled;
+        representation["requiredActions"] = JsonSerializer.SerializeToNode(requiredActions ?? user.RequiredActions);
+
+        var updateUserResponse = await adminClient.PutAsJsonAsync(
+            $"/admin/realms/{_realm}/users/{user.Id}",
+            representation,
+            ct);
+        updateUserResponse.EnsureSuccessStatusCode();
     }
 
     private HttpClient CreateAdminClient() => httpClientFactory.CreateClient("keycloak-admin");

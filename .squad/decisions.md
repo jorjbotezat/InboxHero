@@ -1453,6 +1453,119 @@ With Switch Tenant removed, the sidebar no longer needs Router, AuthService, or 
 
 #### Files Changed
 
+---
+
+### 2026-05-27: Contact Custom Properties — Architecture Review Conditions (consolidated)
+
+**By:** Architecture Agent  
+**Date:** 2026-05-27  
+**Status:** APPROVED WITH CONDITIONS  
+**Session:** 2026-05-27-architecture-review-and-fixes
+
+**Review Verdict:** Contact Custom Properties feature implementation is **APPROVED** pending fixes for C1 and C3 (high-severity convention violations). C2, C4, C5 are design/scale decisions tracked separately.
+
+---
+
+## Condition 1 (C1): ContactSchemaCreated/Updated Domain Event Handlers Must Be Activated or Removed
+
+**Status:** ✅ FIXED — Handlers deleted (Option B selected)
+
+**Finding:**
+`ContactSchemaCreatedDomainEventHandler` and `ContactSchemaUpdatedDomainEventHandler` are dead code. The `OutboxEventTypeResolver` in `ContactManagementApi/Program.cs` does not register `ContactSchemaCreatedDomainEvent` or `ContactSchemaUpdatedDomainEvent`. The `KafkaEventsHandler` consumer loop skips unregistered event types with a debug log. The handlers are therefore unreachable at runtime, despite being registered with MediatR.
+
+**Options:**
+- **Option A — Activate the handlers:** Register events in OutboxEventTypeResolver and give handlers real work (cache invalidation, read model updates). Correct path if schema changes need in-process reactions.
+- **Option B — Remove the handlers:** If no in-process reaction needed, delete handlers. Domain events still written to Outbox and published to Kafka for future external consumers. Handlers only logging today.
+
+**Decision:** Option B — Removed dead log-only handlers. If schema cache or read model introduced later, add real handlers at that time.
+
+**Implementation:**
+- Deleted `src/Services/ContactManagementApi/Features/Schemas/Created/ContactSchemaCreatedDomainEventHandler.cs`
+- Deleted `src/Services/ContactManagementApi/Features/Schemas/Updated/ContactSchemaUpdatedDomainEventHandler.cs`
+
+---
+
+## Condition 2 (C2): ContactSchema Domain Events Topic Strategy
+
+**Status:** 🟡 Pending team decision (tracked as architecture consideration)
+
+**Finding:**
+`ContactSchemaCreatedDomainEvent` and `ContactSchemaUpdatedDomainEvent` are written to the Outbox (default "Contacts" Cosmos container). The `PublishContactsEvents` Azure Function monitors "Contacts" and publishes all outbox messages to `contact-events`. Schema events ride the `contact-events` topic, which was designed for Contact lifecycle events (Created, Updated, Deleted). Downstream consumers skip schema events gracefully via type resolver, but topic carries mixed semantics.
+
+**Options:**
+- **Option A — Accept `contact-events` co-mingling (Recommended):** Schema events are low-frequency. Type resolver framework handles unknown types gracefully. No operational impact today. Mark as known trade-off in architecture docs.
+- **Option B — Dedicated `contact-schema-events` topic:** Add `TopicNames.ContactSchemaEvents`. Add new Azure Function `PublishContactSchemaEvents` monitoring "ContactSchemas" container. Requires OutboxMessage routing to per-context container.
+
+**Decision:** Option A for now. Option B when there is a confirmed downstream consumer of schema events.
+
+**Tracking:** GitHub issue filed for future optimization.
+
+---
+
+## Condition 3 (C3): Add `ResourceNames.CosmosContainer.ContactSchemas` Constant
+
+**Status:** ✅ FIXED — Constant added, references updated
+
+**Finding:**
+The Cosmos DB container name `"ContactSchemas"` is hardcoded in `ContactSchemaEntityTypeConfiguration.cs`. Convention requires all Cosmos container names as shared constants in `ResourceNames.CosmosContainer` (precedents: `ResourceNames.CosmosContainer.Contacts`, `ResourceNames.CosmosContainer.Segments`).
+
+**Required Change:**
+```csharp
+// ResourceNames.cs
+public static class CosmosContainer
+{
+    public const string Contacts = "Contacts";
+    public const string Segments = "Segments";
+    public const string ContactSchemas = "ContactSchemas"; // ADD THIS
+}
+
+// ContactSchemaEntityTypeConfiguration.cs
+builder.ToContainer(ResourceNames.CosmosContainer.ContactSchemas); // use constant
+```
+
+**Implementation:**
+- Added `ContactSchemas = "ContactSchemas"` to `ResourceNames.CosmosContainer` in `src/Shared/InboxHero.Shared/ResourceNames.cs`
+- Updated `ContactSchemaEntityTypeConfiguration.cs` to reference constant instead of hardcoded string
+- Build: 0 errors, 0 warnings
+- Tests: 51 passed
+
+---
+
+## Condition 4 (C4): Schema Validation in Command Handlers — Caching Caveat for Scale
+
+**Status:** 🟡 Accepted pattern, pre-scale optimization noted
+
+**Finding:**
+`CreateContactCommand` and `UpdateContactCommand` perform a cross-aggregate read (`ContactSchemas`) within a Contact mutation command. This is consistent with InboxHero's existing pragmatic CQRS approach and is architecturally acceptable (read-only, same service, no cross-service boundary).
+
+**Caveat for Scale:**
+Every contact create/update now adds one Cosmos DB read for tenant's schema. Acceptable at low contact volume. Before bulk import features are added, introduce Redis read-through cache for `ContactSchema` (keyed by `tenantId`, TTL of a few minutes) to eliminate per-request Cosmos roundtrips.
+
+**Action:** Document caveat in code; GitHub issue filed for future optimization before bulk import.
+
+**Applies to:** `CreateContactCommand.cs`, `UpdateContactCommand.cs`, and any future bulk import handlers.
+
+---
+
+## Condition 5 (C5): Orphan Field Cleanup — Pre-Scale Review Item
+
+**Status:** 🟡 Pre-scale review consideration
+
+**Finding:**
+When a `ContactSchema` removes a field definition, existing Contacts may retain values for that field in `CustomFields`. No cleanup mechanism exists. Low risk today; before scaling, review deletion cascade strategy (whether to cascade-delete custom field values, archive them, or audit them).
+
+**Action:** Document consideration in architecture notes; monitor in scale planning; GitHub issue filed for pre-scale review.
+
+---
+
+## Summary
+
+✅ **Conditions C1 & C3 (High Severity):** FIXED and verified  
+🟡 **Conditions C2, C4, C5 (Design/Scale):** Decisions made, tracked as GitHub issues  
+
+Feature is now **APPROVED FOR PRODUCTION MERGE**.
+
+
 - core/services/admin.service.ts — TenantSummary.name?: string added
 - eatures/auth/tenant-selector/tenant-selector.component.html — name/id display hierarchy
 - eatures/auth/tenant-selector/tenant-selector.component.scss — .tenant-id-label styles

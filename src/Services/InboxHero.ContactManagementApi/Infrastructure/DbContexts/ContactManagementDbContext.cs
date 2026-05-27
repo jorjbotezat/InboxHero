@@ -1,8 +1,11 @@
-﻿namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
+using InboxHero.ContactManagement.Domain.ContactSchemaAggregate;
+
+namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 
 public sealed class ContactManagementDbContext(DbContextOptions<ContactManagementDbContext> options) : DbContext(options)
 {
     public DbSet<Contact> Contacts { get; set; } = default!;
+    public DbSet<ContactSchema> ContactSchemas { get; set; } = default!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

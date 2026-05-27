@@ -24,6 +24,45 @@
         <input matInput formControlName="lastName" placeholder="Doe">
       </mat-form-field>
     </div>
+
+    <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+      <mat-label>Phone Number</mat-label>
+      <input matInput formControlName="phoneNumber" placeholder="+1 555 000 0000">
+    </mat-form-field>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline" floatLabel="always">
+        <mat-label>Company</mat-label>
+        <input matInput formControlName="company" placeholder="Acme Corp">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" floatLabel="always">
+        <mat-label>Job Title</mat-label>
+        <input matInput formControlName="jobTitle" placeholder="Marketing Manager">
+      </mat-form-field>
+    </div>
+
+    @if (schema()?.fieldDefinitions?.length) {
+      <div class="custom-fields-section">
+        <p class="custom-fields-label">Custom Properties</p>
+        <div [formGroup]="customFieldsGroup">
+          @for (field of schema()!.fieldDefinitions; track field.name) {
+            <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+              <mat-label>
+                {{ field.name }}
+                @if (field.isRequired) {
+                  <span class="required-indicator"> *</span>
+                }
+              </mat-label>
+              <input matInput [formControlName]="field.name">
+              @if (customFieldsGroup.get(field.name)?.hasError('required') && customFieldsGroup.get(field.name)?.touched) {
+                <mat-error>{{ field.name }} is required</mat-error>
+              }
+            </mat-form-field>
+          }
+        </div>
+      </div>
+    }
   </form>
 </mat-dialog-content>
 

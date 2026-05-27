@@ -36,6 +36,7 @@ public static class ResourceNames
     public static class CosmosContainer
     {
         public const string Contacts = "Contacts";
+        public const string ContactSchemas = "ContactSchemas";
         public const string Segments = "Segments";
     }
 

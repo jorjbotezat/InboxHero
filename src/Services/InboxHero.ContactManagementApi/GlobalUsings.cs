@@ -2,6 +2,7 @@ global using System.ComponentModel;
 global using System.ComponentModel.DataAnnotations;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Text.Json.Serialization;
+global using System.Text.RegularExpressions;
 
 global using Elastic.Clients.Elasticsearch;
 global using Elastic.Clients.Elasticsearch.IndexManagement;

@@ -1,0 +1,84 @@
+@if (isLoading()) {
+  <div class="loading-container">
+    <mat-spinner diameter="32" />
+  </div>
+} @else {
+  <div class="schema-editor">
+    <p class="schema-description">
+      Define custom properties for your contacts. These fields will appear in the contact form
+      and can be used in segment filters.
+    </p>
+
+    @if (fieldDefinitions().length > 0) {
+      <div class="field-list">
+        @for (field of fieldDefinitions(); track field.name; let i = $index) {
+          <div class="field-row">
+            <span class="field-name">{{ field.name }}</span>
+            <span class="field-type-badge">{{ field.type }}</span>
+            @if (field.isRequired) {
+              <span class="required-badge">Required</span>
+            }
+            <button
+              mat-icon-button
+              color="warn"
+              class="remove-btn"
+              (click)="removeField(i)"
+              matTooltip="Remove field">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="empty-state">No custom properties defined yet. Add one below.</p>
+    }
+
+    <div class="add-field-form" [formGroup]="addFieldForm">
+      <mat-form-field appearance="outline" class="field-name-input">
+        <mat-label>Field Name</mat-label>
+        <input matInput formControlName="name" placeholder="e.g. industry">
+        @if (addFieldForm.get('name')?.hasError('required') && addFieldForm.get('name')?.touched) {
+          <mat-error>Name is required</mat-error>
+        }
+        @if (addFieldForm.get('name')?.hasError('pattern') && addFieldForm.get('name')?.touched) {
+          <mat-error>Only letters, numbers, and underscores. Must start with a letter.</mat-error>
+        }
+        @if (addFieldForm.get('name')?.hasError('maxlength') && addFieldForm.get('name')?.touched) {
+          <mat-error>Max 100 characters</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="field-type-select">
+        <mat-label>Type</mat-label>
+        <mat-select formControlName="type">
+          @for (opt of fieldTypeOptions; track opt.value) {
+            <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-checkbox formControlName="isRequired" color="primary" class="required-checkbox">
+        Required
+      </mat-checkbox>
+
+      <button mat-stroked-button color="primary" (click)="addField()" class="add-btn">
+        <mat-icon>add</mat-icon>
+        Add Field
+      </button>
+    </div>
+
+    <div class="save-actions">
+      <button
+        mat-flat-button
+        color="primary"
+        (click)="save()"
+        [disabled]="isSaving()">
+        @if (isSaving()) {
+          Saving...
+        } @else {
+          Save Properties
+        }
+      </button>
+    </div>
+  </div>
+}

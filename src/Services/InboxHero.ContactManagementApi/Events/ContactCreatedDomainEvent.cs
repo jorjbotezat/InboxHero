@@ -6,6 +6,10 @@ public sealed record ContactCreatedDomainEvent(
     string Email,
     string? FirstName,
     string? LastName,
+    string? PhoneNumber,
+    string? Company,
+    string? JobTitle,
+    Dictionary<string, string?> CustomFields,
     DateTime CreatedAt,
     DateTime? LastModifiedAt,
     DateTime OccurredOnUtc
@@ -18,6 +22,10 @@ public sealed record ContactCreatedDomainEvent(
             contact.Email.Value,
             contact.FirstName,
             contact.LastName,
+            contact.PhoneNumber,
+            contact.Company,
+            contact.JobTitle,
+            contact.CustomFields,
             contact.CreatedAt,
             contact.LastModifiedAt,
             DateTime.UtcNow)
@@ -25,5 +33,5 @@ public sealed record ContactCreatedDomainEvent(
 
     // For deserialization
     [JsonConstructor]
-    public ContactCreatedDomainEvent() : this(default, default, string.Empty, null, null, default, null, default) { }
+    public ContactCreatedDomainEvent() : this(default, default, string.Empty, null, null, null, null, null, [], default, null, default) { }
 }

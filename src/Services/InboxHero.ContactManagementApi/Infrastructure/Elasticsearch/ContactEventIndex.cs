@@ -33,6 +33,28 @@ public sealed class ContactEventIndex : IEventIndex
                     { "keyword", new KeywordProperty() }
                 }
             })
+            .Text(t => t.PhoneNumber, new TextProperty
+            {
+                Fields = new()
+                {
+                    { "keyword", new KeywordProperty() }
+                }
+            })
+            .Text(t => t.Company, new TextProperty
+            {
+                Fields = new()
+                {
+                    { "keyword", new KeywordProperty() }
+                }
+            })
+            .Text(t => t.JobTitle, new TextProperty
+            {
+                Fields = new()
+                {
+                    { "keyword", new KeywordProperty() }
+                }
+            })
+            .Object(o => o.CustomFields)
             .Date(d => d.CreatedAt)
             .Date(d => d.LastModifiedAt)
         ));

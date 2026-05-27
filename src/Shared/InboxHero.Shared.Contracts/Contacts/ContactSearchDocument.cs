@@ -7,6 +7,10 @@ public sealed record ContactSearchDocument
     public string Email { get; init; } = null!;
     public string? FirstName { get; init; }
     public string? LastName { get; init; }
+    public string? PhoneNumber { get; init; }
+    public string? Company { get; init; }
+    public string? JobTitle { get; init; }
+    public Dictionary<string, string?> CustomFields { get; init; } = new();
     public DateTime CreatedAt { get; init; }
     public DateTime? LastModifiedAt { get; init; }
 

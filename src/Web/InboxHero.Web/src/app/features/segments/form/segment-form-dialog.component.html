@@ -28,7 +28,7 @@
             <mat-form-field appearance="outline" floatLabel="always" class="field-select">
               <mat-label>Field</mat-label>
               <mat-select formControlName="field">
-                @for (field of fieldOptions; track field.value) {
+                @for (field of fieldOptions(); track field.value) {
                   <mat-option [value]="field.value">{{ field.label }}</mat-option>
                 }
               </mat-select>

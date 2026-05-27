@@ -28,7 +28,11 @@ public class UpdateContactEndpoint : IEndpoint
             TenantId: tenantContext.TenantId,
             Id: id,
             FirstName: request.FirstName,
-            LastName: request.LastName
+            LastName: request.LastName,
+            PhoneNumber: request.PhoneNumber,
+            Company: request.Company,
+            JobTitle: request.JobTitle,
+            CustomFields: request.CustomFields
         );
 
         var result = await sender.Send(command, cancellationToken);
@@ -40,5 +44,12 @@ public sealed record UpdateContactRequest(
     [MaxLength(100, ErrorMessage = "First name cannot exceed 100 characters")]
     string? FirstName,
     [MaxLength(100, ErrorMessage = "Last name cannot exceed 100 characters")]
-    string? LastName
+    string? LastName,
+    [MaxLength(30, ErrorMessage = "Phone number cannot exceed 30 characters")]
+    string? PhoneNumber,
+    [MaxLength(150, ErrorMessage = "Company cannot exceed 150 characters")]
+    string? Company,
+    [MaxLength(100, ErrorMessage = "Job title cannot exceed 100 characters")]
+    string? JobTitle,
+    Dictionary<string, string?>? CustomFields
 );

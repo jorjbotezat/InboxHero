@@ -94,6 +94,38 @@
 
 **Verdict:** ⚠️ APPROVED WITH NOTES — gateway auth refactor is correct and all routes are covered.
 
+### 2026-04-19: Architecture Review — Contact Custom Properties Feature
+
+**Context:** Post-implementation review of the Contact Custom Properties feature. Feature is complete and all tests pass.
+
+**What was reviewed:**
+- `ContactSchema` aggregate (`ContactSchema.cs`, `FieldDefinition.cs`)
+- `ContactSchemaEntityTypeConfiguration.cs` (HasConversion + STJ workaround)
+- Schema command/query handlers and endpoints (`Features/Contacts/Schema/`)
+- Domain event definitions and handlers (`Events/`, `EventHandlers/`)
+- `CreateContactCommand.cs` — cross-aggregate schema validation
+- `ContactSearchDocument.cs` (shared contract extension)
+- `ContactEventIndex.cs` (ES mapping for CustomFields)
+- `Program.cs` — OutboxEventTypeResolver registration
+- `PublishContactsEvents.cs` Azure Function (change feed → Kafka relay)
+- `KafkaEventsHandler.cs` (generic Kafka consumer loop)
+
+**Verdict: APPROVED WITH CONDITIONS**
+
+**Key findings:**
+
+1. **Dead domain event handlers** — `ContactSchemaCreatedDomainEventHandler` and `ContactSchemaUpdatedDomainEventHandler` are NEVER dispatched. The `OutboxEventTypeResolver` in `Program.cs` registers only `ContactCreated/Updated/Deleted` events. Schema event types are omitted. The Kafka consumer loop skips them with a debug log. Handlers exist but are unreachable. Two paths: (a) register schema types + give handlers real work (e.g., schema cache invalidation), or (b) remove handlers if no reaction is needed. Currently they only log.
+
+2. **Schema events ride `contact-events` topic** — `OutboxMessage` entities use the default Cosmos container ("Contacts"). `PublishContactsEvents` Azure Function monitors "Contacts" change feed → publishes ALL outbox messages to `contact-events`. Schema events pollute this topic. Downstream consumers skip them gracefully via the type resolver, but the topic's semantic contract is violated. Options: add a dedicated `contact-schema-events` topic with its own Azure Function trigger on "ContactSchemas" container, or formally accept co-mingling on `contact-events`.
+
+3. **`ResourceNames.CosmosContainer` missing `ContactSchemas` constant** — container name "ContactSchemas" is hardcoded in `ContactSchemaEntityTypeConfiguration.cs`. Should be a shared constant in `ResourceNames.CosmosContainer`.
+
+4. **Cross-aggregate read in command handler** — `CreateContactCommand` and `UpdateContactCommand` read `ContactSchemas` within a Contact mutation command. Architecturally tolerable (read-only, same service), but creates implicit coupling and adds a Cosmos DB round-trip per contact write. Problematic for bulk import scenarios.
+
+5. **No DELETE endpoint / orphan field cleanup** — when fields are dropped from the schema via PUT, contacts retain orphaned key/value pairs. Acceptable for current phase but needs a data-migration story before GA.
+
+6. **No functional blockers** — Outbox pattern is intact (PublishDomainEventInterceptor writes domain events to Outbox correctly). Schema persists correctly. Downstream consumers handle unknown event types gracefully.
+
 ### 2026-04-19: README Architecture Audit and Documentation Update
 
 **Context:** Reviewed `README.md` against current codebase to verify accuracy of service list, tech stack, architecture patterns, and infrastructure descriptions.

@@ -1,5 +1,4 @@
 import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -12,19 +11,20 @@ import { IdentityService } from '../../core/auth/identity.service';
 import { AuthorizationService } from '../../core/auth/authorization.service';
 import { TenantStateService } from '../../core/auth/tenant-state.service';
 import { NotificationService } from '../../shared/services/notification.service';
+import { ContactSchemaComponent } from './contact-schema/contact-schema.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatCardModule,
     MatButtonModule,
     MatIconModule,
     MatFormFieldModule,
     MatInputModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    ContactSchemaComponent
   ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss'

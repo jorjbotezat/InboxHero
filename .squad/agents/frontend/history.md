@@ -4,6 +4,16 @@
 
 ## Learnings
 
+### 2026 — Contact schema: dynamic custom fields and schema management UI
+
+- `ContactSchema` and `FieldDefinition` types added to `features/contacts/models/contact.model.ts`. `FieldType` is a union `'Text' | 'Number' | 'Date' | 'Boolean' | 'Url'`.
+- `ContactsService.getSchema()` catches 404/errors with `catchError(() => of(null))` so a missing schema is a `null` return, never an error toast.
+- `ContactFormDialogComponent` is now `OnInit`. A separate `customFieldsGroup` FormGroup is nested inside the main `form` as `customFields`. `FormControl` entries are added dynamically in `ngOnInit` after loading the schema. Static fields (phoneNumber, company, jobTitle) are always present; custom field section only renders when `schema()?.fieldDefinitions?.length` is truthy.
+- `ContactSchemaComponent` lives at `features/settings/contact-schema/`. It uses an inline "add field" row (not a dialog) with a regex-validated name field (`/^[a-zA-Z][a-zA-Z0-9_]*$/`), type select, required checkbox, and per-row delete buttons. Save calls `createSchema` on first save and `updateSchema` on subsequent saves.
+- `SettingsComponent` drops `CommonModule` (was leftover) and imports `ContactSchemaComponent` directly. The new Contact Properties card appears below the Platform Administration card in the settings page.
+- `SegmentFormDialogComponent` now implements `OnInit`, injects `ContactsService`, and loads the schema to extend `fieldOptions` with `customFields.<name>` prefixed entries. `fieldOptions` is a signal — the template was updated from `@for (field of fieldOptions; ...)` to `@for (field of fieldOptions(); ...)`.
+- Duplicate toast rule: `ContactSchemaComponent.addField()` calls `notifications.error()` for the duplicate-name guard (this is a local validation error, NOT an HTTP error, so no interceptor conflict).
+
 ### 2026-04-19 — Keycloak registration URL and signal-based auth route detection
 
 - The Keycloak registration URL pattern is: `{authority}/protocol/openid-connect/registrations?client_id={clientId}&redirect_uri={encodedRedirectUri}&response_type=code&scope=openid`. Use `window.location.href = url` to navigate to it.
@@ -104,5 +114,4 @@
 - **Fix options:** (1) Ensure Keycloak sends exact 'PlatformAdmin' string in JWT `realm_access.roles`, (2) Update guard to handle multiple role name formats, or (3) Refactor guard to use `AuthorizationService.isPlatformAdmin()` signal instead of duplicating role logic.
 - **Investigation needed:** Check actual JWT token from Keycloak to confirm exact role string being sent in `realm_access.roles` array.
 - Full analysis documented in `.squad/decisions/inbox/frontend-admin-auth-bug.md`.
-
-
+- 2026-05-27: **Session 2026-05-27-contact-custom-properties — Contact Schema UI Implementation:** Implemented Angular frontend support for custom contact properties across three areas: (1) Contact form dialog now supports static fields (phoneNumber, company, jobTitle) plus dynamic custom fields loaded from schema (required validators applied per field.isRequired). (2) New ContactSchemaComponent settings page with inline add-field form (name, type, required checkbox) and per-row delete; save calls createSchema if new, updateSchema if existing (upsert pattern). (3) Segment builder enhanced: fieldOptions as signal<>, schema loaded on init, custom field definitions appended with \customFields.{name}\ prefix matching Elasticsearch nested field paths. Learned: catchError(() => of(null)) on getSchema() prevents error interceptor toast for expected 404 (schema not yet created). Inline add-field row keeps UX lightweight without extra dialog layer. Removed unnecessary CommonModule from SettingsComponent as standalone + built-in control flow eliminated the need. Contact model, ContactSchema interfaces, and service methods (getSchema, createSchema, updateSchema) all properly typed with Record<string, string> for customFields.

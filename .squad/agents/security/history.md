@@ -123,6 +123,36 @@
 
 ---
 
+### 2026-contact-schema-security — Contact Custom Properties Security Review
+
+**Date:** Current session  
+**Scope:** Contact Custom Properties feature — `Contact` aggregate, `ContactSchema`/`FieldDefinition`, Schema endpoints (GET/POST/PUT), Create/Update contact commands, Elasticsearch index config, Angular form components
+
+**Key findings:**
+
+1. **🔴 ReDoS via `Regex.IsMatch()` without timeout** (`FieldDefinition.cs:40`). `ValidationRegex` is tenant-admin-controlled and evaluated on every contact create/update with no `matchTimeout`. Pathological patterns (e.g., `^(a+)+$`) cause infinite backtracking, thread-pool starvation, and service-level DoS. Fix: use `Regex.IsMatch(value, pattern, RegexOptions.None, TimeSpan.FromMilliseconds(100))` and catch `RegexMatchTimeoutException`.
+
+2. **🟡 Required field validation bypass when `customFields` is null/empty.** Both `CreateContactCommand` and `UpdateContactCommand` wrap all custom field validation (including required-field checks) inside `if (schema is not null && request.CustomFields is not null && request.CustomFields.Count > 0)`. Omitting the `customFields` key entirely skips required field enforcement. Fix: always validate required fields when a schema exists.
+
+3. **🟡 No size cap on `CustomFields` dictionary.** No limit on key count, key length, or value length. A caller can POST thousands of large custom fields, causing unbounded Cosmos DB storage and ES index bloat. Fix: enforce max 50 keys, max 50-char keys, max 1000-char values.
+
+4. **🟡 Unknown custom field keys are silently accepted and stored.** The validation loop calls `continue` for keys not in the schema. Arbitrary key-value pairs are stored in the contact and forwarded to Elasticsearch, enabling ES mapping explosion. Fix: reject or strip unknown keys.
+
+5. **🟠 ES mapping explosion risk.** `ContactEventIndex` maps `CustomFields` as a dynamic ES `Object`. Combined with issue #4, this creates unbounded field mappings. Fix: set `dynamic: false` or cap field definitions.
+
+6. **🟠 No cap on `FieldDefinitions` count in schema.** A tenant admin can POST a schema with thousands of field definitions. Fix: add `[MaxLength(100)]` to the request DTO and enforce in the domain constructor.
+
+7. **🟠 PII in Kafka events without documented erasure path.** `ContactCreatedDomainEvent` and `ContactUpdatedDomainEvent` carry `PhoneNumber`, `Company`, `JobTitle`, and all `CustomFields`. No right-to-erasure path for Kafka/Outbox history. Fix: document topic TTL, implement downstream tombstone on contact deletion.
+
+8. **🟢 Confirmed safe:** TenantId always from `ITenantContext` ✅; all mutation endpoints gated by `RequiresContactManager` ✅; field name regex prevents ES injection ✅; Angular templates use safe data bindings ✅; composite key (`Id + TenantId`) prevents cross-tenant contact access ✅.
+
+**Confirmed team decisions followed:**
+- TenantId sourced from middleware context, never user input ✅
+- RequiresContactManager on all schema and contact mutation endpoints ✅
+- Field name alphanumeric constraint protects ES field paths ✅
+
+---
+
 ### 2026-platformadmin-auth-bug — PlatformAdmin Authorization Bypass Bug Investigation
 
 **Date:** Current session  
@@ -171,3 +201,4 @@
 
 **Verdict:**  
 **🟢 CODE IS CORRECT — BUG IS ENVIRONMENTAL.** The authorization bypass logic works exactly as designed in both frontend and backend. The issue is that the runtime Keycloak instance is missing the `PlatformAdmin` realm role assignment for the `admin` user, causing the JWT to lack `realm_access.roles: ["PlatformAdmin"]`. The guard correctly treats this as a regular user with 0 memberships and redirects to `/unauthorized`. Fix by re-assigning the PlatformAdmin role in Keycloak Admin UI or re-importing the realm export.
+- 2026-05-27: **Session 2026-05-27-contact-custom-properties — Security Review and Hardening:** Conducted comprehensive security review of Contact Custom Properties feature across domain, backend, Elasticsearch, and frontend. Identified 1 critical, 3 high, 3 medium, and 4 low findings. Critical ReDoS vulnerability (regex timeout) and all 3 high findings (required-field bypass, unbounded storage, unknown keys) were patched in this session before merge. Learned: Tenant-controlled regex patterns are a service-level DoS vector without timeout enforcement; runtime validation needs 100ms timeout with catch RegexMatchTimeoutException, plus pre-validation at construction with 50ms timeout to reject pathological patterns before persistence. Required-field validation must NOT depend on whether caller provided customFields—use \?? new()\ to ensure validation fires when schema exists. Size caps must be unconditional and pre-schema to prevent DoS payloads before any schema lookup. Unknown custom field keys must be rejected (strict mode) to prevent Elasticsearch mapping explosion and data-model pollution. Security positives verified: TenantId always from ITenantContext, schema mutations gated by RequiresContactManager, field names prevent ES injection via regex pattern, Angular templates auto-escape all interpolations (no XSS), tenant isolation enforced on updates via composite keys. Three medium findings deferred as GitHub issues: ES mapping explosion (needs field count cap + dynamic:false), PII in Kafka (needs ContactDeletedEvent + retention policy), GET schema auth scope (needs design review).

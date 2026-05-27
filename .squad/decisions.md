@@ -957,6 +957,249 @@ If both outputs match (modulo whitespace), the change is safe.
 
 ---
 
+---
+
+### 2026-05-27: Contact Custom Properties — Domain Design (consolidated)
+
+**By:** Domain Modeling Agent  
+**Date:** 2026-05-27  
+**Status:** Implemented  
+**Session:** 2026-05-27-contact-custom-properties
+
+**Decision:** Implemented ContactSchema aggregate and extended Contact with profile and custom fields.
+
+**Key Decisions:**
+1. **ContactSchema** — Separate aggregate root (not child of Contact), one per tenant, defines tenant-scoped field definitions
+2. **Contact extensions** — PhoneNumber, Company, JobTitle as nullable private-set strings; CustomFields as Dictionary<string, string?>
+3. **FieldDefinition** — readonly record struct with case-insensitive name uniqueness, name pattern validation (`^[a-zA-Z][a-zA-Z0-9_]*$`), max 50 chars
+4. **Schema validation** — Delegated to command handlers (not domain); handlers validate CustomFields against schema before persisting
+5. **Domain events** — ContactSchemaCreatedDomainEvent and ContactSchemaUpdatedDomainEvent defined in Backend Events/ folder
+
+**Invariants Enforced:**
+- Contact.TenantId not empty
+- Contact.Email not null
+- ContactSchema.TenantId not empty
+- Field names unique (case-insensitive)
+- Field name pattern + length validation
+
+**Files Created:**
+- `Domain/ContactSchemaAggregate/ContactSchema.cs`
+- `Domain/ContactSchemaAggregate/FieldDefinition.cs`
+- `Domain/ContactSchemaAggregate/FieldType.cs`
+- `Domain/ContactAggregate/Contact.cs` (extended)
+
+---
+
+### 2026-05-27: Contact Custom Properties — Backend Implementation (consolidated)
+
+**By:** Backend Engineering Agent  
+**Date:** 2026-05-27  
+**Status:** Implemented  
+**Session:** 2026-05-27-contact-custom-properties
+
+**Decision:** Full backend implementation of ContactSchema feature with validation pipeline and security hardening.
+
+**Key Decisions:**
+1. **FieldDefinitions storage** — `HasConversion` to JSON string (not OwnsMany, due to record struct); schema queries load entire document
+2. **Separate Cosmos container** — ContactSchemas in own container (low-volume config vs high-volume contact data)
+3. **Validation in handlers** — Custom field validation runs in CreateContactCommand/UpdateContactCommand after schema load
+4. **PUT schema is upsert** — Simplifies client integration; POST returns 409 Conflict if schema exists
+5. **Size caps enforced** — Max 50 custom fields, 50-char keys, 1000-char values (security hardening)
+6. **Unknown keys rejected** — All unknown custom field keys rejected with descriptive error (security hardening)
+7. **FieldDefinitions capped at 100** — [MaxLength(100)] on schema request DTOs (security hardening)
+8. **Validation order** — (1) Size cap unconditional, (2) Schema validation when schema exists: reject unknown keys, check required fields, validate values
+
+**Validation Pipeline Order (Canonical Pattern):**
+1. Size cap check (if request.CustomFields not null) — fast-fail
+2. Schema validation (if schema not null) — runs always when schema exists:
+   - Reject unknown keys
+   - Check all required fields (even if caller omitted customFields)
+   - Validate provided values per field definition
+3. Single aggregated ValidationException response
+
+**Files Modified/Created:** 22 files including 3 endpoints (Create, Update, Get), domain event handlers, DB config, JSON context.
+
+---
+
+### 2026-05-27: Contact Custom Properties — Elasticsearch Indexing (consolidated)
+
+**By:** Elasticsearch Agent  
+**Date:** 2026-05-27  
+**Status:** Implemented  
+**Session:** 2026-05-27-contact-custom-properties
+
+**Decision:** Extended ContactSearchDocument and index mappings with custom field support.
+
+**Key Decisions:**
+1. **Profile fields** — PhoneNumber, Company, JobTitle use text + keyword mapping (consistent with Email/FirstName/LastName pattern)
+2. **CustomFields as ES object** — Object<Dictionary<string, string?>> exposes each key as dot-notation queryable field
+3. **Dynamic mapping enabled** — CustomFields use dynamic:true for flexible tenant-defined fields
+4. **Backward compatibility** — All new fields use init with defaults; existing consumers unaffected
+
+**Mapping Strategy:**
+- Profile fields queryable via both full-text and exact-match (keyword) 
+- CustomFields directly queryable by SegmentationService via dot notation (e.g., customFields.loyaltyPoints)
+- No query engine changes required in SegmentationService
+
+**Files Modified:**
+- `Shared/InboxHero.Shared.Contracts/Contacts/ContactSearchDocument.cs`
+- `Services/InboxHero.ContactManagementApi/Infrastructure/Elasticsearch/ContactEventIndex.cs`
+
+---
+
+### 2026-05-27: Contact Custom Properties — Frontend Implementation (consolidated)
+
+**By:** Frontend Engineering Agent  
+**Date:** 2026-05-27  
+**Status:** Implemented  
+**Session:** 2026-05-27-contact-custom-properties
+
+**Decision:** Implemented Contact Schema UI across form, settings, and segment builder.
+
+**Key Decisions:**
+1. **Schema service** — getSchema() returns null on 404 (catchError pattern avoids error interceptor toast)
+2. **Contact form** — Static fields (phone, company, jobTitle) + dynamic custom fields loaded from schema
+3. **Settings page** — New ContactSchemaComponent with inline add-field form (no dialog layer)
+4. **Segment builder** — fieldOptions as signal, custom fields appended with `customFields.{name}` prefix matching ES paths
+5. **No unnecessary imports** — Removed CommonModule from SettingsComponent
+
+**UI Components Created:**
+- ContactSchemaComponent — schema settings with inline field editor
+- Updated contact-form-dialog to support dynamic custom fields
+- Updated segment-form-dialog to expose custom field options
+
+**Decision Notes:**
+- Inline add-field form keeps UX lightweight
+- catchError pattern prevents confusing error toasts for expected 404 (no schema yet)
+- customFields.{name} prefix ensures segment builder queries match Elasticsearch nested paths
+
+**Files Modified/Created:** 10 files (models, service, form, settings, segment builder)
+
+---
+
+### 2026-05-27: Contact Custom Properties — Testing (consolidated)
+
+**By:** Testing Agent  
+**Date:** 2026-05-27  
+**Status:** Implemented  
+**Session:** 2026-05-27-contact-custom-properties
+
+**Decision:** Comprehensive unit test suite for Contact Schema feature.
+
+**Test Coverage (51 Passing Tests):**
+- ContactSchemaAggregate: domain invariants, field validation, uniqueness enforcement
+- FieldDefinition: regex validation with timeouts, pre-validation, construction rules
+- Schema CRUD: create, update, get handlers + error cases
+- Contact CRUD: custom field validation, required fields, size caps, unknown-key rejection
+- Edge cases: empty customFields, no schema defined, tenant isolation, case-insensitive matching
+
+**Test Project:** `tests/Services/InboxHero.ContactManagementApi.Tests/`  
+**Framework:** xUnit + FluentAssertions + NSubstitute  
+**Status:** All 51 tests passing, no compilation errors
+
+---
+
+### 2026-05-27: Contact Custom Properties — Security Review (consolidated)
+
+**By:** Security Agent  
+**Date:** 2026-05-27  
+**Status:** Identified  
+**Session:** 2026-05-27-contact-custom-properties
+
+**Findings Summary:**
+- 🔴 **Critical (1):** ReDoS in regex validation (no timeout) — PATCHED ✅
+- 🟡 **High (3):** Required field bypass, unbounded storage, unknown keys stored — PATCHED ✅
+- 🟠 **Medium (3):** ES mapping explosion, FieldDefinitions count, PII in Kafka — IDENTIFIED FOR FOLLOW-UP
+- 🟢 **Low (4):** Auth scope, MaxLength mismatches, phone validation, regex UI
+
+**Security Positives:**
+- ✅ TenantId always from ITenantContext (never user-provided)
+- ✅ Schema mutations gated by RequiresContactManager
+- ✅ Field name regex prevents ES injection
+- ✅ No XSS in Angular templates (auto-escaping)
+- ✅ Tenant isolation enforced on updates
+
+---
+
+### 2026-05-27: Contact Custom Properties — ReDoS Protection (consolidated)
+
+**By:** Domain Modeling Agent  
+**Date:** 2026-05-27  
+**Status:** Patched  
+**Session:** 2026-05-27-contact-custom-properties
+
+**Decision:** All tenant-controlled regex patterns MUST use timeout + pre-validation.
+
+**Fixes Applied:**
+1. **Validate() method** — 100ms timeout on Regex.IsMatch(), catches RegexMatchTimeoutException → validation failure (not 500)
+2. **Constructor pre-validation** — Test regex at construction with 50ms timeout, rejects pathological patterns before persistence
+
+**Canonical Rule:** For any tenant-controlled regex pattern:
+- Runtime validation: TimeSpan.FromMilliseconds(100)
+- Construction pre-validation: TimeSpan.FromMilliseconds(50)
+- Always catch RegexMatchTimeoutException + ArgumentException
+
+**Files Modified:**
+- `Domain/ContactSchemaAggregate/FieldDefinition.cs`
+- `GlobalUsings.cs` (added System.Text.RegularExpressions)
+
+---
+
+### 2026-05-27: Contact Custom Properties — Validation & Size Cap Hardening (consolidated)
+
+**By:** Backend Engineering Agent  
+**Date:** 2026-05-27  
+**Status:** Patched  
+**Session:** 2026-05-27-contact-custom-properties
+
+**Decision:** Patch high-severity validation gaps and enforce size limits.
+
+**Fixes Applied:**
+
+1. **Required-field validation always fires** — Separated size-cap guard from schema-validation block; validation runs whenever schema exists (even if caller omits customFields)
+
+2. **Size caps on CustomFields** — Unconditional pre-schema guard:
+   - Max 50 keys per dictionary
+   - Max 50 characters per key
+   - Max 1000 characters per value
+
+3. **Unknown keys rejected** — Compute unknownKeys and reject with descriptive error; all schema violations surfaced in single response
+
+4. **FieldDefinitions capped at 100** — [MaxLength(100)] on both create/update schema request DTOs, enforced at ASP.NET Core model-validation layer
+
+**Files Modified:**
+- `Features/Contacts/Create/CreateContactCommand.cs`
+- `Features/Contacts/Update/UpdateContactCommand.cs`
+- `Features/Contacts/Schema/CreateContactSchemaEndpoint.cs`
+- `Features/Contacts/Schema/UpdateContactSchemaEndpoint.cs`
+
+---
+
+### 2026-05-27: Medium Security Findings — Deferred to Issues (consolidated)
+
+**By:** Security Agent  
+**Date:** 2026-05-27  
+**Status:** Identified for follow-up  
+**Session:** 2026-05-27-contact-custom-properties
+
+**Medium Findings (Not Fixed in This Session):**
+
+1. **ES mapping explosion via dynamic CustomFields**
+   - Issue: Without cap on FieldDefinitions, CustomFields object can create unbounded ES mappings
+   - Recommendation: Set dynamic:false on CustomFields object OR use fixed-size keyword array; cap total_fields.limit
+
+2. **PII in Kafka without erasure path**
+   - Issue: ContactCreatedDomainEvent/ContactUpdatedDomainEvent carry PhoneNumber, Company, JobTitle, CustomFields (potential PII); GDPR right-to-erasure doesn't purge Kafka topic
+   - Recommendation: Implement ContactDeletedEvent in downstream consumers; set Kafka topic retention <= 90 days
+
+3. **GET /contacts/schema auth scope**
+   - Issue: Currently RequiresContactManager; if future roles (data-entry, viewer) need to render forms, they get 403
+   - Recommendation: Verify whether schema read should be broader tenant access or manager-only
+
+**These issues will be filed as GitHub issues for tracking.**
+
+---
+
 # Sign Out Action Lives on Settings Page
 
 **Date:** 2026-04-19  

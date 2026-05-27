@@ -265,6 +265,7 @@ ui
 campaingAzureFunctions
     .WithHostStorage(storage)
     .WithReference(campaignService)
+    .WaitFor(campaignService)
     .WithReference(kafka)
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.CampaignEvents)

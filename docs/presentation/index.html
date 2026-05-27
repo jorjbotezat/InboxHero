@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InboxHero — AI-Augmented Development</title>
+
+  <!-- Reveal.js -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css" />
+
+  <!-- Highlight.js -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─── Global Overrides ─────────────────────────────────────────────────── */
+    :root {
+      --accent: #14b8a6;
+      --accent-light: #5eead4;
+      --accent-dim: rgba(20, 184, 166, 0.18);
+      --accent-dark: #0f766e;
+      --bg: #111827;
+      --bg2: #1f2937;
+      --surface: #374151;
+      --text: #e8e8f0;
+      --muted: #9ca3af;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+
+    .reveal {
+      font-family: 'Inter', sans-serif;
+      font-size: 36px;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .reveal .slides section {
+      text-align: left;
+      padding: 0 3rem;
+    }
+
+    /* ─── Headings ─────────────────────────────────────────────────────────── */
+    .reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+      font-family: 'Inter', sans-serif;
+      letter-spacing: -0.02em;
+      text-transform: none;
+      color: #fff;
+    }
+
+    .reveal h1 {
+      font-size: 1.9em;
+      font-weight: 700;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #fff 0%, var(--accent-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .reveal h2 {
+      font-size: 1.35em;
+      font-weight: 600;
+      color: var(--accent-light);
+      border-bottom: 2px solid var(--accent-dim);
+      padding-bottom: 0.35em;
+      margin-bottom: 0.8em;
+    }
+
+    .reveal h3 {
+      font-size: 1em;
+      font-weight: 600;
+      color: var(--accent-light);
+    }
+
+    /* ─── Paragraphs & Lists ───────────────────────────────────────────────── */
+    .reveal p {
+      font-size: 0.75em;
+      line-height: 1.65;
+      color: var(--text);
+      margin: 0.4em 0;
+    }
+
+    .reveal ul, .reveal ol {
+      margin-left: 1.4em;
+    }
+
+    .reveal ul li, .reveal ol li {
+      font-size: 0.72em;
+      line-height: 1.6;
+      margin: 0.28em 0;
+      color: var(--text);
+    }
+
+    .reveal ul li strong, .reveal ol li strong {
+      color: var(--accent-light);
+    }
+
+    .reveal ul li::marker {
+      color: var(--accent);
+    }
+
+    /* ─── Code ─────────────────────────────────────────────────────────────── */
+    .reveal code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82em;
+      background: var(--surface);
+      color: var(--accent-light);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+
+    .reveal pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.52em;
+      background: #0f0f1a;
+      border: 1px solid #2a2a40;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 1em 1.2em;
+      margin: 0.6em 0;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      width: 100%;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .reveal pre code {
+      background: none;
+      color: #e8e8f0;
+      padding: 0;
+      font-size: 1em;
+    }
+
+    /* ─── Tags / Badges ────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      font-size: 0.55em;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 0.2em 0.65em;
+      border-radius: 20px;
+      letter-spacing: 0.03em;
+      vertical-align: middle;
+      margin: 0 0.2em;
+    }
+    .badge-purple { background: var(--accent-dim); color: var(--accent-light); border: 1px solid var(--accent); }
+    .badge-green  { background: rgba(74,222,128,0.12); color: var(--green); border: 1px solid rgba(74,222,128,0.3); }
+    .badge-amber  { background: rgba(251,191,36,0.12); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+    .badge-red    { background: rgba(248,113,113,0.12); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+
+    /* ─── Tables ───────────────────────────────────────────────────────────── */
+    .reveal table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.62em;
+      margin: 0.6em 0;
+    }
+
+    .reveal table thead tr {
+      background: var(--accent-dim);
+    }
+
+    .reveal table th {
+      font-weight: 600;
+      color: var(--accent-light);
+      padding: 0.6em 0.9em;
+      text-align: left;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .reveal table td {
+      padding: 0.5em 0.9em;
+      border-bottom: 1px solid #1e1e33;
+      color: var(--text);
+    }
+
+    .reveal table tbody tr:nth-child(odd) {
+      background: rgba(255,255,255,0.025);
+    }
+
+    .reveal table tbody tr:hover {
+      background: var(--accent-dim);
+    }
+
+    .reveal table td:first-child {
+      font-weight: 500;
+      color: #fff;
+    }
+
+    /* ─── Cards / Callouts ─────────────────────────────────────────────────── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8em;
+      margin-top: 0.6em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid #2a2a40;
+      border-top: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.75em 1em;
+    }
+
+    .card h3 {
+      font-size: 0.7em;
+      margin: 0 0 0.4em 0;
+      color: var(--accent-light);
+    }
+
+    .card p, .card li {
+      font-size: 0.6em;
+      margin: 0.2em 0;
+      color: var(--muted);
+    }
+
+    .callout {
+      background: var(--accent-dim);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 0.6em 1em;
+      margin: 0.7em 0;
+      font-size: 0.7em;
+      font-style: italic;
+      color: var(--accent-light);
+    }
+
+    .callout strong {
+      font-style: normal;
+      color: #fff;
+    }
+
+    /* ─── Two-Column Layout ────────────────────────────────────────────────── */
+    .cols {
+      display: grid;
+      gap: 1.2em;
+    }
+    .cols-2  { grid-template-columns: 1fr 1fr; }
+    .cols-3  { grid-template-columns: 1fr 1fr 1fr; }
+
+    /* ─── Step Numbering ───────────────────────────────────────────────────── */
+    .step-list {
+      counter-reset: steps;
+      list-style: none;
+      margin-left: 0;
+      padding: 0;
+    }
+
+    .step-list li {
+      counter-increment: steps;
+      position: relative;
+      padding-left: 2.4em;
+      margin: 0.5em 0;
+      font-size: 0.68em;
+    }
+
+    .step-list li::before {
+      content: counter(steps);
+      position: absolute;
+      left: 0;
+      top: 0.05em;
+      width: 1.6em;
+      height: 1.6em;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85em;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.6em;
+      text-align: center;
+    }
+
+    /* ─── Title Slide ──────────────────────────────────────────────────────── */
+    .title-slide {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 80vh;
+      padding: 2rem !important;
+    }
+
+    .title-slide .eyebrow {
+      font-size: 0.55em;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 0.8em;
+    }
+
+    .title-slide h1 {
+      font-size: 1.6em;
+      line-height: 1.2;
+      max-width: 900px;
+    }
+
+    .title-slide .subtitle {
+      font-size: 0.6em;
+      color: var(--muted);
+      margin-top: 1.2em;
+      max-width: 600px;
+    }
+
+    .title-slide .byline {
+      font-size: 0.5em;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-light);
+      margin-top: 2em;
+      display: flex;
+      align-items: center;
+      gap: 0.6em;
+    }
+
+    .title-slide .byline .dot {
+      width: 0.5em;
+      height: 0.5em;
+      background: var(--accent);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* ─── Accent Text ──────────────────────────────────────────────────────── */
+    .accent { color: var(--accent-light); }
+    .muted  { color: var(--muted); font-size: 0.85em; }
+    .em     { font-style: italic; color: var(--accent-light); }
+
+    /* ─── Phase Boxes ──────────────────────────────────────────────────────── */
+    .phase-box {
+      border: 1px solid #2a2a40;
+      border-radius: 10px;
+      padding: 1em 1.2em;
+    }
+    .phase-box.manual {
+      border-top: 4px solid var(--amber);
+    }
+    .phase-box.ai {
+      border-top: 4px solid var(--accent);
+    }
+    .phase-box .phase-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.5em;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.5em;
+    }
+    .phase-box.manual .phase-label { color: var(--amber); }
+    .phase-box.ai      .phase-label { color: var(--accent-light); }
+    .phase-box p {
+      font-size: 0.62em;
+      color: var(--text);
+      margin: 0.2em 0;
+    }
+
+    /* ─── Flow Arrow ───────────────────────────────────────────────────────── */
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: 0.4em;
+      font-size: 0.6em;
+      flex-wrap: wrap;
+      margin: 0.5em 0;
+    }
+    .flow-item {
+      background: var(--surface);
+      border: 1px solid #2a2a40;
+      border-radius: 6px;
+      padding: 0.3em 0.7em;
+      color: var(--text);
+      font-size: 0.9em;
+    }
+    .flow-arrow {
+      color: var(--accent);
+      font-size: 1.1em;
+    }
+
+    /* ─── Quote style ──────────────────────────────────────────────────────── */
+    blockquote {
+      border-left: 4px solid var(--accent);
+      padding: 0.5em 1em;
+      margin: 0.5em 0;
+      font-style: italic;
+      color: var(--accent-light);
+      font-size: 0.7em;
+      background: var(--accent-dim);
+      border-radius: 0 8px 8px 0;
+    }
+
+    /* ─── Lesson boxes ─────────────────────────────────────────────────────── */
+    .lesson {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6em;
+      margin: 0.5em 0;
+    }
+    .lesson-num {
+      flex-shrink: 0;
+      width: 1.8em;
+      height: 1.8em;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.6em;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0.05em;
+    }
+    .lesson-text {
+      font-size: 0.65em;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .lesson-text strong {
+      color: var(--accent-light);
+    }
+
+    /* ─── Slide numbers ────────────────────────────────────────────────────── */
+    .reveal .slide-number {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7em;
+      color: var(--muted);
+      background: transparent;
+    }
+
+    /* ─── Progress bar ─────────────────────────────────────────────────────── */
+    .reveal .progress {
+      color: var(--accent);
+      height: 4px;
+    }
+
+    /* ─── Controls ─────────────────────────────────────────────────────────── */
+    .reveal .controls .controls-arrow {
+      color: var(--accent);
+    }
+
+    /* ─── Divider line ─────────────────────────────────────────────────────── */
+    hr.dim {
+      border: none;
+      border-top: 1px solid #2a2a40;
+      margin: 0.7em 0;
+    }
+
+    /* ─── Horizontal scroll prevention ────────────────────────────────────── */
+    .reveal .slides section.present {
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+<div class="reveal">
+  <div class="slides">
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 1 — Title
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <div class="title-slide">
+        <img src="logo.png" alt="InboxHero" style="width:90px; height:auto; margin-bottom:0.6em; border-radius:12px;" />
+        <div class="eyebrow">// A field report from the trenches</div>
+        <h1>What If Your Codebase Had a Staff Engineer on Call 24/7?</h1>
+        <p class="subtitle">
+          Not a chatbot. Not autocomplete. A <em>team</em> of AI specialists
+          embedded in the repo — each with a charter, a domain, and shared team decisions.
+        </p>
+        <hr class="dim" style="width:60%; margin: 1.2em auto;" />
+        <p class="subtitle" style="font-size:0.55em; color: var(--muted);">
+          This story didn't start with AI — it started with wanting to <em>really learn</em>
+          DDD, Vertical Slices, and .NET Aspire.
+        </p>
+        <div class="byline">
+          <span class="dot"></span>
+          A developer story
+          <span class="dot"></span>
+          <span style="color:var(--muted)">InboxHero</span>
+          <span class="dot"></span>
+          <span style="color:var(--muted)">2025</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 2 — What This Talk Is
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>What This Talk Is</h2>
+      <div class="cols cols-2" style="margin-top:1em;">
+        <div class="phase-box" style="border-top-color: var(--green);">
+          <div class="phase-label" style="color: var(--green);">✅ Is</div>
+          <p>A <strong>real story</strong> of learning to build a non-trivial distributed system — first manually, then with AI.</p>
+          <p style="margin-top:0.5em;">Concrete bugs. Real architecture decisions. Honest trade-offs.</p>
+          <p style="margin-top:0.5em;">A field report — not a sales pitch.</p>
+        </div>
+        <div class="phase-box" style="border-top-color: var(--red);">
+          <div class="phase-label" style="color: var(--red);">❌ Is Not</div>
+          <p><strong>Hype.</strong> AI didn't build InboxHero.</p>
+          <p style="margin-top:0.5em;"><strong>I</strong> built InboxHero — AI accelerated and reviewed.</p>
+          <p style="margin-top:0.5em;">The difference matters.</p>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:1em;">
+        <strong>"The AI was only useful because there was already something well-structured to learn from."</strong>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 3 — The Spark: BookWorm
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>The Spark: BookWorm</h2>
+      <blockquote>
+        "What does a well-architected .NET project look like end-to-end?"
+      </blockquote>
+      <ul style="margin-top:0.8em;">
+        <li>
+          Discovered <strong>BookWorm</strong>
+          <span class="badge badge-purple">github.com/foxminchan/BookWorm</span>
+          — open-source DDD + Vertical Slices + Aspire reference implementation
+        </li>
+        <li style="margin-top:0.5em;">
+          Studied it to understand <em>why</em> the patterns work — not just what they look like
+        </li>
+        <li style="margin-top:0.5em;">
+          Then asked: <em>"What if I built this from scratch — something equally complex, but mine?"</em>
+        </li>
+      </ul>
+      <div class="callout" style="margin-top:1.2em;">
+        <strong>InboxHero</strong> was born from that question.
+        An email marketing platform complex enough to make every pattern meaningful.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 4 — The Learning Goal
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>The Learning Goal</h2>
+      <div class="card-grid">
+        <div class="card">
+          <h3>📦 Domain-Driven Design</h3>
+          <p>Aggregates · Value objects</p>
+          <p>Domain events · Outbox pattern</p>
+          <p>Invariants enforced at the boundary</p>
+        </div>
+        <div class="card">
+          <h3>🍕 Vertical Slice Architecture</h3>
+          <p>One folder per feature</p>
+          <p>Command + Handler + Endpoint together</p>
+          <p>No fat controllers. No horizontal layers.</p>
+        </div>
+        <div class="card">
+          <h3>☁️ .NET Aspire</h3>
+          <p>Full-stack local orchestration</p>
+          <p>One <code>F5</code> starts everything</p>
+          <p>Service discovery, health, telemetry</p>
+        </div>
+        <div class="card">
+          <h3>🎯 InboxHero as the Vehicle</h3>
+          <p>Multi-tenant · Event-driven</p>
+          <p>8 microservices · Polyglot persistence</p>
+          <p>Complex enough to make patterns earn their keep</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 5 — Three Phases
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>Three Phases</h2>
+      <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:0.9em; margin-top:0.8em;">
+        <div class="phase-box manual">
+          <div class="phase-label">Phase 1 — Built by Hand ✍️</div>
+          <p><strong>ContactManagementApi</strong></p>
+          <p><strong>EmailTemplateService</strong></p>
+          <p><strong>SegmentationService</strong></p>
+          <hr class="dim" />
+          <p style="font-size:0.55em; margin-top:0.5em;">
+            <strong style="color:var(--amber);">GitHub Copilot in Visual Studio</strong><br>
+            Autocomplete only — no project context, no memory.
+          </p>
+          <p style="font-size:0.55em; font-style:italic; color:var(--accent-light); margin-top:0.4em;">
+            "It could complete a line. It couldn't understand what the line was for."
+          </p>
+          <p style="font-size:0.53em; color:var(--amber); margin-top:0.4em;">
+            You don't learn the pattern by having it generated for you.
+          </p>
+        </div>
+        <div class="phase-box" style="border-top-color: #f59e0b;">
+          <div class="phase-label" style="color: #f59e0b;">Phase 2 — GitHub Copilot ⚡</div>
+          <p><strong>CampaignService</strong></p>
+          <p><strong>EmailSendingService</strong></p>
+          <p><strong>AnalyticsService</strong></p>
+          <hr class="dim" />
+          <p style="font-size:0.55em; margin-top:0.5em;">
+            Faster code generation — real productivity gains.
+          </p>
+          <p style="font-size:0.55em; color:#f59e0b; margin-top:0.4em;">
+            But every service required <strong>a lot of input from me</strong>:<br>
+            detailed prompts, constant context-setting, heavy steering.
+          </p>
+          <p style="font-size:0.53em; margin-top:0.4em; font-style:italic; color:var(--accent-light);">
+            "I was still doing most of the thinking — just typing less."
+          </p>
+        </div>
+        <div class="phase-box ai">
+          <div class="phase-label">Phase 3 — Squad Agents 🤖</div>
+          <p><strong>EngagementProjectionService</strong></p>
+          <p><strong>TenantManagementService</strong></p>
+          <p style="font-size:0.55em; color:var(--muted);">+ entire Angular SPA</p>
+          <hr class="dim" />
+          <p style="font-size:0.55em; margin-top:0.5em;">
+            Agents with <strong>charters, memory, and shared decisions</strong>.
+          </p>
+          <p style="font-size:0.55em; color:var(--accent-light); margin-top:0.4em;">
+            Each one reads the codebase before acting — no hand-holding needed.
+          </p>
+          <p style="font-size:0.53em; margin-top:0.4em;">
+            AI was only useful here because there was already something well-structured to learn from.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 6 — The Services Table
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>The Services</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Built By</th>
+            <th>Storage</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ContactManagementApi</td>
+            <td><span class="badge badge-amber">✍️ Hand-built</span></td>
+            <td>Cosmos DB</td>
+          </tr>
+          <tr>
+            <td>EmailTemplateService</td>
+            <td><span class="badge badge-amber">✍️ Hand-built</span></td>
+            <td>SQL Server + Azure Blob</td>
+          </tr>
+          <tr>
+            <td>SegmentationService</td>
+            <td><span class="badge badge-amber">✍️ Hand-built</span></td>
+            <td>Cosmos DB</td>
+          </tr>
+          <tr>
+            <td>CampaignService</td>
+            <td><span class="badge badge-purple">🤖 AI-assisted</span></td>
+            <td>SQL Server + Redis + Kafka</td>
+          </tr>
+          <tr>
+            <td>EmailSendingService</td>
+            <td><span class="badge badge-purple">🤖 AI-assisted</span></td>
+            <td>Akka.NET + Kafka</td>
+          </tr>
+          <tr>
+            <td>AnalyticsService</td>
+            <td><span class="badge badge-purple">🤖 AI-assisted</span></td>
+            <td>PostgreSQL</td>
+          </tr>
+          <tr>
+            <td>EngagementProjectionService</td>
+            <td><span class="badge badge-purple">🤖 AI-assisted</span></td>
+            <td>Elasticsearch</td>
+          </tr>
+          <tr>
+            <td>TenantManagementService</td>
+            <td><span class="badge badge-purple">🤖 AI-assisted</span></td>
+            <td>SQL Server + Keycloak</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 7 — What Is InboxHero?
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>InboxHero — What It Is</h2>
+      <div class="flow" style="margin: 0.8em 0;">
+        <span class="flow-item">Contacts</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-item">Segmentation</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-item">Templates</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-item">Campaigns</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-item">Delivery</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-item">Analytics</span>
+      </div>
+      <div class="cols cols-2" style="margin-top:0.8em;">
+        <ul>
+          <li>Multi-tenant .NET 10 microservices</li>
+          <li>Angular 21 SPA frontend</li>
+          <li>Event-driven backbone via <strong>Kafka</strong></li>
+          <li>API Gateway via <strong>YARP</strong></li>
+          <li>Auth via <strong>Keycloak</strong></li>
+          <li>Full local stack via <strong>.NET Aspire</strong></li>
+        </ul>
+        <div>
+          <div class="callout">
+            <strong>The UI: 100% AI-generated</strong><br/>
+            Gemini produced the mockup as HTML + CSS, and also generated the logo —
+            both committed to the repo as design assets.<br/><br/>
+            The Frontend agent received those assets and <strong>one single instruction</strong>:
+            <span style="font-weight:700;color:var(--accent);">&ldquo;Follow Vertical Slice Architecture&rdquo;</span><br/><br/>
+            <span style="font-size:1.15em;font-weight:700;">That was it.</span>
+            No component breakdown, no CSS spec, no routing plan — just the architecture rule
+            and the mockup. The agent did the rest.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 8 — Architecture Principles
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>Architecture Principles</h2>
+      <div class="card-grid">
+        <div class="card">
+          <h3>🍕 Vertical Slice Architecture</h3>
+          <p><code>Features/&lt;Domain&gt;/&lt;Operation&gt;/</code></p>
+          <p>Command + Handler + Endpoint in one folder.</p>
+          <p>No horizontal layers. No fat controllers.</p>
+        </div>
+        <div class="card">
+          <h3>⚡ CQRS via MediatR</h3>
+          <p>Commands mutate state.</p>
+          <p>Queries read state.</p>
+          <p>Single handler per operation.</p>
+        </div>
+        <div class="card">
+          <h3>📬 Outbox Pattern</h3>
+          <p>EF Core interceptor → <code>OutboxMessage</code> row → Kafka relay</p>
+          <p>Same transaction as domain change.</p>
+          <p>No dual-write inconsistency.</p>
+        </div>
+        <div class="card">
+          <h3>📡 Event-Driven</h3>
+          <p>Services communicate via <strong>Kafka</strong>, not HTTP.</p>
+          <p>Loose coupling. Async by default.</p>
+          <p>Each service owns its own data.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 9 — The Squad System
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>The Squad System</h2>
+      <ul>
+        <li>
+          A <code>.squad/</code> folder lives in the repo —
+          <code>charters/</code>, <code>team.md</code>, <code>decisions.md</code>
+          — part of the codebase, versioned with it
+        </li>
+        <li style="margin-top:0.5em;">
+          <strong>15 specialized agents:</strong>
+          Architect · Backend · Frontend · Security · DevOps ·
+          Data · Analytics · EmailSending · AkkaNet · Domain ·
+          Testing · Performance · Concurrency · Search · Scribe
+        </li>
+        <li style="margin-top:0.5em;">
+          Each agent reads <code>decisions.md</code> before acting —
+          shared team contract that persists across sessions
+        </li>
+      </ul>
+      <div class="callout" style="margin-top:0.9em;">
+        <strong>My workflow:</strong>
+        describe the task → Coordinator routes → specialist acts → I review
+      </div>
+      <div class="cols cols-3" style="margin-top:0.7em;">
+        <div class="phase-box" style="border-top-color: var(--accent);">
+          <p style="font-size:0.58em; color:var(--accent-light);">📋 <strong>Charter</strong></p>
+          <p>Domain ownership, rules, tools</p>
+        </div>
+        <div class="phase-box" style="border-top-color: var(--green);">
+          <p style="font-size:0.58em; color:var(--green);">📝 <strong>decisions.md</strong></p>
+          <p>Architectural decisions, shared context</p>
+        </div>
+        <div class="phase-box" style="border-top-color: var(--amber);">
+          <p style="font-size:0.58em; color:var(--amber);">📜 <strong>Scribe</strong></p>
+          <p>Records every decision taken</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 10 — How a Task Gets Done
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>How a Task Gets Done</h2>
+      <blockquote>
+        "Add UpdateMemberRoles endpoint to TenantManagementService"
+      </blockquote>
+      <ol class="step-list" style="margin-top:0.9em;">
+        <li>
+          I describe the task. Coordinator picks the <strong>Backend agent</strong>.
+        </li>
+        <li>
+          Backend reads <code>decisions.md</code> — knows the conventions without being told.
+        </li>
+        <li>
+          Backend scans <code>Features/Tenants/</code> — mirrors the existing Vertical Slice pattern.
+        </li>
+        <li>
+          Produces: <strong>command</strong>, <strong>handler</strong>, <strong>endpoint</strong> — consistent with all existing slices.
+        </li>
+        <li>
+          <strong>Security agent</strong> reviews auth. <strong>Data agent</strong> consulted on schema impact.
+        </li>
+        <li>
+          <strong>Scribe</strong> records the decision. I review, test at the terminal, merge.
+        </li>
+      </ol>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 11 — Architecture Decisions Caught by AI
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>Architecture Decisions Caught by AI</h2>
+      <table style="font-size:0.58em;">
+        <thead>
+          <tr>
+            <th>Issue</th>
+            <th>What AI caught</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Auth middleware opt-in</td>
+            <td>Global <code>UseAuthentication()</code> breaks services that don't need auth — must be per-service</td>
+          </tr>
+          <tr>
+            <td><code>TryAddScoped</code> not <code>AddScoped</code></td>
+            <td>Double-registration bug — two places registering the same service caused silent override</td>
+          </tr>
+          <tr>
+            <td>Cosmos Outbox TTL</td>
+            <td>Removing <code>HasDefaultTimeToLive(-1)</code> silently accumulates processed messages forever</td>
+          </tr>
+          <tr>
+            <td>PlatformAdmin claim source</td>
+            <td>Privilege escalation vector — claim sourced from user-controlled token attribute before shipping</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout" style="margin-top:0.8em;">
+        Systematic review without fatigue — AI reads every security-critical path in the codebase.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 12 — Bug: The Invisible Contacts Table
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>Bug: The Invisible Contacts Table</h2>
+      <div class="cols cols-2" style="margin-top:0.6em;">
+        <div>
+          <p style="font-size:0.62em; color:var(--amber);">⚠️ Symptom</p>
+          <p>Contacts page loads. API returns data. Table shows <strong>nothing</strong>.</p>
+          <p style="margin-top:0.6em; font-size:0.62em; color:var(--red);">🔍 Root Cause</p>
+          <p>Angular 17+ signals — <code>computed()</code> inside <code>*matHeaderRowDef</code> needs explicit <code>()</code> invocation inside the template.</p>
+        </div>
+        <div>
+          <pre><code class="language-html">&lt;!-- ❌ BEFORE: columns is a signal --&gt;
+*matHeaderRowDef="columns"
+
+&lt;!-- ✅ AFTER: signal must be called --&gt;
+*matHeaderRowDef="columns()"</code></pre>
+          <div class="callout" style="margin-top:0.6em; font-size:0.62em;">
+            <strong>Two characters.</strong> AI knew the Angular signal behavior in structural directives. I didn't — yet.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 13 — Bug: User Stuck on /unauthorized
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>Bug: User Stuck on /unauthorized After Login</h2>
+      <div class="cols cols-2" style="margin-top:0.6em;">
+        <div>
+          <p style="font-size:0.62em; color:var(--amber);">⚠️ Symptom</p>
+          <p>Login succeeds. Keycloak redirects. User lands on <code>/unauthorized</code> every time.</p>
+          <hr class="dim" style="margin:0.6em 0;" />
+          <p style="font-size:0.62em; color:var(--red);">🔍 Diagnosis</p>
+          <ul style="font-size:0.6em;">
+            <li>AI decoded the JWT → no <code>memberships</code> claim</li>
+            <li>Traced PUT flow → found partial payload being sent</li>
+          </ul>
+        </div>
+        <div>
+          <p style="font-size:0.62em; color:var(--accent-light);">💡 Root Cause</p>
+          <div class="callout">
+            Keycloak <code>PUT /users/{'{id}'}</code> <strong>replaces the whole representation.</strong>
+            A partial payload silently wipes other fields — including existing claims.
+          </div>
+          <p style="font-size:0.62em; margin-top:0.6em; color:var(--green);">✅ Fix</p>
+          <p style="font-size:0.6em;">GET full user → merge attributes → PUT complete payload.</p>
+          <p style="font-size:0.55em; color:var(--muted); margin-top:0.4em;">
+            Required knowing Keycloak's API semantics — not just Angular.
+          </p>
+          <div style="margin-top:0.6em; font-size:0.55em; color:var(--accent-light);">
+            🔭 <strong>Aspire MCP</strong> — live service logs & traces surfaced the bad PUT call without leaving the chat.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 14 — The Big Session
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>The Big Session: Auth + Tenant Management</h2>
+      <p style="font-size:0.65em; color:var(--muted);">The most complex feature built in a single coordinated multi-agent session.</p>
+      <div class="card-grid" style="margin-top:0.7em;">
+        <div class="card">
+          <h3>🎯 Scope</h3>
+          <p>Full auth layer across 8 services</p>
+          <p>TenantManagementService from scratch</p>
+          <p>Keycloak in Aspire + OIDC in Angular</p>
+        </div>
+        <div class="card">
+          <h3>📦 Delivered</h3>
+          <p>Keycloak Aspire integration</p>
+          <p><code>AddInboxHeroAuth()</code> extension</p>
+          <p>5 vertical slices + Angular OIDC + security audit</p>
+        </div>
+      </div>
+      <div style="margin-top:0.8em;">
+        <p style="font-size:0.6em; color:var(--muted);">Agents involved:</p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.4em; margin-top:0.3em;">
+          <span class="badge badge-purple">Architect</span>
+          <span class="badge badge-purple">DevOps</span>
+          <span class="badge badge-purple">Backend ×3</span>
+          <span class="badge badge-purple">Data</span>
+          <span class="badge badge-purple">Security ×2</span>
+          <span class="badge badge-purple">Frontend</span>
+          <span class="badge badge-purple">Testing</span>
+          <span class="badge badge-purple">Scribe</span>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:0.8em;">
+        This would be <strong>weeks of solo work.</strong>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 15 — Live Demo
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>Live Demo 🚀</h2>
+      <div style="display:flex; gap:0.8em; align-items:flex-start; margin-bottom:0.6em; flex-wrap:wrap;">
+        <p style="font-size:0.6em; color:var(--muted); margin:0;">This is the actual prompt I'll type — nothing prepared in advance.</p>
+        <span style="font-size:0.52em; background:rgba(20,184,166,0.12); border:1px solid var(--accent-dark); color:var(--accent-light); border-radius:5px; padding:0.2em 0.6em; white-space:nowrap;">⏳ Done by Squad — no time between vacation &amp; this project</span>
+      </div>
+      <pre style="font-size:0.48em; line-height:1.55; background:#111827; border:1px solid #14b8a644; border-radius:8px; padding:1em; text-align:left; white-space:pre-wrap; color:#e2e8f0;"><span style="color:#14b8a6;">Team,</span> let's implement contact custom properties.
+
+The plan is at <span style="color:#f59e0b;">docs/add-contact-properties-plan.md</span> — read it before starting.
+
+Here's the scope:
+
+<span style="color:var(--green);">1. Domain:</span> Add PhoneNumber, Company, JobTitle to the Contact aggregate.
+   Add a CustomFields dictionary. Create a new ContactSchema aggregate
+   with FieldDefinition value objects (Name, Type, IsRequired,
+   ValidationRegex, ErrorMessage).
+
+<span style="color:var(--green);">2. Infrastructure:</span> Update ContactEntityTypeConfiguration for Cosmos DB,
+   create ContactSchemaEntityTypeConfiguration, add DbSet&lt;ContactSchema&gt;
+   to the DbContext. Update ContactSearchDocument and ContactEventIndex
+   to include the new fields in Elasticsearch.
+
+<span style="color:var(--green);">3. API:</span> Update CreateContact and UpdateContact commands/endpoints to
+   validate CustomFields against the tenant's ContactSchema. Add new
+   endpoints: GET/POST/PUT /api/contacts/schema.
+
+<span style="color:var(--green);">4. Frontend:</span> Add a Tenant Settings page for managing the ContactSchema.
+   Update the Contact create/edit forms to render dynamic custom fields.
+   Update the Segment Builder to support the new field paths.
+
+<span style="color:var(--green);">5. Tests:</span> Unit tests for ContactSchema validation logic.
+
+Let's go.</pre>
+      <p style="font-size:0.52em; color:var(--muted); margin-top:0.6em;">Squad will fan out: 🏗️ Lead · 🔧 Backend · 🔧 Domain · 📊 Data · ⚛️ Frontend · 🧪 Tester — all in parallel.</p>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 16 — What AI Is Good At
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>What AI Is Good At</h2>
+      <table style="font-size:0.6em; margin-top:0.6em;">
+        <thead>
+          <tr>
+            <th>Strength</th>
+            <th>Why It Works in This Setup</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>🔁 <strong>Pattern matching</strong></td>
+            <td>"Follow the existing Vertical Slice pattern" works because examples exist to mirror</td>
+          </tr>
+          <tr>
+            <td>📚 <strong>Framework knowledge</strong></td>
+            <td>Keycloak API semantics, Angular signal gotchas, OIDC quirks — from training data</td>
+          </tr>
+          <tr>
+            <td>🔍 <strong>Systematic review</strong></td>
+            <td>Reads every security-critical path without fatigue or missed files</td>
+          </tr>
+          <tr>
+            <td>🧠 <strong>Knowledge persistence</strong></td>
+            <td><code>decisions.md</code> means insights outlive the chat window</td>
+          </tr>
+          <tr>
+            <td>🌐 <strong>Breadth</strong></td>
+            <td>The right specialist is always available — security, DB, frontend, Akka, all of them</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 16 — What AI Is Not Good At (honest)
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>What AI Is <em>Not</em> Good At <span style="font-size:0.7em; color:var(--muted);">(honest)</span></h2>
+      <table style="font-size:0.6em; margin-top:0.6em;">
+        <thead>
+          <tr>
+            <th>Limitation</th>
+            <th>What This Means in Practice</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>❓ <strong>Ambiguous requirements</strong></td>
+            <td>"Add a campaign feature" is not enough — you must spec it properly first</td>
+          </tr>
+          <tr>
+            <td>😬 <strong>Confident wrongness</strong></td>
+            <td>Every hypothesis needed me to verify at the terminal — AI can be wrong confidently</td>
+          </tr>
+          <tr>
+            <td>🔌 <strong>Runtime behavior</strong></td>
+            <td>AI can design the event flow, but cannot run the stack or observe what breaks</td>
+          </tr>
+          <tr>
+            <td>🏛️ <strong>Architectural taste</strong></td>
+            <td>Outbox, Vertical Slice, polyglot persistence — those were my calls, not AI's</td>
+          </tr>
+          <tr>
+            <td>🧪 <strong>The last mile of testing</strong></td>
+            <td>AI writes tests. Only the terminal proves they're right.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 17 — Key Lessons
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>Key Lessons</h2>
+      <div style="margin-top:0.8em;">
+        <div class="lesson">
+          <div class="lesson-num">1</div>
+          <div class="lesson-text">
+            <strong>Build manually first.</strong>
+            The hand-built services were the spec the AI read.
+            AI accelerates the 2nd and 3rd service. The first one you write yourself — and understand deeply.
+          </div>
+        </div>
+        <div class="lesson">
+          <div class="lesson-num">2</div>
+          <div class="lesson-text">
+            <strong>The system matters more than the prompt.</strong>
+            Context — <code>decisions.md</code> + well-structured codebase — determines output quality.
+            Garbage in, garbage out applies here too.
+          </div>
+        </div>
+        <div class="lesson">
+          <div class="lesson-num">3</div>
+          <div class="lesson-text">
+            <strong>AI as author, human as gate.</strong>
+            Every line reviewed before it merges. I am the final arbiter of every decision.
+          </div>
+        </div>
+        <div class="lesson">
+          <div class="lesson-num">4</div>
+          <div class="lesson-text">
+            <strong>The decisions log compounds.</strong>
+            Each session makes the next one better. The codebase gets smarter over time.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SLIDE 18 — Resources & Q&A
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section>
+      <h2>Resources &amp; Q&amp;A</h2>
+      <div class="cols cols-2" style="margin-top:0.7em;">
+        <div>
+          <table style="font-size:0.62em;">
+            <thead>
+              <tr><th>Resource</th><th>Where</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>InboxHero repo</td>
+                <td><code>github.com/jorjbotezat/InboxHero</code></td>
+              </tr>
+              <tr>
+                <td>Inspiration</td>
+                <td><code>github.com/foxminchan/BookWorm</code></td>
+              </tr>
+              <tr>
+                <td>Squad system</td>
+                <td><code>.squad/</code> folder — charters, decisions.md, team.md</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <p style="font-size:0.6em; color:var(--muted); margin-bottom:0.5em;">Common questions:</p>
+          <ul style="font-size:0.6em;">
+            <li><strong>How long did this take?</strong> Several months total — Phase 1 is the slow part.</li>
+            <li><strong>Is AI code production quality?</strong> With review, yes. Without review, no.</li>
+            <li><strong>What model?</strong> GitHub Copilot — various. The system matters more than the model.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:1em; text-align:center; font-size:0.7em;">
+        <strong>The most important line in the repo isn't code — it's <code>decisions.md</code>.</strong>
+      </div>
+      <div style="text-align:center; margin-top:1.2em;">
+        <span class="badge badge-purple" style="font-size:0.65em; padding:0.4em 1.2em;">Questions?</span>
+      </div>
+    </section>
+
+  </div><!-- /.slides -->
+</div><!-- /.reveal -->
+
+<!-- Reveal.js core -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<!-- Highlight.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    progress: true,
+    controls: true,
+    controlsTutorial: false,
+    transition: 'slide',
+    transitionSpeed: 'default',
+    center: false,
+    width: 1280,
+    height: 720,
+    margin: 0.05,
+    minScale: 0.2,
+    maxScale: 2.0,
+    plugins: [],
+    highlight: {
+      highlightOnLoad: true
+    }
+  });
+
+  // Initialize highlight.js on all pre/code blocks
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('pre code').forEach(block => {
+      hljs.highlightElement(block);
+    });
+  });
+</script>
+</body>
+</html>

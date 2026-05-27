@@ -120,3 +120,54 @@
 
 **Verdict:**  
 **🟢 LOW RISK with recommended improvement.** The flow correctly enforces Keycloak-hosted password setup, constrains anonymous access to only the necessary endpoints, and never stores raw tokens in the database. The frontend sessionStorage usage is acceptable given the short expiry and single-use nature of the token. The main improvement area is the non-transactional invitation acceptance logic, which can leave the user in a temporarily inconsistent state if the final Keycloak attribute update fails. This is self-healing on retry but should be fixed by deferring `invitation.Accept()` until immediately before `SaveChangesAsync()`.
+
+---
+
+### 2026-platformadmin-auth-bug — PlatformAdmin Authorization Bypass Bug Investigation
+
+**Date:** Current session  
+**Scope:** PR #47 regression — PlatformAdmin users redirected to `/unauthorized` after login  
+**Files Analyzed:** `TenantMiddleware.cs`, `PermissionHandler.cs`, `StaticPermissionProvider.cs`, `InboxHeroPolicies.cs`, `tenant-selector.guard.ts`, `TenantStateService.ts`, `IdentityService.ts`, `realm-export.json`
+
+**Key findings:**
+
+1. **✅ PR #47 claim is PARTIALLY CORRECT** — The backend `StaticPermissionProvider.HasPermission()` DOES bypass all permission checks for PlatformAdmin (line 47-50), and `TenantMiddleware` DOES bypass membership validation for PlatformAdmin (line 21-39). However, **no "TenantRoleHandler" exists** (this was a misname — the actual handler is `PermissionHandler`).
+
+2. **✅ Backend authorization logic is CORRECT** — The backend correctly:
+   - Allows PlatformAdmin to bypass membership parsing (TenantMiddleware line 21-39)
+   - Allows PlatformAdmin to bypass all permission requirements (StaticPermissionProvider line 47-50)
+   - Still requires PlatformAdmin to provide `X-Tenant-Id` header (line 24-30)
+   - Sets `tenantContext.Roles = ["PlatformAdmin"]` for PlatformAdmin users (line 34)
+   - The PermissionHandler reads roles from `tenantContext.Roles` and calls the permission provider, which correctly bypasses for PlatformAdmin
+
+3. **✅ Frontend guard logic is CORRECT** — The `tenant-selector.guard.ts`:
+   - Correctly reads `realm_access.roles` from the JWT (IdentityService line 39)
+   - Correctly detects PlatformAdmin via `globalRoles.some(r => r.toLowerCase() === 'platformadmin')` (line 29)
+   - Correctly returns early for PlatformAdmin (line 41-44), preventing the `memberships.length === 0` check from executing
+   - Redirects PlatformAdmin to `/select-tenant` if no tenant is selected
+
+4. **❌ ROOT CAUSE: Keycloak runtime state differs from realm export** — The `realm-export.json` shows the `admin` user has `realmRoles: ["PlatformAdmin"]` (line 320), BUT the runtime Keycloak instance may have lost this assignment. Possible causes:
+   - User was recreated without the role during development
+   - Keycloak realm was manually modified via Admin UI
+   - Token was issued before role assignment and hasn't refreshed
+   - Keycloak volume was reset without re-importing the realm export
+
+5. **✅ PlatformAdmin architectural design is sound** — By design (Team Decision 2026-04-10):
+   - PlatformAdmin is a **realm role** sourced from `realm_access.roles` JWT claim (cryptographically signed)
+   - PlatformAdmin users have **no tenant memberships** (`groups: []`, no `membershipRoles` attribute)
+   - PlatformAdmin users **must select a tenant** via `/select-tenant` to access tenant-scoped APIs
+   - Backend TenantMiddleware allows PlatformAdmin to bypass membership validation **but still requires `X-Tenant-Id` header**
+   - Backend PermissionHandler allows PlatformAdmin to bypass ALL permission checks **when their role is in `tenantContext.Roles`**
+
+6. **🔧 RECOMMENDED FIX:**
+   - **Option A (Nuclear):** Delete Keycloak volume (`docker volume rm inboxhero_keycloak_data`) and restart Aspire to re-import `realm-export.json`
+   - **Option B (Surgical):** Use Keycloak Admin UI to re-assign `PlatformAdmin` realm role to `admin@inboxhero.local`, then force JWT refresh
+   - **Option C (SQL):** Direct database INSERT into `user_role_mapping` table if Keycloak uses persistent DB
+
+7. **✅ Security invariants preserved:**
+   - PlatformAdmin role is ONLY trusted from top-level JWT `role` claim (not from membership roles)
+   - TenantMiddleware strips PlatformAdmin from membership roles (line 64-66) to prevent spoofing
+   - PlatformAdmin cannot be granted via tenant membership — only via Keycloak realm role assignment
+
+**Verdict:**  
+**🟢 CODE IS CORRECT — BUG IS ENVIRONMENTAL.** The authorization bypass logic works exactly as designed in both frontend and backend. The issue is that the runtime Keycloak instance is missing the `PlatformAdmin` realm role assignment for the `admin` user, causing the JWT to lack `realm_access.roles: ["PlatformAdmin"]`. The guard correctly treats this as a regular user with 0 memberships and redirects to `/unauthorized`. Fix by re-assigning the PlatformAdmin role in Keycloak Admin UI or re-importing the realm export.

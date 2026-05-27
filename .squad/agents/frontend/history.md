@@ -94,4 +94,15 @@
 - **Token minimization:** `completeInvitation()` no longer sets `isSubmitting` (handled by caller). Token cleared immediately before `acceptInvitation()` call.
 - Password setup return path (`?complete=true`) bypasses `completeKeycloakAuth` entirely — user is not authenticated, so it goes straight to `acceptInvitation()` as before.
 
+### 2026-04-25 — PlatformAdmin unauthorized redirect bug analysis
+
+- **Bug:** After PR #47, PlatformAdmin users are redirected to `/unauthorized` immediately after login instead of being sent to `/select-tenant`.
+- **Root cause:** `tenant-selector.guard.ts` line 29 checks for PlatformAdmin role with case-insensitive string match `r.toLowerCase() === 'platformadmin'`. If Keycloak sends the role with different casing or format (e.g., `'platform_admin'`, `'PLATFORM_ADMIN'`, `'platform-admin'`), the check fails.
+- **Bug trigger:** When `isPlatformAdmin` is false AND `memberships.length === 0` (both true for PlatformAdmin users), line 47-48 redirect to `/unauthorized` instead of `/select-tenant`.
+- **Inconsistency:** Three different places check for PlatformAdmin role: `tenant-selector.guard.ts` line 29, `permission-mapper.ts` line 38 (both case-insensitive), and `permission-mapper.ts` line 4 RolePermissions map (exact case 'PlatformAdmin'). The guard has its own duplicate role check instead of using AuthorizationService.
+- **Debug output:** Guard has console.log on lines 32-38 showing `isPlatformAdmin`, `membershipsCount`, and `activeTenantId`. If `isPlatformAdmin: false` and `membershipsCount: 0`, redirect to unauthorized happens.
+- **Fix options:** (1) Ensure Keycloak sends exact 'PlatformAdmin' string in JWT `realm_access.roles`, (2) Update guard to handle multiple role name formats, or (3) Refactor guard to use `AuthorizationService.isPlatformAdmin()` signal instead of duplicating role logic.
+- **Investigation needed:** Check actual JWT token from Keycloak to confirm exact role string being sent in `realm_access.roles` array.
+- Full analysis documented in `.squad/decisions/inbox/frontend-admin-auth-bug.md`.
+
 

@@ -63,18 +63,23 @@ public class CampaignTests
 
 ### MediatR Handler Tests
 
+If the handler touches persistence or infrastructure, use an Aspire integration test (see below). NSubstitute is only appropriate when the handler's dependencies are pure domain interfaces with no infrastructure behind them.
+
 ```csharp
-public class CreateContactCommandHandlerTests
+// ✅ Handler with pure domain dependencies — unit test is fine
+public class SomeCommandHandlerTests
 {
     [Fact]
-    public async Task Handle_ValidCommand_CreatesContactAndRaisesDomainEvent()
+    public async Task Handle_ValidCommand_PublishesEvent()
     {
-        // Use NSubstitute for DbContext mocking
-        var dbContext = Substitute.For<ContactManagementDbContext>();
-        var handler = new CreateContactCommandHandler(dbContext);
+        var mediator = Substitute.For<IMediator>();
+        var handler = new SomeCommandHandler(mediator);
         // ...
     }
 }
+
+// ❌ Do NOT mock DbContext — write an integration test instead
+// var dbContext = Substitute.For<ContactManagementDbContext>(); // wrong
 ```
 
 ### Aspire Integration Tests
@@ -125,14 +130,15 @@ public class ContactManagementIntegrationTests(DistributedApplicationFixture fix
 ## Rules
 
 1. Use **xUnit** for all .NET tests
-2. Use **NSubstitute** for mocking (not Moq)
-3. Integration tests use **Aspire test fixtures** with real containers
-4. Unit tests must not depend on external infrastructure
-5. **Never** modify existing tests without understanding the intent
-6. Test names follow: `MethodName_Scenario_ExpectedBehavior`
-7. Each test should test one behavior
-8. Angular tests use **Jasmine + Karma** (Angular CLI defaults)
-9. Test projects follow naming: `InboxHero.<Service>.Tests` (unit) and `InboxHero.IntegrationTests` (integration)
+2. Use **NSubstitute** for domain interfaces and pure logic only — **not** for infrastructure (DbContext, Kafka producers, HTTP clients, Elasticsearch, Redis)
+3. **If you need to mock an external service, write an integration test instead.** Mocking infrastructure is a test smell — the test boundary is wrong.
+4. Integration tests use **Aspire test fixtures** with real containers
+5. Unit tests must not depend on external infrastructure
+6. **Never** modify existing tests without understanding the intent
+7. Test names follow: `MethodName_Scenario_ExpectedBehavior`
+8. Each test should test one behavior
+9. Angular tests use **Jasmine + Karma** (Angular CLI defaults)
+10. Test projects follow naming: `InboxHero.<Service>.Tests` (unit) and `InboxHero.IntegrationTests` (integration)
 
 ---
 

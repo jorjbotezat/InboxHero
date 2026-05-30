@@ -1,0 +1,27 @@
+---
+id: EmailTemplateContentUpdated
+name: EmailTemplateContentUpdated
+version: 1.0.0
+summary: >-
+  Raised when the HTML body of an email template is saved (separate from
+  metadata updates).
+consumers: []
+---
+
+## Schema
+
+```csharp
+// InboxHero.EmailTemplateService.Events
+public sealed record EmailTemplateContentUpdatedDomainEvent(
+    Guid TenantId,
+    Guid Id,
+    DateTime? LastModifiedAt,
+    DateTime OccurredOnUtc
+);
+```
+
+## Note
+
+HTML content itself is stored in Azure Blob Storage. This event signals that the blob
+has been updated, not the content itself. Services needing the HTML must fetch it via
+the `EmailTemplateService.GetHtmlEmailTemplateService` gRPC endpoint.

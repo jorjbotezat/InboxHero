@@ -1,0 +1,31 @@
+---
+id: CampaignEmailsCompleted
+name: CampaignEmailsCompleted
+version: 1.0.0
+summary: >
+  Published by EmailSendingService when all contacts in a campaign have been
+  processed
+
+  (sent or failed). Triggers CampaignService to transition the campaign to
+  Completed status.
+---
+
+## Schema
+
+```csharp
+// InboxHero.Shared.Contracts.Campaigns
+public sealed record CampaignEmailsCompletedEvent(
+    Guid CampaignId,
+    Guid TenantId,
+    int TotalRecipients,
+    int EmailsSent,
+    int EmailsFailed,
+    DateTime CompletedAt
+) : DomainEvent, IRequest;
+```
+
+## Flow
+
+1. `EmailSendingService` — all campaign recipients processed → publishes `CampaignEmailsCompleted`
+2. **CampaignService** (group: `campaign-email-events-consumer`, registered as `CampaignEmailsCompletedEvent`)
+   → transitions campaign status from `Running` to `Completed`

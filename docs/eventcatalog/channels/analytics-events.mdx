@@ -1,0 +1,34 @@
+---
+id: analytics-events
+name: analytics-events
+version: 1.0.0
+summary: |
+  Kafka topic for tracking ingestion events (opens, clicks).
+  Produced by AnalyticsService via NpgsqlOutboxProcessor after validating HMAC-signed requests.
+address: analytics-events
+protocols:
+  - id: kafka
+    version: 3.x
+---
+
+## Messages
+
+| Event | Producer | Consumers |
+|---|---|---|
+| `AnalyticsEventIngested` | AnalyticsService (Outbox) | AnalyticsService (self), EngagementProjectionService |
+
+## Consumer Groups
+
+| Group ID | Service | Purpose |
+|---|---|---|
+| `analytics-events-consumer` | AnalyticsService | `INSERT INTO AnalyticsEvents ON CONFLICT DO NOTHING` (idempotent) |
+| `engagement-projection-analytics-events` | EngagementProjectionService | Projects `EmailOpened`/`LinkClicked` to Elasticsearch behavioral indexes |
+
+## DLQ
+
+`analytics-events-dlq`
+
+## Note
+
+`EngagementProjectionService` uses a **dedicated consumer group** so it always processes
+all analytics events independently from AnalyticsService's persistence consumer.

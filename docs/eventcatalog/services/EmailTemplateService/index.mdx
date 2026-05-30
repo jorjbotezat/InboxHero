@@ -1,0 +1,63 @@
+---
+id: EmailTemplateService
+name: Email Template Service
+version: 1.0.0
+summary: >
+  Stores and serves HTML email templates. Template HTML is stored in Azure Blob
+  Storage;
+
+  metadata in SQL Server. Exposes a gRPC endpoint for template fetching at
+  campaign execution.
+domain:
+  id: EmailDelivery
+  version: 1.0.0
+sends:
+  - id: EmailTemplateCreated
+    version: 1.0.0
+    to:
+      - id: template-events
+        version: 1.0.0
+  - id: EmailTemplateUpdated
+    version: 1.0.0
+    to:
+      - id: template-events
+        version: 1.0.0
+  - id: EmailTemplateContentUpdated
+    version: 1.0.0
+    to:
+      - id: template-events
+        version: 1.0.0
+  - id: EmailTemplatePublished
+    version: 1.0.0
+    to:
+      - id: template-events
+        version: 1.0.0
+  - id: EmailTemplateDeleted
+    version: 1.0.0
+    to:
+      - id: template-events
+        version: 1.0.0
+receives: []
+---
+
+## Overview
+
+**EmailTemplateService** is the design-time system for creating and managing email content.
+Templates go through a draft → published lifecycle before they can be used in campaigns.
+
+### Outbox Pattern
+
+Domain events are written to the SQL Server **Outbox table** via `PublishDomainEventInterceptor`.
+`SqlOutboxProcessor` relays them to the `template-events` Kafka topic.
+
+### gRPC Endpoints
+
+- `GetHtmlEmailTemplateRpcService` — fetches rendered HTML for a template (called by CampaignService
+  during `Starting` phase to populate Redis cache)
+
+### ⚠️ Known Gap
+
+No downstream service currently consumes `template-events`. The topic is provisioned and
+events are produced, but no consumer is registered. Future consumers may include:
+- A template search/indexing service
+- CampaignService invalidation (if template is deleted while campaigns reference it)

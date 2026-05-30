@@ -1,0 +1,50 @@
+---
+id: EngagementProjectionService
+name: Engagement Projection Service
+version: 1.0.0
+summary: >
+  Internal consumer that projects EmailOpened and LinkClicked analytics events
+  into
+
+  Elasticsearch behavioral indexes, enabling dynamic segmentation on engagement
+  history.
+domain:
+  id: Analytics
+  version: 1.0.0
+sends: []
+receives:
+  - id: AnalyticsEventIngested
+    version: 1.0.0
+    from:
+      - id: analytics-events
+        version: 1.0.0
+---
+
+## Overview
+
+**EngagementProjectionService** is an internal, non-HTTP service with no user-facing API.
+Its sole responsibility is to maintain the Elasticsearch behavioral projection indexes
+used by SegmentationService for engagement-based segment criteria.
+
+### Kafka Consumer
+
+| Topic | Group ID | Filter |
+|---|---|---|
+| `analytics-events` | `engagement-projection-analytics-events` | Only processes `EmailOpened` and `LinkClicked` event types |
+
+The dedicated consumer group ensures this service processes all analytics events
+independently from AnalyticsService's own `analytics-events-consumer` group.
+
+### Elasticsearch Indexes Written
+
+| Index | Content |
+|---|---|
+| `contact-campaign-interactions` | Open events per contact/campaign |
+| `contact-link-clicks` | Click events per contact/link |
+
+### Design Note
+
+This service intentionally receives `AnalyticsEventIngested` (the outer envelope) and
+filters to `EmailOpened`/`LinkClicked` by inspecting `AnalyticsEventType`. It does NOT
+consume `email-events` — that topic carries `EmailSentEvent`/`EmailFailedEvent` from
+EmailSendingService, not open/click engagement signals from recipients.

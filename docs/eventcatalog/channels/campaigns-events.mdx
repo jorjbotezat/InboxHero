@@ -1,0 +1,35 @@
+---
+id: campaigns-events
+name: campaigns-events
+version: 1.0.0
+summary: |
+  Kafka topic for campaign lifecycle events.
+  Mixed producer: CampaignService.AzureFunctions (direct publish for CampaignStarting)
+  and CampaignService (SqlOutboxProcessor for all other events).
+address: campaigns-events
+protocols:
+  - id: kafka
+    version: 3.x
+---
+
+## Messages
+
+| Event | Producer | Consumers |
+|---|---|---|
+| `CampaignStarting` | CampaignService.AzureFunctions (direct) | CampaignService |
+| `CampaignStarted` | CampaignService (Outbox) | AnalyticsService, EmailSendingService |
+| `CampaignPaused` | CampaignService (Outbox) | EmailSendingService |
+| `CampaignResumed` | CampaignService (Outbox) | EmailSendingService |
+| `CampaignCancelled` | CampaignService (Outbox) | EmailSendingService |
+
+## Consumer Groups
+
+| Group ID | Service | Purpose |
+|---|---|---|
+| `campaigns-events` | CampaignService | Handles `CampaignStarting` → prepares Redis cache → emits `CampaignStarted` |
+| `analytics-campaign-snapshot` | AnalyticsService | Builds `CampaignSnapshot` + recipients from Redis cache |
+| `email-sending-consumer` | EmailSendingService | Delegates to Akka.NET `TenantCoordinatorActor` |
+
+## DLQ
+
+`campaigns-events-dlq`

@@ -284,6 +284,7 @@ FakesAssemblies/
 # Node.js Tools for Visual Studio
 .ntvs_analysis.dat
 node_modules/
+docs/eventcatalog/.eventcatalog/
 
 # Visual Studio 6 build log
 *.plg
@@ -365,5 +366,7 @@ FodyWeavers.xsd
 .squad/orchestration-log/
 .squad/log/
 .squad/decisions/inbox/
+!.squad/decisions/inbox/
+!.squad/decisions/inbox/devops-eventcatalog-infra.md
 .squad/sessions/
 .squad-workstream

@@ -1,0 +1,37 @@
+---
+id: CampaignStarted
+name: CampaignStarted
+version: 1.0.0
+summary: >
+  Published when CampaignService has fully prepared the campaign — contacts
+  resolved,
+
+  template cached, metadata and links stored in Redis. Carries all Redis cache
+  keys
+
+  needed for email rendering and analytics snapshot creation.
+---
+
+## Schema
+
+```csharp
+// InboxHero.Shared.Contracts.Campaigns
+public sealed record CampaignStartedDomainEvent(
+    Guid Id,              // CampaignId
+    Guid TenantId,
+    string CacheMetadataKey,       // Redis: campaign:metadata:{tenantId}:{campaignId}
+    string CacheContactsKey,       // Redis: campaign:contacts:{tenantId}:{campaignId}
+    string CacheContactsPendingKey, // Redis: campaign:contacts:pending:{tenantId}:{campaignId}
+    string CacheSegmentedKey,      // Redis: campaign:segmented:{tenantId}:{campaignId}
+    string CacheHtmlTemplateKey,   // Redis: campaign:htmltemplate:{tenantId}:{campaignId}
+    string CacheLinksKey           // Redis: campaign:links:{tenantId}:{campaignId}
+) : DomainEvent, IRequest;
+```
+
+## Flow
+
+1. **CampaignService** → SqlOutbox → `campaigns-events`
+2. **AnalyticsService** (group: `analytics-campaign-snapshot`) — reads Redis cache → creates
+   `CampaignSnapshot`, `CampaignLink`, and bulk-inserts `CampaignRecipient` records (Npgsql binary COPY)
+3. **EmailSendingService** (group: `email-sending-consumer`) — validates cache key prefixes,
+   tells `TenantCoordinatorActor` to start sending

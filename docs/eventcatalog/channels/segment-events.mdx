@@ -1,0 +1,30 @@
+---
+id: segment-events
+name: segment-events
+version: 1.0.0
+summary: |
+  Kafka topic for segment lifecycle events.
+  Produced by AzureFunctions.OutboxPublisher (Cosmos change feed relay).
+address: segment-events
+protocols:
+  - id: kafka
+    version: 3.x
+---
+
+## Messages
+
+| Event | Producer | Consumers |
+|---|---|---|
+| `SegmentCreated` | AzureFunctions.OutboxPublisher | SegmentationService (self-loop) |
+| `SegmentUpdated` | AzureFunctions.OutboxPublisher | SegmentationService (self-loop) |
+| `SegmentDeleted` | AzureFunctions.OutboxPublisher | SegmentationService (self-loop) |
+
+## Consumer Groups
+
+| Group ID | Service | Purpose |
+|---|---|---|
+| `segment-events-consumer` | SegmentationService | Elasticsearch segment index maintenance |
+
+## DLQ
+
+`segment-events-dlq`

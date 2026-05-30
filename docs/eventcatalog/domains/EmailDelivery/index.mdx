@@ -1,0 +1,45 @@
+---
+id: EmailDelivery
+name: Email Delivery
+version: 1.0.0
+summary: |
+  Owns campaign scheduling, template management, and high-throughput email dispatch.
+  Campaigns are scheduled by operators, prepared by CampaignService (Redis cache),
+  and sent by EmailSendingService via an Akka.NET actor pool over SMTP.
+services:
+  - id: EmailTemplateService
+    version: 1.0.0
+  - id: CampaignService
+    version: 1.0.0
+  - id: EmailSendingService
+    version: 1.0.0
+  - id: CampaignService.AzureFunctions
+    version: 1.0.0
+---
+
+## Overview
+
+The **Email Delivery** bounded context manages the full campaign execution pipeline:
+designing templates, scheduling broadcasts, resolving recipients, rendering personalised emails,
+and dispatching them at scale.
+
+### Services
+
+| Service | Role |
+|---|---|
+| `EmailTemplateService` | HTML template storage (Azure Blob) and metadata (SQL Server); gRPC template fetch |
+| `CampaignService` | Campaign lifecycle (Draft → Scheduled → Starting → Running → Completed); Redis contact cache |
+| `EmailSendingService` | Akka.NET actor pool — reads Redis cache, renders/personalises, sends via SMTP |
+| `CampaignService.AzureFunctions` | Timer trigger (1 min) — polls CampaignService gRPC for due campaigns → publishes `CampaignStarting` to Kafka |
+
+### Event Flow
+
+```
+CampaignService.AzureFunctions (timer → gRPC poll → direct Kafka publish)
+    → Kafka: campaigns-events [CampaignStarting]
+        → CampaignService: prepares Redis cache, transitions → Running
+            → Outbox → Kafka: campaigns-events [CampaignStarted]
+                → EmailSendingService: Akka.NET actors send emails
+                    → Kafka: email-events [EmailSent | EmailFailed | CampaignEmailsCompleted]
+                        → CampaignService: tracks completion
+```

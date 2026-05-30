@@ -1,0 +1,38 @@
+---
+id: email-events
+name: email-events
+version: 1.0.0
+summary: |
+  Kafka topic for email delivery outcome events.
+  Produced by EmailSendingService (KafkaEmailEventPublisher, direct publish — no outbox).
+address: email-events
+protocols:
+  - id: kafka
+    version: 3.x
+---
+
+## Messages
+
+| Event | Producer | Consumers |
+|---|---|---|
+| `EmailSent` | EmailSendingService (direct) | AnalyticsService, CampaignService |
+| `EmailFailed` | EmailSendingService (direct) | AnalyticsService, CampaignService |
+| `CampaignEmailsCompleted` | EmailSendingService (direct) | CampaignService |
+
+## Consumer Groups
+
+| Group ID | Service | Purpose |
+|---|---|---|
+| `analytics-email-events-consumer` | AnalyticsService | Records delivery outcomes in analytics tables |
+| `campaign-email-events-consumer` | CampaignService | Tracks delivery progress; `CampaignEmailsCompleted` triggers → `Completed` transition |
+
+## DLQ / Dead Letter
+
+- `email-events-dlq` — standard DLQ
+- `email-dead-letter` — permanent failures after exhausting retries
+
+## ⚠️ Note on Producer Pattern
+
+`EmailSendingService` publishes directly to Kafka via `KafkaEmailEventPublisher` using the
+high-throughput producer settings (LZ4 compression, 5ms linger, batch=1000).
+This is by design — the sending actor system does not use a relational outbox.

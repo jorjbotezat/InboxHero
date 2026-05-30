@@ -1,0 +1,76 @@
+---
+id: SegmentationService
+name: Segmentation Service
+version: 1.0.0
+summary: |
+  Builds and evaluates dynamic audience segments using Elasticsearch queries.
+  Storage: Cosmos DB (segments + outbox) + Elasticsearch.
+domain:
+  id: ContactManagement
+  version: 1.0.0
+sends:
+  - id: SegmentCreated
+    version: 1.0.0
+    to:
+      - &ref_0
+        id: segment-events
+        version: 1.0.0
+  - id: SegmentUpdated
+    version: 1.0.0
+    to:
+      - &ref_1
+        id: segment-events
+        version: 1.0.0
+  - id: SegmentDeleted
+    version: 1.0.0
+    to:
+      - &ref_2
+        id: segment-events
+        version: 1.0.0
+receives:
+  - id: ContactCreated
+    version: 1.0.0
+    from:
+      - id: contact-events
+        version: 1.0.0
+  - id: ContactUpdated
+    version: 1.0.0
+    from:
+      - id: contact-events
+        version: 1.0.0
+  - id: ContactDeleted
+    version: 1.0.0
+    from:
+      - id: contact-events
+        version: 1.0.0
+  - id: SegmentCreated
+    version: 1.0.0
+    from:
+      - *ref_0
+  - id: SegmentUpdated
+    version: 1.0.0
+    from:
+      - *ref_1
+  - id: SegmentDeleted
+    version: 1.0.0
+    from:
+      - *ref_2
+---
+
+## Overview
+
+**SegmentationService** manages segments — named, reusable audience filters defined by
+criteria (email domain, custom fields, engagement behavior). Segments are evaluated at
+campaign execution time via gRPC calls from CampaignService.
+
+### Kafka Consumers
+
+| Topic | Group ID | Purpose |
+|---|---|---|
+| `contact-events` | `segmentation-contact-events-consumer` | Reacts to contact changes to keep segment counts up-to-date |
+| `segment-events` | `segment-events-consumer` | Self-loop for Elasticsearch segment index maintenance |
+
+### gRPC Endpoints
+
+- `SegmentContactsGrpcService` — streams contacts matching a segment (used by CampaignService)
+- `GetSegmentGrpcService` — fetches segment metadata (used by CampaignService)

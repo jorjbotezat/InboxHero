@@ -1,0 +1,22 @@
+---
+id: ContactDeleted
+name: ContactDeleted
+version: 1.0.0
+summary: Raised when a contact is deleted from ContactManagementApi.
+---
+
+## Schema
+
+```csharp
+// InboxHero.ContactManagementApi.Events
+public sealed record ContactDeletedDomainEvent(
+    Guid TenantId,
+    Guid Id,
+    string Email,
+    DateTime OccurredOnUtc
+);
+```
+
+## Flow
+
+Consumers remove the contact document from Elasticsearch and update segment membership counts.

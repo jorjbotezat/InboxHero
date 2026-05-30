@@ -25,3 +25,9 @@
 
 **Key Takeaway:** Gateway config and service-level auth attributes must align. When a service has mixed auth requirements (some endpoints anonymous, others protected), use dedicated YARP routes with appropriate ordering.
 
+## Learnings
+
+- EventCatalog lives at `docs/eventcatalog/`.
+- Build the catalog with `npm run build` from `docs/eventcatalog/`.
+- CI for the catalog is wired through `.github/workflows/eventcatalog.yml`.
+

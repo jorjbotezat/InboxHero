@@ -1,0 +1,36 @@
+---
+id: template-events
+name: template-events
+version: 1.0.0
+summary: |
+  Kafka topic for email template lifecycle events.
+  Produced by EmailTemplateService via SqlOutboxProcessor.
+address: template-events
+protocols:
+  - id: kafka
+    version: 3.x
+---
+
+## Messages
+
+| Event | Producer | Consumers |
+|---|---|---|
+| `EmailTemplateCreated` | EmailTemplateService | *(none currently)* |
+| `EmailTemplateUpdated` | EmailTemplateService | *(none currently)* |
+| `EmailTemplateContentUpdated` | EmailTemplateService | *(none currently)* |
+| `EmailTemplatePublished` | EmailTemplateService | *(none currently)* |
+| `EmailTemplateDeleted` | EmailTemplateService | *(none currently)* |
+
+## Consumer Groups
+
+| Group ID | Service | Purpose |
+|---|---|---|
+| `template-events-consumer` | EmailTemplateService | Registered but OutboxEventTypeResolver has no types — effectively no-op |
+
+## ⚠️ Gap
+
+No downstream service consumes `template-events`. This is a documented gap for Phase 2+.
+
+## DLQ
+
+`template-events-dlq`

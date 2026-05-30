@@ -1,0 +1,43 @@
+---
+id: Analytics
+name: Analytics & Engagement
+version: 1.0.0
+summary: |
+  Owns open/click tracking ingestion, campaign performance snapshots, materialized view aggregations,
+  and behavioral Elasticsearch projections for dynamic segmentation.
+services:
+  - id: AnalyticsService
+    version: 1.0.0
+  - id: EngagementProjectionService
+    version: 1.0.0
+---
+
+## Overview
+
+The **Analytics & Engagement** bounded context captures and aggregates every interaction
+a recipient has with a campaign email. It exposes HMAC-signed tracking endpoints,
+persists events through the Outbox Pattern, and drives both relational dashboards and
+Elasticsearch behavioral indexes.
+
+### Services
+
+| Service | Role |
+|---|---|
+| `AnalyticsService` | HTTP tracking endpoints (open pixel, click redirect); PostgreSQL + Outbox; materialized view refresh (30s) |
+| `EngagementProjectionService` | Kafka consumer (dedicated group) — projects `EmailOpened`/`LinkClicked` events to Elasticsearch for segmentation |
+
+### Event Flow
+
+```
+Email client opens pixel / clicks link
+    → AnalyticsService: validates HMAC sig, writes AnalyticsEventIngested to PostgreSQL Outbox
+        → NpgsqlOutboxProcessor → Kafka: analytics-events
+            → AnalyticsService (self): inserts to AnalyticsEvents table (idempotent)
+            → EngagementProjectionService: projects open/click to ES behavioral indexes
+
+CampaignService → Kafka: campaigns-events [CampaignStarted]
+    → AnalyticsService: builds CampaignSnapshot + CampaignRecipients from Redis cache
+
+EmailSendingService → Kafka: email-events [EmailSent | EmailFailed]
+    → AnalyticsService: records delivery outcome
+```

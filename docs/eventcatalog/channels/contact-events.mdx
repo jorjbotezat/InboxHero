@@ -1,0 +1,39 @@
+---
+id: contact-events
+name: contact-events
+version: 1.0.0
+summary: |
+  Kafka topic for contact and contact schema lifecycle events.
+  Produced by AzureFunctions.OutboxPublisher (Cosmos change feed relay).
+address: contact-events
+protocols:
+  - id: kafka
+    version: 3.x
+---
+
+## Overview
+
+All contact lifecycle events from `ContactManagementApi` flow through this topic.
+The Outbox messages are produced by `AzureFunctions.OutboxPublisher` monitoring the
+`Contacts` Cosmos container change feed.
+
+## DLQ
+
+`contact-events-dlq` — failed/unprocessable messages are routed here.
+
+## Messages
+
+| Event | Producer | Consumers |
+|---|---|---|
+| `ContactCreated` | AzureFunctions.OutboxPublisher | ContactManagementApi, SegmentationService |
+| `ContactUpdated` | AzureFunctions.OutboxPublisher | ContactManagementApi, SegmentationService |
+| `ContactDeleted` | AzureFunctions.OutboxPublisher | ContactManagementApi, SegmentationService |
+| `ContactSchemaCreated` | AzureFunctions.OutboxPublisher | *(none — dead letter)* |
+| `ContactSchemaUpdated` | AzureFunctions.OutboxPublisher | *(none — dead letter)* |
+
+## Consumer Groups
+
+| Group ID | Service | Purpose |
+|---|---|---|
+| `contact-events-indexer` | ContactManagementApi | Elasticsearch contact indexing (self-loop) |
+| `segmentation-contact-events-consumer` | SegmentationService | Segment membership updates |

@@ -36,6 +36,7 @@ builder.Services.AddSingleton(sp =>
     // silently skipped instead of requiring no-op passthrough handlers.
     resolver.Register<CampaignStartingDomainEvent>(); // from Azure Functions → campaigns-events
     resolver.Register<CampaignEmailsCompletedEvent>(); // from EmailSendingService → email-events
+    resolver.Register<EmailTemplateDeletedDomainEvent>(); // from EmailTemplateService → template-events
     return resolver;
 });
 
@@ -52,6 +53,11 @@ builder.Services.AddKafkaEventsHandler(
     builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
     groupId: "campaign-email-events-consumer",
     topicName: TopicNames.EmailEvents);
+
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "campaign-template-events-consumer",
+    topicName: TopicNames.TemplateEvents);
 
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<SqlOutboxProcessor<CampaignDbContext>>(

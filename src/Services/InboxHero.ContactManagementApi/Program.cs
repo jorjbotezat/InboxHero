@@ -45,6 +45,8 @@ builder.Services.AddSingleton(sp =>
     resolver.Register<ContactCreatedDomainEvent>();
     resolver.Register<ContactUpdatedDomainEvent>();
     resolver.Register<ContactDeletedDomainEvent>();
+    resolver.Register<ContactSchemaCreatedDomainEvent>();
+    resolver.Register<ContactSchemaUpdatedDomainEvent>();
     return resolver;
 });
 

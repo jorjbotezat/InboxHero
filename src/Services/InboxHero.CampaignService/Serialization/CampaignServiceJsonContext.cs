@@ -16,6 +16,7 @@ namespace InboxHero.CampaignService.Serialization;
 [JsonSerializable(typeof(CampaignFailedDomainEvent))]
 [JsonSerializable(typeof(CampaignStartedDomainEvent))]
 [JsonSerializable(typeof(CampaignStartingDomainEvent))]
+[JsonSerializable(typeof(EmailTemplateDeletedDomainEvent))]
 [JsonSerializable(typeof(CampaignResponse))]
 [JsonSerializable(typeof(CreateCampaignRequest))]
 [JsonSerializable(typeof(ScheduleCampaignRequest))]

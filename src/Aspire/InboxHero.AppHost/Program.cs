@@ -103,6 +103,8 @@ contactServices
     .EnsureTopicExists(kafka, TopicNames.ContactEvents)
     .EnsureTopicExists(kafka, TopicNames.ContactEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.TenantEvents)
+    .WithReference(blobs)
+    .WaitFor(blobs)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
     .WithKeycloakAuth(keycloak)

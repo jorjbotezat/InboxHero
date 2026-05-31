@@ -6,6 +6,7 @@ public sealed class ContactManagementDbContext(DbContextOptions<ContactManagemen
 {
     public DbSet<Contact> Contacts { get; set; } = default!;
     public DbSet<ContactSchema> ContactSchemas { get; set; } = default!;
+    public DbSet<ImportJob> ImportJobs { get; set; } = default!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

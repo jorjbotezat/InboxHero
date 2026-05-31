@@ -38,6 +38,19 @@ builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 
 builder.AddElasticsearchClient(ResourceNames.Elasticsearch);
 
+// Azure Blob Storage for import files
+builder.Services.AddSingleton(new Azure.Storage.Blobs.BlobServiceClient(
+    builder.Configuration.GetConnectionString(ResourceNames.TemplateStorage)));
+builder.Services.AddSingleton<IImportBlobStorage, ImportBlobStorage>();
+
+// Import processing background service (Channel-backed)
+var importChannel = System.Threading.Channels.Channel.CreateUnbounded<Guid>(
+    new System.Threading.Channels.UnboundedChannelOptions { SingleReader = true });
+builder.Services.AddSingleton(importChannel);
+builder.Services.AddSingleton<ImportProcessingService>();
+builder.Services.AddSingleton<IImportJobQueue>(sp => sp.GetRequiredService<ImportProcessingService>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ImportProcessingService>());
+
 // Event type resolver — explicitly register only events this service consumes from Kafka.
 builder.Services.AddSingleton(sp =>
 {

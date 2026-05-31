@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, DestroyRef, computed } from '@angular/core';
 import { DatePipe, CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -40,6 +41,7 @@ export class ContactListComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly authz = inject(AuthorizationService);
+  private readonly router = inject(Router);
 
   contacts = signal<Contact[]>([]);
   currentPage = signal(1);
@@ -149,5 +151,9 @@ export class ContactListComponent implements OnInit {
   getContactFullName(contact: Contact): string {
     const fullName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
     return fullName || contact.email;
+  }
+
+  navigateToImport(): void {
+    this.router.navigate(['/contacts/import']);
   }
 }

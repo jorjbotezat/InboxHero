@@ -1,6 +1,7 @@
 ﻿using System.Text.Json.Serialization;
 
 using InboxHero.ContactManagement.Domain.ContactSchemaAggregate;
+using InboxHero.ContactManagement.Features.Contacts.Import;
 using InboxHero.ContactManagement.Features.Contacts.Stats;
 using InboxHero.ContactManagementApi.Events;
 using InboxHero.Shared.Contracts.Contacts;
@@ -23,6 +24,12 @@ namespace InboxHero.ContactManagementApi.Serialization;
 [JsonSerializable(typeof(List<FieldDefinition>))]
 [JsonSerializable(typeof(Dictionary<string, string?>))]
 [JsonSerializable(typeof(TenantCreatedEvent))]
+[JsonSerializable(typeof(UploadImportFileResponse))]
+[JsonSerializable(typeof(ImportJobResponse))]
+[JsonSerializable(typeof(StartImportRequest))]
+[JsonSerializable(typeof(ImportJobStatus))]
+[JsonSerializable(typeof(DuplicateStrategy))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

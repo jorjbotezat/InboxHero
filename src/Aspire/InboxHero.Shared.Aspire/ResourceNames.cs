@@ -18,6 +18,7 @@ public static class ResourceNames
     public const string AnalyticsDb = "inboxHero-AnalyticsDb";
     public const string TenantManagementDb = "inboxhero-TenantManagementDb";
     public const string TemplateStorage = "inboxHero-template-storage";
+    public const string ImportBlobContainer = "contact-imports";
 
     /// <summary>
     /// Cosmos DB logical database names (the second arg to <c>AddCosmosDatabase</c>
@@ -38,6 +39,7 @@ public static class ResourceNames
         public const string Contacts = "Contacts";
         public const string ContactSchemas = "ContactSchemas";
         public const string Segments = "Segments";
+        public const string ImportJobs = "ImportJobs";
     }
 
     /// <summary>

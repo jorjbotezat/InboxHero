@@ -43,7 +43,8 @@ export class ContactSchemaComponent implements OnInit {
 
   readonly fieldTypeOptions: { value: FieldType; label: string }[] = [
     { value: 'Text', label: 'Text' },
-    { value: 'Number', label: 'Number' },
+    { value: 'Integer', label: 'Integer' },
+    { value: 'Double', label: 'Double' },
     { value: 'Date', label: 'Date' },
     { value: 'Boolean', label: 'Boolean' },
     { value: 'Url', label: 'URL' }

@@ -1,0 +1,234 @@
+<div class="import-wizard-container">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>upload_file</mat-icon>
+        Import Contacts
+      </mat-card-title>
+      <mat-card-subtitle>Import contacts from a CSV file</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <mat-stepper linear #stepper>
+
+        <!-- Step 1: Upload -->
+        <mat-step label="Upload File" [completed]="!!uploadResult()">
+          <div class="step-content">
+            <div class="drop-zone"
+                 (drop)="onDrop($event)"
+                 (dragover)="onDragOver($event)"
+                 [class.has-file]="!!selectedFile()">
+              @if (selectedFile()) {
+                <mat-icon class="file-icon">description</mat-icon>
+                <p class="file-name">{{ selectedFile()!.name }}</p>
+                <p class="file-size">{{ (selectedFile()!.size / 1024).toFixed(1) }} KB</p>
+              } @else {
+                <mat-icon class="upload-icon">cloud_upload</mat-icon>
+                <p>Drag and drop your CSV file here</p>
+                <p class="hint">or</p>
+              }
+              <label class="file-input-label">
+                <input type="file" accept=".csv" (change)="onFileSelected($event)" hidden>
+                <button mat-stroked-button color="primary" type="button" (click)="$event.preventDefault()">
+                  Browse File
+                </button>
+              </label>
+            </div>
+
+            <div class="step-actions">
+              <button mat-flat-button color="primary"
+                      [disabled]="!selectedFile() || isUploading()"
+                      (click)="uploadFile()">
+                @if (isUploading()) {
+                  <ng-container>
+                    <mat-icon>hourglass_empty</mat-icon> Uploading...
+                  </ng-container>
+                } @else {
+                  <ng-container>
+                    <mat-icon>arrow_forward</mat-icon> Upload &amp; Continue
+                  </ng-container>
+                }
+              </button>
+            </div>
+          </div>
+        </mat-step>
+
+        <!-- Step 2: Map Fields -->
+        <mat-step label="Map Fields" [completed]="!!uploadResult()">
+          <div class="step-content">
+            <p class="step-description">
+              Match each column from your CSV to a contact property.
+              <strong>Email</strong> is required.
+            </p>
+
+            @if (uploadResult()) {
+              <table mat-table [dataSource]="csvHeaders" class="mapping-table">
+                <ng-container matColumnDef="csvColumn">
+                  <th mat-header-cell *matHeaderCellDef>CSV Column</th>
+                  <td mat-cell *matCellDef="let header">
+                    <code>{{ header }}</code>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="arrow">
+                  <th mat-header-cell *matHeaderCellDef></th>
+                  <td mat-cell *matCellDef="let header">
+                    <mat-icon>arrow_forward</mat-icon>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="contactField">
+                  <th mat-header-cell *matHeaderCellDef>Contact Property</th>
+                  <td mat-cell *matCellDef="let header">
+                    <mat-form-field appearance="outline" class="mapping-select">
+                      <mat-select [formControl]="$any(mappingForm.get(header))">
+                        <mat-option value="">— Skip —</mat-option>
+                        @for (field of getAvailableTargetFields(); track field.value) {
+                          <mat-option [value]="field.value">{{ field.label }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="['csvColumn','arrow','contactField']"></tr>
+                <tr mat-row *matRowDef="let row; columns: ['csvColumn','arrow','contactField'];"></tr>
+              </table>
+            }
+
+            <div class="step-actions">
+              <button mat-stroked-button matStepperPrevious>Back</button>
+              <button mat-flat-button color="primary" matStepperNext>
+                <mat-icon>arrow_forward</mat-icon> Continue
+              </button>
+            </div>
+          </div>
+        </mat-step>
+
+        <!-- Step 3: Options -->
+        <mat-step label="Options">
+          <div class="step-content">
+            <p class="step-description">Choose how to handle duplicate contacts (matched by email).</p>
+
+            <div class="strategy-cards">
+              <div class="strategy-card" [class.selected]="duplicateStrategy() === 'Update'"
+                   (click)="setDuplicateStrategy('Update')">
+                <mat-icon>update</mat-icon>
+                <h3>Update</h3>
+                <p>Update existing contacts with the imported data.</p>
+              </div>
+              <div class="strategy-card" [class.selected]="duplicateStrategy() === 'Skip'"
+                   (click)="setDuplicateStrategy('Skip')">
+                <mat-icon>skip_next</mat-icon>
+                <h3>Skip</h3>
+                <p>Skip rows where the email already exists.</p>
+              </div>
+            </div>
+
+            <div class="step-actions">
+              <button mat-stroked-button matStepperPrevious>Back</button>
+              <button mat-flat-button color="primary" matStepperNext>
+                <mat-icon>arrow_forward</mat-icon> Review &amp; Start
+              </button>
+            </div>
+          </div>
+        </mat-step>
+
+        <!-- Step 4: Progress & Results -->
+        <mat-step label="Progress">
+          <div class="step-content">
+            @if (!importJob()) {
+              <div class="start-import">
+                <mat-icon class="ready-icon">rocket_launch</mat-icon>
+                <h3>Ready to Import</h3>
+                <p>File: <strong>{{ uploadResult()?.jobId }}</strong></p>
+                <p>Duplicate strategy: <mat-chip>{{ duplicateStrategy() }}</mat-chip></p>
+
+                <div class="step-actions">
+                  <button mat-stroked-button matStepperPrevious [disabled]="isStarting()">Back</button>
+                  <button mat-flat-button color="primary"
+                          [disabled]="isStarting()"
+                          (click)="startImport()">
+                    @if (isStarting()) {
+                      <ng-container>
+                        <mat-icon>hourglass_empty</mat-icon> Starting...
+                      </ng-container>
+                    } @else {
+                      <ng-container>
+                        <mat-icon>play_arrow</mat-icon> Start Import
+                      </ng-container>
+                    }
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="progress-section">
+                <div class="status-header">
+                  @switch (importJob()!.status) {
+                    @case ('Processing') {
+                      <mat-icon class="status-icon processing">sync</mat-icon>
+                      <h3>Importing contacts...</h3>
+                    }
+                    @case ('Completed') {
+                      <mat-icon class="status-icon success">check_circle</mat-icon>
+                      <h3>Import Complete!</h3>
+                    }
+                    @case ('Failed') {
+                      <mat-icon class="status-icon error">error</mat-icon>
+                      <h3>Import Failed</h3>
+                    }
+                    @default {
+                      <mat-icon class="status-icon">hourglass_empty</mat-icon>
+                      <h3>Queued...</h3>
+                    }
+                  }
+                </div>
+
+                <mat-progress-bar
+                  mode="determinate"
+                  [value]="getProgressPercent()"
+                  [color]="importJob()!.status === 'Failed' ? 'warn' : 'primary'">
+                </mat-progress-bar>
+
+                <div class="stats-grid">
+                  <div class="stat">
+                    <span class="stat-value">{{ importJob()!.totalRows }}</span>
+                    <span class="stat-label">Total Rows</span>
+                  </div>
+                  <div class="stat success">
+                    <span class="stat-value">{{ importJob()!.processedRows }}</span>
+                    <span class="stat-label">Imported</span>
+                  </div>
+                  <div class="stat warn">
+                    <span class="stat-value">{{ importJob()!.skippedRows }}</span>
+                    <span class="stat-label">Skipped</span>
+                  </div>
+                  <div class="stat error">
+                    <span class="stat-value">{{ importJob()!.errorCount }}</span>
+                    <span class="stat-label">Errors</span>
+                  </div>
+                </div>
+
+                @if (importJob()!.status === 'Completed') {
+                  <div class="completed-actions">
+                    @if (importJob()!.hasErrors) {
+                      <button mat-stroked-button color="warn" (click)="downloadErrors()">
+                        <mat-icon>download</mat-icon>
+                        Download Unimported Rows ({{ importJob()!.errorCount }})
+                      </button>
+                    }
+                    <button mat-flat-button color="primary" (click)="navigateToContacts()">
+                      <mat-icon>people</mat-icon>
+                      View Contacts
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </mat-step>
+
+      </mat-stepper>
+    </mat-card-content>
+  </mat-card>
+</div>

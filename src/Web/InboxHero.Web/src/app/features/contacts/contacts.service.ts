@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { Contact, ContactSchema, CreateContactRequest, UpdateContactRequest, UpsertContactSchemaRequest } from './models/contact.model';
+import { Contact, ContactSchema, CreateContactRequest, UpdateContactRequest, UpsertContactSchemaRequest, ImportJobResponse, UploadImportFileResponse, StartImportRequest } from './models/contact.model';
 import { PaginatedResult } from '../../core/models/paginated-result.model';
 
 @Injectable({
@@ -48,5 +48,23 @@ export class ContactsService {
 
   updateSchema(request: UpsertContactSchemaRequest): Observable<ContactSchema> {
     return this.http.put<ContactSchema>(`${this.baseUrl}/schema`, request);
+  }
+
+  uploadImportFile(file: File): Observable<UploadImportFileResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<UploadImportFileResponse>(`${this.baseUrl}/import/upload`, formData);
+  }
+
+  startImport(request: StartImportRequest): Observable<ImportJobResponse> {
+    return this.http.post<ImportJobResponse>(`${this.baseUrl}/import/start`, request);
+  }
+
+  getImportStatus(jobId: string): Observable<ImportJobResponse> {
+    return this.http.get<ImportJobResponse>(`${this.baseUrl}/import/${jobId}`);
+  }
+
+  getImportErrors(jobId: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/import/${jobId}/errors`, { responseType: 'blob' });
   }
 }

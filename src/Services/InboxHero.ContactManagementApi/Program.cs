@@ -44,7 +44,10 @@ builder.Services.AddSingleton(new Azure.Storage.Blobs.BlobServiceClient(
 builder.Services.AddSingleton<IImportBlobStorage, ImportBlobStorage>();
 
 // Import processing background service (Channel-backed)
-var importChannel = System.Threading.Channels.Channel.CreateUnbounded<Guid>(
+// The channel carries ImportJobQueueItem (JobId + TenantId) so the background
+// service can issue a partition-key-scoped Cosmos DB query instead of a
+// cross-partition fan-out.
+var importChannel = System.Threading.Channels.Channel.CreateUnbounded<InboxHero.ContactManagementApi.Infrastructure.Import.ImportJobQueueItem>(
     new System.Threading.Channels.UnboundedChannelOptions { SingleReader = true });
 builder.Services.AddSingleton(importChannel);
 builder.Services.AddSingleton<ImportProcessingService>();
@@ -60,6 +63,9 @@ builder.Services.AddSingleton(sp =>
     resolver.Register<ContactDeletedDomainEvent>();
     resolver.Register<ContactSchemaCreatedDomainEvent>();
     resolver.Register<ContactSchemaUpdatedDomainEvent>();
+    resolver.Register<ImportJobStartedDomainEvent>();
+    resolver.Register<ImportJobCompletedDomainEvent>();
+    resolver.Register<ImportJobFailedDomainEvent>();
     resolver.Register<TenantCreatedEvent>();
     return resolver;
 });

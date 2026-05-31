@@ -1,0 +1,33 @@
+---
+id: ImportJobStarted
+name: ImportJobStarted
+version: 1.0.0
+summary: Raised when an import job transitions from Uploaded to Processing.
+---
+
+## Schema
+
+```csharp
+// InboxHero.ContactManagementApi.Events
+public sealed record ImportJobStartedDomainEvent(
+    Guid TenantId,
+    Guid JobId,
+    string FileName,
+    DuplicateStrategy DuplicateStrategy,
+    Dictionary<string, string> ColumnMappings,
+    DateTime OccurredOnUtc
+);
+```
+
+## Flow
+
+1. `ContactManagementApi` — `StartImportEndpoint` calls `job.StartProcessing(...)` → `AddDomainEvent(ImportJobStartedDomainEvent)`
+2. `PublishDomainEventInterceptor` writes the event to the Cosmos DB Outbox (`Contacts` container)
+3. `AzureFunctions.OutboxPublisher` — Cosmos change feed → wraps in `OutboxEnvelope` → **`contact-events`**
+4. ⚠️ **No external consumer registered**. Event is available in `contact-events` for future use.
+
+## Notes
+
+> ⚠️ **Planned**: A dedicated `import-events` Kafka topic should be created once a consumer
+> (e.g., a notification or webhook service) needs to react to import lifecycle events.
+> Until then, these events ride `contact-events` and are filtered by type name by any subscriber.

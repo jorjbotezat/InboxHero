@@ -36,7 +36,7 @@ public sealed class StartImportEndpoint(
         job.StartProcessing(request.ColumnMappings, request.DuplicateStrategy);
         await dbContext.SaveChangesAsync(ct);
 
-        importJobQueue.Enqueue(job.Id);
+        importJobQueue.Enqueue(job.Id, job.TenantId);
 
         return TypedResults.Accepted($"/api/contacts/import/{job.Id}", ImportJobResponse.From(job));
     }

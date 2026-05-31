@@ -39,6 +39,21 @@ sends:
     to:
       - id: contact-events
         version: 1.0.0
+  - id: ImportJobStarted
+    version: 1.0.0
+    to:
+      - id: contact-events
+        version: 1.0.0
+  - id: ImportJobCompleted
+    version: 1.0.0
+    to:
+      - id: contact-events
+        version: 1.0.0
+  - id: ImportJobFailed
+    version: 1.0.0
+    to:
+      - id: contact-events
+        version: 1.0.0
 receives:
   - id: ContactCreated
     version: 1.0.0
@@ -82,3 +97,18 @@ search index and supports replay-based reindexing.
 `ContactSchemaCreated` and `ContactSchemaUpdated` domain events ride the `contact-events`
 topic but are **not registered in `OutboxEventTypeResolver`** and have no active MediatR
 consumers. They are effectively dead letter at this time.
+
+### Smart Import Engine
+
+`ImportJob` is an aggregate root within `ContactManagementApi`. It manages bulk CSV contact
+import through a Channel-backed `ImportProcessingService` background service.
+
+Domain lifecycle events — `ImportJobStarted`, `ImportJobCompleted`, `ImportJobFailed` — are
+raised on each state transition and flow through the Cosmos DB Outbox to the `contact-events`
+Kafka topic. No external consumer currently subscribes to them; a dedicated `import-events`
+topic should be created once a notification or webhook service requires it.
+
+> ⚠️ **Architectural note**: `ImportJobStarted`, `ImportJobCompleted`, and `ImportJobFailed`
+> currently ride `contact-events` because ContactManagementApi has only one Outbox/Azure
+> Functions pipeline. Consumers must filter by event type name in the `OutboxEnvelope.Type`
+> field. This is tracked as technical debt — see `.squad/decisions/inbox/copilot-import-arch-review.md`.

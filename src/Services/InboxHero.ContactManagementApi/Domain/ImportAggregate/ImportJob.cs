@@ -1,6 +1,6 @@
 namespace InboxHero.ContactManagement.Domain.ImportAggregate;
 
-public sealed class ImportJob : Entity
+public sealed class ImportJob : Entity, IAggregateRoot
 {
     public string FileName { get; private set; } = string.Empty;
     public string BlobPath { get; private set; } = string.Empty;
@@ -36,6 +36,7 @@ public sealed class ImportJob : Entity
         ColumnMappings = columnMappings;
         DuplicateStrategy = duplicateStrategy;
         Status = ImportJobStatus.Processing;
+        AddDomainEvent(new ImportJobStartedDomainEvent(this));
     }
 
     public void UpdateProgress(int totalRows, int processedRows, int skippedRows, int errorCount)
@@ -50,10 +51,12 @@ public sealed class ImportJob : Entity
     {
         Status = ImportJobStatus.Completed;
         ErrorLogBlobPath = errorLogBlobPath;
+        AddDomainEvent(new ImportJobCompletedDomainEvent(this));
     }
 
     public void Fail()
     {
         Status = ImportJobStatus.Failed;
+        AddDomainEvent(new ImportJobFailedDomainEvent(this));
     }
 }

@@ -75,6 +75,7 @@ public class ImportJobTests
         job.Status.Should().Be(ImportJobStatus.Processing);
         job.DuplicateStrategy.Should().Be(DuplicateStrategy.Update);
         job.ColumnMappings.Should().BeEquivalentTo(mappings);
+        job.DomainEvents.Should().ContainSingle(e => e is ImportJobStartedDomainEvent);
     }
 
     [Fact]
@@ -145,11 +146,13 @@ public class ImportJobTests
     {
         var job = new ImportJob(ValidTenantId, ValidFileName, ValidBlobPath);
         job.StartProcessing(ValidMappings(), DuplicateStrategy.Update);
+        job.ClearDomainEvents();
 
         job.Complete(null);
 
         job.Status.Should().Be(ImportJobStatus.Completed);
         job.ErrorLogBlobPath.Should().BeNull();
+        job.DomainEvents.Should().ContainSingle(e => e is ImportJobCompletedDomainEvent);
     }
 
     [Fact]
@@ -157,12 +160,15 @@ public class ImportJobTests
     {
         var job = new ImportJob(ValidTenantId, ValidFileName, ValidBlobPath);
         job.StartProcessing(ValidMappings(), DuplicateStrategy.Update);
+        job.ClearDomainEvents();
         const string errorPath = "tenant/errors/job-abc.csv";
 
         job.Complete(errorPath);
 
         job.Status.Should().Be(ImportJobStatus.Completed);
         job.ErrorLogBlobPath.Should().Be(errorPath);
+        job.DomainEvents.OfType<ImportJobCompletedDomainEvent>().Should()
+            .ContainSingle(e => e.ErrorLogBlobPath == errorPath);
     }
 
     // ── Fail ──────────────────────────────────────────────────────────────
@@ -172,10 +178,12 @@ public class ImportJobTests
     {
         var job = new ImportJob(ValidTenantId, ValidFileName, ValidBlobPath);
         job.StartProcessing(ValidMappings(), DuplicateStrategy.Update);
+        job.ClearDomainEvents();
 
         job.Fail();
 
         job.Status.Should().Be(ImportJobStatus.Failed);
+        job.DomainEvents.Should().ContainSingle(e => e is ImportJobFailedDomainEvent);
     }
 
     // ── State transitions summary ─────────────────────────────────────────

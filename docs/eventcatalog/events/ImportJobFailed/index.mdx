@@ -1,0 +1,36 @@
+---
+id: ImportJobFailed
+name: ImportJobFailed
+version: 1.0.0
+summary: Raised when an import job terminates due to an unhandled exception during processing.
+---
+
+## Schema
+
+```csharp
+// InboxHero.ContactManagementApi.Events
+public sealed record ImportJobFailedDomainEvent(
+    Guid TenantId,
+    Guid JobId,
+    string FileName,
+    int TotalRows,        // rows processed before the failure
+    int ProcessedRows,
+    DateTime OccurredOnUtc
+);
+```
+
+## Flow
+
+1. `ImportProcessingService` catches an unhandled exception → calls `job.Fail()`
+2. `PublishDomainEventInterceptor` writes the event to the Cosmos DB Outbox (`Contacts` container)
+3. `AzureFunctions.OutboxPublisher` — Cosmos change feed → wraps in `OutboxEnvelope` → **`contact-events`**
+4. ⚠️ **No external consumer registered**. Event is available in `contact-events` for future use.
+
+## Notes
+
+Distinct from `ImportJobCompleted` (which allows row-level errors). `ImportJobFailed` signals
+a systemic failure (e.g., malformed CSV, Blob Storage unavailable). The job can be retried
+by re-uploading the file.
+
+> ⚠️ **Planned**: A dedicated `import-events` Kafka topic should be created once a consumer
+> (e.g., a notification or webhook service) needs to react to import lifecycle events.

@@ -5,34 +5,40 @@ using InboxHero.ContactManagement.Domain.ContactSchemaAggregate;
 
 namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
+/// <summary>Identifies an import job to be processed, including the partition key (TenantId).</summary>
+public sealed record ImportJobQueueItem(Guid JobId, Guid TenantId);
+
 public interface IImportJobQueue
 {
-    void Enqueue(Guid jobId);
+    void Enqueue(Guid jobId, Guid tenantId);
 }
 
 public sealed class ImportProcessingService(
-    Channel<Guid> channel,
+    Channel<ImportJobQueueItem> channel,
     IServiceScopeFactory scopeFactory,
     ILogger<ImportProcessingService> logger)
     : BackgroundService, IImportJobQueue
 {
-    public void Enqueue(Guid jobId) => channel.Writer.TryWrite(jobId);
+    public void Enqueue(Guid jobId, Guid tenantId) =>
+        channel.Writer.TryWrite(new ImportJobQueueItem(jobId, tenantId));
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var jobId in channel.Reader.ReadAllAsync(stoppingToken))
+        await foreach (var item in channel.Reader.ReadAllAsync(stoppingToken))
         {
-            await ProcessJobAsync(jobId, stoppingToken);
+            await ProcessJobAsync(item.JobId, item.TenantId, stoppingToken);
         }
     }
 
-    private async Task ProcessJobAsync(Guid jobId, CancellationToken stoppingToken)
+    private async Task ProcessJobAsync(Guid jobId, Guid tenantId, CancellationToken stoppingToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ContactManagementDbContext>();
         var blobStorage = scope.ServiceProvider.GetRequiredService<IImportBlobStorage>();
 
-        var job = await db.ImportJobs.FirstOrDefaultAsync(j => j.Id == jobId, stoppingToken);
+        // Use partition key (TenantId) in the query to avoid a cross-partition fan-out
+        var job = await db.ImportJobs
+            .FirstOrDefaultAsync(j => j.Id == jobId && j.TenantId == tenantId, stoppingToken);
 
         if (job is null)
         {

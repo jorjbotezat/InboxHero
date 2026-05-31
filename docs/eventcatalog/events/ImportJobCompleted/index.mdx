@@ -1,0 +1,39 @@
+---
+id: ImportJobCompleted
+name: ImportJobCompleted
+version: 1.0.0
+summary: Raised when an import job finishes processing all rows (with or without row-level errors).
+---
+
+## Schema
+
+```csharp
+// InboxHero.ContactManagementApi.Events
+public sealed record ImportJobCompletedDomainEvent(
+    Guid TenantId,
+    Guid JobId,
+    string FileName,
+    int TotalRows,
+    int ProcessedRows,
+    int SkippedRows,
+    int ErrorCount,
+    string? ErrorLogBlobPath,   // non-null when row-level errors were written to Blob Storage
+    DateTime OccurredOnUtc
+);
+```
+
+## Flow
+
+1. `ImportProcessingService` calls `job.Complete(errorBlobPath?)` after exhausting the CSV
+2. `PublishDomainEventInterceptor` writes the event to the Cosmos DB Outbox (`Contacts` container)
+3. `AzureFunctions.OutboxPublisher` — Cosmos change feed → wraps in `OutboxEnvelope` → **`contact-events`**
+4. ⚠️ **No external consumer registered**. Event is available in `contact-events` for future use.
+
+## Notes
+
+A non-null `ErrorLogBlobPath` means partial failure: some rows were rejected and a CSV error
+report was uploaded to Azure Blob Storage at the indicated path. Consumers can download it via
+`GET /contacts/import/{jobId}/errors`.
+
+> ⚠️ **Planned**: A dedicated `import-events` Kafka topic should be created once a consumer
+> (e.g., a notification or webhook service) needs to react to import lifecycle events.

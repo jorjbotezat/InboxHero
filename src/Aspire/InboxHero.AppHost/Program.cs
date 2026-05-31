@@ -262,14 +262,10 @@ ui
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
 
-campaingAzureFunctions
-    .WithHostStorage(storage)
-    .WithReference(campaignService)
-    .WaitFor(campaignService)
-    .WithReference(kafka)
-    .WaitFor(kafka)
-    .EnsureTopicExists(kafka, TopicNames.CampaignEvents)
-    .EnsureTopicExists(kafka, TopicNames.CampaignEventsDlq)
-    .WithEndpoint("http", e => { e.Port = 7072; e.TargetPort = 7072; });
+// EventCatalog — event-driven architecture documentation (dev only)
+builder.AddJavaScriptApp("eventcatalog-docs", "../../docs/eventcatalog", "dev")
+    .WithHttpEndpoint(port: 3000, targetPort: 3000, name: "http")
+    .WithExternalHttpEndpoints()
+    .WithIconName("BookOpen", IconVariant.Filled);
 
 builder.Build().Run();

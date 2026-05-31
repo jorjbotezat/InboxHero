@@ -17,9 +17,21 @@ consumers: []
 public sealed record ContactSchemaCreatedDomainEvent(
     Guid TenantId,
     Guid Id,
-    // field definitions
+    List<FieldDefinition> FieldDefinitions,
+    DateTime CreatedAt,
     DateTime OccurredOnUtc
 );
+
+// InboxHero.ContactManagement.Domain.ContactSchemaAggregate
+public sealed record FieldDefinition(
+    string Name,            // unique field key (e.g. "loyalty_tier")
+    FieldType Type,         // Text | Integer | Double | Date | Boolean | Url
+    bool IsRequired,
+    string? ValidationRegex,
+    string? ErrorMessage
+);
+
+// FieldType enum values: Text, Integer, Double, Date, Boolean, Url
 ```
 
 ## ⚠️ Dead Letter Warning

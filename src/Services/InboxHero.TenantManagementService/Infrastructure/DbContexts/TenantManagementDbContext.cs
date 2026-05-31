@@ -1,14 +1,17 @@
 namespace InboxHero.TenantManagementService.Infrastructure.DbContexts;
 
-public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementDbContext> options) : DbContext(options)
+public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementDbContext> options) : DbContext(options), IOutboxDbContext
 {
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<TenantMembership> TenantMemberships => Set<TenantMembership>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.ApplyConfiguration(new OutboxMessageEntitySqlTypeConfiguration());
 
         // Tenant configuration
         modelBuilder.Entity<Tenant>(t =>

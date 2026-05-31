@@ -3,6 +3,7 @@
 using InboxHero.Shared.Contracts.Analytics;
 using InboxHero.Shared.Contracts.Messaging;
 using InboxHero.Shared.Contracts.Templates;
+using InboxHero.Shared.Contracts.Tenants;
 
 namespace InboxHero.Shared.Contracts.Serialization;
 
@@ -13,6 +14,7 @@ namespace InboxHero.Shared.Contracts.Serialization;
 [JsonSerializable(typeof(AnalyticsEventIngested))]
 [JsonSerializable(typeof(AnalyticsEventType))]
 [JsonSerializable(typeof(EmailTemplateDeletedDomainEvent))]
+[JsonSerializable(typeof(TenantCreatedEvent))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

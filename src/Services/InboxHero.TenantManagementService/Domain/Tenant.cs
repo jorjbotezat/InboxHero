@@ -32,7 +32,7 @@ public sealed class Tenant : AuditableEntity, IAggregateRoot
             Id = id,
             Name = name
         };
-        tenant.AddDomainEvent(new TenantCreatedDomainEvent(tenant.Id, name));
+        tenant.AddDomainEvent(new TenantCreatedEvent(tenant.Id, name, DateTime.UtcNow));
         return tenant;
     }
 

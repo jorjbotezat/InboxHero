@@ -102,6 +102,7 @@ contactServices
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.ContactEvents)
     .EnsureTopicExists(kafka, TopicNames.ContactEventsDlq)
+    .EnsureTopicExists(kafka, TopicNames.TenantEvents)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
     .WithKeycloakAuth(keycloak)
@@ -225,6 +226,10 @@ emailSendingService
 tenantManagementService
     .WithReference(tenantManagementDb)
     .WaitFor(tenantManagementDb)
+    .WithReference(kafka)
+    .WaitFor(kafka)
+    .EnsureTopicExists(kafka, TopicNames.TenantEvents)
+    .EnsureTopicExists(kafka, TopicNames.TenantEventsDlq)
     .WithKeycloakAuth(keycloak)
     .WithKeycloakAdminApi(keycloak, keycloakAdminSecret)
     .WithEndpoint("http", e => e.Port = 5114)

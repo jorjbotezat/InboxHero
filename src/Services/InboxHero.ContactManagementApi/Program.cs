@@ -47,6 +47,7 @@ builder.Services.AddSingleton(sp =>
     resolver.Register<ContactDeletedDomainEvent>();
     resolver.Register<ContactSchemaCreatedDomainEvent>();
     resolver.Register<ContactSchemaUpdatedDomainEvent>();
+    resolver.Register<TenantCreatedEvent>();
     return resolver;
 });
 
@@ -58,6 +59,11 @@ builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
 
 // Use the shared Kafka indexer; get topic from config
 builder.Services.AddKafkaEventsHandler(TopicNames.ContactEvents);
+
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "contact-tenant-events-consumer",
+    topicName: TopicNames.TenantEvents);
 
 var app = builder.Build();
 

@@ -17,10 +17,60 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.6")
+                .HasAnnotation("ProductVersion", "10.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("InboxHero.Shared.Outbox.OutboxMessage", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("OccurredOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Processed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ProcessedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("TimeToLive")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredOn")
+                        .HasDatabaseName("IX_OutboxMessages_Unprocessed_OccurredOn")
+                        .HasFilter("Processed = 0");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("OccurredOn"), new[] { "Type", "Payload", "TenantId", "Processed", "ProcessedOn", "Error", "RetryCount", "TimeToLive" });
+
+                    b.HasIndex("Processed", "ProcessedOn")
+                        .HasDatabaseName("IX_OutboxMessages_Processed_ProcessedOn");
+
+                    b.ToTable("OutboxMessages");
+                });
 
             modelBuilder.Entity("InboxHero.TenantManagementService.Domain.Invitation", b =>
                 {
@@ -66,12 +116,12 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Token")
-                        .IsUnique();
-
                     b.HasIndex("HostedSetupCompletionTokenHash")
                         .IsUnique()
                         .HasFilter("[HostedSetupCompletionTokenHash] IS NOT NULL");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
 
                     b.HasIndex("TenantId", "InviteeEmail");
 

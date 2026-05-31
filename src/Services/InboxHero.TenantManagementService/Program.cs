@@ -37,10 +37,13 @@ builder.Services.AddHttpClient("keycloak-admin", (sp, client) =>
 })
 .AddHttpMessageHandler<KeycloakAdminTokenHandler>();
 
+builder.Services.AddSingleton<PublishDomainEventInterceptor>();
+
 // SQL Server DbContext
 builder.Services.AddDbContextPool<TenantManagementDbContext>((sp, options) =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString(ResourceNames.TenantManagementDb)!);
+    options.AddInterceptors(sp.GetRequiredService<PublishDomainEventInterceptor>());
 });
 
 // Authentication & Authorization
@@ -52,6 +55,14 @@ builder.Services.AddMediatR(config =>
     config.RegisterServicesFromAssembly(typeof(ITenantManagementServiceApiMarker).Assembly);
     config.Lifetime = ServiceLifetime.Scoped;
 });
+
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+
+builder.Services.AddHostedService(sp =>
+    ActivatorUtilities.CreateInstance<SqlOutboxProcessor<TenantManagementDbContext>>(
+        sp, TopicNames.TenantEvents));
+
+builder.Services.AddHostedService<SqlOutboxCleaner<TenantManagementDbContext>>();
 
 // Endpoints discovery with Scrutor
 builder.Services.AddEndpoints(typeof(ITenantManagementServiceApiMarker));

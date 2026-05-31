@@ -23,4 +23,7 @@ public static class TopicNames
     public const string EmailEvents = "email-events";
     public const string EmailEventsDlq = "email-events-dlq";
     public const string EmailDeadLetter = "email-dead-letter";
+
+    public const string TenantEvents = "tenant-events";
+    public const string TenantEventsDlq = "tenant-events-dlq";
 }

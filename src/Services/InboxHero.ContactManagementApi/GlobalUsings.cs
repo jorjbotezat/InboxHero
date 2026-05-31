@@ -18,6 +18,7 @@ global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Serialization;
+global using InboxHero.Shared.Contracts.Tenants;
 global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.ElasticSearch;
 global using InboxHero.Shared.Endpoints;

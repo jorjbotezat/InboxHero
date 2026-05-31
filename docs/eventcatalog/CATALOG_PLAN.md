@@ -15,8 +15,8 @@
 | `ContactCreated` | `ContactCreatedDomainEvent` | ContactManagementApi (via AzureFunctions Cosmos trigger) | Cosmos Outbox → AzureFunctions → Kafka | ContactManagementApi (ES indexing), SegmentationService |
 | `ContactUpdated` | `ContactUpdatedDomainEvent` | ContactManagementApi (via AzureFunctions Cosmos trigger) | Cosmos Outbox → AzureFunctions → Kafka | ContactManagementApi (ES reindex), SegmentationService |
 | `ContactDeleted` | `ContactDeletedDomainEvent` | ContactManagementApi (via AzureFunctions Cosmos trigger) | Cosmos Outbox → AzureFunctions → Kafka | ContactManagementApi (ES delete), SegmentationService |
-| `ContactSchemaCreated` | `ContactSchemaCreatedDomainEvent` | ContactManagementApi (via AzureFunctions Cosmos trigger) | Cosmos Outbox → AzureFunctions → Kafka | **None** (⚠️ dead letter) |
-| `ContactSchemaUpdated` | `ContactSchemaUpdatedDomainEvent` | ContactManagementApi (via AzureFunctions Cosmos trigger) | Cosmos Outbox → AzureFunctions → Kafka | **None** (⚠️ dead letter) |
+| `ContactSchemaCreated` | `ContactSchemaCreatedDomainEvent` | ContactManagementApi (via AzureFunctions Cosmos trigger) | Cosmos Outbox → AzureFunctions → Kafka | ContactManagementApi (log handler) ✅ |
+| `ContactSchemaUpdated` | `ContactSchemaUpdatedDomainEvent` | ContactManagementApi (via AzureFunctions Cosmos trigger) | Cosmos Outbox → AzureFunctions → Kafka | ContactManagementApi (log handler) ✅ |
 
 ### Topic: `segment-events` / `segment-events-dlq`
 
@@ -34,7 +34,7 @@
 | `EmailTemplateUpdated` | `EmailTemplateUpdatedDomainEvent` | EmailTemplateService | SQL Outbox → SqlOutboxProcessor → Kafka | **None** (⚠️ gap) |
 | `EmailTemplateContentUpdated` | `EmailTemplateContentUpdatedDomainEvent` | EmailTemplateService | SQL Outbox → SqlOutboxProcessor → Kafka | **None** (⚠️ gap) |
 | `EmailTemplatePublished` | `EmailTemplatePublishedDomainEvent` | EmailTemplateService | SQL Outbox → SqlOutboxProcessor → Kafka | **None** (⚠️ gap) |
-| `EmailTemplateDeleted` | `EmailTemplateDeletedDomainEvent` | EmailTemplateService | SQL Outbox → SqlOutboxProcessor → Kafka | **None** (⚠️ gap) |
+| `EmailTemplateDeleted` | `EmailTemplateDeletedDomainEvent` | EmailTemplateService | SQL Outbox → SqlOutboxProcessor → Kafka | CampaignService (cancels Scheduled campaigns) ✅ |
 
 ### Topic: `campaigns-events` / `campaigns-events-dlq`
 
@@ -74,7 +74,8 @@
 | `campaign-email-events-consumer` | `email-events` | CampaignService | CampaignEmailsCompletedEvent |
 | `analytics-events-consumer` | `analytics-events` | AnalyticsService | AnalyticsEventIngested |
 | `analytics-campaign-snapshot` | `campaigns-events` | AnalyticsService | CampaignStartedDomainEvent |
-| `analytics-email-events-consumer` | `email-events` | AnalyticsService | EmailSentEvent, EmailFailedEvent |
+| `campaign-template-events-consumer` | `template-events` | CampaignService | EmailTemplateDeletedDomainEvent |
+| `contact-tenant-events-consumer` | `tenant-events` | ContactManagementApi | TenantCreatedEvent |
 | `email-sending-consumer` | `campaigns-events` | EmailSendingService | CampaignStarted, CampaignPaused, CampaignResumed, CampaignCancelled |
 | `engagement-projection-analytics-events` | `analytics-events` | EngagementProjectionService | AnalyticsEventIngested (filters to EmailOpened, LinkClicked) |
 
@@ -91,7 +92,7 @@
 | AnalyticsService | Analytics | PostgreSQL + Redis | `analytics-events` | `analytics-events`, `campaigns-events`, `email-events` | ⚠️ In Progress |
 | EngagementProjectionService | Analytics | Elasticsearch | — | `analytics-events` | 📋 Planned |
 | EmailSendingService | EmailDelivery | Redis (read) | `email-events` | `campaigns-events` | ❌ Not Implemented |
-| TenantManagementService | Platform | SQL Server | — | — | ✅ Complete |
+| TenantManagementService | Platform | SQL Server | `tenant-events` (SQL Outbox) | — | ✅ Complete |
 | AzureFunctions.OutboxPublisher | ContactManagement | — | `contact-events`, `segment-events` | Cosmos change feed | ✅ Complete |
 | CampaignService.AzureFunctions | EmailDelivery | — | `campaigns-events` | — (timer trigger) | ✅ Complete |
 
@@ -206,8 +207,8 @@ The `eventcatalog.config.js` at the root of this directory is already configured
 
 | Item | Question | Priority |
 |---|---|---|
-| `ContactSchemaCreated`/`ContactSchemaUpdated` | Should these ride `contact-events` or get a dedicated `contact-schema-events` topic? Should the dead handlers be wired or removed? | High |
-| `template-events` consumers | Which service (if any) should consume template events? CampaignService invalidation on delete? | Medium |
-| `TenantCreatedDomainEvent` | Should tenant events be published to Kafka? If yes, define `tenant-events` topic and add to AppHost | Medium |
+| `ContactSchemaCreated`/`ContactSchemaUpdated` | ~~Should these ride `contact-events` or get a dedicated `contact-schema-events` topic? Should the dead handlers be wired or removed?~~ **Resolved:** Log handlers added in ContactManagementApi (Gap 1). | ✅ Done |
+| `template-events` consumers | ~~Which service (if any) should consume template events? CampaignService invalidation on delete?~~ **Resolved:** CampaignService consumes `EmailTemplateDeleted` and cancels Scheduled campaigns (Gap 2). | ✅ Done |
+| `TenantCreatedDomainEvent` | ~~Should tenant events be published to Kafka? If yes, define `tenant-events` topic and add to AppHost~~ **Resolved:** TenantManagementService outbox + `tenant-events` topic wired; ContactManagementApi auto-creates empty ContactSchema on TenantCreated (Gap 3). | ✅ Done |
 | `InteractionProcessorService` | Service folder exists in `src/Services/` but contains only `bin/obj` — is this a planned service? What topic/events will it own? | Low |
 | `EmailSendingService` direct Kafka | Is `KafkaEmailEventPublisher` expected to remain a direct-publish pattern or should it gain an outbox for guaranteed delivery? | Low |

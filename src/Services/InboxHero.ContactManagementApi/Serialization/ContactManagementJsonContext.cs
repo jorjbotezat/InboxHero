@@ -4,6 +4,7 @@ using InboxHero.ContactManagement.Domain.ContactSchemaAggregate;
 using InboxHero.ContactManagement.Features.Contacts.Stats;
 using InboxHero.ContactManagementApi.Events;
 using InboxHero.Shared.Contracts.Contacts;
+using InboxHero.Shared.Contracts.Tenants;
 
 namespace InboxHero.ContactManagementApi.Serialization;
 
@@ -21,6 +22,7 @@ namespace InboxHero.ContactManagementApi.Serialization;
 [JsonSerializable(typeof(FieldDefinition))]
 [JsonSerializable(typeof(List<FieldDefinition>))]
 [JsonSerializable(typeof(Dictionary<string, string?>))]
+[JsonSerializable(typeof(TenantCreatedEvent))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

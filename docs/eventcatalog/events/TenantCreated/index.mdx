@@ -1,0 +1,47 @@
+---
+id: TenantCreated
+name: TenantCreated
+version: 1.0.0
+summary: |
+  Published by TenantManagementService when a new tenant is provisioned.
+  ContactManagementApi consumes this event to auto-create an empty ContactSchema
+  for the new tenant.
+producers:
+  - id: TenantManagementService
+    version: 1.0.0
+consumers:
+  - id: ContactManagementApi
+    version: 1.0.0
+channels:
+  - id: tenant-events
+    version: 1.0.0
+schemaPath: schema.json
+---
+
+import SchemaViewer from '@eventcatalog/core/components/SchemaViewer';
+
+## Overview
+
+`TenantCreated` is raised when a new tenant is registered in the system. It is published
+via the SQL Outbox pattern in TenantManagementService and consumed by ContactManagementApi,
+which automatically provisions an empty `ContactSchema` (no custom fields) for the tenant.
+
+## Schema
+
+<SchemaViewer file="schema.json" title="TenantCreated Schema" maxHeight="500" />
+
+## C# Contract
+
+```csharp
+// InboxHero.Shared.Contracts/Tenants/TenantCreatedEvent.cs
+public sealed record TenantCreatedEvent(
+    Guid TenantId,
+    string Name,
+    DateTime OccurredOnUtc) : DomainEvent, IRequest;
+```
+
+## Consumer Behaviour
+
+| Consumer | Action |
+|---|---|
+| `ContactManagementApi` | Creates an empty `ContactSchema` (no field definitions) for the new tenant |

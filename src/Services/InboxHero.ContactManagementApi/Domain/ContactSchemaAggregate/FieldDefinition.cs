@@ -11,11 +11,19 @@ public readonly record struct FieldDefinition
     public FieldDefinition(string name, FieldType type, bool isRequired, string? validationRegex = null, string? errorMessage = null)
     {
         if (string.IsNullOrWhiteSpace(name))
+        {
             throw new ArgumentException("Field name cannot be null or empty.", nameof(name));
-        if (!Regex.IsMatch(name, @"^[a-zA-Z][a-zA-Z0-9_]*$"))
+        }
+
+        if (!ContactSchemaRegexes.FieldNameRegex().IsMatch(name))
+        {
             throw new ArgumentException("Field name must start with a letter and contain only alphanumeric characters and underscores.", nameof(name));
+        }
+
         if (name.Length > 50)
+        {
             throw new ArgumentException("Field name cannot exceed 50 characters.", nameof(name));
+        }
 
         Name = name;
         Type = type;
@@ -52,22 +60,42 @@ public readonly record struct FieldDefinition
             error = ErrorMessage ?? $"Field '{Name}' is required.";
             return false;
         }
-        if (!string.IsNullOrEmpty(value) && !string.IsNullOrEmpty(ValidationRegex))
+        if (!string.IsNullOrEmpty(value))
         {
-            try
+            if (!ValidateType(value))
             {
-                if (!Regex.IsMatch(value, ValidationRegex, RegexOptions.None, TimeSpan.FromMilliseconds(100)))
+                error = ErrorMessage ?? $"Field '{Name}' must be a valid {Type.ToString().ToLowerInvariant()}.";
+                return false;
+            }
+            if (!string.IsNullOrEmpty(ValidationRegex))
+            {
+                try
                 {
-                    error = ErrorMessage ?? $"Field '{Name}' does not match the required format.";
+                    if (!Regex.IsMatch(value, ValidationRegex, RegexOptions.None, TimeSpan.FromMilliseconds(100)))
+                    {
+                        error = ErrorMessage ?? $"Field '{Name}' does not match the required format.";
+                        return false;
+                    }
+                }
+                catch (RegexMatchTimeoutException)
+                {
+                    error = $"Field '{Name}' validation timed out.";
                     return false;
                 }
-            }
-            catch (RegexMatchTimeoutException)
-            {
-                error = $"Field '{Name}' validation timed out.";
-                return false;
             }
         }
         return true;
     }
+
+    private bool ValidateType(string value) => Type switch
+    {
+        FieldType.Text => true,
+        FieldType.Integer => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
+        FieldType.Double => double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out _),
+        FieldType.Date => DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out _),
+        FieldType.Boolean => bool.TryParse(value, out _),
+        FieldType.Url => Uri.TryCreate(value, UriKind.Absolute, out var uri)
+                         && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps),
+        _ => true
+    };
 }

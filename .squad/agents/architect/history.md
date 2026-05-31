@@ -126,6 +126,55 @@
 
 6. **No functional blockers** — Outbox pattern is intact (PublishDomainEventInterceptor writes domain events to Outbox correctly). Schema persists correctly. Downstream consumers handle unknown event types gracefully.
 
+### 2026-06-01: EventCatalog Design — Full Event Inventory
+
+**Context:** Designed the EventCatalog integration for InboxHero. Scanned all 8 services,
+shared contracts, AppHost, and Azure Functions to produce a complete event inventory.
+
+**Key findings:**
+
+1. **6 Kafka topics confirmed:** `contact-events`, `segment-events`, `template-events`,
+   `campaigns-events`, `analytics-events`, `email-events` — each with DLQ. `email-events`
+   additionally has `email-dead-letter` for permanent failures.
+
+2. **22 distinct domain events/messages catalogued** across all topics.
+
+3. **Two dead-letter events identified:** `ContactSchemaCreated` and `ContactSchemaUpdated`
+   are produced to `contact-events` via the Cosmos Outbox but no service has registered
+   them in `OutboxEventTypeResolver` and no active MediatR handler exists. They are silently
+   skipped by all consumers.
+
+4. **`template-events` has no consumers.** EmailTemplateService produces 5 event types to
+   this topic but nothing consumes them. The topic and consumer group exist but
+   `OutboxEventTypeResolver` is empty for this service.
+
+5. **Two sanctioned Outbox bypasses:** `CampaignService.AzureFunctions` publishes
+   `CampaignStarting` directly to Kafka (timer trigger, no transactional state).
+   `EmailSendingService` publishes `EmailSent/EmailFailed/CampaignEmailsCompleted` directly
+   via `KafkaEmailEventPublisher` (actor system, high-throughput batch publishing).
+
+6. **`AnalyticsEventIngested` is a self-loop:** AnalyticsService both produces and consumes
+   this event on `analytics-events`. The self-consumption uses `ON CONFLICT DO NOTHING`
+   for idempotency against Kafka redelivery.
+
+7. **`EngagementProjectionService` uses a dedicated consumer group** (`engagement-projection-analytics-events`)
+   on `analytics-events`, separate from AnalyticsService's `analytics-events-consumer`.
+   It filters only `EmailOpened` and `LinkClicked` event types.
+
+8. **`InteractionProcessorService` is a ghost service:** The folder `src/Services/InboxHero.InteractionProcessorService`
+   exists but contains only `bin/obj` directories — no source code. It is either planned
+   or abandoned.
+
+9. **`TenantManagementService` has no Kafka integration:** `TenantCreatedDomainEvent` exists
+   in the domain but is not wired to any Outbox or Kafka topic.
+
+**Catalog structure decision:**
+- `docs/eventcatalog/` with `domains/`, `services/`, `events/`, `channels/`
+- 4 bounded context domains: ContactManagement, EmailDelivery, Analytics, Platform
+- 10 services catalogued (including both AzureFunctions apps)
+- 22 event MDX stubs + 6 channel MDX files + 4 domain MDX files created
+- `eventcatalog.config.js` and `CATALOG_PLAN.md` written as DevOps agent handoff artifacts
+
 ### 2026-04-19: README Architecture Audit and Documentation Update
 
 **Context:** Reviewed `README.md` against current codebase to verify accuracy of service list, tech stack, architecture patterns, and infrastructure descriptions.

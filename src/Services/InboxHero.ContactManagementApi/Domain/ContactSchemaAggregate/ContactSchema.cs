@@ -13,7 +13,9 @@ public sealed class ContactSchema : AuditableEntity, IAggregateRoot
 
         var names = _fieldDefinitions.Select(f => f.Name).ToList();
         if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Count)
+        {
             throw new ArgumentException("Field definition names must be unique.", nameof(fieldDefinitions));
+        }
 
         AddDomainEvent(new ContactSchemaCreatedDomainEvent(this));
     }
@@ -27,7 +29,9 @@ public sealed class ContactSchema : AuditableEntity, IAggregateRoot
 
         var names = newDefs.Select(f => f.Name).ToList();
         if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Count)
+        {
             throw new ArgumentException("Field definition names must be unique.", nameof(fieldDefinitions));
+        }
 
         _fieldDefinitions.Clear();
         _fieldDefinitions.AddRange(newDefs);

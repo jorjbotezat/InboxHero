@@ -3,7 +3,8 @@ namespace InboxHero.ContactManagement.Domain.ContactSchemaAggregate;
 public enum FieldType
 {
     Text,
-    Number,
+    Integer,
+    Double,
     Date,
     Boolean,
     Url

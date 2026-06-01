@@ -6,6 +6,13 @@
 
 ## Learnings
 
+### 2026-06-03: EvaluateContact gRPC uses tenant-scoped ES document id filtering
+
+- Added `EvaluateContact` gRPC contract in SegmentationService and matching CampaignService client proto include.
+- Implemented `ISegmentSearchService.MatchesContactAsync` to run a count query with segment criteria plus `_id` filter.
+- Contact filtering uses `ContactSearchDocument.ComposeEsId(tenantId, contactId)` so matching is exact and tenant-safe, aligned with ContactManagement indexing behavior.
+- Program wiring now maps `EvaluateContactGrpcService` in SegmentationService and registers `EvaluateContactServiceClient` in CampaignService.
+
 ### 2026-04-10: ContactSearchDocument extended with profile and custom fields
 
 - Added `PhoneNumber`, `Company`, `JobTitle` as `text` fields with `.keyword` sub-fields — same pattern as `Email`, `FirstName`, `LastName`. This allows both full-text search and exact-match segmentation via `.keyword`.

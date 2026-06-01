@@ -31,3 +31,25 @@
 - Build the catalog with `npm run build` from `docs/eventcatalog/`.
 - CI for the catalog is wired through `.github/workflows/eventcatalog.yml`.
 
+## 2026-06-01: CampaignService topic wiring for Automation Journeys
+
+**Context:** Automation Journeys introduced shared contracts for contact-triggered flows and a
+dedicated journey topic (`journey-events` + DLQ). AppHost wiring needed to make dependencies
+explicit and infrastructure-safe.
+
+**Changes made:**
+- Added explicit CampaignService topic wiring in `src/Aspire/InboxHero.AppHost/Program.cs` for:
+  - `contact-events` (trigger source dependency),
+  - `journey-events`,
+  - `journey-events-dlq`.
+- Updated EventCatalog to document:
+  - `ContactCreatedIntegrationEvent`,
+  - `ContactUpdatedIntegrationEvent`,
+  - `JourneyEmailTriggeredEvent`,
+  - channel-level routing notes and dedicated journey topic rationale.
+
+**Learning:** For new cross-service event flows, AppHost should declare topic dependencies
+explicitly even before all consumers are fully rolled out. This keeps service topology visible,
+prevents hidden topic coupling, and documents DLQ intent early.
+
+📌 Team update (2026-06-02 00:00:00 UTC): Automation Journeys + EventCatalog design finalized — multiple blocking decisions resolved across domain, data, backend, devops, and testing layers

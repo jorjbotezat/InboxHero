@@ -200,3 +200,5 @@ shared contracts, AppHost, and Azure Functions to produce a complete event inven
 **Verdict:** ✅ README is now accurate and complete. All 9 services (API Gateway + 8 microservices) documented with correct ports, HTTPS support, and architectural roles. No broken links or outdated references found in the rest of the README.
 
 **Branch:** Updated on feature/platform-admin-tenant-selector (commit c7362c4)
+
+📌 Team update (2026-06-02 00:00:00 UTC): Automation Journeys + EventCatalog design finalized — multiple blocking decisions resolved across domain, data, backend, devops, and testing layers

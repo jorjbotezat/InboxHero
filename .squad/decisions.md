@@ -1574,3 +1574,303 @@ Feature is now **APPROVED FOR PRODUCTION MERGE**.
 - eatures/settings/settings.component.ts — added isPlatformAdmin, Router, switchTenant()
 - eatures/settings/settings.component.html — added Platform Administration card
 
+
+---
+
+### 2026-06-02: Automation Journeys — Domain Aggregate Model
+
+**By:** Domain Modeling Agent
+**Date:** 2026-06-02
+**Status:** Designed
+**Session:** 2026-06-02-automation-journeys
+
+**Decision:** Model **AutomationJourney** and **JourneyInstance** as separate aggregate roots with clear invariant boundaries.
+
+- **AutomationJourney** is an aggregate root responsible for:
+  - Journey identity and tenant ownership
+  - Trigger definition (SegmentCriteria + SegmentId)
+  - Ordered action definition (contiguous StepOrder starting at 1)
+  - Lifecycle transitions (Draft/Paused → Active, Active → Paused)
+
+- **JourneyInstance** is a separate aggregate root created only through AutomationJourney.CreateJourneyInstance(...) overloads that accept ContactCreatedIntegrationEvent or ContactUpdatedIntegrationEvent.
+
+- On instance creation, raise JourneyEmailTriggeredEvent from the domain so dispatch intent is explicit and outbox-compatible.
+
+**Rationale:** This keeps invariant enforcement inside the domain model while preserving service boundaries. AutomationJourney governs definition/lifecycle invariants, while JourneyInstance captures per-contact execution intent and event semantics. The design remains persistence-agnostic and avoids application/infrastructure leakage into domain behavior.
+
+---
+
+### 2026-06-02: Automation Journeys — Data Persistence Strategy
+
+**By:** Data Engineering Agent
+**Date:** 2026-06-02
+**Status:** Designed
+**Session:** 2026-06-02-automation-journeys
+
+**Decision:** Persist AutomationJourney and JourneyInstance in CampaignDbContext with specific EF Core configuration.
+
+**Schema:**
+- Composite PK: (Id, TenantId) on both tables
+- Unique constraint on JourneyInstances (JourneyId, ContactId) for idempotency/race safety
+- AutomationJourney.Actions persisted as JSON in 
+varchar(max) with a ValueComparer for change tracking
+- TriggerDefinition persisted as flattened columns (TriggerType, TriggerSegmentId) using EF Core ComplexProperty
+
+**Rationale:**
+- JourneyAction is a eadonly record struct, so OwnsMany cannot be used directly as a dependent entity type
+- JSON persistence keeps aggregate shape intact without introducing extra mutable persistence entities
+- Flattened trigger columns preserve queryability for segment-triggered journeys while keeping the domain value object
+
+**Impact:**
+- New migration 20260601173923_AddAutomationJourneyPersistence creates AutomationJourneys and JourneyInstances tables
+- JourneyInstances now has DB-level duplicate prevention for concurrent contact events
+
+---
+
+### 2026-06-02: Automation Journeys — Outbox Topic Routing
+
+**By:** Backend Engineering Agent
+**Date:** 2026-06-02
+**Status:** Designed
+**Session:** 2026-06-02-automation-journeys
+
+**Decision:** Route journey-triggered emails via typed outbox topic resolver.
+
+**Context:** CampaignService now publishes both campaign lifecycle events and journey-triggered email events through the SQL outbox. We need JourneyEmailTriggeredEvent to go to journey-events while keeping existing campaign events on campaigns-events.
+
+**Implementation:** Extended SqlOutboxProcessor<TContext> with an optional Func<OutboxMessage, string> topic resolver. CampaignService wires it so:
+- JourneyEmailTriggeredEvent → journey-events
+- all other outbox messages → campaigns-events
+
+**Rationale:** Using one processor and one outbox table preserves existing outbox atomicity and avoids race/duplication risks introduced by multiple processors competing for the same rows.
+
+**Impact:**
+- Backward compatible: existing services keep single-topic behavior without changes
+- CampaignService can safely publish disjoint event types to different topics
+
+---
+
+### 2026-06-02: Automation Journeys — AppHost Topic Wiring
+
+**By:** DevOps Engineering Agent
+**Date:** 2026-06-02
+**Status:** Designed
+**Session:** 2026-06-02-automation-journeys
+
+**Decision:** CampaignService must explicitly declare Kafka topic dependencies in AppHost for automation journey flow.
+
+**Topic Dependencies:**
+- contact-events (trigger source dependency)
+- journey-events
+- journey-events-dlq
+
+**Rationale:** Even when consumer handlers are still rolling out, explicit AppHost wiring keeps topology transparent and prevents hidden runtime coupling. A dedicated journey-events channel separates single-contact automation actions from bulk campaign lifecycle traffic on campaigns-events, reducing accidental cross-flow processing.
+
+**Files:**
+- src/Aspire/InboxHero.AppHost/Program.cs
+- docs/eventcatalog/channels/contact-events.mdx
+- docs/eventcatalog/channels/journey-events.mdx
+
+---
+
+### 2026-06-02: Automation Journeys — Integration Testing Strategy
+
+**By:** Testing Agent
+**Date:** 2026-06-02
+**Status:** Designed
+**Session:** 2026-06-02-automation-journeys
+
+**Decision:** Use shared in-memory SQLite for automation journey integration tests.
+
+**Approach:**
+- Use shared in-memory SQLite in tests for ContactJourneyTriggerEventHandler so unique indexes and DbUpdateException behavior are exercised realistically
+- Keep assertions focused on one persisted JourneyInstance under concurrent handling
+- Remove explicit HasColumnType("nvarchar(max)") from AutomationJourney.Actions; SQL Server still maps strings as 
+varchar(max) by default, while SQLite can create schema without syntax errors
+
+**Impact:**
+- Tests now validate both dedupe constraint enforcement and idempotency path
+- CampaignService model remains functionally equivalent for SQL Server runtime
+
+---
+
+### 2026-06-02: Automation Journeys — Elasticsearch Contact Evaluation Query
+
+**By:** Search Engineering Agent
+**Date:** 2026-06-02
+**Status:** Designed
+**Session:** 2026-06-02-automation-journeys
+
+**Decision:** EvaluateContact query filters by tenant-scoped Elasticsearch _id.
+
+**Implementation:**
+- Combine existing segment criteria query (already tenant-scoped), and
+- _id term filter using ContactSearchDocument.ComposeEsId(tenantId, contactId)
+- Use Elasticsearch count API and return matches = count > 0
+
+**Rationale:**
+- Exact id lookup avoids false positives and avoids scanning broad criteria matches
+- Reuses established indexing convention from ContactManagementApi
+- count is lightweight for boolean existence checks and keeps response payload minimal
+
+---
+
+### 2026-06-02: Automation Journeys — Email Sending Path
+
+**By:** Email Sending Agent
+**Date:** 2026-06-02
+**Status:** Designed
+**Session:** 2026-06-02-automation-journeys
+
+**Decision:** Journey single-send path reuses EmailSenderActor with dedicated configuration.
+
+**Implementation:**
+- Use a dedicated, DI-registered EmailSenderActor (journey-email-sender) for journey-triggered sends
+- JourneyEmailTriggeredEventHandler fetches template HTML from EmailTemplateService (gRPC), rewrites links for tracking placeholders, parses Fluid template, builds ContactSearchDocument, and sends via SendEmail
+
+**Consequences:**
+- Campaign flow remains unchanged because coordinator actors and campaign messages are untouched
+- Journey send throughput is isolated from campaign batch orchestration and consumer offsets are isolated via group id mail-journey-events-consumer
+- Tracking/event path remains consistent with existing sender behavior (email sent/failed events still emitted through current publisher flow)
+
+---
+
+### 2026-06-02: EventCatalog Directory Structure and Infrastructure
+
+**By:** Architect Agent, DevOps Engineering Agent
+**Date:** 2026-06-02
+**Status:** Designed
+**Session:** 2026-06-02-automation-journeys
+
+**Decision (consolidated):** EventCatalog for InboxHero is structured under docs/eventcatalog/ with four top-level directories and isolated npm workspace infrastructure.
+
+**Directory Layout:**
+\\\
+docs/eventcatalog/
+├── eventcatalog.config.js
+├── CATALOG_PLAN.md
+├── domains/           (4 bounded contexts)
+├── services/          (10 services including AzureFunctions apps)
+├── events/            (22 domain events/messages)
+└── channels/          (6 Kafka topics)
+\\\
+
+**Bounded Context Domains:**
+| Domain | Services |
+|---|---|
+| \ContactManagement\ | ContactManagementApi, SegmentationService, AzureFunctions.OutboxPublisher |
+| \EmailDelivery\ | EmailTemplateService, CampaignService, EmailSendingService, CampaignService.AzureFunctions |
+| \Analytics\ | AnalyticsService, EngagementProjectionService |
+| \Platform\ | TenantManagementService |
+
+**Infrastructure:**
+- Keep the EventCatalog project as an isolated npm workspace at \docs/eventcatalog/\
+- Commit \package-lock.json\ and use \
+pm ci\ in CI for deterministic installs
+- Build with \
+pm run build\, which emits the static site into \docs/eventcatalog/dist\
+- Use \.github/workflows/eventcatalog.yml\ on pushes to \main\ for \docs/eventcatalog/**\ changes
+- Upload the generated \dist\ directory as a GitHub Pages artifact
+
+**Rationale:**
+- **Channels** are separated from events because multiple event types ride the same topic
+- **AzureFunctions apps are modeled as services** because they are event producers in the architecture
+- **Domains align with DDD bounded contexts** — not technical layers
+- **\ApiGateway\ is excluded** — it has no event producers or consumers
+- EventCatalog tooling is decoupled from .NET solution while versioning documentation source beside codebase
+- Dedicated workflow gives fast feedback on catalog changes
+
+**Known Gaps Flagged in Catalog:**
+| Gap | Location |
+|---|---|
+| \ContactSchemaCreated\/\ContactSchemaUpdated\ have no consumers | \vents/ContactSchemaCreated\, \vents/ContactSchemaUpdated\ |
+| \	emplate-events\ has no consumers | \channels/template-events.mdx\ |
+| \TenantCreatedDomainEvent\ not wired to Kafka | \services/TenantManagementService/index.mdx\ |
+| \InteractionProcessorService\ is empty/placeholder | \CATALOG_PLAN.md\ clarifications section |
+
+---
+
+### 2026-06-02: Architecture Review — Automation Journeys Plan (Blocking Issues)
+
+**By:** Architecture Agent
+**Date:** 2026-06-02
+**Status:** APPROVED WITH REQUIRED CHANGES
+**Session:** 2026-06-02-automation-journeys
+**Reference:** \docs/add-automation-journeys-plan.md\
+
+**Verdict:** The Automation Journeys plan is **sound in intent and broadly aligned with the InboxHero architecture**. Placing \AutomationJourney\ and \JourneyInstance\ inside CampaignService is the correct bounded-context decision. The event-driven execution model (contact event → segment evaluation → action dispatch) is the right pattern. However, **six blocking issues** must be resolved before implementation begins.
+
+**Blocking Issues (Ready for Implementation):**
+
+| # | Issue | Required Action | Owner |
+|---|---|---|---|
+| 1 | Contact events not in \Shared.Contracts\ | Promote to \Shared.Contracts\ as integration events | Backend Agent |
+| 2 | \SendTransactionalEmailCommand\ violates Outbox Pattern | Replace with \JourneyEmailTriggeredEvent\ | Backend Agent + Domain Agent |
+| 3 | No \journey-events\ topic defined | Add to \TopicNames.cs\ + AppHost + DLQ | Backend Agent + DevOps Agent |
+| 4 | AppHost missing \contact-events\ wiring | Explicit topic dependency in AppHost | DevOps Agent |
+| 5 | \JourneyInstance\ race-unsafe without DB constraint | Add unique constraint \(JourneyId, ContactId)\ | Backend Agent |
+| 6 | \EvaluateContactAgainstSegment\ proto missing | Define new \valuateContact.proto\ | SegmentationService team |
+
+**Non-Blocking Improvements (Tracked Separately):**
+- EventCatalog entries for new events
+- N+1 gRPC call optimization (batch evaluation)
+- \JourneyInstance\ aggregate boundary clarification
+
+---
+
+### 2026-06-02: Architecture Review — Smart Import Engine (Completed, Reference Only)
+
+**By:** Architecture Agent (Copilot)
+**Date:** 2026-06-02
+**Status:** APPROVED — Fixes Applied
+**Branch:** \eature/smart-import-engine\
+
+**Summary:** Smart Import Engine architectural audit completed. Feature is architecturally sound but had **one critical bug** (cross-partition Cosmos DB query) and **two DDD compliance gaps** (IAggregateRoot, domain events) — all remediated in the branch.
+
+**Findings (All Fixed):**
+- 🔴 CRITICAL: Cross-partition Cosmos DB query → Fixed with \ImportJobQueueItem\ record carrying both JobId and TenantId
+- 🟡 DDD: ImportJob missing IAggregateRoot → Fixed
+- 🟡 DDD: Missing domain events (ImportJobStarted, ImportJobCompleted, ImportJobFailed) → Fixed
+
+**Architectural Debt (Deferred):**
+- Import events riding \contact-events\ topic (semantic pollution) → Phase 2: create \import-events\ topic
+- Per-row SaveChangesAsync at scale → Phase 3: bulk import path for large files
+
+---
+
+### 2026-06-02: Security Review — Smart Import Engine (Completed, Reference Only)
+
+**By:** Security Agent
+**Date:** 2026-05-31
+**Status:** ✅ All HIGH findings remediated
+**Branch:** \eature/smart-import-engine\
+
+**Summary:** Smart Import Engine security audit found **2 HIGH**, **2 MEDIUM** findings — all HIGH findings remediated.
+
+**High Findings (Fixed):**
+- File-type validation missing → Added MIME type allowlist + extension check
+- No file size limit → Added 50 MB limit with pre-blob checks
+
+**Medium Findings (Fixed):**
+- Blob path traversal via unsanitized filename → Added \SanitizeFileName\ method
+- Cross-partition Cosmos DB query → Introduced \ImportJobQueueItem\ to carry partition key
+
+**Follow-up Items (Deferred):**
+- \ColumnMappings\ values need server-side allowlist validation
+- Per-tenant import rate limiting not yet implemented
+- CSV content sniffing for spoofed MIME types
+
+---
+
+### 2026-05-30: User Directive — Testing Philosophy
+
+**By:** George Botezat (via Copilot Coding Agent)
+**Date:** 2026-05-30
+**Scope:** Team Testing Practice
+
+**Directive:** If a test requires mocking an external service (database, Kafka, Redis, HTTP client, Elasticsearch), write an integration test instead. Mocking infrastructure is a test smell — it means the test boundary is wrong. NSubstitute is reserved for domain interfaces and pure logic only.
+
+**Why:** Mocking infrastructure obscures real behavior and leads to tests that pass while production fails. Integration tests with real infrastructure (or shared in-memory doubles) validate actual system behavior.
+
+---
+

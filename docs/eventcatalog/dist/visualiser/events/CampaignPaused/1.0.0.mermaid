@@ -1,0 +1,18 @@
+%% EventCatalog Mermaid Diagram
+%% Resource: events/CampaignPaused (v1.0.0)
+%% Generated: 2026-05-30T17:28:32.952Z
+
+flowchart LR
+
+    %% Style definitions
+    classDef events fill:#f97316,stroke:#c2410c,color:#fff
+    classDef services fill:#ec4899,stroke:#be185d,color:#fff
+
+    %% Nodes
+    CampaignPaused_1_0_0>"CampaignPaused (1.0.0)"]:::events
+    CampaignService_1_0_0[["Campaign Service (1.0.0)"]]:::services
+    EmailSendingService_1_0_0[["Email Sending Service (1.0.0)"]]:::services
+
+    %% Edges
+    CampaignService_1_0_0 -->|"subscribed by"| CampaignPaused_1_0_0
+    CampaignPaused_1_0_0 -->|"subscribed by"| EmailSendingService_1_0_0

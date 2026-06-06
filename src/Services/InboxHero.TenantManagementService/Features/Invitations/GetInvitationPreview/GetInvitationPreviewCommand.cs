@@ -33,7 +33,7 @@ public sealed class GetInvitationPreviewHandler(
             invitation.TenantId,
             tenantName,
             invitation.InviteeEmail,
-            invitation.Roles,
+            invitation.Roles.ToArray(),
             invitation.ExpiresAt,
             requiresPasswordSetup);
     }

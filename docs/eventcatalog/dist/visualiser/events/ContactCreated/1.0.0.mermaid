@@ -1,0 +1,23 @@
+%% EventCatalog Mermaid Diagram
+%% Resource: events/ContactCreated (v1.0.0)
+%% Generated: 2026-05-30T17:28:32.987Z
+
+flowchart LR
+
+    %% Style definitions
+    classDef events fill:#f97316,stroke:#c2410c,color:#fff
+    classDef services fill:#ec4899,stroke:#be185d,color:#fff
+
+    %% Nodes
+    ContactCreated_1_0_0>"ContactCreated (1.0.0)"]:::events
+    AzureFunctions_OutboxPublisher_1_0_0[["Azure Functions — Outbox Publisher (1.0.0)"]]:::services
+    ContactManagementApi_1_0_0[["Contact Management API (1.0.0)"]]:::services
+    ContactManagementApi_1_0_0[["Contact Management API (1.0.0)"]]:::services
+    SegmentationService_1_0_0[["Segmentation Service (1.0.0)"]]:::services
+
+    %% Edges
+    AzureFunctions_OutboxPublisher_1_0_0 -->|"subscribed by"| ContactCreated_1_0_0
+    ContactManagementApi_1_0_0 -->|"subscribed by"| ContactCreated_1_0_0
+    ContactCreated_1_0_0 -->|"subscribed by"| ContactManagementApi_1_0_0
+    ContactCreated_1_0_0 -->|"subscribed by"| SegmentationService_1_0_0
+    ContactCreated_1_0_0 -->|"publishes and subscribes"| ContactManagementApi_1_0_0

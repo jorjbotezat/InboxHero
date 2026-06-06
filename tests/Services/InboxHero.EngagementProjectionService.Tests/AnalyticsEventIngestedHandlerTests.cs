@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Xunit;
 using InboxHero.Shared.Aspire;
 using InboxHero.Shared.Contracts.Analytics;
@@ -54,7 +54,7 @@ public class AnalyticsEventIngestedHandlerTests
         // 2. Campaign engagement list update
         await _esWriter.Received().UpdateAsync(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
-            Arg.Is<Id>(id => id.ToString() == @event.CampaignId.ToString()),
+            Arg.Is<Id>(id => id.ToString() == @event.CampaignId.ToString("N")),
             Arg.Any<Action<UpdateRequestDescriptor<object, object>>>(),
             Arg.Any<CancellationToken>());
     }
@@ -89,7 +89,7 @@ public class AnalyticsEventIngestedHandlerTests
         // 2. Campaign engagement list update
         await _esWriter.Received().UpdateAsync(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
-            Arg.Is<Id>(id => id.ToString() == @event.CampaignId.ToString()),
+            Arg.Is<Id>(id => id.ToString() == @event.CampaignId.ToString("N")),
             Arg.Any<Action<UpdateRequestDescriptor<object, object>>>(),
             Arg.Any<CancellationToken>());
     }

@@ -1,0 +1,19 @@
+---
+id: SegmentUpdated
+name: SegmentUpdated
+version: 1.0.0
+summary: Raised when an existing segment's name or criteria are modified.
+---
+
+## Schema
+
+```csharp
+// InboxHero.SegmentationService.Events
+public sealed record SegmentUpdatedDomainEvent(
+    Guid TenantId,
+    Guid Id,
+    string Name,
+    DateTime? LastModifiedAt,
+    DateTime OccurredOnUtc
+);
+```

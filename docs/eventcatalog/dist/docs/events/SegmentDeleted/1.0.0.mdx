@@ -1,0 +1,20 @@
+---
+id: SegmentDeleted
+name: SegmentDeleted
+version: 1.0.0
+summary: Raised when a segment is deleted from SegmentationService.
+---
+
+## Schema
+
+```csharp
+// InboxHero.SegmentationService.Events
+public sealed record SegmentDeletedDomainEvent(
+    Guid TenantId,
+    Guid Id,
+    string Name,
+    DateTime CreatedAt,
+    DateTime? LastModifiedAt,
+    DateTime OccurredOnUtc
+);
+```

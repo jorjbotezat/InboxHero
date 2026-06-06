@@ -1,4 +1,4 @@
-﻿namespace InboxHero.TenantManagementService.Features.Tenants.RemoveMember;
+namespace InboxHero.TenantManagementService.Features.Tenants.RemoveMember;
 
 public sealed record RemoveMemberCommand(Guid TenantId, string UserId) : IRequest;
 
@@ -9,10 +9,12 @@ public sealed class RemoveMemberHandler(
 {
     public async Task Handle(RemoveMemberCommand request, CancellationToken ct)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var tenant = await db.Tenants
+            .Include(t => t.Memberships)
+            .FirstOrDefaultAsync(t => t.Id == request.TenantId, ct)
+            ?? throw new NotFoundException("Membership not found");
 
-        var membership = await db.TenantMemberships
-            .FirstOrDefaultAsync(m => m.TenantId == request.TenantId && m.UserId == request.UserId, ct)
+        var membership = tenant.Memberships.FirstOrDefault(m => m.UserId == request.UserId)
             ?? throw new NotFoundException("Membership not found");
 
         var user = await keycloakService.GetUserByIdAsync(request.UserId, ct);
@@ -26,7 +28,7 @@ public sealed class RemoveMemberHandler(
             .ToListAsync(ct);
 
         var removedFromGroup = false;
-        db.TenantMemberships.Remove(membership);
+        tenant.RemoveMembership(request.UserId);
 
         try
         {
@@ -37,7 +39,6 @@ public sealed class RemoveMemberHandler(
 
             await keycloakService.UpdateMembershipAttributesAsync(request.UserId, remainingMemberships, ct);
             await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
         }
         catch
         {

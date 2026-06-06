@@ -1,0 +1,84 @@
+---
+id: ContactManagementApi
+name: Contact Management API
+version: 1.0.0
+summary: >
+  Manages marketing contacts: CRUD operations, custom field schema,
+  Elasticsearch indexing,
+
+  and gRPC export. Storage: Cosmos DB (contacts + outbox) + Elasticsearch.
+domain:
+  id: ContactManagement
+  version: 1.0.0
+sends:
+  - id: ContactCreated
+    version: 1.0.0
+    to:
+      - &ref_0
+        id: contact-events
+        version: 1.0.0
+  - id: ContactUpdated
+    version: 1.0.0
+    to:
+      - &ref_1
+        id: contact-events
+        version: 1.0.0
+  - id: ContactDeleted
+    version: 1.0.0
+    to:
+      - &ref_2
+        id: contact-events
+        version: 1.0.0
+  - id: ContactSchemaCreated
+    version: 1.0.0
+    to:
+      - id: contact-events
+        version: 1.0.0
+  - id: ContactSchemaUpdated
+    version: 1.0.0
+    to:
+      - id: contact-events
+        version: 1.0.0
+receives:
+  - id: ContactCreated
+    version: 1.0.0
+    from:
+      - *ref_0
+  - id: ContactUpdated
+    version: 1.0.0
+    from:
+      - *ref_1
+  - id: ContactDeleted
+    version: 1.0.0
+    from:
+      - *ref_2
+---
+
+## Overview
+
+**ContactManagementApi** is the system of record for all marketing contacts. It exposes
+a Minimal API (HTTP + gRPC) and uses Cosmos DB as its primary store with Elasticsearch
+as the search index.
+
+### Outbox Pattern
+
+Domain events (`ContactCreated`, `ContactUpdated`, `ContactDeleted`, `ContactSchemaCreated`,
+`ContactSchemaUpdated`) are written to the Cosmos DB **Outbox container** by the
+`PublishDomainEventInterceptor`. The **AzureFunctions.OutboxPublisher** Cosmos change feed
+trigger reads them and produces `OutboxEnvelope` messages to `contact-events`.
+
+### Self-Loop Consumer
+
+ContactManagementApi also consumes `contact-events` (group: `contact-events-indexer`) to
+index contact data into Elasticsearch. This pattern decouples the write model from the
+search index and supports replay-based reindexing.
+
+### gRPC Endpoints
+
+- `ContactExportGrpcService` — used by AzureFunctions to fetch contact data for ES sync maintenance
+
+### ⚠️ Known Issue
+
+`ContactSchemaCreated` and `ContactSchemaUpdated` domain events ride the `contact-events`
+topic but are **not registered in `OutboxEventTypeResolver`** and have no active MediatR
+consumers. They are effectively dead letter at this time.

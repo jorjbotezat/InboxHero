@@ -17,20 +17,9 @@ public sealed class StartHostedPasswordSetupHandler(
 
     public async Task Handle(StartHostedPasswordSetupCommand request, CancellationToken ct)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        var invitation = await invitationLookup.GetInvitationByTokenForUpdateAsync(request.Token, ct);
+        var invitation = await invitationLookup.GetInvitationByTokenAsync(request.Token, ct);
 
         invitation.EnsureCanBeAccepted();
-
-        if (invitation.PasswordSetupStartedAt.HasValue && !string.IsNullOrWhiteSpace(invitation.HostedSetupCompletionTokenHash))
-        {
-            logger.LogInformation(
-                "Hosted password setup already started for invitation {InvitationId}; replay request ignored.",
-                invitation.Id);
-            await transaction.CommitAsync(ct);
-            return;
-        }
 
         var user = await keycloakService.GetUserByEmailAsync(
             invitation.InviteeEmail,
@@ -49,7 +38,6 @@ public sealed class StartHostedPasswordSetupHandler(
         var completionTokenHash = InvitationTokenHasher.Hash(completionToken);
         invitation.MarkPasswordSetupStarted(completionTokenHash);
         await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
 
         try
         {

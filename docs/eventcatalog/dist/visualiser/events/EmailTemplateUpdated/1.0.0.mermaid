@@ -1,0 +1,16 @@
+%% EventCatalog Mermaid Diagram
+%% Resource: events/EmailTemplateUpdated (v1.0.0)
+%% Generated: 2026-05-30T17:28:33.074Z
+
+flowchart LR
+
+    %% Style definitions
+    classDef events fill:#f97316,stroke:#c2410c,color:#fff
+    classDef services fill:#ec4899,stroke:#be185d,color:#fff
+
+    %% Nodes
+    EmailTemplateUpdated_1_0_0>"EmailTemplateUpdated (1.0.0)"]:::events
+    EmailTemplateService_1_0_0[["Email Template Service (1.0.0)"]]:::services
+
+    %% Edges
+    EmailTemplateService_1_0_0 -->|"subscribed by"| EmailTemplateUpdated_1_0_0

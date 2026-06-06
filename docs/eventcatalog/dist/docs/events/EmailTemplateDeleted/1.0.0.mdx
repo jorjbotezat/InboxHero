@@ -1,0 +1,25 @@
+---
+id: EmailTemplateDeleted
+name: EmailTemplateDeleted
+version: 1.0.0
+summary: Raised when an email template is deleted from EmailTemplateService.
+consumers: []
+---
+
+## Schema
+
+```csharp
+// InboxHero.EmailTemplateService.Events
+public sealed record EmailTemplateDeletedDomainEvent(
+    Guid TenantId,
+    Guid Id,
+    DateTime? DeletedAt,
+    DateTime OccurredOnUtc
+);
+```
+
+## ⚠️ Orphan Reference Risk
+
+If a campaign references a template that is subsequently deleted, CampaignService will
+fail at execution time when calling the gRPC endpoint. A consumer on `template-events`
+should guard against this in future phases.

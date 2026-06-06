@@ -15,7 +15,7 @@ public sealed class GetMembersHandler(
                 m.TenantId,
                 m.UserId,
                 m.UserEmail,
-                m.Roles))
+                m.Roles.ToArray()))
             .ToListAsync(ct);
 
         logger.LogInformation("Retrieved {Count} members for tenant {TenantId}",

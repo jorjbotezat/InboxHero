@@ -1,4 +1,6 @@
 global using System;
+global using System.Collections.Generic;
+global using System.Linq;
 global using System.ComponentModel.DataAnnotations;
 global using System.Net.Http.Headers;
 global using System.Security.Cryptography;
@@ -26,3 +28,5 @@ global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.ChangeTracking;
 global using Microsoft.EntityFrameworkCore.Migrations;
 global using Microsoft.Extensions.Options;
+global using InboxHero.Shared.Kernel.SeedWork;
+global using InboxHero.TenantManagementService.Domain.Events;

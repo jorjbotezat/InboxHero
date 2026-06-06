@@ -55,12 +55,16 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
             entity.Property(e => e.Roles)
                 .HasConversion(
                     v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                    v => JsonSerializer.Deserialize<string[]>(v, (JsonSerializerOptions?)null) ?? Array.Empty<string>())
+                    v => (IReadOnlyCollection<string>)(JsonSerializer.Deserialize<string[]>(v, (JsonSerializerOptions?)null) ?? Array.Empty<string>()))
                 .HasColumnType("nvarchar(max)")
-                .Metadata.SetValueComparer(new ValueComparer<string[]>(
+                .Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<string>>(
                     (a, b) => a != null && b != null && a.SequenceEqual(b),
                     a => a.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                     a => a.ToArray()));
+
+            entity.Property(e => e.CreatedAt).IsRequired();
+            entity.Property(e => e.LastModifiedAt);
+            entity.Property(e => e.Version).IsConcurrencyToken();
 
             entity.HasIndex(e => e.Token).IsUnique();
             entity.HasIndex(e => e.HostedSetupCompletionTokenHash).IsUnique();
@@ -84,9 +88,9 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
             entity.Property(e => e.Roles)
                 .HasConversion(
                     v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                    v => JsonSerializer.Deserialize<string[]>(v, (JsonSerializerOptions?)null) ?? Array.Empty<string>())
+                    v => (IReadOnlyCollection<string>)(JsonSerializer.Deserialize<string[]>(v, (JsonSerializerOptions?)null) ?? Array.Empty<string>()))
                 .HasColumnType("nvarchar(max)")
-                .Metadata.SetValueComparer(new ValueComparer<string[]>(
+                .Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<string>>(
                     (a, b) => a != null && b != null && a.SequenceEqual(b),
                     a => a.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                     a => a.ToArray()));

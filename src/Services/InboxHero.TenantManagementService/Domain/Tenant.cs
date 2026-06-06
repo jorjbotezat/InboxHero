@@ -1,6 +1,3 @@
-using InboxHero.Shared.Kernel.SeedWork;
-using InboxHero.TenantManagementService.Domain.Events;
-
 namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
@@ -15,7 +12,7 @@ public sealed class Tenant : AuditableEntity, IAggregateRoot
     public string Name { get; private set; } = string.Empty;
 
     /// <summary>Navigation — all memberships that belong to this tenant.</summary>
-    public IReadOnlyList<TenantMembership> Memberships => _memberships.AsReadOnly();
+    public IReadOnlyCollection<TenantMembership> Memberships => _memberships.AsReadOnly();
 
     /// <summary>EF Core parameterless constructor.</summary>
     private Tenant() { }
@@ -39,10 +36,37 @@ public sealed class Tenant : AuditableEntity, IAggregateRoot
     /// <summary>
     /// Adds a membership to this tenant through the aggregate boundary.
     /// </summary>
-    public TenantMembership AddMembership(string userId, string email, IReadOnlyList<string> roles)
+    public TenantMembership AddMembership(string userId, string email, IReadOnlyCollection<string> roles)
     {
-        var membership = TenantMembership.Create(Id, userId, email, [..roles]);
+        if (_memberships.Any(m => m.UserId == userId))
+        {
+            throw new ConflictException($"User with ID {userId} is already a member of tenant {Id}.");
+        }
+
+        var membership = TenantMembership.Create(Id, userId, email, roles);
         _memberships.Add(membership);
         return membership;
+    }
+
+    /// <summary>
+    /// Updates roles for a membership through the aggregate boundary.
+    /// </summary>
+    public void UpdateMembershipRoles(string userId, IReadOnlyCollection<string> roles)
+    {
+        var membership = _memberships.FirstOrDefault(m => m.UserId == userId)
+            ?? throw new NotFoundException($"Membership for user {userId} in tenant {Id} not found");
+
+        membership.UpdateRoles(roles);
+    }
+
+    /// <summary>
+    /// Removes a membership from this tenant through the aggregate boundary.
+    /// </summary>
+    public void RemoveMembership(string userId)
+    {
+        var membership = _memberships.FirstOrDefault(m => m.UserId == userId)
+            ?? throw new NotFoundException($"Membership for user {userId} in tenant {Id} not found");
+
+        _memberships.Remove(membership);
     }
 }

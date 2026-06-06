@@ -1,0 +1,1 @@
+import{a}from"./mermaid.core.D6XyJByK.js";import"./transform.B8UQPDyS.js";import{s as o}from"./select.B4AEvKoy.js";var i=a((t,e)=>{let n;return e==="sandbox"&&(n=o("#i"+t)),(e==="sandbox"?o(n.nodes()[0].contentDocument.body):o("body")).select(`[id="${t}"]`)},"getDiagramElement");export{i as g};

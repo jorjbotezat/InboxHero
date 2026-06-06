@@ -17,7 +17,7 @@ public static class MembershipAttributesBuilder
             .OrderBy(membership => membership.TenantId)
             .Select(membership => JsonSerializer.Serialize(new MembershipClaimValue(
                 membership.TenantId,
-                membership.Roles)))
+                membership.Roles.ToArray())))
             .ToArray();
 
         return attributes;

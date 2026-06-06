@@ -1,24 +1,38 @@
-﻿namespace InboxHero.TenantManagementService.Domain;
+namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
 /// Invitation entity for inviting users to tenants.
 /// Expiry is determined by <see cref="ExpiresAt"/>.
 /// The <see cref="Token"/> property stores a SHA256 hash of the raw token, not the plaintext.
 /// </summary>
-public sealed class Invitation
+public sealed class Invitation : AuditableEntity, IAggregateRoot
 {
-    public Guid Id { get; init; } = Guid.NewGuid();
-    public Guid TenantId { get; init; }
-    public string InviteeEmail { get; init; } = string.Empty;
-    public string[] Roles { get; init; } = [];
+    private static readonly HashSet<string> AllowedTenantRoles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        InboxHeroRoles.TenantOwner,
+        InboxHeroRoles.CampaignManager,
+        InboxHeroRoles.TemplateDesigner,
+        InboxHeroRoles.ContactManager,
+        InboxHeroRoles.Analyst
+    };
+
+    private readonly string[] _roles = [];
+
+    public string InviteeEmail { get; private init; } = string.Empty;
+
+    public IReadOnlyCollection<string> Roles
+    {
+        get => _roles;
+        private init => _roles = value?.Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? [];
+    }
     
     /// <summary>
     /// SHA256 hash of the invitation token (hex-encoded).
     /// Never stores the raw token — hash is used for secure lookup.
     /// </summary>
-    public string Token { get; init; } = string.Empty;
+    public string Token { get; private init; } = string.Empty;
     
-    public DateTime ExpiresAt { get; init; }
+    public DateTime ExpiresAt { get; private init; }
     public DateTime? ConsumedAt { get; private set; }
     public DateTime? RevokedAt { get; private set; }
     
@@ -40,6 +54,36 @@ public sealed class Invitation
     public bool IsConsumed => ConsumedAt.HasValue;
     public bool IsRevoked => RevokedAt.HasValue;
     public bool IsValid => !IsExpired && !IsConsumed && !IsRevoked;
+
+    /// <summary>EF Core parameterless constructor.</summary>
+    private Invitation() { }
+
+    public static Invitation Create(Guid tenantId, string inviteeEmail, IReadOnlyCollection<string> roles, string tokenHash, DateTime expiresAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(inviteeEmail);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tokenHash);
+
+        if (roles is null || roles.Count == 0)
+        {
+            throw new BadRequestException("Roles must not be null or empty. Provide at least one role.");
+        }
+
+        var distinctRoles = roles.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var invalidRoles = distinctRoles.Where(r => !AllowedTenantRoles.Contains(r)).ToArray();
+        if (invalidRoles.Length > 0)
+        {
+            throw new BadRequestException($"Invalid roles: {string.Join(", ", invalidRoles)}. Allowed roles are: {string.Join(", ", AllowedTenantRoles.OrderBy(role => role, StringComparer.Ordinal))}");
+        }
+
+        return new Invitation
+        {
+            TenantId = tenantId,
+            InviteeEmail = inviteeEmail,
+            Roles = distinctRoles,
+            Token = tokenHash,
+            ExpiresAt = expiresAt
+        };
+    }
 
     public void EnsureCanBeAccepted()
     {

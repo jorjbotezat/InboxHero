@@ -105,23 +105,23 @@ export class AcceptInvitationComponent implements OnInit {
         this.preview.set(invitation);
         
         if (this.identity.isAuthenticated()) {
-          this.identity.forceRefresh().subscribe({
+          this.invitationService.acceptInvitation(this.token).subscribe({
             next: () => {
-              this.invitationService.acceptInvitation(this.token).subscribe({
+              this.identity.forceRefresh().subscribe({
                 next: () => {
                   this.successMessage.set(`Welcome to ${invitation.tenantName}!`);
                   this.notifications.success(`Welcome to ${invitation.tenantName}!`);
                   this.tenantState.setTenantId(invitation.tenantId);
                   setTimeout(() => this.router.navigate(['/dashboard']), 2000);
                 },
-                error: (err) => {
-                  this.loadError.set(err.error?.detail || 'Failed to accept invitation');
+                error: () => {
+                  this.loadError.set('Authentication refresh failed');
                   this.isSubmitting.set(false);
                 }
               });
             },
-            error: () => {
-              this.loadError.set('Authentication refresh failed');
+            error: (err) => {
+              this.loadError.set(err.error?.detail || 'Failed to accept invitation');
               this.isSubmitting.set(false);
             }
           });

@@ -1,0 +1,18 @@
+---
+id: CampaignCancelled
+name: CampaignCancelled
+version: 1.0.0
+summary: >-
+  Raised when a campaign is cancelled. EmailSendingService stops all in-flight
+  delivery.
+---
+
+## Schema
+
+```csharp
+// InboxHero.Shared.Contracts.Campaigns
+public sealed record CampaignCancelledDomainEvent(
+    Guid Id,       // CampaignId
+    Guid TenantId
+) : DomainEvent, IRequest;
+```

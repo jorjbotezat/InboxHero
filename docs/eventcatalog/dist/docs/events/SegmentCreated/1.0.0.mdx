@@ -1,0 +1,25 @@
+---
+id: SegmentCreated
+name: SegmentCreated
+version: 1.0.0
+summary: Raised when a new audience segment is created in SegmentationService.
+---
+
+## Schema
+
+```csharp
+// InboxHero.SegmentationService.Events
+public sealed record SegmentCreatedDomainEvent(
+    Guid TenantId,
+    Guid Id,
+    string Name,
+    DateTime CreatedAt,
+    DateTime OccurredOnUtc
+);
+```
+
+## Flow
+
+1. `SegmentationService` creates a segment → writes to Cosmos Outbox
+2. `AzureFunctions.OutboxPublisher` — Cosmos change feed → `segment-events`
+3. **`SegmentationService`** (group: `segment-events-consumer`) → self-loop for Elasticsearch index maintenance

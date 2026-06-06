@@ -1,0 +1,21 @@
+%% EventCatalog Mermaid Diagram
+%% Resource: events/SegmentDeleted (v1.0.0)
+%% Generated: 2026-05-30T17:28:33.088Z
+
+flowchart LR
+
+    %% Style definitions
+    classDef events fill:#f97316,stroke:#c2410c,color:#fff
+    classDef services fill:#ec4899,stroke:#be185d,color:#fff
+
+    %% Nodes
+    SegmentDeleted_1_0_0>"SegmentDeleted (1.0.0)"]:::events
+    AzureFunctions_OutboxPublisher_1_0_0[["Azure Functions — Outbox Publisher (1.0.0)"]]:::services
+    SegmentationService_1_0_0[["Segmentation Service (1.0.0)"]]:::services
+    SegmentationService_1_0_0[["Segmentation Service (1.0.0)"]]:::services
+
+    %% Edges
+    AzureFunctions_OutboxPublisher_1_0_0 -->|"subscribed by"| SegmentDeleted_1_0_0
+    SegmentationService_1_0_0 -->|"subscribed by"| SegmentDeleted_1_0_0
+    SegmentDeleted_1_0_0 -->|"subscribed by"| SegmentationService_1_0_0
+    SegmentDeleted_1_0_0 -->|"publishes and subscribes"| SegmentationService_1_0_0

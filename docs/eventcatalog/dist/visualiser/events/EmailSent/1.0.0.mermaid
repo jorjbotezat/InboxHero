@@ -1,0 +1,18 @@
+%% EventCatalog Mermaid Diagram
+%% Resource: events/EmailSent (v1.0.0)
+%% Generated: 2026-05-30T17:28:33.035Z
+
+flowchart LR
+
+    %% Style definitions
+    classDef events fill:#f97316,stroke:#c2410c,color:#fff
+    classDef services fill:#ec4899,stroke:#be185d,color:#fff
+
+    %% Nodes
+    EmailSent_1_0_0>"EmailSent (1.0.0)"]:::events
+    EmailSendingService_1_0_0[["Email Sending Service (1.0.0)"]]:::services
+    AnalyticsService_1_0_0[["Analytics Service (1.0.0)"]]:::services
+
+    %% Edges
+    EmailSendingService_1_0_0 -->|"subscribed by"| EmailSent_1_0_0
+    EmailSent_1_0_0 -->|"subscribed by"| AnalyticsService_1_0_0

@@ -1,0 +1,26 @@
+---
+id: EmailTemplatePublished
+name: EmailTemplatePublished
+version: 1.0.0
+summary: >-
+  Raised when a draft template transitions to published status, making it
+  available for use in campaigns.
+consumers: []
+---
+
+## Schema
+
+```csharp
+// InboxHero.EmailTemplateService.Events
+public sealed record EmailTemplatePublishedDomainEvent(
+    Guid TenantId,
+    Guid Id,
+    DateTime? PublishedAt,
+    DateTime OccurredOnUtc
+);
+```
+
+## Business Rule
+
+Only published templates can be selected for campaign execution. CampaignService validates
+template status at campaign scheduling time via gRPC.

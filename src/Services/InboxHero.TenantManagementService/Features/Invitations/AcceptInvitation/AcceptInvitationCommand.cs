@@ -1,4 +1,4 @@
-﻿using InboxHero.TenantManagementService.Features.Invitations;
+using InboxHero.TenantManagementService.Features.Invitations;
 using InboxHero.TenantManagementService.Features.Invitations.Services;
 
 namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
@@ -13,34 +13,84 @@ public sealed class AcceptInvitationHandler(
 {
     public async Task Handle(AcceptInvitationCommand request, CancellationToken ct)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
+        // 1. Fetch invitation without lock to do initial validation
         var invitation = await GetInvitationAsync(request, ct);
         var user = await GetInvitedUserAsync(invitation, ct);
 
         await ValidateAcceptanceAsync(request, invitation, user, ct);
 
-        var tenant = await GetTenantAsync(invitation, ct);
-        var existingMembership = tenant.Memberships.FirstOrDefault(m => m.UserId == user.Id);
-        var membershipContext = await ResolveMembershipContextAsync(
-            invitation,
-            user,
-            tenant,
-            existingMembership,
-            ct);
+        // 2. Fetch membership context & keycloak group info
+        logger.LogInformation("Resolving Keycloak group for tenant {TenantId}", invitation.TenantId);
+        var groupId = await keycloakService.GetTenantGroupIdAsync(invitation.TenantId, ct);
+        var wasAlreadyInGroup = await keycloakService.IsUserInGroupAsync(user.Id, groupId, ct);
+
+        // 3. Prepare memberships list for Keycloak attribute updates
+        var otherMemberships = await db.TenantMemberships
+            .AsNoTracking()
+            .Where(membership => membership.UserId == user.Id && membership.TenantId != invitation.TenantId)
+            .ToListAsync(ct);
+
+        var currentMembershipForAttributes = TenantMembership.Create(invitation.TenantId, user.Id, invitation.InviteeEmail, invitation.Roles);
+        var allMembershipsForAttributes = new List<TenantMembership>(otherMemberships) { currentMembershipForAttributes };
+
+        // 4. Perform Keycloak Mutating Operations (outside DB transaction)
+        logger.LogInformation("Adding user {UserId} to tenant group {TenantId} (Keycloak group id: {GroupId})",
+            user.Id, invitation.TenantId, groupId);
+        
+        await keycloakService.AddUserToGroupAsync(user.Id, groupId, ct);
 
         try
         {
-            await ApplyAcceptanceAsync(invitation, user, membershipContext, ct);
+            await keycloakService.UpdateMembershipAttributesAsync(user.Id, allMembershipsForAttributes, ct);
+        }
+        catch
+        {
+            // Compensation if update membership attributes fails
+            await keycloakService.RemoveUserFromGroupAsync(user.Id, groupId, ct);
+            throw;
+        }
+
+        // 5. Database Save Stage: Start brief database transaction
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            // Re-query invitation WITH ROWLOCK, UPDLOCK to check for concurrency
+            var invitationForUpdate = await GetInvitationForUpdateAsync(request, ct);
+            invitationForUpdate.EnsureCanBeAccepted();
+
+            var tenant = await db.Tenants
+                .Include(t => t.Memberships)
+                .FirstOrDefaultAsync(t => t.Id == invitationForUpdate.TenantId, ct)
+                ?? throw new NotFoundException($"Tenant {invitationForUpdate.TenantId} not found");
+
+            var existingMembership = tenant.Memberships.FirstOrDefault(m => m.UserId == user.Id);
+
+            if (existingMembership is null)
+            {
+                logger.LogInformation("Creating new membership for user {UserId} in tenant {TenantId}",
+                    user.Id, invitationForUpdate.TenantId);
+                var newMembership = tenant.AddMembership(user.Id, invitationForUpdate.InviteeEmail, invitationForUpdate.Roles);
+                db.TenantMemberships.Add(newMembership);
+            }
+            else
+            {
+                logger.LogInformation("Updating existing membership for user {UserId} in tenant {TenantId}",
+                    user.Id, invitationForUpdate.TenantId);
+                tenant.UpdateMembershipRoles(user.Id, invitationForUpdate.Roles);
+            }
+
+            invitationForUpdate.Accept();
+            await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
         }
         catch
         {
+            // Compensation for database transaction failure
             await RollbackAsync(
                 user.Id,
-                membershipContext.GroupId,
-                !membershipContext.WasAlreadyInGroup,
-                membershipContext.PreviousAttributes,
+                groupId,
+                !wasAlreadyInGroup,
+                user.Attributes,
                 ct);
             db.ChangeTracker.Clear();
             throw;
@@ -63,7 +113,7 @@ public sealed class AcceptInvitationHandler(
                 throw new BadRequestException("Hosted invitation acceptance requires the hosted completion token only.");
             }
 
-            invitation = await invitationLookup.GetInvitationByCompletionTokenForUpdateAsync(
+            invitation = await invitationLookup.GetInvitationByCompletionTokenAsync(
                 request.CompletionToken ?? string.Empty,
                 ct);
         }
@@ -74,12 +124,34 @@ public sealed class AcceptInvitationHandler(
                 throw new BadRequestException("Authenticated invitation acceptance requires the original invitation token only.");
             }
 
-            invitation = await invitationLookup.GetInvitationByTokenForUpdateAsync(
+            invitation = await invitationLookup.GetInvitationByTokenAsync(
                 request.Token ?? string.Empty,
                 ct);
         }
 
         invitation.EnsureCanBeAccepted();
+        return invitation;
+    }
+
+    private async Task<Invitation> GetInvitationForUpdateAsync(
+        AcceptInvitationCommand request,
+        CancellationToken ct)
+    {
+        Invitation invitation;
+
+        if (string.IsNullOrWhiteSpace(request.AuthenticatedUserId))
+        {
+            invitation = await invitationLookup.GetInvitationByCompletionTokenForUpdateAsync(
+                request.CompletionToken ?? string.Empty,
+                ct);
+        }
+        else
+        {
+            invitation = await invitationLookup.GetInvitationByTokenForUpdateAsync(
+                request.Token ?? string.Empty,
+                ct);
+        }
+
         return invitation;
     }
 
@@ -153,79 +225,6 @@ public sealed class AcceptInvitationHandler(
             user.Id);
     }
 
-    private async Task<Tenant> GetTenantAsync(
-        Invitation invitation,
-        CancellationToken ct)
-    {
-        return await db.Tenants
-            .Include(t => t.Memberships)
-            .FirstOrDefaultAsync(t => t.Id == invitation.TenantId, ct)
-            ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found");
-    }
-
-    private async Task<AcceptanceMembershipContext> ResolveMembershipContextAsync(
-        Invitation invitation,
-        KeycloakUser user,
-        Tenant tenant,
-        TenantMembership? existingMembership,
-        CancellationToken ct)
-    {
-        logger.LogInformation("Resolving Keycloak group for tenant {TenantId}", invitation.TenantId);
-        var groupId = await keycloakService.GetTenantGroupIdAsync(invitation.TenantId, ct);
-        var wasAlreadyInGroup = await keycloakService.IsUserInGroupAsync(user.Id, groupId, ct);
-
-        return new AcceptanceMembershipContext(
-            tenant,
-            existingMembership,
-            groupId,
-            wasAlreadyInGroup,
-            user.Attributes);
-    }
-
-    private async Task ApplyAcceptanceAsync(
-        Invitation invitation,
-        KeycloakUser user,
-        AcceptanceMembershipContext context,
-        CancellationToken ct)
-    {
-        logger.LogInformation("Adding user {UserId} to tenant group {TenantId} (Keycloak group id: {GroupId})",
-            user.Id, invitation.TenantId, context.GroupId);
-        await keycloakService.AddUserToGroupAsync(user.Id, context.GroupId, ct);
-
-        var membershipsForUser = await UpsertMembershipAsync(context, invitation, user, ct);
-        await keycloakService.UpdateMembershipAttributesAsync(user.Id, membershipsForUser, ct);
-
-        invitation.Accept();
-        await db.SaveChangesAsync(ct);
-    }
-
-    private async Task<IReadOnlyCollection<TenantMembership>> UpsertMembershipAsync(
-        AcceptanceMembershipContext context,
-        Invitation invitation,
-        KeycloakUser user,
-        CancellationToken ct)
-    {
-        var membershipsForUser = await db.TenantMemberships
-            .Where(membership => membership.UserId == user.Id && membership.TenantId != invitation.TenantId)
-            .ToListAsync(ct);
-
-        if (context.ExistingMembership is null)
-        {
-            logger.LogInformation("Creating new membership for user {UserId} in tenant {TenantId}",
-                user.Id, invitation.TenantId);
-            var newMembership = context.Tenant.AddMembership(user.Id, invitation.InviteeEmail, invitation.Roles);
-            db.TenantMemberships.Add(newMembership); // Explicitly track the new membership
-            membershipsForUser.Add(newMembership);
-            return membershipsForUser;
-        }
-
-        logger.LogInformation("Updating existing membership for user {UserId} in tenant {TenantId}",
-            user.Id, invitation.TenantId);
-        context.ExistingMembership.UpdateRoles(invitation.Roles);
-        membershipsForUser.Add(context.ExistingMembership);
-        return membershipsForUser;
-    }
-
     private async Task RollbackAsync(
         string userId,
         string groupId,
@@ -260,11 +259,5 @@ public sealed class AcceptInvitationHandler(
                 userId);
         }
     }
-
-    private sealed record AcceptanceMembershipContext(
-        Tenant Tenant,
-        TenantMembership? ExistingMembership,
-        string GroupId,
-        bool WasAlreadyInGroup,
-        Dictionary<string, string[]> PreviousAttributes);
 }
+

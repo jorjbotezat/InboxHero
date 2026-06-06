@@ -1,0 +1,87 @@
+# InboxHero EventCatalog Documentation
+
+> Event-driven architecture documentation for the InboxHero email marketing platform
+
+## Events
+- [AnalyticsEventIngested - AnalyticsEventIngested - 1.0.0 ](https://github.com/docs/events/AnalyticsEventIngested/1.0.0.mdx) - Published when AnalyticsService successfully validates and ingests a tracking event
+(email open pixel or click redirect). Carries the event type, campaign/contact IDs,
+and optional link/UA/IP data.
+- [CampaignCancelled - CampaignCancelled - 1.0.0 ](https://github.com/docs/events/CampaignCancelled/1.0.0.mdx) - Raised when a campaign is cancelled. EmailSendingService stops all in-flight delivery.- [CampaignEmailsCompleted - CampaignEmailsCompleted - 1.0.0 ](https://github.com/docs/events/CampaignEmailsCompleted/1.0.0.mdx) - Published by EmailSendingService when all contacts in a campaign have been processed
+(sent or failed). Triggers CampaignService to transition the campaign to Completed status.
+- [CampaignPaused - CampaignPaused - 1.0.0 ](https://github.com/docs/events/CampaignPaused/1.0.0.mdx) - Raised when an operator pauses a running campaign. EmailSendingService suspends delivery.- [CampaignResumed - CampaignResumed - 1.0.0 ](https://github.com/docs/events/CampaignResumed/1.0.0.mdx) - Raised when a paused campaign is resumed. EmailSendingService restarts delivery from the pending queue.- [CampaignStarted - CampaignStarted - 1.0.0 ](https://github.com/docs/events/CampaignStarted/1.0.0.mdx) - Published when CampaignService has fully prepared the campaign — contacts resolved,
+template cached, metadata and links stored in Redis. Carries all Redis cache keys
+needed for email rendering and analytics snapshot creation.
+- [CampaignStarting - CampaignStarting - 1.0.0 ](https://github.com/docs/events/CampaignStarting/1.0.0.mdx) - Trigger event published by CampaignService.AzureFunctions when a scheduled campaign's
+execution time has arrived. This is the entry point of the campaign execution pipeline.
+- [ContactCreated - ContactCreated - 1.0.0 ](https://github.com/docs/events/ContactCreated/1.0.0.mdx) - Raised when a new contact is successfully created in ContactManagementApi.- [ContactDeleted - ContactDeleted - 1.0.0 ](https://github.com/docs/events/ContactDeleted/1.0.0.mdx) - Raised when a contact is deleted from ContactManagementApi.- [ContactSchemaCreated - ContactSchemaCreated - 1.0.0 ](https://github.com/docs/events/ContactSchemaCreated/1.0.0.mdx) - Raised when a new custom field schema is created for a tenant's contact model.
+⚠️ Currently rides contact-events but has no registered consumers — effectively dead letter.
+- [ContactSchemaUpdated - ContactSchemaUpdated - 1.0.0 ](https://github.com/docs/events/ContactSchemaUpdated/1.0.0.mdx) - Raised when a tenant's contact custom field schema is modified.
+⚠️ Currently rides contact-events but has no registered consumers — effectively dead letter.
+- [ContactUpdated - ContactUpdated - 1.0.0 ](https://github.com/docs/events/ContactUpdated/1.0.0.mdx) - Raised when a contact's fields are modified in ContactManagementApi.- [EmailFailed - EmailFailed - 1.0.0 ](https://github.com/docs/events/EmailFailed/1.0.0.mdx) - Raised when SMTP delivery to a contact fails permanently or exhausts retries.- [EmailSent - EmailSent - 1.0.0 ](https://github.com/docs/events/EmailSent/1.0.0.mdx) - Raised per successful SMTP delivery of a personalised email to a single contact.- [EmailTemplateContentUpdated - EmailTemplateContentUpdated - 1.0.0 ](https://github.com/docs/events/EmailTemplateContentUpdated/1.0.0.mdx) - Raised when the HTML body of an email template is saved (separate from metadata updates).- [EmailTemplateCreated - EmailTemplateCreated - 1.0.0 ](https://github.com/docs/events/EmailTemplateCreated/1.0.0.mdx) - Raised when a new email template is created (initially in draft status).- [EmailTemplateDeleted - EmailTemplateDeleted - 1.0.0 ](https://github.com/docs/events/EmailTemplateDeleted/1.0.0.mdx) - Raised when an email template is deleted from EmailTemplateService.- [EmailTemplatePublished - EmailTemplatePublished - 1.0.0 ](https://github.com/docs/events/EmailTemplatePublished/1.0.0.mdx) - Raised when a draft template transitions to published status, making it available for use in campaigns.- [EmailTemplateUpdated - EmailTemplateUpdated - 1.0.0 ](https://github.com/docs/events/EmailTemplateUpdated/1.0.0.mdx) - Raised when an email template's metadata (name, subject, description) is updated.- [SegmentCreated - SegmentCreated - 1.0.0 ](https://github.com/docs/events/SegmentCreated/1.0.0.mdx) - Raised when a new audience segment is created in SegmentationService.- [SegmentDeleted - SegmentDeleted - 1.0.0 ](https://github.com/docs/events/SegmentDeleted/1.0.0.mdx) - Raised when a segment is deleted from SegmentationService.- [SegmentUpdated - SegmentUpdated - 1.0.0 ](https://github.com/docs/events/SegmentUpdated/1.0.0.mdx) - Raised when an existing segment's name or criteria are modified.
+
+## Commands
+
+
+## Queries
+
+
+## Agents
+
+
+## Services
+- [Analytics Service - AnalyticsService - 1.0.0 ](https://github.com/docs/services/AnalyticsService/1.0.0.mdx) - HTTP tracking endpoints (open pixel, click redirect) with HMAC validation, PostgreSQL persistence,
+campaign snapshot creation, and materialized view refresh for campaign performance dashboards.
+- [Azure Functions — Outbox Publisher - AzureFunctions.OutboxPublisher - 1.0.0 ](https://github.com/docs/services/AzureFunctions.OutboxPublisher/1.0.0.mdx) - Azure Functions app that relays Outbox messages from Cosmos DB change feeds to Kafka.
+Triggers on Contacts and Segments containers. Also hosts maintenance durable functions
+for contact sync and engagement rebuild.
+- [Campaign Service - CampaignService - 1.0.0 ](https://github.com/docs/services/CampaignService/1.0.0.mdx) - Manages the campaign lifecycle (Draft → Scheduled → Starting → Running → Paused → Completed | Cancelled | Failed).
+Prepares and caches campaign execution data in Redis. Storage: SQL Server + Redis.
+- [Campaign Service Azure Functions - CampaignService.AzureFunctions - 1.0.0 ](https://github.com/docs/services/CampaignService.AzureFunctions/1.0.0.mdx) - Timer-triggered Azure Functions app that polls CampaignService for due campaigns
+and publishes CampaignStarting events to campaigns-events to kick off execution.
+- [Contact Management API - ContactManagementApi - 1.0.0 ](https://github.com/docs/services/ContactManagementApi/1.0.0.mdx) - Manages marketing contacts: CRUD operations, custom field schema, Elasticsearch indexing,
+and gRPC export. Storage: Cosmos DB (contacts + outbox) + Elasticsearch.
+- [Email Sending Service - EmailSendingService - 1.0.0 ](https://github.com/docs/services/EmailSendingService/1.0.0.mdx) - High-throughput email dispatch pipeline built on Akka.NET actors. Reads Redis-cached
+contacts and templates prepared by CampaignService, personalises emails, and delivers
+via SMTP. Publishes delivery outcomes to email-events.
+- [Email Template Service - EmailTemplateService - 1.0.0 ](https://github.com/docs/services/EmailTemplateService/1.0.0.mdx) - Stores and serves HTML email templates. Template HTML is stored in Azure Blob Storage;
+metadata in SQL Server. Exposes a gRPC endpoint for template fetching at campaign execution.
+- [Engagement Projection Service - EngagementProjectionService - 1.0.0 ](https://github.com/docs/services/EngagementProjectionService/1.0.0.mdx) - Internal consumer that projects EmailOpened and LinkClicked analytics events into
+Elasticsearch behavioral indexes, enabling dynamic segmentation on engagement history.
+- [Segmentation Service - SegmentationService - 1.0.0 ](https://github.com/docs/services/SegmentationService/1.0.0.mdx) - Builds and evaluates dynamic audience segments using Elasticsearch queries.
+Storage: Cosmos DB (segments + outbox) + Elasticsearch.
+- [Tenant Management Service - TenantManagementService - 1.0.0 ](https://github.com/docs/services/TenantManagementService/1.0.0.mdx) - Manages tenants, user invitations, and Keycloak realm provisioning.
+Platform admins use this service to onboard new tenants and manage user membership.
+Storage: SQL Server.
+
+
+## Data Products
+
+
+## Domains
+- [Analytics & Engagement - Analytics - 1.0.0 ](https://github.com/docs/domains/Analytics/1.0.0.mdx) - Owns open/click tracking ingestion, campaign performance snapshots, materialized view aggregations,
+and behavioral Elasticsearch projections for dynamic segmentation.
+- [Contact Management - ContactManagement - 1.0.0 ](https://github.com/docs/domains/ContactManagement/1.0.0.mdx) - Owns the contact lifecycle — creation, updates, deletion, and custom schema definitions.
+Contacts are stored in Cosmos DB and indexed in Elasticsearch for segmentation queries.
+- [Email Delivery - EmailDelivery - 1.0.0 ](https://github.com/docs/domains/EmailDelivery/1.0.0.mdx) - Owns campaign scheduling, template management, and high-throughput email dispatch.
+Campaigns are scheduled by operators, prepared by CampaignService (Redis cache),
+and sent by EmailSendingService via an Akka.NET actor pool over SMTP.
+- [Platform & Infrastructure - Platform - 1.0.0 ](https://github.com/docs/domains/Platform/1.0.0.mdx) - Cross-cutting platform concerns: tenant provisioning, Keycloak identity management,
+API routing, and Aspire infrastructure orchestration.
+
+
+## Flows
+
+
+## Channels
+
+
+## Containers (Databases, External Systems)
+
+
+## Entities
+
+
+## Teams
+
+
+## Users

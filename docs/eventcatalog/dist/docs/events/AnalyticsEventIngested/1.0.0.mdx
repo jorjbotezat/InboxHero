@@ -1,0 +1,45 @@
+---
+id: AnalyticsEventIngested
+name: AnalyticsEventIngested
+version: 1.0.0
+summary: >
+  Published when AnalyticsService successfully validates and ingests a tracking
+  event
+
+  (email open pixel or click redirect). Carries the event type, campaign/contact
+  IDs,
+
+  and optional link/UA/IP data.
+---
+
+## Schema
+
+```csharp
+// InboxHero.Shared.Contracts.Analytics
+public sealed record AnalyticsEventIngested(
+    string Id,
+    AnalyticsEventType EventType,  // EmailSent|EmailFailed|EmailHardBounced|EmailSoftBounced|EmailOpened|LinkClicked
+    Guid CampaignId,
+    Guid ContactId,
+    Guid TenantId,
+    DateTimeOffset Timestamp,
+    Guid? LinkId,        // set for LinkClicked events
+    string? Url,         // original destination URL for LinkClicked
+    string? UserAgent,
+    string? IpHash       // SHA-256 of client IP for GDPR-compliant geo-routing
+) : IRequest;
+
+public enum AnalyticsEventType
+{
+    EmailSent, EmailFailed, EmailHardBounced, EmailSoftBounced,
+    EmailOpened, LinkClicked
+}
+```
+
+## Flow
+
+1. Email client hits `GET /t/o/{campaignId}/{contactId}?sig=...` or `GET /t/c/{linkId}?...`
+2. **AnalyticsService** validates HMAC signature → writes `AnalyticsEventIngested` to PostgreSQL Outbox
+3. `NpgsqlOutboxProcessor` → `analytics-events`
+4. **AnalyticsService** (self, group: `analytics-events-consumer`) → `INSERT INTO AnalyticsEvents ON CONFLICT DO NOTHING` (idempotent)
+5. **EngagementProjectionService** (group: `engagement-projection-analytics-events`) → filters to `EmailOpened`/`LinkClicked` → upserts Elasticsearch behavioral documents

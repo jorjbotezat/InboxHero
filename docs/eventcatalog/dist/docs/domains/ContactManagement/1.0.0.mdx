@@ -1,0 +1,38 @@
+---
+id: ContactManagement
+name: Contact Management
+version: 1.0.0
+summary: |
+  Owns the contact lifecycle — creation, updates, deletion, and custom schema definitions.
+  Contacts are stored in Cosmos DB and indexed in Elasticsearch for segmentation queries.
+services:
+  - id: ContactManagementApi
+    version: 1.0.0
+  - id: SegmentationService
+    version: 1.0.0
+  - id: AzureFunctions.OutboxPublisher
+    version: 1.0.0
+---
+
+## Overview
+
+The **Contact Management** bounded context is responsible for the full lifecycle of marketing contacts
+and the dynamic schema that describes their custom fields.
+
+### Services
+
+| Service | Role |
+|---|---|
+| `ContactManagementApi` | CRUD for contacts and contact schemas; gRPC export endpoint |
+| `SegmentationService` | Builds and evaluates audience segments using Elasticsearch queries |
+| `AzureFunctions.OutboxPublisher` | Relays Cosmos DB Outbox messages to Kafka via change feed triggers |
+
+### Event Flow
+
+```
+ContactManagementApi (writes to Cosmos Outbox)
+    → AzureFunctions.OutboxPublisher (Cosmos change feed trigger)
+        → Kafka: contact-events
+            → ContactManagementApi (self-loop: indexes contact to Elasticsearch)
+            → SegmentationService (updates segment membership)
+```

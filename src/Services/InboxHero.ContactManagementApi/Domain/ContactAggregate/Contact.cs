@@ -28,7 +28,19 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
         Company = company;
         JobTitle = jobTitle;
         CustomFields = customFields ?? new();
-        AddDomainEvent(new ContactCreatedDomainEvent(this));
+        AddDomainEvent(new ContactCreatedIntegrationEvent(
+            TenantId,
+            Id,
+            Email.Value,
+            FirstName,
+            LastName,
+            PhoneNumber,
+            Company,
+            JobTitle,
+            new Dictionary<string, string?>(CustomFields),
+            CreatedAt,
+            LastModifiedAt,
+            DateTime.UtcNow));
     }
 
     public void Update(string? firstName, string? lastName, string? phoneNumber, string? company,
@@ -42,6 +54,18 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
         CustomFields = customFields ?? new();
         LastModifiedAt = DateTime.UtcNow;
 
-        AddDomainEvent(new ContactUpdatedDomainEvent(this));
+        AddDomainEvent(new ContactUpdatedIntegrationEvent(
+            TenantId,
+            Id,
+            Email.Value,
+            FirstName,
+            LastName,
+            PhoneNumber,
+            Company,
+            JobTitle,
+            new Dictionary<string, string?>(CustomFields),
+            CreatedAt,
+            LastModifiedAt,
+            DateTime.UtcNow));
     }
 }

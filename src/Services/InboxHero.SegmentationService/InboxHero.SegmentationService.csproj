@@ -26,6 +26,7 @@
   <ItemGroup>
     <Protobuf Include="Grpc\Protos\Segments\listSegmentContacts.proto" GrpcServices="Server" />
     <Protobuf Include="Grpc\Protos\Segments\getSegment.proto" GrpcServices="Server" />
+    <Protobuf Include="Grpc\Protos\Segments\evaluateContact.proto" GrpcServices="Server" />
   </ItemGroup>
 
   <ItemGroup>

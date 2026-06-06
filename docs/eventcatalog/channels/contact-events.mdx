@@ -27,6 +27,8 @@ The Outbox messages are produced by `AzureFunctions.OutboxPublisher` monitoring 
 |---|---|---|
 | `ContactCreated` | AzureFunctions.OutboxPublisher | ContactManagementApi, SegmentationService |
 | `ContactUpdated` | AzureFunctions.OutboxPublisher | ContactManagementApi, SegmentationService |
+| `ContactCreatedIntegrationEvent` | AzureFunctions.OutboxPublisher | Cross-service consumers (CampaignService automation rollout) |
+| `ContactUpdatedIntegrationEvent` | AzureFunctions.OutboxPublisher | Cross-service consumers (CampaignService automation rollout) |
 | `ContactDeleted` | AzureFunctions.OutboxPublisher | ContactManagementApi, SegmentationService |
 | `ContactSchemaCreated` | AzureFunctions.OutboxPublisher | *(none — dead letter)* |
 | `ContactSchemaUpdated` | AzureFunctions.OutboxPublisher | *(none — dead letter)* |
@@ -37,3 +39,10 @@ The Outbox messages are produced by `AzureFunctions.OutboxPublisher` monitoring 
 |---|---|---|
 | `contact-events-indexer` | ContactManagementApi | Elasticsearch contact indexing (self-loop) |
 | `segmentation-contact-events-consumer` | SegmentationService | Segment membership updates |
+
+## Routing Notes
+
+- `ContactCreatedIntegrationEvent` and `ContactUpdatedIntegrationEvent` are shared-contract
+  equivalents of the contact lifecycle payloads for cross-service subscribers.
+- CampaignService now has explicit AppHost topic dependency wiring to `contact-events`
+  for automation journey trigger consumption rollout.

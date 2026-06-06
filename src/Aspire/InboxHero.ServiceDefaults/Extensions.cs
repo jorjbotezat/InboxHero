@@ -1,4 +1,4 @@
-﻿using InboxHero.Shared.Contracts.Serialization;
+using InboxHero.Shared.Contracts.Serialization;
 using InboxHero.Shared.Exceptions;
 using InboxHero.Shared.Extensions;
 
@@ -149,6 +149,7 @@ public static class Extensions
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>(); // Catch-all must be last
         
         builder.Services.AddProblemDetails();
+        builder.Services.AddValidation();
 
         return builder;
 

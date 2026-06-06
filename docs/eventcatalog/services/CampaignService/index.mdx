@@ -60,6 +60,15 @@ EmailTemplateService), metadata, and links — all cached to Redis — then tran
 | `campaigns-events` | `campaigns-events` | `CampaignStartingDomainEvent` |
 | `email-events` | `campaign-email-events-consumer` | `CampaignEmailsCompletedEvent` |
 
+### Automation Journey Routing Notes
+
+- AppHost now wires explicit CampaignService dependencies for:
+  - `contact-events` (journey trigger source events),
+  - `journey-events`,
+  - `journey-events-dlq`.
+- Shared contracts used for this flow: `ContactCreatedIntegrationEvent`,
+  `ContactUpdatedIntegrationEvent`, and `JourneyEmailTriggeredEvent`.
+
 ### Outbox Pattern
 
 `CampaignStarted`, `CampaignPaused`, `CampaignResumed`, `CampaignCancelled` flow through

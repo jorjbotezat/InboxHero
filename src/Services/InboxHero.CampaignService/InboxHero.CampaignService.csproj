@@ -34,6 +34,7 @@
     <Protobuf Include="Grpc/Protos/Campaign/listCampaigns.proto" GrpcServices="Server" />
     <Protobuf Include="Grpc/Protos/Segments/listSegmentContacts.proto" GrpcServices="Client" />
     <Protobuf Include="Grpc/Protos/Segments/getSegment.proto" GrpcServices="Client" />
+    <Protobuf Include="Grpc/Protos/Segments/evaluateContact.proto" GrpcServices="Client" />
     <Protobuf Include="Grpc/Protos/EmailTemplates/getHtmlEmailTemplate.proto" GrpcServices="Client" />
   </ItemGroup>
 

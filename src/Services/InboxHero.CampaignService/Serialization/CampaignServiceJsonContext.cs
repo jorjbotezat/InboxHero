@@ -1,6 +1,9 @@
 ﻿using InboxHero.CampaignService.Features.Campaigns;
 using InboxHero.CampaignService.Features.Campaigns.Create;
 using InboxHero.CampaignService.Features.Campaigns.Schedule;
+using InboxHero.CampaignService.Features.Journeys;
+using InboxHero.CampaignService.Features.Journeys.Create;
+using InboxHero.CampaignService.Features.Journeys.Update;
 
 namespace InboxHero.CampaignService.Serialization;
 
@@ -20,6 +23,10 @@ namespace InboxHero.CampaignService.Serialization;
 [JsonSerializable(typeof(CampaignResponse))]
 [JsonSerializable(typeof(CreateCampaignRequest))]
 [JsonSerializable(typeof(ScheduleCampaignRequest))]
+[JsonSerializable(typeof(JourneyResponse))]
+[JsonSerializable(typeof(CreateJourneyRequest))]
+[JsonSerializable(typeof(UpdateJourneyRequest))]
+[JsonSerializable(typeof(PaginatedResult<JourneyResponse>))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

@@ -201,16 +201,17 @@ Shared:
 
 ## Rules
 
-1. **Always** use `Features/<Entity>/<Operation>/` folder layout
-2. **Never** create controller classes — use `IEndpoint` minimal API pattern
-3. **Always** register new serializable types in the service's `JsonSerializerContext`
-4. **Always** raise domain events on the aggregate, never publish directly to Kafka
-5. Commands use domain models; queries bypass domain and read from DbContext directly
-6. MediatR lifetime is `Scoped`
-7. Use `Guid.CreateVersion7()` for new entity IDs (inherited from `Entity` base class)
-8. Use `JsonStringEnumConverter` for enum JSON serialization
-9. All request DTOs use `record` types with validation attributes (`[Required]`, `[MaxLength]`, etc.)
-10. Respect existing `GlobalUsings.cs` in each project
+1. **Always** use `Features/<Entity>/<Operation>/` folder layout.
+2. **Never** create controller classes — use `IEndpoint` minimal API pattern.
+3. **Always** register new serializable types in the service's `JsonSerializerContext`.
+4. **Always** raise domain events on the aggregate, never publish directly to Kafka.
+5. Commands use domain models; queries bypass domain and read from DbContext directly.
+6. MediatR lifetime is `Scoped`.
+7. Use `Guid.CreateVersion7()` for new entity IDs (inherited from `Entity` base class).
+8. Use `JsonStringEnumConverter` for enum JSON serialization.
+9. All request DTOs use `record` types with validation attributes (`[Required]`, `[MaxLength]`, etc.). The request DTO (the body shape the HTTP endpoint accepts) **must** live in the Endpoint file, not the Command/Query file (the Command is an internal MediatR contract and does not own HTTP concerns).
+10. Each vertical slice folder contains exactly two files: `{Operation}Command.cs` / `{Operation}Query.cs` (containing the command/query record and the handler) and `{Operation}Endpoint.cs` (containing the request DTO and the `IEndpoint` implementation).
+11. Respect existing `GlobalUsings.cs` in each project.
 
 ---
 

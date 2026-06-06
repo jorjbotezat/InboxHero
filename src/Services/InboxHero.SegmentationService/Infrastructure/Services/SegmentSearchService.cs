@@ -72,4 +72,18 @@ public sealed class SegmentSearchService(
 
         return countResponse.Count;
     }
+
+    public async Task<bool> MatchesContactAsync(
+        Segment segment,
+        Guid contactId,
+        CancellationToken cancellationToken = default)
+    {
+        var criteriaQuery = elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId, contactId);
+
+        var countResponse = await elasticsearchClient.CountAsync<ContactSearchDocument>(c => c
+            .Indices(ContactsIndexName)
+            .Query(criteriaQuery), cancellationToken);
+
+        return countResponse.Count > 0;
+    }
 }

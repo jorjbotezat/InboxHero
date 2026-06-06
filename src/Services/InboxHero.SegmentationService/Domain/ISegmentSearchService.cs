@@ -28,4 +28,12 @@ public interface ISegmentSearchService
     Task<long> GetContactCountAsync(
         Segment segment,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks whether a specific contact matches the segment criteria.
+    /// </summary>
+    Task<bool> MatchesContactAsync(
+        Segment segment,
+        Guid contactId,
+        CancellationToken cancellationToken = default);
 }

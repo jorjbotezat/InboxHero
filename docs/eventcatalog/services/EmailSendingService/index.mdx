@@ -72,6 +72,11 @@ EmailSendingSystem
 |---|---|---|
 | `campaigns-events` | `email-sending-consumer` | `CampaignStarted`, `CampaignPaused`, `CampaignResumed`, `CampaignCancelled` |
 
+### Automation Journey Routing Note
+
+- `JourneyEmailTriggeredEvent` is the cross-service contract for automation-triggered
+  single-contact sends on `journey-events` (separate from `campaigns-events` bulk flow).
+
 ### Kafka Producer
 
 Publishes to `email-events` via `KafkaEmailEventPublisher`:

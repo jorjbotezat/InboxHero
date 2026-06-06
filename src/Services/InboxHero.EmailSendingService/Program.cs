@@ -1,5 +1,6 @@
 ﻿using Akka.Hosting;
 using Confluent.Kafka;
+using InboxHero.EmailSendingService.Grpc.Protos.EmailTemplate;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,6 +42,7 @@ builder.Services.AddSingleton(sp =>
     resolver.Register<CampaignPausedDomainEvent>();
     resolver.Register<CampaignResumedDomainEvent>();
     resolver.Register<CampaignCancelledDomainEvent>();
+    resolver.Register<JourneyEmailTriggeredEvent>();
     return resolver;
 });
 
@@ -53,6 +55,10 @@ builder.Services.AddSingleton<IValidateOptions<SmtpSettings>, SmtpSettingsValida
 builder.Services.AddSingleton<IEmailEventPublisher, KafkaEmailEventPublisher>();
 
 builder.Services.AddKafkaEventsHandler(TopicNames.CampaignEvents);
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "email-journey-events-consumer",
+    topicName: TopicNames.JourneyEvents);
 
 builder.Services.AddAkka("EmailSendingSystem", akkaBuilder =>
 {
@@ -62,8 +68,16 @@ builder.Services.AddAkka("EmailSendingSystem", akkaBuilder =>
             resolver.Props<TenantCoordinatorActor>(),
             "tenant-coordinator");
         registry.Register<TenantCoordinatorActor>(tenantCoordinator);
+
+        var journeyEmailSender = system.ActorOf(
+            resolver.Props<EmailSenderActor>(),
+            "journey-email-sender");
+        registry.Register<EmailSenderActor>(journeyEmailSender);
     });
 });
+
+builder.Services.AddGrpcClient<GetHtmlEmailTemplateService.GetHtmlEmailTemplateServiceClient>(client =>
+    client.Address = new Uri($"https://{ResourceNames.Services.EmailTemplateService}"));
 
 // Shared circuit breaker — tracks SMTP server health across all EmailSenderActor instances.
 // maxFailures=10: allows ~20% of the pool (50 actors) to fail before declaring the server

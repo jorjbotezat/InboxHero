@@ -22,6 +22,22 @@ public sealed class ElasticQueryFactory(CriteriaQueryStrategyResolver strategyRe
         return finalQuery;
     }
 
+    public Query BuildQuery(Criteria criteria, Guid tenantId, Guid contactId)
+    {
+        var segmentQuery = BuildQuery(criteria, tenantId);
+
+        var contactFilter = new TermQuery
+        {
+            Field = "_id",
+            Value = FieldValue.FromValue(ContactSearchDocument.ComposeEsId(tenantId, contactId))
+        };
+
+        return new BoolQuery
+        {
+            Must = [segmentQuery, contactFilter]
+        };
+    }
+
     private Query BuildSegmentQuery(Criteria criteria)
     {
         if (criteria.IsLeaf)

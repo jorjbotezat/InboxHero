@@ -1,0 +1,37 @@
+---
+id: ContactUpdatedIntegrationEvent
+name: ContactUpdatedIntegrationEvent
+version: 1.0.0
+summary: Shared contract raised for cross-service consumption when a contact is updated.
+---
+
+## Schema
+
+```csharp
+// InboxHero.Shared.Contracts.Contacts
+public sealed record ContactUpdatedIntegrationEvent(
+    Guid TenantId,
+    Guid Id,
+    string Email,
+    string? FirstName,
+    string? LastName,
+    string? PhoneNumber,
+    string? Company,
+    string? JobTitle,
+    Dictionary<string, string?> CustomFields,
+    DateTime CreatedAt,
+    DateTime? LastModifiedAt,
+    DateTime OccurredOnUtc
+) : DomainEvent, IRequest;
+```
+
+## Flow
+
+1. Contact is updated in `ContactManagementApi`.
+2. Outbox relay (`AzureFunctions.OutboxPublisher`) publishes to `contact-events`.
+3. Cross-service subscribers use `ContactUpdatedIntegrationEvent` contract for deserialization and handling.
+
+## Routing Notes
+
+- Payload shape mirrors `ContactUpdatedDomainEvent` to keep compatibility during migration to shared contracts.
+- Used for service-to-service consumption without referencing ContactManagementApi assemblies.

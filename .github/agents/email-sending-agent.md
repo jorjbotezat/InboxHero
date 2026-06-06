@@ -16,7 +16,7 @@ You are the Email Sending Agent for InboxHero, specialising in the high-throughp
 
 ## Service Context
 
-The EmailSendingService is **not yet implemented** (Phase 1 — planned). Your job is to build it following InboxHero's established patterns.
+The EmailSendingService is partially implemented (scaffolded with event handlers such as `JourneyEmailTriggeredEventHandler`). Your job is to continue building and extending it following InboxHero's established patterns.
 
 ### How it fits in the pipeline
 

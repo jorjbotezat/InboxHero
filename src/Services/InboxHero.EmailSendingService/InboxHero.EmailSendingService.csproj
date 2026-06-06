@@ -3,9 +3,16 @@
   <ItemGroup>
     <PackageReference Include="Akka" />
     <PackageReference Include="Akka.Hosting" />
+    <PackageReference Include="AngleSharp" />
     <PackageReference Include="Aspire.Confluent.Kafka" />
     <PackageReference Include="Aspire.StackExchange.Redis" />
     <PackageReference Include="Fluid.Core" />
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.AspNetCore" />
+    <PackageReference Include="Grpc.Tools">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="MailKit" />
     <PackageReference Include="MediatR" />
     <PackageReference Include="MimeKit" />
@@ -16,6 +23,10 @@
     <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="Grpc\Protos\EmailTemplates\getHtmlEmailTemplate.proto" GrpcServices="Client" />
   </ItemGroup>
 
 </Project>

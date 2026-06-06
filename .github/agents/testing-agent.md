@@ -129,16 +129,19 @@ public class ContactManagementIntegrationTests(DistributedApplicationFixture fix
 
 ## Rules
 
-1. Use **xUnit** for all .NET tests
-2. Use **NSubstitute** for domain interfaces and pure logic only — **not** for infrastructure (DbContext, Kafka producers, HTTP clients, Elasticsearch, Redis)
-3. **If you need to mock an external service, write an integration test instead.** Mocking infrastructure is a test smell — the test boundary is wrong.
-4. Integration tests use **Aspire test fixtures** with real containers
-5. Unit tests must not depend on external infrastructure
-6. **Never** modify existing tests without understanding the intent
-7. Test names follow: `MethodName_Scenario_ExpectedBehavior`
-8. Each test should test one behavior
-9. Angular tests use **Jasmine + Karma** (Angular CLI defaults)
-10. Test projects follow naming: `InboxHero.<Service>.Tests` (unit) and `InboxHero.IntegrationTests` (integration)
+1. Use **xUnit** for all .NET tests.
+2. Use **NSubstitute** for domain interfaces and pure logic only — **never** mock infrastructure (such as `DbContext`, `IKafkaProducer`, `IElasticsearchClient`, Redis, or HTTP clients).
+3. **If a test requires mocking an external service (database, Kafka, Redis, HTTP client, Elasticsearch), write an integration test instead.** Mocking infrastructure is a test smell indicating that the test boundary is incorrect.
+4. Integration tests must use **Aspire test fixtures** (`DistributedApplicationTestingBuilder`) with real containers.
+5. MediatR handler tests that touch persistence must use an in-process Aspire fixture with a real container, rather than a mock DbContext.
+6. Verify that Outbox events are written correctly inside integration tests.
+7. Unit tests must be pure and free from external infrastructure dependencies.
+8. **Never** modify existing tests without understanding the intent.
+9. Test names must follow the convention: `MethodName_Scenario_ExpectedBehavior`.
+10. Each test should assert exactly one logical behavior.
+11. Angular tests use **Jasmine + Karma** (Angular CLI defaults) using `TestBed` with standalone component configuration.
+12. Maintain an **80% coverage floor** for the general codebase, rising to **100% on critical paths** (Outbox, HMAC, and event handling).
+13. Test projects follow naming conventions: `InboxHero.<Service>.Tests` for unit tests and `InboxHero.IntegrationTests` for integration/E2E tests.
 
 ---
 

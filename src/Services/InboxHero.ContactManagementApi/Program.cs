@@ -58,8 +58,8 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<ImportProcessingSe
 builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
-    resolver.Register<ContactCreatedDomainEvent>();
-    resolver.Register<ContactUpdatedDomainEvent>();
+    resolver.Register<ContactCreatedIntegrationEvent>();
+    resolver.Register<ContactUpdatedIntegrationEvent>();
     resolver.Register<ContactDeletedDomainEvent>();
     resolver.Register<ContactSchemaCreatedDomainEvent>();
     resolver.Register<ContactSchemaUpdatedDomainEvent>();

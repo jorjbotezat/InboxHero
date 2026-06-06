@@ -1,0 +1,112 @@
+<div class="automations-page fade-in">
+  <div class="page-header">
+    <h1 class="page-title">Automation Journeys</h1>
+    @if (canManage()) {
+      <a mat-flat-button color="primary" routerLink="/automations/new">
+        <mat-icon>add</mat-icon>
+        New Journey
+      </a>
+    }
+  </div>
+
+  <mat-card>
+    @if (isLoading()) {
+      <div class="loading-state">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Loading journeys...</p>
+      </div>
+    } @else if (journeys().length === 0) {
+      <div class="empty-state">
+        <mat-icon>alt_route</mat-icon>
+        <h3>No automations yet</h3>
+        <p>Create your first automation journey.</p>
+        @if (canManage()) {
+          <a mat-flat-button color="primary" routerLink="/automations/new">
+            <mat-icon>add</mat-icon>
+            Create Journey
+          </a>
+        }
+      </div>
+    } @else {
+      <table mat-table [dataSource]="journeys()" class="automations-table">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Journey</th>
+          <td mat-cell *matCellDef="let journey">
+            <div class="journey-name-cell">
+              <div class="journey-name">{{ journey.name }}</div>
+              <div class="journey-subject">{{ journey.subject }}</div>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let journey">
+            <span class="status-badge" [class]="getStatusClass(journey.status)">
+              {{ journey.status }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="segmentId">
+          <th mat-header-cell *matHeaderCellDef>Segment ID</th>
+          <td mat-cell *matCellDef="let journey">{{ journey.segmentId }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="templateId">
+          <th mat-header-cell *matHeaderCellDef>Template ID</th>
+          <td mat-cell *matCellDef="let journey">{{ journey.templateId }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="lastModifiedAt">
+          <th mat-header-cell *matHeaderCellDef>Updated</th>
+          <td mat-cell *matCellDef="let journey">
+            {{ (journey.lastModifiedAt ?? journey.createdAt) | date:'medium' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-column">Actions</th>
+          <td mat-cell *matCellDef="let journey" class="actions-column">
+            <a mat-icon-button [routerLink]="['/automations', journey.id, 'edit']" matTooltip="Edit">
+              <mat-icon>edit</mat-icon>
+            </a>
+            @if (canActivate(journey)) {
+              <button
+                mat-icon-button
+                color="primary"
+                [disabled]="actionJourneyId() === journey.id"
+                (click)="activate(journey)"
+                matTooltip="Activate">
+                <mat-icon>play_arrow</mat-icon>
+              </button>
+            }
+            @if (canPause(journey)) {
+              <button
+                mat-icon-button
+                [disabled]="actionJourneyId() === journey.id"
+                (click)="pause(journey)"
+                matTooltip="Pause">
+                <mat-icon>pause</mat-icon>
+              </button>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns();"></tr>
+      </table>
+
+      @if (totalPages() > 1) {
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          [pageSize]="pageSize()"
+          [totalItems]="totalItems()"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)">
+        </app-pagination>
+      }
+    }
+  </mat-card>
+</div>

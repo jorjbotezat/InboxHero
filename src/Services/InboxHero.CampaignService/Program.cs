@@ -37,6 +37,8 @@ builder.Services.AddSingleton(sp =>
     resolver.Register<CampaignStartingDomainEvent>(); // from Azure Functions → campaigns-events
     resolver.Register<CampaignEmailsCompletedEvent>(); // from EmailSendingService → email-events
     resolver.Register<EmailTemplateDeletedDomainEvent>(); // from EmailTemplateService → template-events
+    resolver.Register<ContactCreatedIntegrationEvent>(); // from ContactManagementApi → contact-events
+    resolver.Register<ContactUpdatedIntegrationEvent>(); // from ContactManagementApi → contact-events
     return resolver;
 });
 
@@ -59,9 +61,19 @@ builder.Services.AddKafkaEventsHandler(
     groupId: "campaign-template-events-consumer",
     topicName: TopicNames.TemplateEvents);
 
+builder.Services.AddKafkaEventsHandler(
+    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    groupId: "campaign-contact-events-consumer",
+    topicName: TopicNames.ContactEvents);
+
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<SqlOutboxProcessor<CampaignDbContext>>(
-        sp, TopicNames.CampaignEvents));
+        sp,
+        TopicNames.CampaignEvents,
+        (Func<OutboxMessage, string>)(message =>
+            message.Type == nameof(JourneyEmailTriggeredEvent)
+                ? TopicNames.JourneyEvents
+                : TopicNames.CampaignEvents)));
 
 builder.Services.AddHostedService<SqlOutboxCleaner<CampaignDbContext>>();
 
@@ -69,6 +81,9 @@ builder.Services.AddGrpcClient<ListSegmentContactsService.ListSegmentContactsSer
     client.Address = new Uri($"https://{ResourceNames.Services.SegmentationService}"));
 
 builder.Services.AddGrpcClient<GetSegmentService.GetSegmentServiceClient>(client =>
+    client.Address = new Uri($"https://{ResourceNames.Services.SegmentationService}"));
+
+builder.Services.AddGrpcClient<EvaluateContactService.EvaluateContactServiceClient>(client =>
     client.Address = new Uri($"https://{ResourceNames.Services.SegmentationService}"));
 
 builder.Services.AddGrpcClient<GetHtmlEmailTemplateService.GetHtmlEmailTemplateServiceClient>(client =>

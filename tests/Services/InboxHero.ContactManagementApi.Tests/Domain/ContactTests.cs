@@ -72,16 +72,16 @@ public class ContactTests
     }
 
     [Fact]
-    public void Constructor_RaisesContactCreatedDomainEvent()
+    public void Constructor_RaisesContactCreatedIntegrationEvent()
     {
         var contact = new Contact(ValidTenantId, ValidEmail, "Alice", "Smith");
 
         contact.DomainEvents.Should().ContainSingle()
-            .Which.Should().BeOfType<ContactCreatedDomainEvent>();
+            .Which.Should().BeOfType<ContactCreatedIntegrationEvent>();
     }
 
     [Fact]
-    public void Constructor_ContactCreatedDomainEvent_ContainsAllNewFields()
+    public void Constructor_ContactCreatedIntegrationEvent_ContainsAllNewFields()
     {
         var customFields = new Dictionary<string, string?> { ["region"] = "EU" };
 
@@ -92,7 +92,7 @@ public class ContactTests
             jobTitle: "Manager",
             customFields: customFields);
 
-        var evt = contact.DomainEvents.OfType<ContactCreatedDomainEvent>().Single();
+        var evt = contact.DomainEvents.OfType<ContactCreatedIntegrationEvent>().Single();
 
         evt.TenantId.Should().Be(ValidTenantId);
         evt.Email.Should().Be(ValidEmail.Value);
@@ -165,7 +165,7 @@ public class ContactTests
     }
 
     [Fact]
-    public void Update_RaisesContactUpdatedDomainEvent()
+    public void Update_RaisesContactUpdatedIntegrationEvent()
     {
         var contact = new Contact(ValidTenantId, ValidEmail, "Alice", "Smith");
         contact.ClearDomainEvents();
@@ -173,6 +173,6 @@ public class ContactTests
         contact.Update("Alice", "Updated", null, null, null, null);
 
         contact.DomainEvents.Should().ContainSingle()
-            .Which.Should().BeOfType<ContactUpdatedDomainEvent>();
+            .Which.Should().BeOfType<ContactUpdatedIntegrationEvent>();
     }
 }

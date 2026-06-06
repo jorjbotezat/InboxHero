@@ -1,0 +1,37 @@
+---
+id: JourneyEmailTriggeredEvent
+name: JourneyEmailTriggeredEvent
+version: 1.0.0
+summary: Raised when an automation journey triggers a single-contact email action.
+---
+
+## Schema
+
+```csharp
+// InboxHero.Shared.Contracts.Journeys
+public sealed record JourneyEmailTriggeredEvent(
+    Guid TenantId,
+    Guid JourneyId,
+    Guid JourneyInstanceId,
+    Guid ContactId,
+    string ContactEmail,
+    string? ContactFirstName,
+    string? ContactLastName,
+    Guid TemplateId,
+    string FromName,
+    string FromEmail,
+    string Subject,
+    DateTime OccurredOnUtc
+) : DomainEvent, IRequest;
+```
+
+## Flow
+
+1. CampaignService creates a journey instance and raises `JourneyEmailTriggeredEvent`.
+2. SQL Outbox processor publishes the envelope to `journey-events`.
+3. EmailSendingService consumes the event to dispatch a transactional/automation email.
+
+## Routing Notes
+
+- Routed on dedicated `journey-events` topic (with `journey-events-dlq`) to keep automation
+  traffic isolated from bulk campaign lifecycle events on `campaigns-events`.

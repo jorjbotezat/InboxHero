@@ -16,6 +16,7 @@ global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Campaigns;
 global using InboxHero.Shared.Contracts.Contacts;
+global using InboxHero.Shared.Contracts.Journeys;
 global using InboxHero.Shared.Contracts.Segments;
 global using InboxHero.Shared.Contracts.Serialization;
 global using InboxHero.Shared.Contracts.Templates;

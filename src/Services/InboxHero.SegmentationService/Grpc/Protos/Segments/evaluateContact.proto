@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.SegmentationService.Grpc.Protos.Segments";
+
+package Segments;
+
+service EvaluateContactService {
+    rpc EvaluateContact (EvaluateContactRequest) returns (EvaluateContactResponse);
+}
+
+message EvaluateContactRequest {
+    string segmentId = 1;
+    string contactId = 2;
+    string tenantId = 3;
+}
+
+message EvaluateContactResponse {
+    bool matches = 1;
+}

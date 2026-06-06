@@ -38,6 +38,7 @@ export class SidebarComponent {
     { path: '/segments', label: 'Segments', icon: 'filter_list' },
     { path: '/templates', label: 'Email Templates', icon: 'description' },
     { path: '/campaigns', label: 'Campaigns', icon: 'campaign' },
+    { path: '/automations', label: 'Automations', icon: 'alt_route' },
     { path: '/team', label: 'Team', icon: 'group' }
   ];
 
@@ -65,6 +66,11 @@ export class SidebarComponent {
           }
           break;
         case '/campaigns':
+          if (this.authz.canViewCampaigns()) {
+            visibleItems.push(item);
+          }
+          break;
+        case '/automations':
           if (this.authz.canViewCampaigns()) {
             visibleItems.push(item);
           }

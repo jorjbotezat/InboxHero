@@ -2,9 +2,9 @@
 public sealed class ContactCreatedDomainEventHandler(
     ElasticsearchClient esClient,
     ILogger<ContactCreatedDomainEventHandler> logger)
-    : IRequestHandler<ContactCreatedDomainEvent>
+    : IRequestHandler<ContactCreatedIntegrationEvent>
 {
-    public async Task Handle(ContactCreatedDomainEvent request, CancellationToken cancellationToken)
+    public async Task Handle(ContactCreatedIntegrationEvent request, CancellationToken cancellationToken)
     {
         var doc = new ContactSearchDocument
         {

@@ -26,4 +26,7 @@ public static class TopicNames
 
     public const string TenantEvents = "tenant-events";
     public const string TenantEventsDlq = "tenant-events-dlq";
+
+    public const string JourneyEvents = "journey-events";
+    public const string JourneyEventsDlq = "journey-events-dlq";
 }

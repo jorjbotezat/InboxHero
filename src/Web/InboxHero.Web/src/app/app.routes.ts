@@ -65,6 +65,12 @@ export const routes: Routes = [
     title: 'Campaigns - InboxHero'
   },
   {
+    path: 'automations',
+    loadChildren: () => import('./features/automations/automations.routes').then(m => m.AUTOMATIONS_ROUTES),
+    canActivate: [authGuard, tenantSelectorGuard],
+    title: 'Automations - InboxHero'
+  },
+  {
     path: 'team',
     loadChildren: () => import('./features/team/team.routes').then(m => m.TEAM_ROUTES),
     canActivate: [authGuard, tenantSelectorGuard],

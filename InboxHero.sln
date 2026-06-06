@@ -65,6 +65,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.ContactManagement
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Services", "Services", "{5151DEFE-9721-5E91-006C-B8029F8415D7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.CampaignService.Tests", "tests\Services\InboxHero.CampaignService.Tests\InboxHero.CampaignService.Tests.csproj", "{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -321,6 +323,18 @@ Global
 		{D5B29562-8D8E-48A3-A318-175618141FFF}.Release|x64.Build.0 = Release|Any CPU
 		{D5B29562-8D8E-48A3-A318-175618141FFF}.Release|x86.ActiveCfg = Release|Any CPU
 		{D5B29562-8D8E-48A3-A318-175618141FFF}.Release|x86.Build.0 = Release|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Debug|x64.Build.0 = Debug|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Debug|x86.Build.0 = Debug|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Release|x64.ActiveCfg = Release|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Release|x64.Build.0 = Release|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Release|x86.ActiveCfg = Release|Any CPU
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -349,6 +363,7 @@ Global
 		{41A2A2E8-CAEE-4D65-8518-4178ACEDD878} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 		{D5B29562-8D8E-48A3-A318-175618141FFF} = {4353066B-F410-E540-F593-55E469B78A5F}
 		{5151DEFE-9721-5E91-006C-B8029F8415D7} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
+		{3356FF17-CF01-4CA9-8E42-40AAED0D2E3D} = {4353066B-F410-E540-F593-55E469B78A5F}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {74360D3B-C16C-49D4-9732-6BB119A07EB7}

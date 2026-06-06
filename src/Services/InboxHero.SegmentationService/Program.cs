@@ -80,6 +80,7 @@ app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<SegmentContactsGrpcService>();
 app.MapGrpcService<GetSegmentGrpcService>();
+app.MapGrpcService<EvaluateContactGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {

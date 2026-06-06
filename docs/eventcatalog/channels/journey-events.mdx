@@ -1,0 +1,33 @@
+---
+id: journey-events
+name: journey-events
+version: 1.0.0
+summary: |
+  Kafka topic for automation journey execution events.
+  Provisioned for CampaignService automation triggers and downstream delivery handling.
+address: journey-events
+protocols:
+  - id: kafka
+    version: 3.x
+---
+
+## Overview
+
+Journey lifecycle actions that must cross service boundaries are published here.
+The first event on this channel is `JourneyEmailTriggeredEvent`.
+
+## DLQ
+
+`journey-events-dlq` — failed/unprocessable messages are routed here.
+
+## Messages
+
+| Event | Producer | Consumers |
+|---|---|---|
+| `JourneyEmailTriggeredEvent` | CampaignService (SQL Outbox) | EmailSendingService (automation journey rollout) |
+
+## Routing Notes
+
+- AppHost explicitly ensures both `journey-events` and `journey-events-dlq` for CampaignService.
+- This channel is separate from `campaigns-events` to avoid mixing broadcast campaign lifecycle
+  traffic with single-contact automation journey actions.

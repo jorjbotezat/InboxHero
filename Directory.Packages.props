@@ -92,6 +92,7 @@
     <!-- Microsoft.Azure.WebJobs.Core removed - functionality included with framework -->
     <PackageVersion Include="Microsoft.Azure.WebJobs.Extensions.CosmosDB" Version="4.9.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.8" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.8" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.8" />
     <PackageVersion Include="Microsoft.Build.Tasks.Core" Version="$(MsBuildPkgVersion)" />
     <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="$(MsBuildPkgVersion)" />

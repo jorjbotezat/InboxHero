@@ -1,0 +1,63 @@
+.automations-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.loading-state,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem;
+}
+
+.automations-table {
+  width: 100%;
+}
+
+.journey-name-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.journey-name {
+  font-weight: 600;
+}
+
+.journey-subject {
+  opacity: 0.75;
+}
+
+.status-badge {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-draft {
+  background: rgba(33, 150, 243, 0.12);
+  color: #1565c0;
+}
+
+.status-active {
+  background: rgba(76, 175, 80, 0.12);
+  color: #2e7d32;
+}
+
+.status-paused {
+  background: rgba(255, 152, 0, 0.14);
+  color: #ef6c00;
+}
+
+.actions-column {
+  white-space: nowrap;
+}

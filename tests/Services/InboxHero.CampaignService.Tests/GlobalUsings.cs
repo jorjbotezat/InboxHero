@@ -1,0 +1,12 @@
+global using FluentAssertions;
+global using Grpc.Core;
+global using InboxHero.CampaignService.Domain;
+global using InboxHero.CampaignService.EventHandlers;
+global using InboxHero.CampaignService.Infrastructure.DbContexts;
+global using InboxHero.SegmentationService.Grpc.Protos.Segments;
+global using InboxHero.Shared.Contracts.Contacts;
+global using Microsoft.Data.Sqlite;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.Logging;
+global using NSubstitute;
+global using Xunit;

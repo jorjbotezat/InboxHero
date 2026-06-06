@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -34,7 +34,10 @@ public sealed class BadRequestException : Exception
             Exception exception,
             CancellationToken cancellationToken)
         {
-            if (exception is not BadRequestException badRequestException)
+            var isBadRequest = exception is BadRequestException;
+            var isArgumentException = exception is ArgumentException;
+
+            if (!isBadRequest && !isArgumentException)
             {
                 return false;
             }
@@ -43,7 +46,7 @@ public sealed class BadRequestException : Exception
                 exception,
                 "[{Handler}] Bad request exception occurred: {Message}",
                 nameof(Handler),
-                badRequestException.Message
+                exception.Message
             );
 
             var problemDetails = new ProblemDetails
@@ -51,11 +54,11 @@ public sealed class BadRequestException : Exception
                 Type = "https://httpstatuses.com/400",
                 Title = "Bad Request",
                 Status = StatusCodes.Status400BadRequest,
-                Detail = badRequestException.Message,
+                Detail = exception.Message,
                 Instance = httpContext.Request.Path
             };
 
-            if (badRequestException.AdditionalData is not null)
+            if (isBadRequest && exception is BadRequestException badRequestException && badRequestException.AdditionalData is not null)
             {
                 foreach (var (key, value) in badRequestException.AdditionalData)
                 {

@@ -85,7 +85,12 @@ public class TenantManagementIntegrationTests(AspireAppFixture fixture) : IClass
             { "password", password }
         }));
 
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var errBody = await response.Content.ReadAsStringAsync();
+            throw new HttpRequestException($"Response status code does not indicate success: {(int)response.StatusCode} ({response.ReasonPhrase}). Body: {errBody}");
+        }
+
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
         return content.GetProperty("access_token").GetString()!;
     }

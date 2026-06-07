@@ -17,7 +17,7 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.6")
+                .HasAnnotation("ProductVersion", "10.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -29,6 +29,9 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("ExpiresAt")
@@ -44,6 +47,9 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.Property<DateTime?>("KeycloakCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastModifiedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("PasswordSetupStartedAt")
@@ -64,14 +70,18 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
-                    b.HasKey("Id");
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
 
-                    b.HasIndex("Token")
-                        .IsUnique();
+                    b.HasKey("Id");
 
                     b.HasIndex("HostedSetupCompletionTokenHash")
                         .IsUnique()
                         .HasFilter("[HostedSetupCompletionTokenHash] IS NOT NULL");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
 
                     b.HasIndex("TenantId", "InviteeEmail");
 

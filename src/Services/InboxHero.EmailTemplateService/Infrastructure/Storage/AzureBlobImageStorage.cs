@@ -57,7 +57,7 @@ public sealed class AzureBlobImageStorage(
         var skipped = 0;
         var count = 0;
 
-        await foreach (var blobItem in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
+        await foreach (var blobItem in _containerClient.GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: ct))
         {
             if (skipped < skip) { skipped++; continue; }
             if (count >= pageSize)
@@ -91,7 +91,7 @@ public sealed class AzureBlobImageStorage(
     {
         var prefix = $"{tenantId}/images/";
         var count = 0;
-        await foreach (var _ in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
+        await foreach (var _ in _containerClient.GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: ct))
         {
             count++;
         }
@@ -102,7 +102,7 @@ public sealed class AzureBlobImageStorage(
     public async Task<ImageStreamResult?> GetImageStreamAsync(Guid tenantId, Guid imageId, CancellationToken ct = default)
     {
         var prefix = $"{tenantId}/images/{imageId}";
-        await foreach (var blobItem in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
+        await foreach (var blobItem in _containerClient.GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: ct))
         {
             var blobClient = _containerClient.GetBlobClient(blobItem.Name);
             var download = await blobClient.DownloadStreamingAsync(cancellationToken: ct);
@@ -117,7 +117,7 @@ public sealed class AzureBlobImageStorage(
     {
         var prefix = $"{tenantId}/images/{imageId}";
 
-        await foreach (var blobItem in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
+        await foreach (var blobItem in _containerClient.GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: ct))
         {
             var blobClient = _containerClient.GetBlobClient(blobItem.Name);
             await blobClient.DeleteIfExistsAsync(cancellationToken: ct);

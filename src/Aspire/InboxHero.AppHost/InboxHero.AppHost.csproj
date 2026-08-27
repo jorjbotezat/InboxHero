@@ -1,5 +1,6 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.3.5">
+﻿<Project Sdk="Aspire.AppHost.Sdk/13.5.2">
   <PropertyGroup>
+    <AspireUseCliBundle>true</AspireUseCliBundle>
     <OutputType>Exe</OutputType>
     <IsAspireHost>true</IsAspireHost>
     <UserSecretsId>c59c1bb8-68c6-4bc6-aabb-a16690b9841e</UserSecretsId>

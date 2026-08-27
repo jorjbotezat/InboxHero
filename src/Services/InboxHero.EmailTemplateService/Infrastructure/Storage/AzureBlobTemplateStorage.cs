@@ -60,7 +60,7 @@ public sealed class AzureBlobTemplateStorage(
     {
         var prefix = $"{tenantId}/{templateId}/";
 
-        await foreach (var blob in _containerClient.GetBlobsAsync(prefix: prefix, cancellationToken: cancellationToken))
+        await foreach (var blob in _containerClient.GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: cancellationToken))
         {
             await _containerClient.DeleteBlobIfExistsAsync(blob.Name, cancellationToken: cancellationToken);
             logger.LogInformation("Deleted blob: {BlobName}", blob.Name);

@@ -1,0 +1,10 @@
+.roles-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.error-message {
+  color: var(--mat-sys-error, #ba1a1a);
+  margin-top: 1rem;
+}

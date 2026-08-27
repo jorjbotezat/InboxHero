@@ -6,6 +6,8 @@ public sealed class AcceptInvitationHandler(
     TenantManagementDbContext db,
     IHttpClientFactory httpClientFactory,
     IOptions<KeycloakAdminOptions> keycloakOptions,
+    IKeycloakTenantGroupAdministration tenantGroups,
+    ITenantMembershipOperationLock membershipLocks,
     ILogger<AcceptInvitationHandler> logger) : IRequestHandler<AcceptInvitationCommand>
 {
     public async Task Handle(AcceptInvitationCommand request, CancellationToken ct)
@@ -17,7 +19,23 @@ public sealed class AcceptInvitationHandler(
             .FirstOrDefaultAsync(i => i.Token == tokenHash, ct)
             ?? throw new NotFoundException("Invitation not found");
 
-        invitation.Accept();
+        // Non-mutating domain guard: must run before any Keycloak account or group mutation.
+        invitation.EnsureCanBeAccepted();
+
+        // Validate before locating or enabling an account. Keycloak group provisioning must never accept arbitrary roles.
+        IReadOnlyList<string> roles;
+        try
+        {
+            roles = KeycloakTenantGroupPaths.CanonicalizeRoles(invitation.Roles);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InboxHero.Shared.Exceptions.ValidationException("Roles", ex.Message);
+        }
+        if (roles.Count == 0)
+        {
+            throw new InboxHero.Shared.Exceptions.ValidationException("Roles", "An invitation must grant at least one tenant role.");
+        }
 
         var adminClient= httpClientFactory.CreateClient("keycloak-admin");
         var realm = keycloakOptions.Value.Realm;
@@ -35,60 +53,154 @@ public sealed class AcceptInvitationHandler(
 
         var user = users[0];
         var userId = user.GetProperty("id").GetString()!;
+        var wasEnabled = user.TryGetProperty("enabled", out var enabled) && enabled.GetBoolean();
 
-        // Enable user
-        logger.LogInformation("Enabling user {UserId} for email {Email}", userId, invitation.InviteeEmail);
-        var enableResponse = await adminClient.PutAsJsonAsync(
-            $"/admin/realms/{realm}/users/{userId}",
-            new { enabled = true }, ct);
-        enableResponse.EnsureSuccessStatusCode();
-
-        // Resolve Keycloak group id by tenant name
-        logger.LogInformation("Resolving Keycloak group for tenant {TenantId}", invitation.TenantId);
-        var groupsResponse = await adminClient.GetAsync(
-            $"/admin/realms/{realm}/groups?search={invitation.TenantId}&exact=true", ct);
-        groupsResponse.EnsureSuccessStatusCode();
-        var groups = await groupsResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
-        
-        if (groups.Length == 0)
+        await using var membershipLock = await membershipLocks.AcquireAsync(invitation.TenantId, userId, ct);
+        // The enabled state can change while waiting for the cross-instance membership lock.
+        using var refreshedUsersResponse = await adminClient.GetAsync(
+            $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(invitation.InviteeEmail)}&exact=true", ct);
+        refreshedUsersResponse.EnsureSuccessStatusCode();
+        var refreshedUser = (await refreshedUsersResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [])
+            .FirstOrDefault(candidate => candidate.GetProperty("id").GetString() == userId);
+        if (refreshedUser.ValueKind == JsonValueKind.Undefined)
         {
-            throw new NotFoundException($"Tenant group {invitation.TenantId} not found in Keycloak");
+            throw new NotFoundException("User not found in Keycloak");
+        }
+        wasEnabled = refreshedUser.TryGetProperty("enabled", out enabled) && enabled.GetBoolean();
+        // The initial query happened before the cross-instance lock. Detach it so EF cannot
+        // return that stale tracked entity after a different request consumes the invitation.
+        db.Entry(invitation).State = EntityState.Detached;
+        invitation = await db.Invitations
+            .FirstOrDefaultAsync(i => i.Token == tokenHash, ct)
+            ?? throw new NotFoundException("Invitation not found");
+        invitation.EnsureCanBeAccepted();
+
+        // Revalidate persisted invitation data while holding the lock, before any Keycloak mutation.
+        try
+        {
+            roles = KeycloakTenantGroupPaths.CanonicalizeRoles(invitation.Roles);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InboxHero.Shared.Exceptions.ValidationException("Roles", ex.Message);
+        }
+        if (roles.Count == 0)
+        {
+            throw new InboxHero.Shared.Exceptions.ValidationException("Roles", "An invitation must grant at least one tenant role.");
         }
 
-        var group = groups[0];
-        var groupId = group.GetProperty("id").GetString()!;
-
-        // Add user to group (using resolved Keycloak internal group id)
-        logger.LogInformation("Adding user {UserId} to tenant group {TenantId} (Keycloak group id: {GroupId})", 
-            userId, invitation.TenantId, groupId);
-        var addToGroupResponse = await adminClient.PutAsync(
-            $"/admin/realms/{realm}/users/{userId}/groups/{groupId}", null, ct);
-        addToGroupResponse.EnsureSuccessStatusCode();
-
-        // Upsert TenantMembership through the aggregate root
-        var tenant = await db.Tenants
-            .Include(t => t.Memberships)
-            .FirstOrDefaultAsync(t => t.Id == invitation.TenantId, ct)
-            ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found");
-
-        var existingMembership = tenant.Memberships.FirstOrDefault(m => m.UserId == userId);
-
-        if (existingMembership is null)
+        var enabledByThisAcceptance = !wasEnabled;
+        KeycloakTenantRoleMembershipChange? keycloakChange = null;
+        try
         {
-            logger.LogInformation("Creating new membership for user {UserId} in tenant {TenantId}",
-                userId, invitation.TenantId);
-            tenant.AddMembership(userId, invitation.InviteeEmail, invitation.Roles);
-        }
-        else
-        {
-            logger.LogInformation("Updating existing membership for user {UserId} in tenant {TenantId}",
-                userId, invitation.TenantId);
-            existingMembership.UpdateRoles(invitation.Roles);
-        }
+            if (enabledByThisAcceptance)
+            {
+                logger.LogInformation("Enabling user {UserId} for email {Email}", userId, invitation.InviteeEmail);
+                await SetUserEnabledAsync(adminClient, realm, userId, true, ct);
+            }
 
-        await db.SaveChangesAsync(ct);
+            var tenant = await db.Tenants
+                .Include(t => t.Memberships)
+                .FirstOrDefaultAsync(t => t.Id == invitation.TenantId, ct)
+                ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found");
+
+            var existingMembership = tenant.Memberships.FirstOrDefault(m => m.UserId == userId);
+
+            // This changes only /tenants/{tenantId}/* leaf groups, preserving every other tenant.
+            keycloakChange = await tenantGroups.ReplaceUserTenantRoleGroupsAsync(
+                userId, invitation.TenantId, roles, ct);
+
+            // This can still fail after the earlier guard (for example, expiry at the boundary).
+            // It remains inside the compensation scope for all Keycloak mutations above.
+            invitation.Accept();
+            if (existingMembership is null)
+            {
+                logger.LogInformation("Creating new membership for user {UserId} in tenant {TenantId}",
+                    userId, invitation.TenantId);
+                tenant.AddMembership(userId, invitation.InviteeEmail, roles);
+            }
+            else
+            {
+                logger.LogInformation("Updating existing membership for user {UserId} in tenant {TenantId}",
+                    userId, invitation.TenantId);
+                tenant.UpdateMembershipRoles(userId, roles);
+            }
+
+            await db.SaveChangesAsync(ct);
+        }
+        catch (Exception acceptanceException)
+        {
+            logger.LogError(acceptanceException,
+                "Invitation acceptance failed after Keycloak mutation; restoring Keycloak state. InvitationId={InvitationId}, UserId={UserId}, TenantId={TenantId}",
+                invitation.Id, userId, invitation.TenantId);
+            using var compensationTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            await CompensateKeycloakStateOrThrowAsync(
+                adminClient, realm, userId, invitation.TenantId, keycloakChange,
+                wasEnabled, enabledByThisAcceptance, acceptanceException, compensationTimeout.Token);
+            throw new InvalidOperationException("Keycloak compensation returned unexpectedly.");
+        }
 
         logger.LogInformation("Invitation accepted. InvitationId={InvitationId}, UserId={UserId}, TenantId={TenantId}",
             invitation.Id, userId, invitation.TenantId);
+    }
+
+    private static async Task SetUserEnabledAsync(
+        HttpClient adminClient, string realm, string userId, bool enabled, CancellationToken ct)
+    {
+        using var response = await adminClient.PutAsJsonAsync(
+            $"/admin/realms/{realm}/users/{Uri.EscapeDataString(userId)}",
+            new { enabled }, ct);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task CompensateKeycloakStateOrThrowAsync(
+        HttpClient adminClient,
+        string realm,
+        string userId,
+        Guid tenantId,
+        KeycloakTenantRoleMembershipChange? keycloakChange,
+        bool wasEnabled,
+        bool enabledByThisAcceptance,
+        Exception originalException,
+        CancellationToken ct)
+    {
+        var failures = new List<Exception> { originalException };
+        if (keycloakChange is not null)
+        {
+            try
+            {
+                await tenantGroups.ReplaceUserTenantRoleGroupsAsync(
+                    userId, tenantId, keycloakChange.PreviousRoles, ct);
+            }
+            catch (Exception compensationException)
+            {
+                logger.LogCritical(compensationException,
+                    "Restoring Keycloak tenant role groups failed after invitation acceptance failure. UserId={UserId}, TenantId={TenantId}",
+                    userId, tenantId);
+                failures.Add(compensationException);
+            }
+        }
+
+        if (enabledByThisAcceptance)
+        {
+            try
+            {
+                await SetUserEnabledAsync(adminClient, realm, userId, wasEnabled, ct);
+            }
+            catch (Exception compensationException)
+            {
+                logger.LogCritical(compensationException,
+                    "Restoring the Keycloak enabled state failed after invitation acceptance failure. UserId={UserId}",
+                    userId);
+                failures.Add(compensationException);
+            }
+        }
+
+        if (failures.Count > 1)
+        {
+            throw new AggregateException(failures);
+        }
+
+        throw originalException;
     }
 }

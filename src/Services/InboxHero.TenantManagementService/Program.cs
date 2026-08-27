@@ -32,6 +32,10 @@ builder.Services.AddHttpClient("keycloak-admin", (sp, client) =>
 })
 .AddHttpMessageHandler<KeycloakAdminTokenHandler>();
 
+builder.Services.AddScoped<IKeycloakTenantGroupAdministration, KeycloakTenantGroupAdministration>();
+builder.Services.AddScoped<ITenantMembershipOperationLock, SqlTenantMembershipOperationLock>();
+builder.Services.AddScoped<IKeycloakShadowUserProvisioningLock, SqlKeycloakShadowUserProvisioningLock>();
+
 // SQL Server DbContext
 builder.Services.AddDbContextPool<TenantManagementDbContext>((sp, options) =>
 {

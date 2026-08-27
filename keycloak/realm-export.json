@@ -65,17 +65,67 @@
   },
   "groups": [
     {
-      "id": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
-      "name": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
-      "path": "/08fa3a83-ceec-411c-90f8-fff7b98f27af",
-      "attributes": {
-        "displayName": [
-          "Development Tenant"
-        ]
-      },
+      "name": "tenants",
+      "path": "/tenants",
+      "attributes": {},
       "realmRoles": [],
       "clientRoles": {},
-      "subGroups": []
+      "subGroups": [
+        {
+          "id": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
+          "name": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
+          "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af",
+          "attributes": {
+            "displayName": [
+              "Development Tenant"
+            ]
+          },
+          "realmRoles": [],
+          "clientRoles": {},
+          "subGroups": [
+            {
+              "name": "TenantOwner",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            },
+            {
+              "name": "CampaignManager",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/CampaignManager",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            },
+            {
+              "name": "TemplateDesigner",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TemplateDesigner",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            },
+            {
+              "name": "ContactManager",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/ContactManager",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            },
+            {
+              "name": "Analyst",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/Analyst",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "defaultRole": {
@@ -166,13 +216,8 @@
       ],
       "clientRoles": {},
       "groups": [
-        "/08fa3a83-ceec-411c-90f8-fff7b98f27af"
-      ],
-      "attributes": {
-        "membershipRoles": [
-          "{\"tid\":\"08fa3a83-ceec-411c-90f8-fff7b98f27af\",\"roles\":[\"TenantOwner\"]}"
-        ]
-      }
+        "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner"
+      ]
     },
     {
       "totp": false,
@@ -393,13 +438,13 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "bearerOnly": false,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": true
     }
   ],
   "clientScopes": [
     {
       "name": "memberships",
-      "description": "Custom scope that includes tenant memberships with roles in the JWT",
+      "description": "Emits full tenant role group paths in the groups access-token claim",
       "protocol": "openid-connect",
       "attributes": {
         "include.in.token.scope": "true",
@@ -414,27 +459,12 @@
           "protocolMapper": "oidc-group-membership-mapper",
           "consentRequired": false,
           "config": {
-            "full.path": "false",
+            "full.path": "true",
             "id.token.claim": "true",
             "access.token.claim": "true",
             "claim.name": "groups",
-            "userinfo.token.claim": "true"
-          }
-        },
-        {
-          "name": "memberships-script-mapper",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "consentRequired": false,
-          "config": {
-            "userinfo.token.claim": "true",
-            "user.attribute": "membershipRoles",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "claim.name": "memberships",
-            "jsonType.label": "JSON",
             "multivalued": "true",
-            "aggregate.attrs": "false"
+            "userinfo.token.claim": "true"
           }
         }
       ]

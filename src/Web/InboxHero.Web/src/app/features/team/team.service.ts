@@ -1,7 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { TeamMember, InviteMemberRequest } from './models/team-member.model';
+import {
+  AssignableTenantRole,
+  InviteMemberRequest,
+  TeamMember,
+  UpdateMemberRolesRequest
+} from './models/team-member.model';
 
 @Injectable({
   providedIn: 'root'
@@ -14,7 +19,7 @@ export class TeamService {
     return this.http.get<TeamMember[]>(`${this.baseUrl}/tenants/${tenantId}/members`);
   }
 
-  inviteMember(tenantId: string, email: string, roles: string[]): Observable<string> {
+  inviteMember(tenantId: string, email: string, roles: AssignableTenantRole[]): Observable<string> {
     const request: InviteMemberRequest = {
       inviteeEmail: email,
       roles
@@ -25,5 +30,17 @@ export class TeamService {
 
   removeMember(tenantId: string, userId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/tenants/${tenantId}/members/${userId}`);
+  }
+
+  updateMemberRoles(
+    tenantId: string,
+    userId: string,
+    roles: AssignableTenantRole[]
+  ): Observable<void> {
+    const request: UpdateMemberRolesRequest = { roles };
+    return this.http.put<void>(
+      `${this.baseUrl}/tenants/${tenantId}/members/${userId}/roles`,
+      request
+    );
   }
 }

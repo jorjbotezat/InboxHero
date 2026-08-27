@@ -10,6 +10,7 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces<CreateInvitationResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesValidationProblem()
             .WithTags("Invitations")
             .WithName(nameof(CreateInvitationEndpoint))
@@ -35,7 +36,18 @@ public sealed class CreateInvitationEndpoint : IEndpoint
             InviteeEmail: request.InviteeEmail,
             Roles: request.Roles);
 
-        var result = await sender.Send(command, ct);
+        CreateInvitationResponse result;
+        try
+        {
+            result = await sender.Send(command, ct);
+        }
+        catch (KeycloakShadowUserProvisioningException)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status502BadGateway,
+                title: "Invitation account provisioning failed",
+                detail: "The invitation was not created because the account could not be provisioned.");
+        }
 
         return TypedResults.Created((string?)null, result);
     }

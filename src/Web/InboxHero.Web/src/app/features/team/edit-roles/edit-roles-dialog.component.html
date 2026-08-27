@@ -1,0 +1,30 @@
+<h2 mat-dialog-title>Edit roles</h2>
+
+<mat-dialog-content>
+  <p>Choose the roles for {{ member.userEmail }}.</p>
+
+  <div class="roles-checkboxes" role="group" aria-label="Tenant roles">
+    @for (role of roleOptions(); track role.value) {
+      <mat-checkbox
+        [checked]="role.selected"
+        [disabled]="isSubmitting()"
+        (change)="toggleRole(role)">
+        {{ role.label }}
+      </mat-checkbox>
+    }
+  </div>
+
+  @if (validationError(); as error) {
+    <p class="error-message" role="alert">{{ error }}</p>
+  }
+  @if (requestError(); as error) {
+    <p class="error-message" role="alert">{{ error }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()" [disabled]="isSubmitting()">Cancel</button>
+  <button mat-raised-button color="primary" (click)="submit()" [disabled]="!canSubmit()">
+    Save roles
+  </button>
+</mat-dialog-actions>

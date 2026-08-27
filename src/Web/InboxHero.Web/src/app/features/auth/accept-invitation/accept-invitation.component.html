@@ -1,0 +1,34 @@
+<main class="accept-invitation-container">
+  <mat-card class="accept-invitation-card">
+    <mat-card-content>
+      <mat-icon class="invitation-icon">mail</mat-icon>
+      <h1>Join InboxHero</h1>
+
+      @if (!token()) {
+        <p>This invitation link is missing its token. Ask your workspace owner for a new invitation.</p>
+      } @else if (isAccepted()) {
+        <p>Your invitation has been accepted. Sign in to access your workspace.</p>
+        <button mat-raised-button color="primary" (click)="signIn()">Sign In</button>
+      } @else {
+        <p>Accept this invitation to join the workspace.</p>
+
+        @if (hasAcceptanceError()) {
+          <p class="error-message">{{ acceptanceErrorMessage() }}</p>
+        }
+
+        <button
+          mat-raised-button
+          color="primary"
+          [disabled]="isAccepting()"
+          (click)="accept()">
+          @if (isAccepting()) {
+            <mat-spinner diameter="20" />
+            Accepting…
+          } @else {
+            Accept Invitation
+          }
+        </button>
+      }
+    </mat-card-content>
+  </mat-card>
+</main>

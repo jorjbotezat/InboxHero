@@ -6,9 +6,8 @@ This document outlines the design for the InboxHero security layer using **Keycl
 We utilize a **Single Realm** approach to allow users to have a single identity while belonging to multiple tenants.
 
 ### Tenant Mapping
-*   **Groups as Tenants**: Each tenant is represented as a Group in Keycloak (identified by a GUID).
-*   **User Memberships**: Users are added to one or more Tenant Groups.
-*   **Group-Level Roles**: Roles are assigned to users at the group level, defining their permissions *within that specific tenant*.
+*   **Tenant Role Groups**: Assignable roles use the exact Keycloak group path `/tenants/{tenantId}/{role}`.
+*   **User Memberships**: Users are added to one or more leaf tenant role groups.
 
 ## 2. Role-Based Access Control (RBAC)
 
@@ -24,18 +23,20 @@ We utilize a **Single Realm** approach to allow users to have a single identity 
 ## 3. JWT & Token Strategy
 The API Gateway and Services will verify the **Bearer Token** (JWT) provided by Keycloak.
 
-### Custom Claims
-The JWT will be enriched with a `memberships` claim using a Keycloak Protocol Mapper:
+### Group Claims
+The built-in Keycloak Group Membership Mapper emits full paths in a multivalued `groups`
+access-token claim:
 ```json
 {
-  "memberships": [
-    { "tid": "tenant-guid-1", "roles": ["TenantOwner"] },
-    { "tid": "tenant-guid-2", "roles": ["Analyst"] }
+  "groups": [
+    "/tenants/tenant-guid-1/TenantOwner",
+    "/tenants/tenant-guid-2/Analyst"
   ]
 }
 ```
 
-> **Note**: The `memberships` claim shape (`{ tid, roles }[]`) requires a custom script mapper or user-attribute JSON approach. Built-in Keycloak mappers cannot produce this structure directly.
+Only the five assignable tenant roles are parsed from paths for the active tenant.
+`PlatformAdmin` remains a realm role in `realm_access.roles` and is never a tenant role.
 
 ## 4. Request Flow & Validation
 
@@ -66,6 +67,15 @@ Keycloak does not provide a native "Invitation" entity. InboxHero implements thi
 > `ContactManagementApi` owns **marketing contacts** (email recipients).
 > `TenantManagementService` owns **platform users** (people operating InboxHero).
 > These must never share a database or model.
+
+### Tenant Member Role Updates
+
+`PUT /tenant-management/tenants/{tenantId}/members/{userId}/roles` replaces a
+member's roles with one or more of the five assignable tenant roles. The backend
+authorizes the caller and rejects requests whose route tenant does not match the
+active tenant. It updates only the corresponding `/tenants/{tenantId}/{role}`
+Keycloak group memberships; `PlatformAdmin` is a realm role and is not assignable
+through this endpoint.
 
 ### Steps:
 1.  **Trigger**: A `TenantOwner` sends an invitation via the UI → `TenantManagementService` API.

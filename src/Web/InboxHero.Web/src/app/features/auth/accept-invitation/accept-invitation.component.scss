@@ -1,0 +1,34 @@
+.accept-invitation-container {
+  align-items: center;
+  background: linear-gradient(135deg, #1f2937 0%, #0f766e 100%);
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.accept-invitation-card {
+  max-width: 420px;
+  text-align: center;
+  width: 100%;
+}
+
+mat-card-content {
+  padding: 40px;
+}
+
+.invitation-icon {
+  color: #14b8a6;
+  font-size: 48px;
+  height: 48px;
+  width: 48px;
+}
+
+.error-message {
+  color: #b91c1c;
+}
+
+button mat-spinner {
+  display: inline-block;
+  margin-right: 8px;
+}

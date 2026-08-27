@@ -5,9 +5,18 @@ public sealed record GetMembersQuery(Guid TenantId) : IRequest<IReadOnlyList<Ten
 public sealed record TenantMemberResponse(
     Guid Id,
     Guid TenantId,
-    string UserId,
+    string? UserId,
     string UserEmail,
-    string[] Roles);
+    string[] Roles,
+    TenantMemberStatus Status,
+    DateTime? InvitationExpiresAt);
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum TenantMemberStatus
+{
+    Active,
+    Pending
+}
 
 public sealed class GetMembersHandler(
     TenantManagementDbContext db,
@@ -15,19 +24,46 @@ public sealed class GetMembersHandler(
 {
     public async Task<IReadOnlyList<TenantMemberResponse>> Handle(GetMembersQuery request, CancellationToken ct)
     {
+        var now = DateTime.UtcNow;
         var memberships = await db.TenantMemberships
+            .AsNoTracking()
             .Where(m => m.TenantId == request.TenantId)
             .Select(m => new TenantMemberResponse(
                 m.Id,
                 m.TenantId,
                 m.UserId,
                 m.UserEmail,
-                m.Roles))
+                m.Roles,
+                TenantMemberStatus.Active,
+                null))
             .ToListAsync(ct);
 
-        logger.LogInformation("Retrieved {Count} members for tenant {TenantId}",
-            memberships.Count, request.TenantId);
+        var pendingInvitations = await db.Invitations
+            .AsNoTracking()
+            .Where(i => i.TenantId == request.TenantId &&
+                        i.ConsumedAt == null &&
+                        i.RevokedAt == null &&
+                        i.ExpiresAt > now)
+            .Select(i => new TenantMemberResponse(
+                i.Id,
+                i.TenantId,
+                null,
+                i.InviteeEmail,
+                i.Roles,
+                TenantMemberStatus.Pending,
+                i.ExpiresAt))
+            .ToListAsync(ct);
 
-        return memberships;
+        var members = memberships
+            .Concat(pendingInvitations)
+            .OrderBy(member => member.UserEmail)
+            .ThenBy(member => member.Status)
+            .ToArray();
+
+        logger.LogInformation(
+            "Retrieved {ActiveCount} active members and {PendingInvitationCount} pending invitations for tenant {TenantId}",
+            memberships.Count, pendingInvitations.Count, request.TenantId);
+
+        return members;
     }
 }

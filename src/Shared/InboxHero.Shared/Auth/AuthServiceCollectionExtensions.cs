@@ -41,7 +41,9 @@ public static class AuthServiceCollectionExtensions
                     InboxHeroRoles.TenantOwner)))
             
             .AddPolicy(InboxHeroPolicies.RequiresTemplateDesigner, policy =>
-                policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.TemplateDesigner)))
+                policy.AddRequirements(new TenantRoleRequirement(
+                    InboxHeroRoles.TemplateDesigner,
+                    InboxHeroRoles.TenantOwner)))
             
             // Analytics - TenantOwner can view all analytics
             .AddPolicy(InboxHeroPolicies.RequiresAnalystOrTenantOwner, policy =>

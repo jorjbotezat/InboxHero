@@ -13,7 +13,7 @@ public sealed class GetMembersEndpoint : IEndpoint
             .WithTags("Tenants")
             .WithName(nameof(GetMembersEndpoint))
             .WithSummary("Get tenant members")
-            .WithDescription("Returns all members of a tenant with their roles");
+            .WithDescription("Returns active members and unexpired pending invitations for a tenant with their roles");
     }
 
     private static async Task<IResult> HandleAsync(

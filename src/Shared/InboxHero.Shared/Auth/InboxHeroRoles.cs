@@ -61,8 +61,8 @@ public static class InboxHeroPolicies
     public const string RequiresCampaignManagerOrTenantOwner = "RequiresCampaignManagerOrTenantOwner";
 
     /// <summary>
-    /// Requires the user to have the TemplateDesigner role for the current tenant.
-    /// Template design is a specialized role that TenantOwner does NOT automatically inherit.
+    /// Requires the user to have either TemplateDesigner OR TenantOwner for the current tenant.
+    /// TenantOwner can manage all templates in their tenant.
     /// </summary>
     public const string RequiresTemplateDesigner = "RequiresTemplateDesigner";
 

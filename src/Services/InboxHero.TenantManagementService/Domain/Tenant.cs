@@ -45,4 +45,15 @@ public sealed class Tenant : AuditableEntity, IAggregateRoot
         _memberships.Add(membership);
         return membership;
     }
+
+    /// <summary>
+    /// Updates roles for a membership through the aggregate boundary.
+    /// </summary>
+    public void UpdateMembershipRoles(string userId, IReadOnlyList<string> roles)
+    {
+        var membership = _memberships.FirstOrDefault(m => m.UserId == userId)
+            ?? throw new NotFoundException($"Membership for user {userId} in tenant {Id} not found");
+
+        membership.UpdateRoles([.. roles]);
+    }
 }

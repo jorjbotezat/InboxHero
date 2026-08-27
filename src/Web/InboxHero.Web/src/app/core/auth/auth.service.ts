@@ -6,7 +6,77 @@ import { AUTH_CONFIG_ID } from './auth.config';
 
 export interface MembershipClaim {
   tid: string;
-  roles: string[];
+  roles: TenantRole[];
+}
+
+export type TenantRole =
+  | 'TenantOwner'
+  | 'CampaignManager'
+  | 'TemplateDesigner'
+  | 'ContactManager'
+  | 'Analyst';
+
+const TENANT_ROLES: readonly TenantRole[] = [
+  'TenantOwner',
+  'CampaignManager',
+  'TemplateDesigner',
+  'ContactManager',
+  'Analyst'
+];
+
+interface AccessTokenClaims {
+  groups?: unknown;
+  realm_access?: {
+    roles?: unknown;
+  };
+}
+
+/**
+ * Extracts tenant memberships from the Keycloak group membership mapper's
+ * `/tenants/{tenantId}/{role}` paths. Only assignable tenant roles are accepted.
+ */
+export function parseTenantMemberships(groups: unknown): MembershipClaim[] {
+  if (!Array.isArray(groups)) {
+    return [];
+  }
+
+  const memberships = new Map<string, Set<TenantRole>>();
+
+  for (const group of groups) {
+    if (typeof group !== 'string') {
+      continue;
+    }
+
+    const segments = group.split('/');
+    if (
+      segments.length !== 4 ||
+      segments[0] !== '' ||
+      segments[1] !== 'tenants' ||
+      !isPathSegment(segments[2]) ||
+      !isTenantRole(segments[3])
+    ) {
+      continue;
+    }
+
+    const tenantId = segments[2];
+    const role = segments[3];
+    const roles = memberships.get(tenantId) ?? new Set<TenantRole>();
+    roles.add(role);
+    memberships.set(tenantId, roles);
+  }
+
+  return Array.from(memberships, ([tid, roles]) => ({
+    tid,
+    roles: Array.from(roles)
+  }));
+}
+
+function isPathSegment(value: string): boolean {
+  return value.length > 0 && value.trim() === value;
+}
+
+function isTenantRole(value: string): value is TenantRole {
+  return TENANT_ROLES.some(role => role === value);
 }
 
 @Injectable({ providedIn: 'root' })
@@ -41,13 +111,15 @@ export class AuthService {
     return this._accessToken$.getValue();
   }
 
-  private getAccessTokenClaims(): Record<string, any> {
+  private getAccessTokenClaims(): AccessTokenClaims {
     const token = this.getAccessToken();
     if (!token) return {};
     try {
       const payload = token.split('.')[1];
+      if (!payload) return {};
       const decoded = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
-      return JSON.parse(decoded);
+      const claims: unknown = JSON.parse(decoded);
+      return isAccessTokenClaims(claims) ? claims : {};
     } catch {
       return {};
     }
@@ -63,8 +135,7 @@ export class AuthService {
   }
 
   getMemberships(): MembershipClaim[] {
-    const userData = this.oidc.getUserData(AUTH_CONFIG_ID) as any;
-    return userData?.memberships ?? [];
+    return parseTenantMemberships(this.getAccessTokenClaims().groups);
   }
 
   currentTenantId(): string | null {
@@ -77,18 +148,28 @@ export class AuthService {
   }
 
   hasRole(role: string): boolean {
-    // realm_access.roles is in the ACCESS token, not the ID token / userData
     const claims = this.getAccessTokenClaims();
-    const realmRoles: string[] = (claims['realm_access'] as any)?.roles ?? [];
-    if (realmRoles.some(r => r.toLowerCase() === role.toLowerCase())) {
-      return true;
+    if (role.toLowerCase() === 'platformadmin') {
+      return getRealmRoles(claims).some(realmRole =>
+        realmRole.toLowerCase() === 'platformadmin'
+      );
     }
 
-    // Then check tenant-scoped roles from memberships
     const tenantId = this.currentTenantId();
     if (!tenantId) return false;
     const memberships = this.getMemberships();
     const membership = memberships.find(m => m.tid === tenantId);
     return membership?.roles.some(r => r.toLowerCase() === role.toLowerCase()) ?? false;
   }
+}
+
+function isAccessTokenClaims(value: unknown): value is AccessTokenClaims {
+  return typeof value === 'object' && value !== null;
+}
+
+function getRealmRoles(claims: AccessTokenClaims): string[] {
+  const roles = claims.realm_access?.roles;
+  return Array.isArray(roles)
+    ? roles.filter((role): role is string => typeof role === 'string')
+    : [];
 }

@@ -27,7 +27,7 @@ public sealed class Invitation
     public bool IsRevoked => RevokedAt.HasValue;
     public bool IsValid => !IsExpired && !IsConsumed && !IsRevoked;
 
-    public void Accept()
+    public void EnsureCanBeAccepted()
     {
         if (IsConsumed)
         {
@@ -43,7 +43,11 @@ public sealed class Invitation
         {
             throw new BadRequestException("Invitation has expired.");
         }
+    }
 
+    public void Accept()
+    {
+        EnsureCanBeAccepted();
         ConsumedAt = DateTime.UtcNow;
     }
 

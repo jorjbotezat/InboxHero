@@ -1,4 +1,5 @@
 import { Component, inject, signal, computed } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,11 +9,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { TeamService } from '../team.service';
+import { AssignableTenantRole } from '../models/team-member.model';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/services/notification.service';
 
 interface RoleOption {
-  value: string;
+  value: AssignableTenantRole;
   label: string;
   selected: boolean;
 }
@@ -43,6 +45,7 @@ export class InviteMemberDialogComponent {
   form = this.fb.group({
     email: ['', [Validators.required, Validators.email]]
   });
+  private formStatus = toSignal(this.form.statusChanges, { initialValue: this.form.status });
 
   roleOptions = signal<RoleOption[]>([
     { value: 'CampaignManager', label: 'Campaign Manager', selected: false },
@@ -55,12 +58,12 @@ export class InviteMemberDialogComponent {
   invitationUrl = signal<string | null>(null);
   isSubmitting = signal(false);
 
-  selectedRoles = computed(() => 
+  selectedRoles = computed<AssignableTenantRole[]>(() =>
     this.roleOptions().filter(r => r.selected).map(r => r.value)
   );
 
   canSubmit = computed(() => 
-    this.form.valid && this.selectedRoles().length > 0 && !this.isSubmitting()
+    this.formStatus() === 'VALID' && this.selectedRoles().length > 0 && !this.isSubmitting()
   );
 
   toggleRole(role: RoleOption): void {

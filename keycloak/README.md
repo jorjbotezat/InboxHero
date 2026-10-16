@@ -10,6 +10,9 @@ This directory contains the Keycloak realm export for InboxHero development.
 
 The realm is automatically imported when Keycloak starts via .NET Aspire AppHost orchestration.
 
+> The import runs only when Keycloak initializes a new data volume. Existing persistent
+> realms are not updated from `realm-export.json`.
+
 ### Configuration Summary
 
 | Setting | Value |
@@ -44,9 +47,9 @@ The realm is automatically imported when Keycloak starts via .NET Aspire AppHost
 - **`PlatformAdmin`**: Global administrator with access to all tenants and system-wide operations. Checked via `realm_access.roles` JWT claim.
 - **`default-roles-inboxhero`**: Default composite role assigned to all users.
 
-#### Tenant-Scoped Roles (Client Roles)
+#### Tenant-Scoped Roles
 
-Tenant-scoped roles are assigned at the **group level** (each group represents a tenant):
+Tenant-scoped roles are represented by the final segment of a tenant role group:
 
 - `TenantOwner` — Full control over the tenant, including user management
 - `CampaignManager` — Create, design, and launch campaigns
@@ -54,49 +57,61 @@ Tenant-scoped roles are assigned at the **group level** (each group represents a
 - `ContactManager` — Import and manage contact lists
 - `Analyst` — Read-only access to dashboards and reports
 
-> **Note**: Tenant roles are defined but must be manually created as **client roles** in the Keycloak Admin UI or provisioned via the Keycloak Admin API by `TenantManagementService`.
-
 ### Groups (Tenants)
 
-Each tenant is represented as a Keycloak Group. The group **name** is set to the tenant GUID; the group **ID** is assigned by Keycloak internally.
+Tenant roles use the exact hierarchical group path `/tenants/{tenantId}/{role}`. Add a
+user to one or more leaf role groups; do not use user attributes for tenant roles.
 
 **Pre-seeded Development Tenant:**
 
-- **Group Name**: `08fa3a83-ceec-411c-90f8-fff7b98f27af` (tenant GUID)
+- **Tenant Role Group**: `/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner`
 - **Display Name**: `Development Tenant` (via `displayName` attribute)
 
-Users are added to tenant groups to grant them access to that tenant. Roles are assigned at the group level.
+The built-in Keycloak Group Membership Mapper emits these full paths as a multivalued
+`groups` access-token claim.
 
 ### Client Scope: `memberships`
 
-The `memberships` scope injects tenant membership information into the JWT.
+The `memberships` scope injects full tenant role group paths into the `groups` JWT claim.
 
 **Expected JWT Claim Shape:**
 
 ```json
 {
-  "memberships": [
-    { "tid": "08fa3a83-ceec-411c-90f8-fff7b98f27af", "roles": ["TenantOwner"] }
+  "groups": [
+    "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner"
   ]
 }
 ```
 
-#### ⚠️ **CAVEAT: Custom Mapper Required**
+The realm export uses only Keycloak's built-in Group Membership Mapper with
+`full.path=true` and `multivalued=true`; no custom user-attribute mapper is used.
 
-Keycloak's built-in mappers **cannot produce the `{ tid, roles }[]` structure** required by InboxHero's `TenantMiddleware`.
+### Migrating Persistent Realms
 
-The realm export includes:
+Before deploying this group-based authorization model to an existing realm, create the
+`/tenants/{tenantId}/{role}` hierarchy, move every user to its appropriate leaf role
+groups, and configure the Group Membership Mapper to emit full paths into the `groups`
+access-token claim. The services temporarily accept the prior `memberships` claim only
+when no valid group role path is present; valid group claims are authoritative and are
+never combined with legacy roles.
 
-1. **`memberships-mapper`** (Group Membership Mapper) — Maps group paths to a `groups` claim (basic fallback)
-2. **`memberships-script-mapper`** (User Attribute Mapper) — Reads a `membershipRoles` user attribute containing JSON-serialized membership data
+For local development, either perform that migration in the Keycloak Admin UI or stop
+Aspire and remove the specific persistent Keycloak volume before restarting. Do not
+remove shared Docker volumes.
 
-**Production Implementation Options:**
+### Keycloak Admin Client Secret
 
-- **Option 1 (Recommended)**: Use a **JavaScript Protocol Mapper** (requires `--features=scripts` on Keycloak startup)
-- **Option 2**: Store pre-computed membership JSON in user attributes and update via Keycloak Admin API
-- **Option 3**: Custom Keycloak SPI extension
+The AppHost requires the `keycloak-admin-client-secret` secret parameter for
+Tenant Management. Configure it outside source control, for example with:
 
-For implementation details, see [`docs/auth-architecture.md`](../docs/auth-architecture.md).
+```bash
+dotnet user-secrets set "Parameters:keycloak-admin-client-secret" "<secret>" \
+  --project src/Aspire/InboxHero.AppHost
+```
+
+Use a deployment secret provider for non-development environments and rotate the
+Keycloak client secret independently of application configuration.
 
 ### Seed Users
 
@@ -105,18 +120,7 @@ Pre-configured users for local development:
 | Username | Email | Password | Roles | Tenant Membership |
 |----------|-------|----------|-------|-------------------|
 | `admin` | `admin@inboxhero.local` | `Admin1234!` | `PlatformAdmin` | None (global access) |
-| `owner` | `owner@inboxhero.local` | `Owner1234!` | None | `08fa3a83-ceec-411c-90f8-fff7b98f27af` (Development Tenant) with `TenantOwner` role |
-
-**User `owner`** has a `membershipRoles` attribute containing:
-
-```json
-{
-  "tid": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
-  "roles": ["TenantOwner"]
-}
-```
-
-This is mapped to the `memberships` claim in the JWT.
+| `owner` | `owner@inboxhero.local` | `Owner1234!` | None | `/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner` |
 
 > ⚠️ **Security Note**: These are **development credentials only**. Never use these passwords in production.
 

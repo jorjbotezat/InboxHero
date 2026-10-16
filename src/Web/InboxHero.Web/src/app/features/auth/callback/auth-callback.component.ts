@@ -25,6 +25,13 @@ export class AuthCallbackComponent implements OnInit {
         const memberships = this.authService.getMemberships();
 
         if (isAuthenticated) {
+          const postLoginReturnUrl = this.authService.consumePostLoginReturnUrl();
+
+          if (postLoginReturnUrl) {
+            this.router.navigateByUrl(postLoginReturnUrl);
+            return;
+          }
+
           // PlatformAdmins have no tenant memberships — route them directly to home
           if (isPlatformAdmin) {
             this.router.navigate(['/']);

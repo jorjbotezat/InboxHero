@@ -29,7 +29,6 @@ public static class KeycloakExtensions
         IResourceBuilder<KeycloakResource> keycloak)
         where TResource : IResourceWithEnvironment
     {
-        return builder
-            .WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"));
+        return builder.WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"));
     }
 }

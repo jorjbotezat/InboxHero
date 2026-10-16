@@ -7,13 +7,15 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
+import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TeamService } from '../team.service';
-import { TeamMember } from '../models/team-member.model';
+import { TeamMember, TeamInvitation, GetMembersResponse } from '../models/team-member.model';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { InviteMemberDialogComponent } from '../invite/invite-member-dialog.component';
+import { EditRolesDialogComponent, EditRolesDialogData } from '../edit-roles/edit-roles-dialog.component';
 
 @Component({
   selector: 'app-team-list',
@@ -25,7 +27,8 @@ import { InviteMemberDialogComponent } from '../invite/invite-member-dialog.comp
     MatCardModule,
     MatProgressSpinnerModule,
     MatChipsModule,
-    MatTooltipModule
+    MatTooltipModule,
+    DatePipe
   ],
   templateUrl: './team-list.component.html',
   styleUrl: './team-list.component.scss'
@@ -38,14 +41,23 @@ export class TeamListComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   members = signal<TeamMember[]>([]);
+  invitations = signal<TeamInvitation[]>([]);
   isLoading = signal(false);
   isTenantOwner = signal(false);
+  canManageTeam = signal(false);
 
   displayedColumns = ['userEmail', 'roles', 'actions'];
+  invitationColumns = ['inviteeEmail', 'roles', 'expiresAt', 'status', 'actions'];
 
   ngOnInit(): void {
-    this.isTenantOwner.set(this.authService.hasRole('TenantOwner'));
-    if (this.isTenantOwner()) {
+    const isOwner = this.authService.hasRole('TenantOwner');
+    const isAdmin = this.authService.hasRole('PlatformAdmin');
+    const canManage = isOwner || isAdmin;
+
+    this.isTenantOwner.set(isOwner);
+    this.canManageTeam.set(canManage);
+
+    if (canManage) {
       this.loadMembers();
     }
   }
@@ -58,8 +70,9 @@ export class TeamListComponent implements OnInit {
     this.teamService.getMembers(tenantId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (members: TeamMember[]) => {
-          this.members.set(members);
+        next: (response: GetMembersResponse) => {
+          this.members.set(response.members ?? []);
+          this.invitations.set(response.invitations ?? []);
           this.isLoading.set(false);
         },
         error: () => {
@@ -72,6 +85,25 @@ export class TeamListComponent implements OnInit {
   openInviteDialog(): void {
     const dialogRef = this.dialog.open(InviteMemberDialogComponent, {
       width: '500px'
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.loadMembers();
+      }
+    });
+  }
+
+  openEditRolesDialog(member: TeamMember): void {
+    const tenantId = this.authService.currentTenantId();
+    if (!tenantId) return;
+
+    const dialogRef = this.dialog.open(EditRolesDialogComponent, {
+      width: '520px',
+      data: {
+        member,
+        tenantId
+      } as EditRolesDialogData
     });
 
     dialogRef.afterClosed().subscribe(result => {
@@ -102,8 +134,39 @@ export class TeamListComponent implements OnInit {
             this.loadMembers();
             this.notifications.success('Team member removed');
           },
-          error: () => {
-            this.notifications.error('Failed to remove team member');
+          error: (err) => {
+            const detail = err?.error?.detail || err?.error?.title || 'Failed to remove team member';
+            this.notifications.error(detail);
+          }
+        });
+      }
+    });
+  }
+
+  revokeInvitation(invitation: TeamInvitation): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        title: 'Revoke Invitation',
+        message: `Are you sure you want to revoke the invitation for "${invitation.inviteeEmail}"?`,
+        confirmText: 'Revoke',
+        confirmColor: 'warn'
+      } as ConfirmDialogData
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        const tenantId = this.authService.currentTenantId();
+        if (!tenantId) return;
+
+        this.teamService.revokeInvitation(tenantId, invitation.id).subscribe({
+          next: () => {
+            this.loadMembers();
+            this.notifications.success('Invitation revoked');
+          },
+          error: (err) => {
+            const detail = err?.error?.detail || err?.error?.title || 'Failed to revoke invitation';
+            this.notifications.error(detail);
           }
         });
       }

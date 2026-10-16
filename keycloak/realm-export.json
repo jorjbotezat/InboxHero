@@ -65,17 +65,67 @@
   },
   "groups": [
     {
-      "id": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
-      "name": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
-      "path": "/08fa3a83-ceec-411c-90f8-fff7b98f27af",
-      "attributes": {
-        "displayName": [
-          "Development Tenant"
-        ]
-      },
+      "name": "tenants",
+      "path": "/tenants",
+      "attributes": {},
       "realmRoles": [],
       "clientRoles": {},
-      "subGroups": []
+      "subGroups": [
+        {
+          "id": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
+          "name": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
+          "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af",
+          "attributes": {
+            "displayName": [
+              "Development Tenant"
+            ]
+          },
+          "realmRoles": [],
+          "clientRoles": {},
+          "subGroups": [
+            {
+              "name": "TenantOwner",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            },
+            {
+              "name": "CampaignManager",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/CampaignManager",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            },
+            {
+              "name": "TemplateDesigner",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TemplateDesigner",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            },
+            {
+              "name": "ContactManager",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/ContactManager",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            },
+            {
+              "name": "Analyst",
+              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/Analyst",
+              "attributes": {},
+              "realmRoles": [],
+              "clientRoles": {},
+              "subGroups": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "defaultRole": {
@@ -166,13 +216,8 @@
       ],
       "clientRoles": {},
       "groups": [
-        "/08fa3a83-ceec-411c-90f8-fff7b98f27af"
-      ],
-      "attributes": {
-        "membershipRoles": [
-          "{\"tid\":\"08fa3a83-ceec-411c-90f8-fff7b98f27af\",\"roles\":[\"TenantOwner\"]}"
-        ]
-      }
+        "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner"
+      ]
     },
     {
       "totp": false,
@@ -213,10 +258,12 @@
       "clientAuthenticatorType": "client-secret",
       "secret": "",
       "redirectUris": [
-        "http://localhost:4200/*"
+        "http://localhost:4200/*",
+        "https://localhost:4200/*"
       ],
       "webOrigins": [
-        "http://localhost:4200"
+        "http://localhost:4200",
+        "https://localhost:4200"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -230,7 +277,7 @@
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:4200/*",
+        "post.logout.redirect.uris": "http://localhost:4200/*##https://localhost:4200/*",
         "oauth2.device.authorization.grant.enabled": "false",
         "backchannel.logout.revoke.offline.tokens": "false",
         "use.refresh.tokens": "true",
@@ -393,13 +440,13 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "bearerOnly": false,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": true
     }
   ],
   "clientScopes": [
     {
       "name": "memberships",
-      "description": "Custom scope that includes tenant memberships with roles in the JWT",
+      "description": "Emits full tenant role group paths in the groups access-token claim",
       "protocol": "openid-connect",
       "attributes": {
         "include.in.token.scope": "true",
@@ -414,27 +461,12 @@
           "protocolMapper": "oidc-group-membership-mapper",
           "consentRequired": false,
           "config": {
-            "full.path": "false",
+            "full.path": "true",
             "id.token.claim": "true",
             "access.token.claim": "true",
             "claim.name": "groups",
-            "userinfo.token.claim": "true"
-          }
-        },
-        {
-          "name": "memberships-script-mapper",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "consentRequired": false,
-          "config": {
-            "userinfo.token.claim": "true",
-            "user.attribute": "membershipRoles",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "claim.name": "memberships",
-            "jsonType.label": "JSON",
             "multivalued": "true",
-            "aggregate.attrs": "false"
+            "userinfo.token.claim": "true"
           }
         }
       ]
@@ -770,7 +802,15 @@
     "xXSSProtection": "1; mode=block",
     "strictTransportSecurity": "max-age=31536000; includeSubDomains"
   },
-  "smtpServer": {},
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "noreply@inboxhero.local",
+    "fromDisplayName": "InboxHero",
+    "ssl": "false",
+    "starttls": "false",
+    "auth": "false"
+  },
   "eventsEnabled": false,
   "eventsListeners": [
     "jboss-logging"
@@ -919,9 +959,89 @@
   "internationalizationEnabled": false,
   "supportedLocales": [],
   "authenticationFlows": [],
-  "authenticatorConfig": [],
-  "requiredActions": [],
-  "browserFlow": "browser",
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 10,
+      "config": {}
+    },
+    {
+      "alias": "terms_and_conditions",
+      "name": "Terms and Conditions",
+      "providerId": "terms_and_conditions",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 50,
+      "config": {}
+    },
+    {
+      "alias": "delete_account",
+      "name": "Delete Account",
+      "providerId": "delete_account",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 60,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register",
+      "name": "Webauthn Register",
+      "providerId": "webauthn-register",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 70,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register-passwordless",
+      "name": "Webauthn Register Passwordless",
+      "providerId": "webauthn-register-passwordless",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 80,
+      "config": {}
+    },
+    {
+      "alias": "update_user_locale",
+      "name": "Update User Locale",
+      "providerId": "update_user_locale",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 1000,
+      "config": {}
+    }
+  ],
   "registrationFlow": "registration",
   "directGrantFlow": "direct grant",
   "resetCredentialsFlow": "reset credentials",

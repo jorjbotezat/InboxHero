@@ -58,7 +58,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Services", "Services", "{43
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.EngagementProjectionService.Tests", "tests\Services\InboxHero.EngagementProjectionService.Tests\InboxHero.EngagementProjectionService.Tests.csproj", "{96CA5414-119A-4B83-AFF2-128C1E271281}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SharedTests", "SharedTests", "{B3C8407B-82EF-4F58-9D2E-14A2A9B93561}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.Shared.Tests", "tests\Shared\InboxHero.Shared.Tests\InboxHero.Shared.Tests.csproj", "{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.TenantManagementService", "src\Services\InboxHero.TenantManagementService\InboxHero.TenantManagementService.csproj", "{41A2A2E8-CAEE-4D65-8518-4178ACEDD878}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.TenantManagementService.Tests", "tests\Services\InboxHero.TenantManagementService.Tests\InboxHero.TenantManagementService.Tests.csproj", "{C2B9A102-8DF4-406C-81F1-2B76D807572A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -292,6 +298,18 @@ Global
 		{96CA5414-119A-4B83-AFF2-128C1E271281}.Release|x64.Build.0 = Release|Any CPU
 		{96CA5414-119A-4B83-AFF2-128C1E271281}.Release|x86.ActiveCfg = Release|Any CPU
 		{96CA5414-119A-4B83-AFF2-128C1E271281}.Release|x86.Build.0 = Release|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Debug|x64.Build.0 = Debug|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Debug|x86.Build.0 = Debug|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Release|x64.ActiveCfg = Release|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Release|x64.Build.0 = Release|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Release|x86.ActiveCfg = Release|Any CPU
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1}.Release|x86.Build.0 = Release|Any CPU
 		{41A2A2E8-CAEE-4D65-8518-4178ACEDD878}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{41A2A2E8-CAEE-4D65-8518-4178ACEDD878}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{41A2A2E8-CAEE-4D65-8518-4178ACEDD878}.Debug|x64.ActiveCfg = Debug|Any CPU
@@ -304,6 +322,18 @@ Global
 		{41A2A2E8-CAEE-4D65-8518-4178ACEDD878}.Release|x64.Build.0 = Release|Any CPU
 		{41A2A2E8-CAEE-4D65-8518-4178ACEDD878}.Release|x86.ActiveCfg = Release|Any CPU
 		{41A2A2E8-CAEE-4D65-8518-4178ACEDD878}.Release|x86.Build.0 = Release|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Debug|x64.Build.0 = Debug|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Debug|x86.Build.0 = Debug|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Release|x64.ActiveCfg = Release|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Release|x64.Build.0 = Release|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Release|x86.ActiveCfg = Release|Any CPU
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -329,6 +359,9 @@ Global
 		{B77D985E-1454-4650-B706-89BF8C1FB36F} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 		{4353066B-F410-E540-F593-55E469B78A5F} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{96CA5414-119A-4B83-AFF2-128C1E271281} = {4353066B-F410-E540-F593-55E469B78A5F}
+		{C2B9A102-8DF4-406C-81F1-2B76D807572A} = {4353066B-F410-E540-F593-55E469B78A5F}
+		{B3C8407B-82EF-4F58-9D2E-14A2A9B93561} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{E91C9A12-21F3-43D4-9C78-5E24B4DA7BC1} = {B3C8407B-82EF-4F58-9D2E-14A2A9B93561}
 		{41A2A2E8-CAEE-4D65-8518-4178ACEDD878} = {BBC243BB-7493-4B11-B94D-C4043C62D642}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution

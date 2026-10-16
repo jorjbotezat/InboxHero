@@ -1,0 +1,112 @@
+.dialog-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+  padding-bottom: 12px;
+
+  .title-icon {
+    color: #14b8a6;
+  }
+}
+
+.dialog-content {
+  padding-top: 8px;
+  min-width: 440px;
+  max-width: 500px;
+}
+
+.member-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f3f4f6;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+
+  .member-label {
+    font-size: 13px;
+    color: #6b7280;
+    font-weight: 500;
+  }
+
+  .member-email {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+  }
+}
+
+.section-hint {
+  font-size: 13px;
+  color: #4b5563;
+  margin-bottom: 12px;
+}
+
+.roles-selection-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.role-option-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+
+  &:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
+  }
+
+  &.selected {
+    background: #f0fdfa;
+    border-color: #99f6e4;
+  }
+
+  mat-checkbox {
+    margin-top: 2px;
+  }
+}
+
+.role-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  .role-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .role-desc {
+    font-size: 12px;
+    color: #6b7280;
+    line-height: 1.4;
+  }
+}
+
+.validation-error {
+  color: #ef4444;
+  font-size: 13px;
+  margin: 8px 0 0 0;
+}
+
+.dialog-actions {
+  padding: 16px 0 0 0;
+
+  .btn-spinner {
+    display: inline-block;
+    margin-right: 8px;
+  }
+}

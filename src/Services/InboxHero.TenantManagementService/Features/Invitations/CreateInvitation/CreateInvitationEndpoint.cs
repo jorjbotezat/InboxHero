@@ -4,12 +4,15 @@ public sealed class CreateInvitationEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("/tenants/{tenantId:guid}/invitations",
-            async (Guid tenantId, CreateInvitationRequest request, ISender sender, ITenantContext tenantContext, CancellationToken ct) =>
-                await HandleAsync(tenantId, request, sender, tenantContext, ct))
+        app.MapPost("/invitations",
+            async (CreateInvitationRequest request, ISender sender, ITenantContext tenantContext, CancellationToken ct) =>
+                await HandleAsync(request, sender, tenantContext, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces<CreateInvitationResponse>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesValidationProblem()
             .WithTags("Invitations")
             .WithName(nameof(CreateInvitationEndpoint))
@@ -18,26 +21,24 @@ public sealed class CreateInvitationEndpoint : IEndpoint
     }
 
     private static async Task<IResult> HandleAsync(
-        Guid tenantId,
         CreateInvitationRequest request,
         ISender sender,
         ITenantContext tenantContext,
         CancellationToken ct)
     {
-        // Validate route tenantId matches active tenant context
-        if (tenantId != tenantContext.TenantId)
+        if (tenantContext.TenantId == Guid.Empty)
         {
             return TypedResults.Forbid();
         }
 
         var command = new CreateInvitationCommand(
-            TenantId: tenantId,
+            TenantId: tenantContext.TenantId,
             InviteeEmail: request.InviteeEmail,
             Roles: request.Roles);
 
         var result = await sender.Send(command, ct);
 
-        return TypedResults.Created((string?)null, result);
+        return TypedResults.Created($"/api/invitations/{result.Id}", result);
     }
 }
 
@@ -51,9 +52,3 @@ public sealed record CreateInvitationRequest(
     [MinLength(1, ErrorMessage = "At least one role is required")]
     string[] Roles
 );
-
-public sealed record CreateInvitationResponse(
-    Guid InvitationId,
-    string InviteeEmail,
-    DateTime ExpiresAt,
-    string InvitationUrl);

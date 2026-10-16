@@ -1,4 +1,4 @@
-﻿namespace InboxHero.TenantManagementService.Domain;
+namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
 /// Invitation entity for inviting users to tenants.
@@ -21,13 +21,16 @@ public sealed class Invitation
     public DateTime ExpiresAt { get; init; }
     public DateTime? ConsumedAt { get; private set; }
     public DateTime? RevokedAt { get; private set; }
+    public DateTime? PasswordSetupStartedAt { get; private set; }
+    public string? HostedSetupCompletionTokenHash { get; private set; }
+    public DateTime? KeycloakCompletedAt { get; private set; }
 
     public bool IsExpired => DateTime.UtcNow >= ExpiresAt;
     public bool IsConsumed => ConsumedAt.HasValue;
     public bool IsRevoked => RevokedAt.HasValue;
     public bool IsValid => !IsExpired && !IsConsumed && !IsRevoked;
 
-    public void Accept()
+    public void EnsureCanBeAccepted()
     {
         if (IsConsumed)
         {
@@ -43,8 +46,29 @@ public sealed class Invitation
         {
             throw new BadRequestException("Invitation has expired.");
         }
+    }
+
+    public void MarkPasswordSetupStarted(string tokenHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tokenHash);
+        EnsureCanBeAccepted();
+
+        PasswordSetupStartedAt = DateTime.UtcNow;
+        HostedSetupCompletionTokenHash = tokenHash;
+    }
+
+    public void ResetPasswordSetupStarted()
+    {
+        PasswordSetupStartedAt = null;
+        HostedSetupCompletionTokenHash = null;
+    }
+
+    public void Accept()
+    {
+        EnsureCanBeAccepted();
 
         ConsumedAt = DateTime.UtcNow;
+        KeycloakCompletedAt = DateTime.UtcNow;
     }
 
     public void Revoke()
@@ -62,3 +86,4 @@ public sealed class Invitation
         RevokedAt = DateTime.UtcNow;
     }
 }
+

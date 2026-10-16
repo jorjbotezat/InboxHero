@@ -1,51 +1,88 @@
-﻿namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitation;
+namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitation;
 
 public sealed record CreateInvitationCommand(
     Guid TenantId,
     string InviteeEmail,
     string[] Roles) : IRequest<CreateInvitationResponse>;
 
+public sealed record CreateInvitationResponse(
+    Guid Id,
+    string InviteeEmail,
+    DateTime ExpiresAt,
+    string InvitationUrl);
+
 public sealed class CreateInvitationHandler(
     TenantManagementDbContext db,
-    IHttpClientFactory httpClientFactory,
-    IOptions<KeycloakAdminOptions> keycloakOptions,
+    IKeycloakService keycloakService,
+    IInvitationLookup invitationLookup,
     IOptions<TenantManagementOptions> serviceOptions,
     ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, CreateInvitationResponse>
 {
+    private static readonly HashSet<string> AllowedRoles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        InboxHeroRoles.TenantOwner,
+        InboxHeroRoles.CampaignManager,
+        InboxHeroRoles.TemplateDesigner,
+        InboxHeroRoles.ContactManager,
+        InboxHeroRoles.Analyst
+    };
+
     public async Task<CreateInvitationResponse> Handle(CreateInvitationCommand request, CancellationToken ct)
     {
-        var adminClient = httpClientFactory.CreateClient("keycloak-admin");
-        var realm = keycloakOptions.Value.Realm;
-
-        // Check if user exists
-        var usersResponse = await adminClient.GetAsync(
-            $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(request.InviteeEmail)}&exact=true", ct);
-        usersResponse.EnsureSuccessStatusCode();
-        var users = await usersResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
-
-        if (users.Length == 0)
+        if (string.IsNullOrWhiteSpace(request.InviteeEmail))
         {
-            // Create shadow user
-            logger.LogInformation("Creating shadow user for {Email}", request.InviteeEmail);
-            var createResponse = await adminClient.PostAsJsonAsync(
-                $"/admin/realms/{realm}/users",
-                new { email = request.InviteeEmail, enabled = false, emailVerified = false }, ct);
-            createResponse.EnsureSuccessStatusCode();
+            throw new BadRequestException("Invitee email is required.");
         }
 
-        // Generate secure token (raw, returned to caller but never stored)
-        var tokenBytes = RandomNumberGenerator.GetBytes(32);
-        var rawToken = Base64UrlTextEncoder.Encode(tokenBytes);
-        
-        // Hash the token before storing (SHA256)
-        var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
+        var email = request.InviteeEmail.Trim().ToLowerInvariant();
+
+        if (request.Roles == null || request.Roles.Length == 0)
+        {
+            throw new BadRequestException("At least one role is required.");
+        }
+
+        foreach (var role in request.Roles)
+        {
+            if (!AllowedRoles.Contains(role))
+            {
+                throw new BadRequestException($"Invalid role '{role}'. Allowed roles are: {string.Join(", ", AllowedRoles)}.");
+            }
+        }
+
+        var tenantExists = await db.Tenants.AnyAsync(t => t.Id == request.TenantId, ct);
+        if (!tenantExists)
+        {
+            throw new NotFoundException($"Tenant {request.TenantId} not found.");
+        }
+
+        // Check if user is already a member of this tenant
+        var isAlreadyMember = await db.TenantMemberships.AnyAsync(
+            m => m.TenantId == request.TenantId && m.UserEmail == email, ct);
+        if (isAlreadyMember)
+        {
+            throw new ConflictException("User is already a member of this tenant.");
+        }
+
+        // Check if there is an active pending invitation
+        var hasActiveInvite = await invitationLookup.HasActiveInvitationAsync(request.TenantId, email, ct);
+        if (hasActiveInvite)
+        {
+            throw new ConflictException("An active invitation already exists for this email address.");
+        }
+
+        // Ensure shadow user in Keycloak
+        await keycloakService.EnsureUserExistsByEmailAsync(email, ct);
+
+        // Generate 32-byte secure token and hash
+        var rawToken = InvitationTokenHasher.GenerateToken();
+        var tokenHash = InvitationTokenHasher.HashToken(rawToken);
 
         var invitation = new Invitation
         {
             TenantId = request.TenantId,
-            InviteeEmail = request.InviteeEmail,
+            InviteeEmail = email,
             Roles = request.Roles,
-            Token = tokenHash,  // Store hash, not raw token
+            Token = tokenHash,
             ExpiresAt = DateTime.UtcNow.AddHours(72)
         };
 
@@ -55,11 +92,11 @@ public sealed class CreateInvitationHandler(
         logger.LogInformation("Invitation created. InvitationId={InvitationId}, TenantId={TenantId}, Email={Email}",
             invitation.Id, invitation.TenantId, invitation.InviteeEmail);
 
-        var frontendBaseUrl = serviceOptions.Value.FrontendBaseUrl;
+        var frontendBaseUrl = serviceOptions.Value.FrontendBaseUrl.TrimEnd('/');
         var invitationUrl = $"{frontendBaseUrl}/auth/accept-invitation?token={rawToken}";
 
         return new CreateInvitationResponse(
-            InvitationId: invitation.Id,
+            Id: invitation.Id,
             InviteeEmail: invitation.InviteeEmail,
             ExpiresAt: invitation.ExpiresAt,
             InvitationUrl: invitationUrl);

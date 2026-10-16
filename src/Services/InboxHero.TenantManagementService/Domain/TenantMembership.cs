@@ -6,7 +6,7 @@ namespace InboxHero.TenantManagementService.Domain;
 /// </summary>
 public sealed class TenantMembership
 {
-    public Guid Id { get; init; } = Guid.NewGuid();
+    public Guid Id { get; init; }
     public Guid TenantId { get; init; }
     public string UserId { get; init; } = string.Empty;
     public string UserEmail { get; init; } = string.Empty;
@@ -23,7 +23,7 @@ public sealed class TenantMembership
         {
             TenantId = tenantId,
             UserId = userId,
-            UserEmail = userEmail,
+            UserEmail = userEmail.Trim().ToLowerInvariant(),
             Roles = roles
         };
     }
@@ -41,7 +41,7 @@ public sealed class TenantMembership
             Id = id,
             TenantId = tenantId,
             UserId = userId,
-            UserEmail = userEmail,
+            UserEmail = userEmail.Trim().ToLowerInvariant(),
             Roles = roles
         };
     }

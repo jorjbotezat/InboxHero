@@ -8,12 +8,12 @@ public sealed class GetMembersEndpoint : IEndpoint
             async (Guid tenantId, ISender sender, ITenantContext tenantContext, CancellationToken ct) =>
                 await HandleAsync(tenantId, sender, tenantContext, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
-            .Produces<IReadOnlyList<TenantMemberResponse>>(StatusCodes.Status200OK)
+            .Produces<GetMembersResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithTags("Tenants")
             .WithName(nameof(GetMembersEndpoint))
             .WithSummary("Get tenant members")
-            .WithDescription("Returns all members of a tenant with their roles");
+            .WithDescription("Returns all active members and pending/expired invitations for a tenant");
     }
 
     private static async Task<IResult> HandleAsync(
@@ -22,14 +22,14 @@ public sealed class GetMembersEndpoint : IEndpoint
         ITenantContext tenantContext,
         CancellationToken ct)
     {
-        // Validate route tenantId matches active tenant context
-        if (tenantId != tenantContext.TenantId)
+        var isPlatformAdmin = tenantContext.Roles.Contains(InboxHeroRoles.PlatformAdmin);
+        if (tenantId != tenantContext.TenantId && !isPlatformAdmin)
         {
             return TypedResults.Forbid();
         }
 
         var query = new GetMembersQuery(tenantId);
-        var members = await sender.Send(query, ct);
-        return TypedResults.Ok(members);
+        var response = await sender.Send(query, ct);
+        return TypedResults.Ok(response);
     }
 }

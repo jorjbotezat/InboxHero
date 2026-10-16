@@ -1,0 +1,53 @@
+<h2 mat-dialog-title class="dialog-title">
+  <mat-icon class="title-icon">manage_accounts</mat-icon>
+  Edit Member Roles
+</h2>
+
+<mat-dialog-content class="dialog-content">
+  <div class="member-header">
+    <span class="member-label">Team Member:</span>
+    <span class="member-email">{{ data.member.userEmail }}</span>
+  </div>
+
+  <p class="section-hint">Select the workspace roles to assign to this member:</p>
+
+  <div class="roles-selection-list">
+    @for (role of roleOptions(); track role.value) {
+      <div class="role-option-item" [class.selected]="role.selected" (click)="toggleRole(role)">
+        <mat-checkbox
+          [checked]="role.selected"
+          (click)="$event.stopPropagation()"
+          (change)="toggleRole(role)"
+          color="primary">
+        </mat-checkbox>
+        <div class="role-text">
+          <span class="role-name">{{ role.label }}</span>
+          <span class="role-desc">{{ role.description }}</span>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (selectedRoles().length === 0) {
+    <p class="validation-error">At least one role must be selected.</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-button (click)="cancel()" [disabled]="isSubmitting()">
+    Cancel
+  </button>
+  <button
+    mat-raised-button
+    color="primary"
+    (click)="submit()"
+    [disabled]="!canSubmit()">
+    @if (isSubmitting()) {
+      <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
+      <span>Saving...</span>
+    }
+    @if (!isSubmitting()) {
+      <span>Save Changes</span>
+    }
+  </button>
+</mat-dialog-actions>

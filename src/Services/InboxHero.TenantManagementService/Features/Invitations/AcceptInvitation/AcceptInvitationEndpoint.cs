@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
 
 public sealed class AcceptInvitationEndpoint : IEndpoint
@@ -5,31 +7,44 @@ public sealed class AcceptInvitationEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("/invitations/accept",
-            async (AcceptInvitationRequest request, ISender sender, CancellationToken ct) =>
-                await HandleAsync(request, sender, ct))
-            .AllowAnonymous()  // Invitee is not yet authenticated
-            .Produces(StatusCodes.Status200OK)
+            async (AcceptInvitationRequest request, HttpContext httpContext, ISender sender, CancellationToken ct) =>
+                await HandleAsync(request, httpContext, sender, ct))
+            .AllowAnonymous()
+            .Produces<AcceptInvitationResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesValidationProblem()
             .WithTags("Invitations")
             .WithName(nameof(AcceptInvitationEndpoint))
             .WithSummary("Accept an invitation")
-            .WithDescription("Accepts an invitation to join a tenant using the invitation token");
+            .WithDescription("Accepts an invitation to join a tenant using the invitation token or password setup completion token");
     }
 
-    private static async Task<Ok> HandleAsync(
+    private static async Task<IResult> HandleAsync(
         AcceptInvitationRequest request,
+        HttpContext httpContext,
         ISender sender,
         CancellationToken ct)
     {
-        var command = new AcceptInvitationCommand(request.Token);
-        await sender.Send(command, ct);
-        return TypedResults.Ok();
+        string? authenticatedUserId = null;
+        if (httpContext.User.Identity?.IsAuthenticated == true)
+        {
+            authenticatedUserId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? httpContext.User.FindFirstValue("sub");
+        }
+
+        var command = new AcceptInvitationCommand(
+            Token: request.Token,
+            CompletionToken: request.CompletionToken,
+            AuthenticatedUserId: authenticatedUserId);
+
+        var result = await sender.Send(command, ct);
+        return TypedResults.Ok(result);
     }
 }
 
 public sealed record AcceptInvitationRequest(
-    [Required(ErrorMessage = "Token is required")]
-    string Token
+    string? Token,
+    string? CompletionToken
 );

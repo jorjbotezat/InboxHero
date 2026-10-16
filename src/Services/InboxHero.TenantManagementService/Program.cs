@@ -32,6 +32,10 @@ builder.Services.AddHttpClient("keycloak-admin", (sp, client) =>
 })
 .AddHttpMessageHandler<KeycloakAdminTokenHandler>();
 
+// Keycloak & Invitation infrastructure services
+builder.Services.AddScoped<IKeycloakService, KeycloakService>();
+builder.Services.AddScoped<IInvitationLookup, InvitationLookup>();
+
 // SQL Server DbContext
 builder.Services.AddDbContextPool<TenantManagementDbContext>((sp, options) =>
 {

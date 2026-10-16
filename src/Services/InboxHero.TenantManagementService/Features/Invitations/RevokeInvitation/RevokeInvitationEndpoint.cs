@@ -4,34 +4,34 @@ public sealed class RevokeInvitationEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapDelete("/tenants/{tenantId:guid}/invitations/{invitationId:guid}",
-            async (Guid tenantId, Guid invitationId, ISender sender, ITenantContext tenantContext, CancellationToken ct) =>
-                await HandleAsync(tenantId, invitationId, sender, tenantContext, ct))
+        app.MapPost("/invitations/{id:guid}/revoke",
+            async (Guid id, ISender sender, ITenantContext tenantContext, CancellationToken ct) =>
+                await HandleAsync(id, sender, tenantContext, ct))
             .RequireAuthorization(InboxHeroPolicies.RequiresTenantOwner)
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithTags("Invitations")
             .WithName(nameof(RevokeInvitationEndpoint))
             .WithSummary("Revoke an invitation")
-            .WithDescription("Revokes a pending invitation");
+            .WithDescription("Revokes a pending invitation for the active tenant");
     }
 
     private static async Task<IResult> HandleAsync(
-        Guid tenantId,
-        Guid invitationId,
+        Guid id,
         ISender sender,
         ITenantContext tenantContext,
         CancellationToken ct)
     {
-        // Validate route tenantId matches active tenant context
-        if (tenantId != tenantContext.TenantId)
+        var isPlatformAdmin = tenantContext.Roles.Contains(InboxHeroRoles.PlatformAdmin);
+        if (tenantContext.TenantId == Guid.Empty && !isPlatformAdmin)
         {
             return TypedResults.Forbid();
         }
 
-        var command = new RevokeInvitationCommand(tenantId, invitationId);
+        var command = new RevokeInvitationCommand(id, tenantContext.TenantId, isPlatformAdmin);
         await sender.Send(command, ct);
         return TypedResults.NoContent();
     }

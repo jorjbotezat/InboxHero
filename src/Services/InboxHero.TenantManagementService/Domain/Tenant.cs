@@ -41,8 +41,65 @@ public sealed class Tenant : AuditableEntity, IAggregateRoot
     /// </summary>
     public TenantMembership AddMembership(string userId, string email, IReadOnlyList<string> roles)
     {
-        var membership = TenantMembership.Create(Id, userId, email, [..roles]);
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+        var membership = TenantMembership.Create(Id, userId, email.Trim().ToLowerInvariant(), [..roles]);
         _memberships.Add(membership);
         return membership;
     }
+
+    /// <summary>
+    /// Updates roles for an existing membership within this tenant aggregate boundary.
+    /// Prevents removing the TenantOwner role if this member is the sole owner.
+    /// </summary>
+    public TenantMembership UpdateMembershipRoles(string userId, IReadOnlyList<string> roles)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        var membership = _memberships.FirstOrDefault(m => m.UserId == userId)
+            ?? throw new NotFoundException($"Membership for user {userId} not found in tenant {Id}.");
+
+        var isRemovingOwner = membership.Roles.Contains(InboxHeroRoles.TenantOwner, StringComparer.OrdinalIgnoreCase) &&
+                              !roles.Contains(InboxHeroRoles.TenantOwner, StringComparer.OrdinalIgnoreCase);
+
+        if (isRemovingOwner)
+        {
+            var otherOwnerExists = _memberships.Any(m =>
+                m.UserId != userId &&
+                m.Roles.Contains(InboxHeroRoles.TenantOwner, StringComparer.OrdinalIgnoreCase));
+
+            if (!otherOwnerExists)
+            {
+                throw new BadRequestException("Cannot remove the Tenant Owner role from the last owner of the workspace.");
+            }
+        }
+
+        membership.UpdateRoles([..roles]);
+        return membership;
+    }
+
+    /// <summary>
+    /// Removes a membership from this tenant through the aggregate boundary.
+    /// Prevents removing the sole TenantOwner of the workspace.
+    /// </summary>
+    public TenantMembership RemoveMembership(string userId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        var membership = _memberships.FirstOrDefault(m => m.UserId == userId)
+            ?? throw new NotFoundException($"Membership for user {userId} not found in tenant {Id}.");
+
+        if (membership.Roles.Contains(InboxHeroRoles.TenantOwner, StringComparer.OrdinalIgnoreCase))
+        {
+            var otherOwnerExists = _memberships.Any(m =>
+                m.UserId != userId &&
+                m.Roles.Contains(InboxHeroRoles.TenantOwner, StringComparer.OrdinalIgnoreCase));
+
+            if (!otherOwnerExists)
+            {
+                throw new BadRequestException("Cannot remove the last Tenant Owner of the workspace.");
+            }
+        }
+
+        _memberships.Remove(membership);
+        return membership;
+    }
 }
+

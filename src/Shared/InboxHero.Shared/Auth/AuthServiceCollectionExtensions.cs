@@ -41,16 +41,27 @@ public static class AuthServiceCollectionExtensions
                     InboxHeroRoles.TenantOwner)))
             
             .AddPolicy(InboxHeroPolicies.RequiresTemplateDesigner, policy =>
-                policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.TemplateDesigner)))
+                policy.AddRequirements(new TenantRoleRequirement(
+                    InboxHeroRoles.TemplateDesigner,
+                    InboxHeroRoles.TenantOwner)))
+
+            .AddPolicy(InboxHeroPolicies.RequiresTemplateReader, policy =>
+                policy.AddRequirements(new TenantRoleRequirement(
+                    InboxHeroRoles.TemplateDesigner,
+                    InboxHeroRoles.CampaignManager,
+                    InboxHeroRoles.TenantOwner)))
             
-            // Analytics - TenantOwner can view all analytics
+            // Analytics - TenantOwner and CampaignManager can view all analytics
             .AddPolicy(InboxHeroPolicies.RequiresAnalystOrTenantOwner, policy =>
                 policy.AddRequirements(new TenantRoleRequirement(
                     InboxHeroRoles.Analyst, 
+                    InboxHeroRoles.CampaignManager,
                     InboxHeroRoles.TenantOwner)))
             
             .AddPolicy(InboxHeroPolicies.RequiresContactManager, policy =>
-                policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.ContactManager)));
+                policy.AddRequirements(new TenantRoleRequirement(
+                    InboxHeroRoles.ContactManager,
+                    InboxHeroRoles.TenantOwner)));
 
         // Register authorization handler for tenant-level role requirements
         services.AddScoped<IAuthorizationHandler, TenantRoleHandler>();

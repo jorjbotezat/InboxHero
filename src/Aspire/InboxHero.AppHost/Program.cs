@@ -30,6 +30,7 @@ var contactDb = cosmos.AddCosmosDatabase(ResourceNames.ContactManagementDb, Reso
 var keycloak = builder.AddKeycloak(ResourceNames.Keycloak, port: 18080)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRealmImport("../../../keycloak");
+var keycloakAdminClientSecret = builder.AddParameter("keycloak-admin-client-secret", secret: true);
 
 // Register eventing subscriber to create Kafka topics
 builder.Eventing.Subscribe<AfterResourcesCreatedEvent>(KafkaTopicLifecycleHook.HandleAsync);
@@ -220,6 +221,7 @@ tenantManagementService
     .WaitFor(tenantManagementDb)
     .WithKeycloakAuth(keycloak)
     .WithKeycloakAdminApi(keycloak)
+    .WithEnvironment("KeycloakAdmin__Credentials__Secret", keycloakAdminClientSecret)
     .WithEndpoint("http", e => e.Port = 5114)
     .WithEndpoint("https", e => e.Port = 5115)
     .WithIconName("PeopleTeam", IconVariant.Filled);

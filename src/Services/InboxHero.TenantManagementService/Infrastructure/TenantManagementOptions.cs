@@ -9,4 +9,6 @@ public sealed class TenantManagementOptions
 
     [Required]
     public string FrontendBaseUrl { get; init; } = string.Empty;
+
+    public string FrontendClientId { get; init; } = "inboxhero-web";
 }

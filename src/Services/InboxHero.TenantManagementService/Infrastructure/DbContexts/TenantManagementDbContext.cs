@@ -48,6 +48,12 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
                 .IsRequired()
                 .HasMaxLength(256);
 
+            entity.Property(e => e.HostedSetupCompletionTokenHash)
+                .HasMaxLength(256);
+
+            entity.Property(e => e.PasswordSetupStartedAt);
+            entity.Property(e => e.KeycloakCompletedAt);
+
             // Store Roles as JSON
             entity.Property(e => e.Roles)
                 .HasConversion(
@@ -60,6 +66,9 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
                     a => a.ToArray()));
 
             entity.HasIndex(e => e.Token).IsUnique();
+            entity.HasIndex(e => e.HostedSetupCompletionTokenHash)
+                .IsUnique()
+                .HasFilter("[HostedSetupCompletionTokenHash] IS NOT NULL");
             entity.HasIndex(e => new { e.TenantId, e.InviteeEmail });
         });
 

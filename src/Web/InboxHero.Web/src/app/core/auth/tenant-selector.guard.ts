@@ -12,28 +12,40 @@ export const tenantSelectorGuard: CanActivateFn = () => {
   return oidc.isAuthenticated$.pipe(
     take(1),
     map(({ isAuthenticated }) => {
+      if (!isAuthenticated) {
+        return router.createUrlTree(['/login']);
+      }
+
       const isPlatformAdmin = authService.hasRole('PlatformAdmin');
       const memberships = authService.getMemberships();
-      if (!isAuthenticated) return router.createUrlTree(['/login']);
 
       // PlatformAdmins must select a tenant via /select-tenant
       if (isPlatformAdmin) {
-        if (authService.currentTenantId()) return true;
+        if (authService.currentTenantId()) {
+          return true;
+        }
         return router.createUrlTree(['/select-tenant']);
       }
-      
-      if (memberships.length === 0) return router.createUrlTree(['/login']);
-      
+
+      // Regular user with 0 tenant memberships -> redirect /unauthorized
+      if (memberships.length === 0) {
+        return router.createUrlTree(['/unauthorized']);
+      }
+
+      // Single tenant membership -> auto-select if no tenant is set
       if (memberships.length === 1) {
         authService.setCurrentTenantId(memberships[0].tid);
         return true;
       }
-      
-      if (!authService.currentTenantId()) {
+
+      // Multiple memberships without active tenant or selected tenant is not in memberships
+      const currentTid = authService.currentTenantId();
+      if (!currentTid || !memberships.some(m => m.tid.toLowerCase() === currentTid.toLowerCase())) {
         return router.createUrlTree(['/select-tenant']);
       }
-      
+
       return true;
     })
   );
 };
+

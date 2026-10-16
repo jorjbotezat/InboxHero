@@ -27,7 +27,7 @@ export class AppComponent {
 
   isAuthRoute = computed(() => {
     const url = this.currentUrl();
-    return url.startsWith('/login') || url.startsWith('/auth') || url.startsWith('/select-tenant');
+    return url.startsWith('/login') || url.startsWith('/auth') || url.startsWith('/select-tenant') || url.startsWith('/unauthorized');
   });
 
   toggleSidebar(): void {

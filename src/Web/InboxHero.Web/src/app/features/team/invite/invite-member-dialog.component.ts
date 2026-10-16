@@ -1,4 +1,5 @@
 import { Component, inject, signal, computed } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -44,6 +45,9 @@ export class InviteMemberDialogComponent {
     email: ['', [Validators.required, Validators.email]]
   });
 
+  private formValue = toSignal(this.form.valueChanges);
+  private formStatus = toSignal(this.form.statusChanges);
+
   roleOptions = signal<RoleOption[]>([
     { value: 'CampaignManager', label: 'Campaign Manager', selected: false },
     { value: 'TemplateDesigner', label: 'Template Designer', selected: false },
@@ -59,9 +63,13 @@ export class InviteMemberDialogComponent {
     this.roleOptions().filter(r => r.selected).map(r => r.value)
   );
 
-  canSubmit = computed(() => 
-    this.form.valid && this.selectedRoles().length > 0 && !this.isSubmitting()
-  );
+  canSubmit = computed(() => {
+    this.formValue();
+    this.formStatus();
+    const roles = this.selectedRoles();
+    const submitting = this.isSubmitting();
+    return this.form.valid && roles.length > 0 && !submitting;
+  });
 
   toggleRole(role: RoleOption): void {
     this.roleOptions.update(roles =>
@@ -85,8 +93,9 @@ export class InviteMemberDialogComponent {
         this.notifications.success('Invitation sent successfully');
         this.isSubmitting.set(false);
       },
-      error: () => {
-        this.notifications.error('Failed to send invitation');
+      error: (err) => {
+        const detail = err?.error?.detail || err?.error?.title || 'Failed to send invitation';
+        this.notifications.error(detail);
         this.isSubmitting.set(false);
       }
     });

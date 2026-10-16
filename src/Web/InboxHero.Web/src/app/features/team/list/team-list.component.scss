@@ -4,15 +4,31 @@
   align-items: center;
   margin-bottom: 1.5rem;
 
-  h1 {
-    margin: 0;
-    font-size: 1.75rem;
-    font-weight: 500;
+  .header-titles {
+    h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.75rem;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .header-subtitle {
+      margin: 0;
+      font-size: 14px;
+      color: #6b7280;
+    }
   }
 
-  button {
+  .invite-btn {
+    background: #14b8a6 !important;
+    color: white !important;
+
     mat-icon {
       margin-right: 0.5rem;
+    }
+
+    &:hover {
+      background: #0f766e !important;
     }
   }
 }
@@ -24,24 +40,92 @@
   min-height: 300px;
 }
 
+.section-card {
+  margin-bottom: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+
+  .section-header {
+    padding: 16px 20px 8px 20px;
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #1f2937;
+
+      .section-icon {
+        color: #14b8a6;
+      }
+    }
+  }
+}
+
 .team-table {
   width: 100%;
 
   th {
     font-weight: 600;
+    color: #4b5563;
+    font-size: 13px;
+  }
+
+  .email-cell {
+    .user-email {
+      font-weight: 500;
+      color: #111827;
+    }
+  }
+
+  .roles-chip-set {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
   }
 
   .role-chip {
     background-color: #14b8a6;
     color: white;
-    margin-right: 0.25rem;
+    font-size: 12px;
+    height: 24px;
+    padding: 0 8px;
+
+    &.role-chip-secondary {
+      background-color: #0284c7;
+    }
+  }
+
+  .status-pending {
+    background-color: #fef3c7 !important;
+    color: #92400e !important;
+    font-weight: 500;
+  }
+
+  .status-expired {
+    background-color: #fee2e2 !important;
+    color: #b91c1c !important;
+    font-weight: 500;
+  }
+
+  .actions-header {
+    text-align: right;
+    padding-right: 24px;
+  }
+
+  .actions-cell {
+    text-align: right;
+    padding-right: 16px;
+    white-space: nowrap;
   }
 
   .no-data-row {
     td {
       text-align: center;
-      padding: 2rem;
+      padding: 2.5rem 1rem;
       color: rgba(0, 0, 0, 0.54);
+      font-size: 14px;
     }
   }
 }

@@ -1,0 +1,144 @@
+<div class="accept-container">
+  <div class="accept-card">
+    <div class="header-section">
+      <mat-icon class="brand-icon">mark_email_read</mat-icon>
+      <h1 class="brand-title">Workspace Invitation</h1>
+      <p class="tagline">You've been invited to collaborate on InboxHero</p>
+    </div>
+
+    @if (isLoading()) {
+      <div class="loading-state">
+        <mat-spinner diameter="48"></mat-spinner>
+        <p class="loading-text">
+          @if (isCompleteFlow() || acceptedSuccess()) {
+            Finalizing your workspace access...
+          } @else {
+            Loading invitation details...
+          }
+        </p>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="error-state">
+        <mat-icon class="error-icon">error_outline</mat-icon>
+        <h2 class="state-title">Invitation Unavailable</h2>
+        <p class="error-text">{{ errorMessage() }}</p>
+        <button mat-raised-button class="action-btn primary-btn" (click)="login()">
+          <mat-icon>login</mat-icon>
+          Go to Sign In
+        </button>
+      </div>
+    } @else if (acceptedSuccess()) {
+      <div class="success-state">
+        <mat-icon class="success-icon">check_circle</mat-icon>
+        <h2 class="state-title">Welcome to the Workspace!</h2>
+        <p class="state-text">Your invitation has been accepted. Redirecting to your dashboard...</p>
+      </div>
+    } @else if (preview()) {
+      <mat-card class="details-card">
+        <mat-card-content>
+          <div class="info-row">
+            <span class="label">Workspace</span>
+            <span class="value workspace-name">{{ preview()!.tenantName }}</span>
+          </div>
+
+          <div class="info-row">
+            <span class="label">Invited Email</span>
+            <span class="value">{{ preview()!.inviteeEmail }}</span>
+          </div>
+
+          <div class="info-row roles-row">
+            <span class="label">Assigned Roles</span>
+            <div class="roles-chips">
+              <mat-chip-set>
+                @for (role of preview()!.roles; track role) {
+                  <mat-chip class="role-chip">{{ role }}</mat-chip>
+                }
+              </mat-chip-set>
+            </div>
+          </div>
+
+          <div class="info-row">
+            <span class="label">Expires</span>
+            <span class="value">{{ preview()!.expiresAt | date:'medium' }}</span>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- State 1: Requires Password Setup -->
+      @if (preview()!.requiresPasswordSetup) {
+        @if (passwordSetupSent()) {
+          <div class="confirmation-box">
+            <mat-icon class="confirm-icon">forward_to_inbox</mat-icon>
+            <h3 class="confirm-title">Check Your Email</h3>
+            <p class="confirm-text">
+              {{ passwordSetupMessage() || 'We have sent password setup instructions to ' + preview()!.inviteeEmail + '. Follow the link in the email to activate your account and join the workspace.' }}
+            </p>
+          </div>
+        } @else {
+          <div class="action-section">
+            <p class="action-hint">
+              This is a new account. You'll need to set up your password to activate your workspace access.
+            </p>
+            <button
+              mat-raised-button
+              class="action-btn primary-btn"
+              [disabled]="isProcessing()"
+              (click)="startPasswordSetup()">
+              @if (isProcessing()) {
+                <mat-spinner diameter="20" class="btn-spinner"></mat-spinner>
+                <span>Sending Email...</span>
+              }
+              @if (!isProcessing()) {
+                <mat-icon>lock_reset</mat-icon>
+              }
+              @if (!isProcessing()) {
+                <span>Set Up Password</span>
+              }
+            </button>
+          </div>
+        }
+      } @else if (!isAuthenticated()) {
+        <!-- State 2: Existing User & Unauthenticated -->
+        <div class="action-section">
+          <p class="action-hint">
+            You already have an InboxHero account. Please sign in to accept this invitation.
+          </p>
+          <button
+            mat-raised-button
+            class="action-btn primary-btn"
+            (click)="login()">
+            <mat-icon>login</mat-icon>
+            <span>Sign in with Keycloak</span>
+          </button>
+        </div>
+      } @else {
+        <!-- State 3: Final Acceptance (Authenticated User) -->
+        <div class="action-section">
+          <p class="action-hint">
+            You are signed in as an existing user. Click below to accept the invitation and access this workspace.
+          </p>
+          <button
+            mat-raised-button
+            class="action-btn primary-btn"
+            [disabled]="isProcessing()"
+            (click)="accept()">
+            @if (isProcessing()) {
+              <mat-spinner diameter="20" class="btn-spinner"></mat-spinner>
+              <span>Accepting...</span>
+            }
+            @if (!isProcessing()) {
+              <mat-icon>check</mat-icon>
+            }
+            @if (!isProcessing()) {
+              <span>Accept & Join Workspace</span>
+            }
+          </button>
+        </div>
+      }
+    }
+
+    <footer class="accept-footer">
+      &copy; 2025 InboxHero. All rights reserved.
+    </footer>
+  </div>
+</div>

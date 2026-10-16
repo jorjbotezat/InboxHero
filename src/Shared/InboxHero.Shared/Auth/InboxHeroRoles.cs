@@ -61,10 +61,16 @@ public static class InboxHeroPolicies
     public const string RequiresCampaignManagerOrTenantOwner = "RequiresCampaignManagerOrTenantOwner";
 
     /// <summary>
-    /// Requires the user to have the TemplateDesigner role for the current tenant.
-    /// Template design is a specialized role that TenantOwner does NOT automatically inherit.
+    /// Requires the user to have either TemplateDesigner OR TenantOwner role for the current tenant.
+    /// Allows creating, editing, and publishing email templates.
     /// </summary>
     public const string RequiresTemplateDesigner = "RequiresTemplateDesigner";
+
+    /// <summary>
+    /// Requires the user to have either TemplateDesigner, CampaignManager, OR TenantOwner role for the current tenant.
+    /// Allows viewing and selecting email templates when designing templates or creating campaigns.
+    /// </summary>
+    public const string RequiresTemplateReader = "RequiresTemplateReader";
 
     /// <summary>
     /// Requires the user to have either Analyst OR TenantOwner role for the current tenant.
@@ -73,7 +79,8 @@ public static class InboxHeroPolicies
     public const string RequiresAnalystOrTenantOwner = "RequiresAnalystOrTenantOwner";
 
     /// <summary>
-    /// Requires the user to have the ContactManager role for the current tenant.
+    /// Requires the user to have either ContactManager OR TenantOwner role for the current tenant.
+    /// TenantOwner can manage all contacts in their workspace.
     /// </summary>
     public const string RequiresContactManager = "RequiresContactManager";
 }

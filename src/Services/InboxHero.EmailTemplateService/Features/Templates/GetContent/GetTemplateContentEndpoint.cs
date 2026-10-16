@@ -1,4 +1,4 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Templates.GetContent;
+namespace InboxHero.EmailTemplateService.Features.Templates.GetContent;
 
 public sealed class GetTemplateContentEndpoint : IEndpoint
 {
@@ -9,7 +9,7 @@ public sealed class GetTemplateContentEndpoint : IEndpoint
                 async ([Description("The unique identifier of the template.")] Guid templateId, ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(templateId, sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
+            .RequireAuthorization(InboxHeroPolicies.RequiresTemplateReader)
             .Produces<TemplateContentResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Templates")

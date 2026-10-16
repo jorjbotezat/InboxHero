@@ -1,94 +1,122 @@
-﻿namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
+namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
 
-public sealed record AcceptInvitationCommand(string Token) : IRequest;
+public sealed record AcceptInvitationCommand(
+    string? Token,
+    string? CompletionToken,
+    string? AuthenticatedUserId = null) : IRequest<AcceptInvitationResponse>;
+
+public sealed record AcceptInvitationResponse(
+    Guid TenantId,
+    string[] Roles);
 
 public sealed class AcceptInvitationHandler(
     TenantManagementDbContext db,
-    IHttpClientFactory httpClientFactory,
-    IOptions<KeycloakAdminOptions> keycloakOptions,
-    ILogger<AcceptInvitationHandler> logger) : IRequestHandler<AcceptInvitationCommand>
+    IInvitationLookup invitationLookup,
+    IKeycloakService keycloakService,
+    ILogger<AcceptInvitationHandler> logger) : IRequestHandler<AcceptInvitationCommand, AcceptInvitationResponse>
 {
-    public async Task Handle(AcceptInvitationCommand request, CancellationToken ct)
+    public async Task<AcceptInvitationResponse> Handle(AcceptInvitationCommand request, CancellationToken ct)
     {
-        // Hash the incoming token to match stored hash
-        var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Token)));
-        
-        var invitation = await db.Invitations
-            .FirstOrDefaultAsync(i => i.Token == tokenHash, ct)
-            ?? throw new NotFoundException("Invitation not found");
-
-        invitation.Accept();
-
-        var adminClient= httpClientFactory.CreateClient("keycloak-admin");
-        var realm = keycloakOptions.Value.Realm;
-
-        // Find user by email
-        var usersResponse = await adminClient.GetAsync(
-            $"/admin/realms/{realm}/users?email={Uri.EscapeDataString(invitation.InviteeEmail)}&exact=true", ct);
-        usersResponse.EnsureSuccessStatusCode();
-        var users = await usersResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
-        
-        if (users.Length == 0)
+        if (string.IsNullOrWhiteSpace(request.Token) && string.IsNullOrWhiteSpace(request.CompletionToken))
         {
-            throw new NotFoundException("User not found in Keycloak");
+            throw new BadRequestException("Either Token or CompletionToken must be provided.");
         }
 
-        var user = users[0];
-        var userId = user.GetProperty("id").GetString()!;
+        Invitation invitation;
 
-        // Enable user
-        logger.LogInformation("Enabling user {UserId} for email {Email}", userId, invitation.InviteeEmail);
-        var enableResponse = await adminClient.PutAsJsonAsync(
-            $"/admin/realms/{realm}/users/{userId}",
-            new { enabled = true }, ct);
-        enableResponse.EnsureSuccessStatusCode();
-
-        // Resolve Keycloak group id by tenant name
-        logger.LogInformation("Resolving Keycloak group for tenant {TenantId}", invitation.TenantId);
-        var groupsResponse = await adminClient.GetAsync(
-            $"/admin/realms/{realm}/groups?search={invitation.TenantId}&exact=true", ct);
-        groupsResponse.EnsureSuccessStatusCode();
-        var groups = await groupsResponse.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
-        
-        if (groups.Length == 0)
+        if (!string.IsNullOrWhiteSpace(request.CompletionToken))
         {
-            throw new NotFoundException($"Tenant group {invitation.TenantId} not found in Keycloak");
+            var completionTokenHash = InvitationTokenHasher.HashToken(request.CompletionToken);
+            invitation = await invitationLookup.GetByCompletionTokenHashAsync(completionTokenHash, ct)
+                ?? throw new NotFoundException("Invitation not found.");
+
+            invitation.EnsureCanBeAccepted();
+
+            var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, ct)
+                ?? throw new NotFoundException($"Keycloak user for {invitation.InviteeEmail} not found.");
+
+            if (!string.IsNullOrWhiteSpace(request.AuthenticatedUserId))
+            {
+                if (!string.Equals(request.AuthenticatedUserId, keycloakUser.Id, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new BadRequestException("Authenticated user does not match the invitation email.");
+                }
+            }
+
+            var requiresPassword = await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, ct);
+            if (requiresPassword)
+            {
+                throw new BadRequestException("Password setup must be completed before accepting invitation.");
+            }
+
+            return await CompleteAcceptanceAsync(invitation, keycloakUser.Id, ct);
         }
+        else
+        {
+            var tokenHash = InvitationTokenHasher.HashToken(request.Token!);
+            invitation = await invitationLookup.GetByTokenHashAsync(tokenHash, ct)
+                ?? throw new NotFoundException("Invitation not found.");
 
-        var group = groups[0];
-        var groupId = group.GetProperty("id").GetString()!;
+            invitation.EnsureCanBeAccepted();
 
-        // Add user to group (using resolved Keycloak internal group id)
-        logger.LogInformation("Adding user {UserId} to tenant group {TenantId} (Keycloak group id: {GroupId})", 
-            userId, invitation.TenantId, groupId);
-        var addToGroupResponse = await adminClient.PutAsync(
-            $"/admin/realms/{realm}/users/{userId}/groups/{groupId}", null, ct);
-        addToGroupResponse.EnsureSuccessStatusCode();
+            var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, ct)
+                ?? throw new NotFoundException($"Keycloak user for {invitation.InviteeEmail} not found.");
 
-        // Upsert TenantMembership through the aggregate root
+            if (!string.IsNullOrWhiteSpace(request.AuthenticatedUserId))
+            {
+                if (!string.Equals(request.AuthenticatedUserId, keycloakUser.Id, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new BadRequestException("Authenticated user does not match the invitation email.");
+                }
+            }
+            else
+            {
+                var requiresPassword = await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, ct);
+                if (requiresPassword)
+                {
+                    throw new BadRequestException("Password setup is required before accepting invitation.");
+                }
+            }
+
+            return await CompleteAcceptanceAsync(invitation, keycloakUser.Id, ct);
+        }
+    }
+
+    private async Task<AcceptInvitationResponse> CompleteAcceptanceAsync(
+        Invitation invitation,
+        string userId,
+        CancellationToken ct)
+    {
         var tenant = await db.Tenants
             .Include(t => t.Memberships)
             .FirstOrDefaultAsync(t => t.Id == invitation.TenantId, ct)
-            ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found");
+            ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found.");
 
         var existingMembership = tenant.Memberships.FirstOrDefault(m => m.UserId == userId);
-
         if (existingMembership is null)
         {
-            logger.LogInformation("Creating new membership for user {UserId} in tenant {TenantId}",
-                userId, invitation.TenantId);
+            logger.LogInformation("Adding membership for user {UserId} to tenant {TenantId}", userId, invitation.TenantId);
             tenant.AddMembership(userId, invitation.InviteeEmail, invitation.Roles);
         }
         else
         {
-            logger.LogInformation("Updating existing membership for user {UserId} in tenant {TenantId}",
-                userId, invitation.TenantId);
-            existingMembership.UpdateRoles(invitation.Roles);
+            logger.LogInformation("Updating membership roles for user {UserId} in tenant {TenantId}", userId, invitation.TenantId);
+            tenant.UpdateMembershipRoles(userId, invitation.Roles);
         }
+
+        // Synchronize Keycloak /tenants/{tenantId}/{role} group memberships
+        await keycloakService.SetUserTenantRolesAsync(userId, invitation.TenantId, invitation.Roles, ct);
+
+        // Mark invitation accepted and record timestamps
+        invitation.Accept();
 
         await db.SaveChangesAsync(ct);
 
-        logger.LogInformation("Invitation accepted. InvitationId={InvitationId}, UserId={UserId}, TenantId={TenantId}",
-            invitation.Id, userId, invitation.TenantId);
+        logger.LogInformation("Invitation accepted successfully. InvitationId={InvitationId}, TenantId={TenantId}, UserId={UserId}",
+            invitation.Id, invitation.TenantId, userId);
+
+        return new AcceptInvitationResponse(
+            TenantId: invitation.TenantId,
+            Roles: invitation.Roles);
     }
 }

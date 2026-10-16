@@ -13,8 +13,8 @@ public sealed class RemoveMemberEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags("Tenants")
             .WithName(nameof(RemoveMemberEndpoint))
-            .WithSummary("Remove a member from a tenant")
-            .WithDescription("Removes a user's membership from a tenant");
+            .WithSummary("Remove a tenant member")
+            .WithDescription("Removes a member from the tenant and all associated Keycloak groups");
     }
 
     private static async Task<IResult> HandleAsync(
@@ -24,8 +24,8 @@ public sealed class RemoveMemberEndpoint : IEndpoint
         ITenantContext tenantContext,
         CancellationToken ct)
     {
-        // Validate route tenantId matches active tenant context
-        if (tenantId != tenantContext.TenantId)
+        var isPlatformAdmin = tenantContext.Roles.Contains(InboxHeroRoles.PlatformAdmin);
+        if (tenantId != tenantContext.TenantId && !isPlatformAdmin)
         {
             return TypedResults.Forbid();
         }

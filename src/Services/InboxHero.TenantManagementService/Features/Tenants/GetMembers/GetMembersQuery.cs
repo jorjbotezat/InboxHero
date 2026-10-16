@@ -1,6 +1,10 @@
 namespace InboxHero.TenantManagementService.Features.Tenants.GetMembers;
 
-public sealed record GetMembersQuery(Guid TenantId) : IRequest<IReadOnlyList<TenantMemberResponse>>;
+public sealed record GetMembersQuery(Guid TenantId) : IRequest<GetMembersResponse>;
+
+public sealed record GetMembersResponse(
+    IReadOnlyList<TenantMemberResponse> Members,
+    IReadOnlyList<TenantInvitationResponse> Invitations);
 
 public sealed record TenantMemberResponse(
     Guid Id,
@@ -9,13 +13,22 @@ public sealed record TenantMemberResponse(
     string UserEmail,
     string[] Roles);
 
+public sealed record TenantInvitationResponse(
+    Guid Id,
+    Guid TenantId,
+    string InviteeEmail,
+    string[] Roles,
+    DateTime ExpiresAt,
+    string Status);
+
 public sealed class GetMembersHandler(
     TenantManagementDbContext db,
-    ILogger<GetMembersHandler> logger) : IRequestHandler<GetMembersQuery, IReadOnlyList<TenantMemberResponse>>
+    IInvitationLookup invitationLookup,
+    ILogger<GetMembersHandler> logger) : IRequestHandler<GetMembersQuery, GetMembersResponse>
 {
-    public async Task<IReadOnlyList<TenantMemberResponse>> Handle(GetMembersQuery request, CancellationToken ct)
+    public async Task<GetMembersResponse> Handle(GetMembersQuery request, CancellationToken ct)
     {
-        var memberships = await db.TenantMemberships
+        var members = await db.TenantMemberships
             .Where(m => m.TenantId == request.TenantId)
             .Select(m => new TenantMemberResponse(
                 m.Id,
@@ -25,9 +38,20 @@ public sealed class GetMembersHandler(
                 m.Roles))
             .ToListAsync(ct);
 
-        logger.LogInformation("Retrieved {Count} members for tenant {TenantId}",
-            memberships.Count, request.TenantId);
+        var rawInvitations = await invitationLookup.GetPendingAndExpiredByTenantIdAsync(request.TenantId, ct);
+        var invitations = rawInvitations
+            .Select(i => new TenantInvitationResponse(
+                i.Id,
+                i.TenantId,
+                i.InviteeEmail,
+                i.Roles,
+                i.ExpiresAt,
+                i.IsExpired ? "Expired" : "Pending"))
+            .ToList();
 
-        return memberships;
+        logger.LogInformation("Retrieved {MemberCount} members and {InviteCount} invitations for tenant {TenantId}",
+            members.Count, invitations.Count, request.TenantId);
+
+        return new GetMembersResponse(members, invitations);
     }
 }

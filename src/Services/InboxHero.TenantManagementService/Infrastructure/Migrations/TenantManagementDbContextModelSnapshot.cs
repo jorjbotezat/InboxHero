@@ -17,7 +17,7 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.6")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -34,10 +34,20 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("HostedSetupCompletionTokenHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<string>("InviteeEmail")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("KeycloakCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PasswordSetupStartedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("datetime2");
@@ -55,6 +65,10 @@ namespace InboxHero.TenantManagementService.Infrastructure.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("HostedSetupCompletionTokenHash")
+                        .IsUnique()
+                        .HasFilter("[HostedSetupCompletionTokenHash] IS NOT NULL");
 
                     b.HasIndex("Token")
                         .IsUnique();

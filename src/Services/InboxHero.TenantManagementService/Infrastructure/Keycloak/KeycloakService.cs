@@ -293,7 +293,7 @@ public sealed class KeycloakService(
         string childName,
         CancellationToken ct)
     {
-        var children = await GetGroupChildrenAsync(client, realm, parentGroupId, ct);
+        var children = await GetGroupChildrenAsync(client, realm, parentGroupId, ct, search: childName);
         var child = children.FirstOrDefault(c => c.Name.Equals(childName, StringComparison.OrdinalIgnoreCase));
 
         if (child != null)
@@ -309,7 +309,7 @@ public sealed class KeycloakService(
             await EnsureSuccessWithDetailsAsync(createResponse, $"create-child-group-{childName}", ct);
         }
 
-        children = await GetGroupChildrenAsync(client, realm, parentGroupId, ct);
+        children = await GetGroupChildrenAsync(client, realm, parentGroupId, ct, search: childName);
         child = children.FirstOrDefault(c => c.Name.Equals(childName, StringComparison.OrdinalIgnoreCase));
 
         return child?.Id ?? throw new InvalidOperationException($"Failed to ensure child group '{childName}' under parent {parentGroupId}");
@@ -327,10 +327,14 @@ public sealed class KeycloakService(
     }
 
     private async Task<IReadOnlyList<KeycloakGroupRecord>> GetGroupChildrenAsync(
-        HttpClient client, string realm, string groupId, CancellationToken ct)
+        HttpClient client, string realm, string groupId, CancellationToken ct, string? search = null)
     {
+        var query = string.IsNullOrWhiteSpace(search)
+            ? "?max=100"
+            : $"?search={Uri.EscapeDataString(search)}&exact=true&max=100";
+
         var response = await client.GetAsync(
-            $"/admin/realms/{realm}/groups/{groupId}/children", ct);
+            $"/admin/realms/{realm}/groups/{groupId}/children{query}", ct);
         await EnsureSuccessWithDetailsAsync(response, "get-group-children", ct);
 
         var elements = await response.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];

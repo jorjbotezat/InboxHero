@@ -1,3 +1,4 @@
+using System.Globalization;
 using Grpc.Core;
 using Elastic.Clients.Elasticsearch;
 using InboxHero.Shared.Aspire;
@@ -59,7 +60,7 @@ public sealed class SyncContactsDurable(
         }
 
         // Fan-out: Sync each tenant in parallel
-        var tasks = tenantsToSync.Select(tenantId => 
+        var tasks = tenantsToSync.Select(tenantId =>
             context.CallActivityAsync<int>(nameof(SyncSingleTenantContactsGrpcActivity), tenantId)).ToList();
 
         await Task.WhenAll(tasks);
@@ -83,30 +84,83 @@ public sealed class SyncContactsDurable(
         FunctionContext executionContext)
     {
         var logger = executionContext.GetLogger(nameof(SyncSingleTenantContactsGrpcActivity));
-        var contacts = new List<ContactDto>();
+        var parsedTenantId = Guid.Parse(tenantId);
+        var contacts = new List<ContactSearchDocument>();
         int totalSynced = 0;
 
         try
         {
-            var stream = contactClient.StreamContacts(new StreamContactsRequest 
-            { 
-                TenantId = ByteString.CopyFrom(Guid.Parse(tenantId).ToByteArray()) 
+            var stream = contactClient.StreamContacts(new StreamContactsRequest
+            {
+                TenantId = ByteString.CopyFrom(parsedTenantId.ToByteArray())
             });
 
             await foreach (var c in stream.ResponseStream.ReadAllAsync())
             {
-                contacts.Add(new ContactDto
+                var customFields = new ContactCustomFieldsDocument();
+                foreach (var (k, v) in c.CustomStringFields)
                 {
-                    Id = new Guid(c.Id.Span).ToString(),
-                    TenantId = new Guid(c.TenantId.Span).ToString(),
+                    customFields.Strings[k] = v;
+                }
+
+                foreach (var (k, v) in c.CustomNumberFields)
+                {
+                    customFields.Numbers[k] = v;
+                }
+
+                foreach (var (k, v) in c.CustomDateFields)
+                {
+                    if (DateTimeOffset.TryParse(
+                            v,
+                            CultureInfo.InvariantCulture,
+                            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                            out var dto))
+                    {
+                        customFields.Dates[k] = dto;
+                    }
+                }
+
+                foreach (var (k, v) in c.CustomBooleanFields)
+                {
+                    customFields.Booleans[k] = v;
+                }
+
+                var createdAt = c.HasCreatedAt &&
+                                DateTime.TryParse(
+                                    c.CreatedAt,
+                                    CultureInfo.InvariantCulture,
+                                    DateTimeStyles.RoundtripKind,
+                                    out var parsedCreatedAt)
+                    ? parsedCreatedAt
+                    : DateTime.UtcNow;
+
+                DateTime? lastModifiedAt = c.HasLastModifiedAt &&
+                                           DateTime.TryParse(
+                                               c.LastModifiedAt,
+                                               CultureInfo.InvariantCulture,
+                                               DateTimeStyles.RoundtripKind,
+                                               out var parsedModifiedAt)
+                    ? parsedModifiedAt
+                    : null;
+
+                contacts.Add(new ContactSearchDocument
+                {
+                    Id = new Guid(c.Id.Span),
+                    TenantId = new Guid(c.TenantId.Span),
                     Email = c.Email,
-                    FirstName = c.FirstName,
-                    LastName = c.LastName
+                    FirstName = c.HasFirstName ? c.FirstName : null,
+                    LastName = c.HasLastName ? c.LastName : null,
+                    PhoneNumber = c.HasPhoneNumber ? c.PhoneNumber : null,
+                    Company = c.HasCompany ? c.Company : null,
+                    JobTitle = c.HasJobTitle ? c.JobTitle : null,
+                    CustomFields = customFields,
+                    CreatedAt = createdAt,
+                    LastModifiedAt = lastModifiedAt
                 });
 
                 if (contacts.Count >= 1000)
                 {
-                    await BulkIndexBatchAsync(contacts);
+                    await BulkIndexBatchAsync(parsedTenantId, contacts);
                     totalSynced += contacts.Count;
                     contacts.Clear();
                 }
@@ -114,7 +168,7 @@ public sealed class SyncContactsDurable(
 
             if (contacts.Count > 0)
             {
-                await BulkIndexBatchAsync(contacts);
+                await BulkIndexBatchAsync(parsedTenantId, contacts);
                 totalSynced += contacts.Count;
             }
         }
@@ -127,25 +181,17 @@ public sealed class SyncContactsDurable(
         return totalSynced;
     }
 
-    private async Task BulkIndexBatchAsync(List<ContactDto> contacts)
+    private async Task BulkIndexBatchAsync(Guid tenantId, List<ContactSearchDocument> contacts)
     {
+        var tenantIndex = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(tenantId);
         var response = await elasticsearchClient.BulkAsync(b => b
-            .Index(ResourceNames.ElasticsearchIndex.Contacts)
+            .Index(tenantIndex)
             .IndexMany(contacts, (descriptor, doc) =>
-                descriptor.Id(ContactSearchDocument.ComposeEsId(Guid.Parse(doc.TenantId), Guid.Parse(doc.Id)))));
+                descriptor.Id(ContactSearchDocument.ComposeEsId(doc.TenantId, doc.Id))));
 
         if (!response.IsValidResponse)
         {
-            throw new Exception($"Failed to bulk index contacts: {response.DebugInformation}");
+            throw new Exception($"Failed to bulk index contacts into '{tenantIndex}': {response.DebugInformation}");
         }
-    }
-
-    public class ContactDto
-    {
-        public required string Id { get; set; }
-        public required string TenantId { get; set; }
-        public required string Email { get; set; }
-        public string? FirstName { get; set; }
-        public string? LastName { get; set; }
     }
 }

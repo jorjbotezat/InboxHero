@@ -9,6 +9,9 @@ export interface SegmentContact {
   email: string;
   firstName?: string;
   lastName?: string;
+  phoneNumber?: string;
+  company?: string;
+  jobTitle?: string;
 }
 
 @Injectable({

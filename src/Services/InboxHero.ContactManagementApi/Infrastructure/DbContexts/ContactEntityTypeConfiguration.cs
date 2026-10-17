@@ -1,4 +1,4 @@
-﻿namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
+namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 
 public sealed class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Contact>
 {
@@ -22,6 +22,10 @@ public sealed class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Co
         builder.Property(c => c.Email).ToJsonProperty("email");
         builder.Property(c => c.FirstName).ToJsonProperty("firstName");
         builder.Property(c => c.LastName).ToJsonProperty("lastName");
+        builder.Property(c => c.PhoneNumber).ToJsonProperty("phoneNumber");
+        builder.Property(c => c.Company).ToJsonProperty("company");
+        builder.Property(c => c.JobTitle).ToJsonProperty("jobTitle");
+        builder.Property(c => c.CustomFields).ToJsonProperty("customFields");
         builder.Property(c => c.CreatedAt).ToJsonProperty("createdAt");
         builder.Property(c => c.LastModifiedAt).ToJsonProperty("lastModifiedAt");
     }

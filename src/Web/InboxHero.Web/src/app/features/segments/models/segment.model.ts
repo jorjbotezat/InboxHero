@@ -17,7 +17,13 @@ export interface Criteria {
   subCriteria?: Criteria[];
 }
 
-export type CriteriaOperation = 'Equals' | 'Contains' | 'StartsWith' | 'EndsWith' | 'GreaterThan' | 'LessThan';
+export type CriteriaOperation =
+  | 'Equals'
+  | 'NotEquals'
+  | 'Contains'
+  | 'GreaterThan'
+  | 'LessThan';
+
 export type SegmentOperation = 'And' | 'Or';
 
 export interface CreateSegmentRequest {

@@ -14,6 +14,7 @@ import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ContactFormDialogComponent } from '../form/contact-form-dialog.component';
+import { ContactSchemaDialogComponent } from '../schema-dialog/contact-schema-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
 
 @Component({
@@ -45,7 +46,7 @@ export class ContactListComponent implements OnInit {
   totalPages = signal(0);
   isLoading = signal(false);
 
-  displayedColumns = ['name', 'email', 'createdAt', 'actions'];
+  displayedColumns = ['name', 'email', 'company', 'phoneNumber', 'createdAt', 'actions'];
 
   ngOnInit(): void {
     this.loadContacts();
@@ -77,9 +78,21 @@ export class ContactListComponent implements OnInit {
     this.pageSize.set(size);
   }
 
+  openSchemaDialog(): void {
+    const dialogRef = this.dialog.open(ContactSchemaDialogComponent, {
+      width: '720px'
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.notifications.success('Custom fields schema saved successfully');
+      }
+    });
+  }
+
   openCreateDialog(): void {
     const dialogRef = this.dialog.open(ContactFormDialogComponent, {
-      width: '500px',
+      width: '540px',
       data: { contact: null }
     });
 
@@ -93,7 +106,7 @@ export class ContactListComponent implements OnInit {
 
   openEditDialog(contact: Contact): void {
     const dialogRef = this.dialog.open(ContactFormDialogComponent, {
-      width: '500px',
+      width: '540px',
       data: { contact }
     });
 

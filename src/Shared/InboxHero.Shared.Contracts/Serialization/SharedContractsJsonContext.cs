@@ -1,6 +1,7 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 using InboxHero.Shared.Contracts.Analytics;
+using InboxHero.Shared.Contracts.Contacts;
 using InboxHero.Shared.Contracts.Messaging;
 
 namespace InboxHero.Shared.Contracts.Serialization;
@@ -11,6 +12,9 @@ namespace InboxHero.Shared.Contracts.Serialization;
 [JsonSerializable(typeof(OutboxEnvelope))]
 [JsonSerializable(typeof(AnalyticsEventIngested))]
 [JsonSerializable(typeof(AnalyticsEventType))]
+[JsonSerializable(typeof(ContactSearchDocument))]
+[JsonSerializable(typeof(ContactCustomFieldsDocument))]
+[JsonSerializable(typeof(ContactFieldType))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

@@ -24,12 +24,61 @@
         <input matInput formControlName="lastName" placeholder="Doe">
       </mat-form-field>
     </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline" floatLabel="always">
+        <mat-label>Phone Number</mat-label>
+        <input matInput formControlName="phoneNumber" placeholder="+1 555-0100">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" floatLabel="always">
+        <mat-label>Company</mat-label>
+        <input matInput formControlName="company" placeholder="Acme Corp">
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" floatLabel="always" class="full-width">
+      <mat-label>Job Title</mat-label>
+      <input matInput formControlName="jobTitle" placeholder="VP of Engineering">
+    </mat-form-field>
+
+    @if (schemaFields().length > 0) {
+      <div class="custom-fields-section" formGroupName="customFields">
+        <h3 class="section-subtitle">Custom Fields</h3>
+        <div class="form-row">
+          @for (field of schemaFields(); track field.name) {
+            <mat-form-field appearance="outline" floatLabel="always">
+              <mat-label>{{ field.displayName }}@if (field.isRequired) { * }</mat-label>
+              @if (field.type === 'Boolean') {
+                <mat-select [formControlName]="field.name">
+                  <mat-option value="">Not Set</mat-option>
+                  <mat-option value="true">True</mat-option>
+                  <mat-option value="false">False</mat-option>
+                </mat-select>
+              } @else if (field.type === 'Number') {
+                <input matInput type="number" [formControlName]="field.name" [placeholder]="field.displayName">
+              } @else if (field.type === 'Date') {
+                <input matInput type="date" [formControlName]="field.name">
+              } @else {
+                <input matInput type="text" [formControlName]="field.name" [placeholder]="field.displayName">
+              }
+              @if (customFieldsGroup.get(field.name)?.hasError('required') && customFieldsGroup.get(field.name)?.touched) {
+                <mat-error>{{ field.displayName }} is required</mat-error>
+              }
+              @if (customFieldsGroup.get(field.name)?.hasError('pattern') && customFieldsGroup.get(field.name)?.touched) {
+                <mat-error>{{ field.errorMessage || 'Invalid format' }}</mat-error>
+              }
+            </mat-form-field>
+          }
+        </div>
+      </div>
+    }
   </form>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-button (click)="onCancel()">Cancel</button>
-  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="isSubmitting()">
+  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="isSubmitting() || isLoadingSchema()">
     @if (isSubmitting()) {
       Saving...
     } @else {

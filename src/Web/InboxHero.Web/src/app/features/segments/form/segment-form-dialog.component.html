@@ -24,11 +24,13 @@
 
       <div class="criteria-list" formArrayName="criteria">
         @for (criteria of criteriaArray.controls; track criteria; let i = $index) {
+          @let selectedField = criteria.get('field')?.value || 'email';
+          @let selectedType = getFieldType(selectedField);
           <div class="criteria-row" [formGroupName]="i">
             <mat-form-field appearance="outline" floatLabel="always" class="field-select">
               <mat-label>Field</mat-label>
-              <mat-select formControlName="field">
-                @for (field of fieldOptions; track field.value) {
+              <mat-select formControlName="field" (selectionChange)="onFieldChange(i)">
+                @for (field of fieldOptions(); track field.value) {
                   <mat-option [value]="field.value">{{ field.label }}</mat-option>
                 }
               </mat-select>
@@ -37,7 +39,7 @@
             <mat-form-field appearance="outline" floatLabel="always" class="operation-select">
               <mat-label>Condition</mat-label>
               <mat-select formControlName="operation">
-                @for (op of operationOptions; track op.value) {
+                @for (op of getOperationsForField(selectedField); track op.value) {
                   <mat-option [value]="op.value">{{ op.label }}</mat-option>
                 }
               </mat-select>
@@ -45,7 +47,18 @@
 
             <mat-form-field appearance="outline" floatLabel="always" class="value-input">
               <mat-label>Value</mat-label>
-              <input matInput formControlName="value" placeholder="Value">
+              @if (selectedType === 'Boolean') {
+                <mat-select formControlName="value">
+                  <mat-option value="true">True</mat-option>
+                  <mat-option value="false">False</mat-option>
+                </mat-select>
+              } @else if (selectedType === 'Number') {
+                <input matInput type="number" formControlName="value" placeholder="0">
+              } @else if (selectedType === 'Date') {
+                <input matInput type="date" formControlName="value">
+              } @else {
+                <input matInput type="text" formControlName="value" placeholder="Value">
+              }
             </mat-form-field>
 
             <button mat-icon-button 

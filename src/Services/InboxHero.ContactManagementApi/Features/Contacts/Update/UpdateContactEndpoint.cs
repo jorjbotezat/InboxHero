@@ -1,4 +1,4 @@
-﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
+namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
 
 public class UpdateContactEndpoint : IEndpoint
 {
@@ -28,7 +28,11 @@ public class UpdateContactEndpoint : IEndpoint
             TenantId: tenantContext.TenantId,
             Id: id,
             FirstName: request.FirstName,
-            LastName: request.LastName
+            LastName: request.LastName,
+            PhoneNumber: request.PhoneNumber,
+            Company: request.Company,
+            JobTitle: request.JobTitle,
+            CustomFields: request.CustomFields
         );
 
         var result = await sender.Send(command, cancellationToken);
@@ -40,5 +44,12 @@ public sealed record UpdateContactRequest(
     [MaxLength(100, ErrorMessage = "First name cannot exceed 100 characters")]
     string? FirstName,
     [MaxLength(100, ErrorMessage = "Last name cannot exceed 100 characters")]
-    string? LastName
+    string? LastName,
+    [MaxLength(50, ErrorMessage = "Phone number cannot exceed 50 characters")]
+    string? PhoneNumber = null,
+    [MaxLength(150, ErrorMessage = "Company cannot exceed 150 characters")]
+    string? Company = null,
+    [MaxLength(150, ErrorMessage = "Job title cannot exceed 150 characters")]
+    string? JobTitle = null,
+    Dictionary<string, string?>? CustomFields = null
 );

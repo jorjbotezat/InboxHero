@@ -1,0 +1,91 @@
+<h2 mat-dialog-title>Manage Custom Fields</h2>
+
+<mat-dialog-content>
+  @if (isLoading()) {
+    <div class="loading-state">
+      <mat-spinner diameter="36"></mat-spinner>
+      <p>Loading schema...</p>
+    </div>
+  } @else {
+    <p class="schema-description">
+      Define custom attributes for your contacts. These fields are indexed in Elasticsearch and can be used in Segment rules.
+    </p>
+
+    <form [formGroup]="form" class="schema-form">
+      <div formArrayName="fields" class="fields-list">
+        @if (fieldsArray.length === 0) {
+          <div class="empty-fields">
+            No custom fields defined yet. Click "Add Custom Field" below to create one.
+          </div>
+        }
+
+        @for (fieldGroup of fieldsArray.controls; track fieldGroup; let i = $index) {
+          <div class="field-card" [formGroupName]="i">
+            <div class="field-row">
+              <mat-form-field appearance="outline" floatLabel="always">
+                <mat-label>Label</mat-label>
+                <input matInput formControlName="displayName" placeholder="e.g., Lead Score" (input)="onDisplayNameInput(i)">
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" floatLabel="always">
+                <mat-label>Key (snake_case)</mat-label>
+                <input matInput formControlName="name" placeholder="e.g., lead_score">
+                @if (fieldGroup.get('name')?.hasError('reservedName')) {
+                  <mat-error>Reserved field name</mat-error>
+                } @else if (fieldGroup.get('name')?.hasError('pattern')) {
+                  <mat-error>Use lowercase snake_case</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" floatLabel="always">
+                <mat-label>Data Type</mat-label>
+                <mat-select formControlName="type">
+                  @for (t of fieldTypes; track t.value) {
+                    <mat-option [value]="t.value">{{ t.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <div class="field-actions">
+                <mat-checkbox formControlName="isRequired" color="primary">Required</mat-checkbox>
+                <button mat-icon-button color="warn" type="button" (click)="removeField(i)" title="Remove field">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </div>
+
+            @if (fieldGroup.get('type')?.value === 'String') {
+              <div class="regex-row">
+                <mat-form-field appearance="outline" floatLabel="always">
+                  <mat-label>Validation Regex (Optional)</mat-label>
+                  <input matInput formControlName="validationRegex" placeholder="e.g., ^[A-Z]{2,5}$">
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" floatLabel="always">
+                  <mat-label>Validation Error Message (Optional)</mat-label>
+                  <input matInput formControlName="errorMessage" placeholder="e.g., Must be 2-5 uppercase letters">
+                </mat-form-field>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <button mat-stroked-button color="primary" type="button" (click)="addField()">
+        <mat-icon>add</mat-icon>
+        Add Custom Field
+      </button>
+    </form>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()">Cancel</button>
+  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="isLoading() || isSubmitting()">
+    @if (isSubmitting()) {
+      Saving...
+    } @else {
+      Save Schema
+    }
+  </button>
+</mat-dialog-actions>

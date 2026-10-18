@@ -7,99 +7,125 @@
     </button>
   </div>
 
-  <mat-card>
-    @if (isLoading()) {
-      <div class="loading-state">
-        <mat-spinner diameter="40"></mat-spinner>
-        <p>Loading templates...</p>
-      </div>
-    } @else if (templates().length === 0) {
-      <div class="empty-state">
-        <mat-icon>description</mat-icon>
-        <h3>No templates yet</h3>
-        <p>Create email templates to use in your campaigns.</p>
-        <button mat-flat-button color="primary" (click)="openCreateDialog()">
-          <mat-icon>add</mat-icon>
-          Create Template
-        </button>
-      </div>
-    } @else {
-      <table mat-table [dataSource]="templates()" class="templates-table">
-        <!-- Name Column -->
-        <ng-container matColumnDef="name">
-          <th mat-header-cell *matHeaderCellDef>Template Name</th>
-          <td mat-cell *matCellDef="let template" class="template-name">
-            {{ template.name }}
-            @if (template.isVisualTemplate) {
-              <span class="visual-badge">Visual</span>
+  @if (isLoading()) {
+    <div class="loading-state">
+      <mat-spinner diameter="40"></mat-spinner>
+      <p>Loading templates...</p>
+    </div>
+  } @else if (templates().length === 0) {
+    <div class="empty-state">
+      <mat-icon>description</mat-icon>
+      <h3>No templates yet</h3>
+      <p>Create email templates to use in your campaigns.</p>
+      <button mat-flat-button color="primary" (click)="openCreateDialog()">
+        <mat-icon>add</mat-icon>
+        Create Template
+      </button>
+    </div>
+  } @else {
+    <div class="template-grid">
+      @for (template of templates(); track template.id) {
+        <mat-card class="template-card">
+          <!-- Card Preview Area -->
+          <div class="template-preview-area">
+            @if (getThumbnailUrl(template); as thumbUrl) {
+              <img
+                class="template-thumbnail"
+                [src]="thumbUrl"
+                [alt]="template.name"
+                (error)="onThumbnailError(template.id)"
+                loading="lazy" />
+            } @else {
+              <div class="template-placeholder">
+                <mat-icon class="placeholder-icon">{{ template.hasContent ? 'mark_email_read' : 'drafts' }}</mat-icon>
+                <span class="placeholder-caption">
+                  {{ template.hasContent ? 'Preview generating…' : 'No content yet' }}
+                </span>
+              </div>
             }
-          </td>
-        </ng-container>
 
-        <!-- Subject Column -->
-        <ng-container matColumnDef="subject">
-          <th mat-header-cell *matHeaderCellDef>Subject Line</th>
-          <td mat-cell *matCellDef="let template" class="subject-line">{{ template.subject || '—' }}</td>
-        </ng-container>
+            <!-- Badges Overlay -->
+            <div class="badge-overlay-top-left">
+              <span class="type-badge" [class.visual]="template.isVisualTemplate" [class.html]="!template.isVisualTemplate">
+                {{ template.isVisualTemplate ? 'Visual' : 'HTML' }}
+              </span>
+            </div>
 
-        <!-- Status Column -->
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>Status</th>
-          <td mat-cell *matCellDef="let template">
-            <span class="status-badge" [ngClass]="getStatusClass(template)">
-              <span class="status-dot"></span>
-              {{ getStatusText(template) }}
-            </span>
-          </td>
-        </ng-container>
+            <div class="badge-overlay-top-right">
+              <span class="status-badge" [ngClass]="getStatusClass(template)">
+                <span class="status-dot"></span>
+                {{ getStatusText(template) }}
+              </span>
+            </div>
 
-        <!-- Last Modified Column -->
-        <ng-container matColumnDef="lastModified">
-          <th mat-header-cell *matHeaderCellDef>Last Modified</th>
-          <td mat-cell *matCellDef="let template">
-            {{ template.lastModifiedAt || template.createdAt | date:'mediumDate' }}
-          </td>
-        </ng-container>
+            <!-- Hover Overlay -->
+            <div class="preview-hover-overlay">
+              <button
+                mat-flat-button
+                color="primary"
+                (click)="editContent(template)"
+                [matTooltip]="template.isVisualTemplate ? 'Open Visual Editor' : 'Edit HTML'">
+                <mat-icon>{{ template.isVisualTemplate ? 'brush' : 'code' }}</mat-icon>
+                {{ template.isVisualTemplate ? 'Open Visual Editor' : 'Edit HTML' }}
+              </button>
+            </div>
+          </div>
 
-        <!-- Actions Column -->
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef class="actions-column">Actions</th>
-          <td mat-cell *matCellDef="let template" class="actions-column">
-            <button mat-icon-button color="primary" (click)="openEditDialog(template)" matTooltip="Edit">
-              <mat-icon>edit</mat-icon>
-            </button>
-            <button mat-icon-button color="warn" (click)="openDeleteDialog(template)" matTooltip="Delete">
-              <mat-icon>delete</mat-icon>
-            </button>
-          </td>
-        </ng-container>
+          <!-- Card Body -->
+          <mat-card-content class="template-card-body">
+            <h3 class="template-title" [matTooltip]="template.name">{{ template.name }}</h3>
+            <p class="template-subject" [matTooltip]="template.subject || 'No subject'">
+              <mat-icon class="subject-icon">mail_outline</mat-icon>
+              <span>{{ template.subject || 'No subject' }}</span>
+            </p>
+            @if (template.description) {
+              <p class="template-description">{{ template.description }}</p>
+            }
+            <div class="template-meta">
+              <span class="last-modified">Updated {{ (template.lastModifiedAt || template.createdAt) | date:'mediumDate' }}</span>
+            </div>
+          </mat-card-content>
 
-        <!-- Content Column -->
-        <ng-container matColumnDef="content">
-          <th mat-header-cell *matHeaderCellDef class="content-column"></th>
-          <td mat-cell *matCellDef="let template" class="content-column">
-            <button mat-icon-button (click)="editContent(template)"
+          <!-- Card Footer Actions -->
+          <mat-card-actions class="template-card-actions">
+            <button
+              mat-icon-button
+              (click)="editContent(template)"
               [matTooltip]="template.isVisualTemplate ? 'Open Visual Editor' : 'Edit HTML content'"
               aria-label="Edit content">
               <mat-icon>{{ template.isVisualTemplate ? 'brush' : 'code' }}</mat-icon>
             </button>
-          </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-      </table>
-
-      @if (totalPages() > 1) {
-        <app-pagination
-          [currentPage]="currentPage()"
-          [totalPages]="totalPages()"
-          [pageSize]="pageSize()"
-          [totalItems]="totalItems()"
-          (pageChange)="onPageChange($event)"
-          (pageSizeChange)="onPageSizeChange($event)">
-        </app-pagination>
+            <span class="actions-spacer"></span>
+            <button
+              mat-icon-button
+              color="primary"
+              (click)="openEditDialog(template)"
+              matTooltip="Edit Metadata"
+              aria-label="Edit Metadata">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              color="warn"
+              (click)="openDeleteDialog(template)"
+              matTooltip="Delete"
+              aria-label="Delete">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </mat-card-actions>
+        </mat-card>
       }
+    </div>
+
+    @if (totalPages() > 1) {
+      <app-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [pageSize]="pageSize()"
+        [totalItems]="totalItems()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)">
+      </app-pagination>
     }
-  </mat-card>
+  }
 </div>

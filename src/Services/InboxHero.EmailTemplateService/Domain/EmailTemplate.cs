@@ -1,4 +1,4 @@
-﻿using InboxHero.EmailTemplateService.Events;
+using InboxHero.EmailTemplateService.Events;
 
 using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
 
@@ -16,8 +16,10 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
     // Blob Storage Paths (store references, not content)
     public string HtmlBlobPath { get; private set; } = null!;
     public string? DesignJsonBlobPath { get; private set; }
+    public string? ThumbnailBlobPath { get; private set; }
 
     // Status
+    public bool HasContent { get; private set; }
     public bool IsDraft { get; private set; } = true;
     public bool IsDeleted { get; private set; }
     public DateTime? DeletedAt { get; private set; }
@@ -106,8 +108,20 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
     // Add this method to support content updates
     public void MarkContentUpdated()
     {
+        HasContent = true;
         LastModifiedAt = DateTime.UtcNow;
         AddDomainEvent(new EmailTemplateContentUpdatedDomainEvent(this));
+    }
+
+    public void SetThumbnail(string thumbnailBlobPath)
+    {
+        if (string.IsNullOrWhiteSpace(thumbnailBlobPath))
+        {
+            throw new ValidationException(nameof(ThumbnailBlobPath), "Thumbnail blob path cannot be empty");
+        }
+
+        ThumbnailBlobPath = thumbnailBlobPath.Trim();
+        LastModifiedAt = DateTime.UtcNow;
     }
 
     public void Publish()
@@ -168,6 +182,9 @@ public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
 
     public static string BuildDesignJsonBlobPath(Guid tenantId, Guid templateId)
         => $"{tenantId}/{templateId}/template.json";
+
+    public static string BuildThumbnailBlobPath(Guid tenantId, Guid templateId)
+        => $"{tenantId}/{templateId}/thumbnail.png";
 
     // Internal validation
     private void SetName(string name)

@@ -1,4 +1,4 @@
-﻿using Azure.Storage.Blobs.Models;
+using Azure.Storage.Blobs.Models;
 
 namespace InboxHero.EmailTemplateService.Infrastructure.Storage;
 
@@ -9,6 +9,7 @@ public sealed class AzureBlobTemplateStorage(
     private const string ContainerName = "email-templates";
     private const string HtmlFileName = "template.html";
     private const string JsonFileName = "template.json";
+    private const string ThumbnailFileName = "thumbnail.png";
 
     private readonly BlobContainerClient _containerClient = blobServiceClient.GetBlobContainerClient(ContainerName);
 
@@ -54,6 +55,43 @@ public sealed class AzureBlobTemplateStorage(
         }
 
         return await DownloadBlobAsync(blobPath, cancellationToken);
+    }
+
+    public async Task<string> SaveThumbnailAsync(Guid tenantId, Guid templateId, byte[] imageBytes, CancellationToken cancellationToken = default)
+    {
+        var blobPath = BuildBlobPath(tenantId, templateId, ThumbnailFileName);
+        await _containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+
+        var blobClient = _containerClient.GetBlobClient(blobPath);
+        using var stream = new MemoryStream(imageBytes);
+        await blobClient.UploadAsync(
+            stream,
+            new BlobUploadOptions
+            {
+                HttpHeaders = new BlobHttpHeaders
+                {
+                    ContentType = "image/png",
+                    CacheControl = "public, max-age=86400"
+                }
+            },
+            cancellationToken: cancellationToken);
+
+        logger.LogInformation("Saved thumbnail to blob: {BlobPath}", blobPath);
+        return blobPath;
+    }
+
+    public async Task<ImageStreamResult?> GetThumbnailStreamAsync(Guid tenantId, Guid templateId, CancellationToken cancellationToken = default)
+    {
+        var blobPath = BuildBlobPath(tenantId, templateId, ThumbnailFileName);
+        var blobClient = _containerClient.GetBlobClient(blobPath);
+
+        if (!await blobClient.ExistsAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        var download = await blobClient.DownloadStreamingAsync(cancellationToken: cancellationToken);
+        return new ImageStreamResult(download.Value.Content, "image/png", ThumbnailFileName);
     }
 
     public async Task DeleteTemplateFilesAsync(Guid tenantId, Guid templateId, CancellationToken cancellationToken = default)

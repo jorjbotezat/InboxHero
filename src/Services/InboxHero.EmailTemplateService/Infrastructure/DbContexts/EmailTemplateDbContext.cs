@@ -1,4 +1,4 @@
-﻿using InboxHero.EmailTemplateService.Domain;
+using InboxHero.EmailTemplateService.Domain;
 
 namespace InboxHero.EmailTemplateService.Infrastructure.DbContexts;
 
@@ -31,6 +31,13 @@ public sealed class EmailTemplateDbContext(DbContextOptions<EmailTemplateDbConte
                 .HasMaxLength(500);
 
             entity.Property(e => e.DesignJsonBlobPath)
+                .HasMaxLength(500);
+
+            entity.Property(e => e.HasContent)
+                .IsRequired()
+                .HasDefaultValue(false);
+
+            entity.Property(e => e.ThumbnailBlobPath)
                 .HasMaxLength(500);
 
             entity.HasIndex(e => e.TenantId);

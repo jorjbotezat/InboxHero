@@ -32,6 +32,7 @@ builder.Services.AddSingleton(x =>
     new BlobServiceClient(builder.Configuration.GetConnectionString(ResourceNames.TemplateStorage)));
 builder.Services.AddScoped<ITemplateStorageService, AzureBlobTemplateStorage>();
 builder.Services.AddScoped<IImageStorageService, AzureBlobImageStorage>();
+builder.Services.AddScoped<ITemplateThumbnailGenerator, PlaywrightTemplateThumbnailGenerator>();
 
 builder.Services.AddEndpoints(typeof(IEmailTemplateServiceApiMarker));
 builder.Services.AddMediatR(config =>
@@ -51,6 +52,7 @@ builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 builder.Services.AddSingleton(_ =>
 {
     var resolver = new OutboxEventTypeResolver();
+    resolver.Register<EmailTemplateContentUpdatedDomainEvent>();
     return resolver;
 });
 

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Aspire.AppHost.Sdk/13.5.2">
+<Project Sdk="Aspire.AppHost.Sdk/13.5.2">
   <PropertyGroup>
     <AspireUseCliBundle>true</AspireUseCliBundle>
     <OutputType>Exe</OutputType>
@@ -34,6 +34,7 @@
     <ProjectReference Include="..\InboxHero.Shared.Aspire\InboxHero.Shared.Aspire.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="..\..\Services\InboxHero.EngagementProjectionService\InboxHero.EngagementProjectionService.csproj" />
     <ProjectReference Include="..\..\Services\InboxHero.TenantManagementService\InboxHero.TenantManagementService.csproj" />
+    <ProjectReference Include="..\..\Services\InboxHero.TemplateCatalogService\InboxHero.TemplateCatalogService.csproj" />
   </ItemGroup>
 
   <!-- Run npm install for the Angular project before build -->

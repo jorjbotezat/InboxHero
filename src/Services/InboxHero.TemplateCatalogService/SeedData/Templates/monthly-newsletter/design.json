@@ -1,0 +1,194 @@
+{
+  "counters": {
+    "u_column": 1,
+    "u_row": 4,
+    "u_content_heading": 3,
+    "u_content_text": 4,
+    "u_content_button": 1,
+    "u_content_divider": 2
+  },
+  "body": {
+    "rows": [
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "heading",
+                "values": {
+                  "text": "The Monthly Dispatch",
+                  "headingType": "h1",
+                  "fontSize": "32px",
+                  "textAlign": "center",
+                  "color": "#0F172A"
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<p style=\"text-align: center; font-size: 14px; color: #64748B; margin-top: 4px;\">ISSUE #42 · OCTOBER 2026</p>",
+                  "fontSize": "14px",
+                  "lineHeight": "140%"
+                }
+              },
+              {
+                "type": "divider",
+                "values": {
+                  "width": "100%",
+                  "border": {
+                    "borderTopWidth": "2px",
+                    "borderTopStyle": "solid",
+                    "borderTopColor": "#0F172A"
+                  }
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#FFFFFF",
+              "padding": "32px 24px 16px 24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "heading",
+                "values": {
+                  "text": "Editor's Pick: The Future of Email Architecture",
+                  "headingType": "h2",
+                  "fontSize": "20px",
+                  "color": "#1E293B"
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<p style=\"color: #475569; font-size: 15px; line-height: 1.6;\">Modern messaging stacks increasingly decouple template authoring, segmentation logic, and SMTP dispatch into high-throughput microservices. In this deep dive, we explore how cloud eventing and reactive pipelines keep bounce rates under 0.1%.</p>",
+                  "fontSize": "15px",
+                  "lineHeight": "160%"
+                }
+              },
+              {
+                "type": "button",
+                "values": {
+                  "text": "Read Full Story",
+                  "href": {
+                    "name": "web",
+                    "values": {
+                      "href": "https://inboxhero.dev/blog/future-of-email"
+                    }
+                  },
+                  "buttonColors": {
+                    "color": "#FFFFFF",
+                    "backgroundColor": "#0F172A",
+                    "hoverColor": "#1E293B"
+                  },
+                  "size": {
+                    "auto": false,
+                    "width": "180px"
+                  },
+                  "textAlign": "left"
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#FFFFFF",
+              "padding": "16px 24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "heading",
+                "values": {
+                  "text": "Community Highlights & Updates",
+                  "headingType": "h2",
+                  "fontSize": "18px",
+                  "color": "#1E293B"
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<ul style=\"color: #475569; font-size: 14px; line-height: 1.7;\"><li><strong>Over 10,000 templates delivered</strong> across active campaigns this week.</li><li><strong>New Unlayer Template Catalog</strong> released for rapid platform-wide reuse.</li><li><strong>Next Webinar:</strong> Deliverability masterclass on November 12th.</li></ul>",
+                  "fontSize": "14px",
+                  "lineHeight": "160%"
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#F8FAFC",
+              "padding": "20px 24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#F8FAFC"
+        }
+      },
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "divider",
+                "values": {
+                  "width": "100%",
+                  "border": {
+                    "borderTopWidth": "1px",
+                    "borderTopStyle": "solid",
+                    "borderTopColor": "#E2E8F0"
+                  }
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<p style=\"text-align: center; color: #94A3B8; font-size: 12px;\">You are receiving this newsletter because you subscribed on inboxhero.dev.<br/><a href=\"https://inboxhero.dev/unsubscribe\" style=\"color: #64748B; text-decoration: underline;\">Unsubscribe</a> · <a href=\"https://inboxhero.dev/privacy\" style=\"color: #64748B; text-decoration: underline;\">Privacy Policy</a></p>",
+                  "fontSize": "12px",
+                  "lineHeight": "140%"
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#FFFFFF",
+              "padding": "20px 24px 32px 24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#FFFFFF"
+        }
+      }
+    ],
+    "values": {
+      "backgroundColor": "#F1F5F9",
+      "fontFamily": {
+        "label": "Georgia",
+        "value": "Georgia, serif"
+      },
+      "contentWidth": "600px"
+    }
+  }
+}

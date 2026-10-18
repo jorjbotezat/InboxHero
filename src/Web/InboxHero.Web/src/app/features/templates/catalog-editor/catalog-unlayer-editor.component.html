@@ -1,0 +1,35 @@
+<div class="editor-container">
+  <mat-toolbar class="editor-toolbar">
+    <button mat-icon-button (click)="back()" matTooltip="Back to Catalog" aria-label="Back to Catalog">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <span class="toolbar-title">{{ templateName() }} (Catalog Editor)</span>
+    <span class="spacer"></span>
+    <button
+      mat-flat-button
+      color="primary"
+      (click)="save()"
+      [disabled]="isLoading() || isSaving()">
+      @if (isSaving()) {
+        <mat-spinner diameter="18"></mat-spinner>
+      } @else {
+        <mat-icon>save</mat-icon>
+      }
+      Save Template
+    </button>
+  </mat-toolbar>
+
+  @if (isLoading()) {
+    <div class="loading-overlay">
+      <mat-spinner diameter="48"></mat-spinner>
+      <p>Loading catalog design...</p>
+    </div>
+  }
+
+  <div class="unlayer-wrapper" [class.hidden]="isLoading()">
+    <email-editor
+      [options]="editorOptions"
+      (loaded)="editorLoaded()">
+    </email-editor>
+  </div>
+</div>

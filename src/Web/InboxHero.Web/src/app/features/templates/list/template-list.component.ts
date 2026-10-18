@@ -80,6 +80,10 @@ export class TemplateListComponent implements OnInit {
     this.pageSize.set(size);
   }
 
+  navigateToCatalog(): void {
+    this.router.navigate(['/templates/catalog']);
+  }
+
   openCreateDialog(): void {
     const dialogRef = this.dialog.open(TemplateFormDialogComponent, {
       width: '500px',

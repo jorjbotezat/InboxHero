@@ -96,6 +96,10 @@ export class TemplateListComponent implements OnInit {
     });
   }
 
+  navigateToCatalog(): void {
+    this.router.navigate(['/templates/catalog']);
+  }
+
   openCreateDialog(): void {
     const dialogRef = this.dialog.open(TemplateFormDialogComponent, {
       width: '500px',

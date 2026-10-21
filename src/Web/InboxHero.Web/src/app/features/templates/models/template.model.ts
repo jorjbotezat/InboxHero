@@ -41,3 +41,38 @@ export interface TenantImage {
   sizeBytes: number;
   uploadedAt: string;
 }
+
+export interface CatalogTemplate {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  subject?: string;
+  description?: string;
+  htmlBlobPath: string;
+  designJsonBlobPath: string;
+  hasContent: boolean;
+  isActive: boolean;
+  createdAt: string;
+  lastModifiedAt?: string;
+}
+
+export interface CreateCatalogTemplateRequest {
+  slug: string;
+  name: string;
+  category: string;
+  subject?: string;
+  description?: string;
+}
+
+export interface UpdateCatalogTemplateRequest {
+  name: string;
+  category: string;
+  subject?: string;
+  description?: string;
+}
+
+export interface CatalogTemplateContent {
+  html: string;
+  designJson?: string;
+}

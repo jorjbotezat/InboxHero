@@ -1057,5 +1057,5 @@
     "cibaInterval": "5",
     "realmReusableOtpCode": "false"
   },
-  "keycloakVersion": "23.0.0"
+  "keycloakVersion": "26.6.0"
 }

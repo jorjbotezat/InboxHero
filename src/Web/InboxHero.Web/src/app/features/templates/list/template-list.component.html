@@ -1,10 +1,16 @@
 <div class="templates-page fade-in">
   <div class="page-header">
     <h1 class="page-title">Your Email Templates</h1>
-    <button mat-flat-button color="primary" (click)="openCreateDialog()">
-      <mat-icon>add</mat-icon>
-      Add New Template
-    </button>
+    <div class="header-actions">
+      <button mat-stroked-button (click)="navigateToCatalog()" class="browse-catalog-btn">
+        <mat-icon>auto_stories</mat-icon>
+        Browse Catalog
+      </button>
+      <button mat-flat-button color="primary" (click)="openCreateDialog()">
+        <mat-icon>add</mat-icon>
+        Add New Template
+      </button>
+    </div>
   </div>
 
   @if (isLoading()) {
@@ -16,11 +22,17 @@
     <div class="empty-state">
       <mat-icon>description</mat-icon>
       <h3>No templates yet</h3>
-      <p>Create email templates to use in your campaigns.</p>
-      <button mat-flat-button color="primary" (click)="openCreateDialog()">
-        <mat-icon>add</mat-icon>
-        Create Template
-      </button>
+      <p>Create email templates or browse our curated catalog to get started.</p>
+      <div class="empty-actions">
+        <button mat-stroked-button (click)="navigateToCatalog()">
+          <mat-icon>auto_stories</mat-icon>
+          Browse Catalog
+        </button>
+        <button mat-flat-button color="primary" (click)="openCreateDialog()">
+          <mat-icon>add</mat-icon>
+          Create Template
+        </button>
+      </div>
     </div>
   } @else {
     <div class="template-grid">

@@ -1,4 +1,4 @@
-﻿namespace InboxHero.ContactManagementApi.EventHandlers;
+namespace InboxHero.ContactManagementApi.EventHandlers;
 
 public sealed class ContactUpdatedDomainEventHandler(
     ElasticsearchClient esClient,
@@ -14,13 +14,19 @@ public sealed class ContactUpdatedDomainEventHandler(
             Email = request.Email,
             FirstName = request.FirstName,
             LastName = request.LastName,
+            PhoneNumber = request.PhoneNumber,
+            Company = request.Company,
+            JobTitle = request.JobTitle,
+            CustomFields = request.CustomFields ?? new ContactCustomFieldsDocument(),
             CreatedAt = request.CreatedAt,
             LastModifiedAt = request.LastModifiedAt
         };
 
+        var indexName = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(request.TenantId);
+
         var response = await esClient.IndexAsync(
             doc,
-            i => i.Index(ContactEventIndex.IndexNameConst)
+            i => i.Index(indexName)
                   .Id(ContactSearchDocument.ComposeEsId(doc.TenantId, doc.Id)),
             cancellationToken);
 
@@ -29,6 +35,6 @@ public sealed class ContactUpdatedDomainEventHandler(
             throw new Exception(response.DebugInformation);
         }
 
-        logger.LogInformation("Upserted contact. ContactId={ContactId} TenantId={TenantId}", doc.Id, doc.TenantId);
+        logger.LogInformation("Upserted contact into {IndexName}. ContactId={ContactId} TenantId={TenantId}", indexName, doc.Id, doc.TenantId);
     }
 }

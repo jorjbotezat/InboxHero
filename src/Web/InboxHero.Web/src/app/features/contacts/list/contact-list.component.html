@@ -1,10 +1,16 @@
 <div class="contacts-page fade-in">
   <div class="page-header">
     <h1 class="page-title">Your Contacts</h1>
-    <button mat-flat-button color="primary" (click)="openCreateDialog()">
-      <mat-icon>add</mat-icon>
-      Add New Contact
-    </button>
+    <div class="header-actions">
+      <button mat-stroked-button color="primary" (click)="openSchemaDialog()">
+        <mat-icon>tune</mat-icon>
+        Custom Fields
+      </button>
+      <button mat-flat-button color="primary" (click)="openCreateDialog()">
+        <mat-icon>add</mat-icon>
+        Add New Contact
+      </button>
+    </div>
   </div>
 
   <mat-card>
@@ -31,7 +37,12 @@
           <td mat-cell *matCellDef="let contact">
             <div class="contact-name-cell">
               <div class="contact-avatar">{{ getContactInitials(contact) }}</div>
-              <span class="contact-name">{{ getContactFullName(contact) }}</span>
+              <div class="contact-name-info">
+                <span class="contact-name">{{ getContactFullName(contact) }}</span>
+                @if (contact.jobTitle) {
+                  <span class="contact-subtitle">{{ contact.jobTitle }}</span>
+                }
+              </div>
             </div>
           </td>
         </ng-container>
@@ -40,6 +51,18 @@
         <ng-container matColumnDef="email">
           <th mat-header-cell *matHeaderCellDef>Email</th>
           <td mat-cell *matCellDef="let contact">{{ contact.email }}</td>
+        </ng-container>
+
+        <!-- Company Column -->
+        <ng-container matColumnDef="company">
+          <th mat-header-cell *matHeaderCellDef>Company</th>
+          <td mat-cell *matCellDef="let contact">{{ contact.company || '—' }}</td>
+        </ng-container>
+
+        <!-- Phone Number Column -->
+        <ng-container matColumnDef="phoneNumber">
+          <th mat-header-cell *matHeaderCellDef>Phone</th>
+          <td mat-cell *matCellDef="let contact">{{ contact.phoneNumber || '—' }}</td>
         </ng-container>
 
         <!-- Created Column -->

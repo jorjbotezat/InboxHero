@@ -39,7 +39,7 @@ export class SegmentContactsComponent implements OnInit {
   totalPages = signal(0);
   isLoading = signal(false);
 
-  displayedColumns = ['email', 'firstName', 'lastName'];
+  displayedColumns = ['email', 'firstName', 'lastName', 'company', 'phoneNumber'];
 
   ngOnInit(): void {
     this.route.paramMap

@@ -1,4 +1,4 @@
-﻿namespace InboxHero.ContactManagementApi.Events;
+namespace InboxHero.ContactManagementApi.Events;
 
 public sealed record ContactCreatedDomainEvent(
     Guid TenantId,
@@ -6,18 +6,26 @@ public sealed record ContactCreatedDomainEvent(
     string Email,
     string? FirstName,
     string? LastName,
+    string? PhoneNumber,
+    string? Company,
+    string? JobTitle,
+    ContactCustomFieldsDocument? CustomFields,
     DateTime CreatedAt,
     DateTime? LastModifiedAt,
     DateTime OccurredOnUtc
 ) : DomainEvent, IRequest
 {
-    public ContactCreatedDomainEvent(Contact contact)
+    public ContactCreatedDomainEvent(Contact contact, ContactCustomFieldsDocument? customFields = null)
         : this(
             contact.TenantId,
             contact.Id,
             contact.Email.Value,
             contact.FirstName,
             contact.LastName,
+            contact.PhoneNumber,
+            contact.Company,
+            contact.JobTitle,
+            customFields ?? new ContactCustomFieldsDocument(),
             contact.CreatedAt,
             contact.LastModifiedAt,
             DateTime.UtcNow)
@@ -25,5 +33,6 @@ public sealed record ContactCreatedDomainEvent(
 
     // For deserialization
     [JsonConstructor]
-    public ContactCreatedDomainEvent() : this(default, default, string.Empty, null, null, default, null, default) { }
+    public ContactCreatedDomainEvent()
+        : this(default, default, string.Empty, null, null, null, null, null, null, default, null, default) { }
 }

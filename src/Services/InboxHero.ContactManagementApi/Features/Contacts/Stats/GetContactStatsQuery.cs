@@ -1,4 +1,4 @@
-﻿namespace InboxHero.ContactManagement.Features.Contacts.Stats;
+namespace InboxHero.ContactManagement.Features.Contacts.Stats;
 
 public sealed record GetContactStatsQuery(Guid TenantId) : IRequest<ContactStatsResponse>;
 
@@ -10,26 +10,27 @@ public sealed class GetContactStatsQueryHandler(ElasticsearchClient elasticsearc
     public async Task<ContactStatsResponse> Handle(GetContactStatsQuery request, CancellationToken cancellationToken)
     {
         var yesterday = DateTime.UtcNow.Date;
+        var indexName = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(request.TenantId);
 
         // Get total count (now)
         var totalCountResponse = await _elasticsearchClient.CountAsync<ContactSearchDocument>(c => c
-            .Indices(ContactEventIndex.IndexNameConst)
+            .Indices(indexName)
             .Query(q => q
                 .Term(t => t.Field(f => f.TenantId).Value(request.TenantId.ToString()))
             ),
             cancellationToken
         );
 
-        if (!totalCountResponse.IsValidResponse)
+        if (!totalCountResponse.IsValidResponse && totalCountResponse.ApiCallDetails.HttpStatusCode != 404)
         {
             throw new InvalidOperationException($"Failed to get total contact count: {totalCountResponse.DebugInformation}");
         }
 
-        var totalCount = totalCountResponse.Count;
+        var totalCount = totalCountResponse.IsValidResponse ? totalCountResponse.Count : 0;
 
         // Get total count as of yesterday (contacts created before yesterday)
         var yesterdayTotalCountResponse = await _elasticsearchClient.CountAsync<ContactSearchDocument>(c => c
-            .Indices(ContactEventIndex.IndexNameConst)
+            .Indices(indexName)
             .Query(q => q
                 .Bool(b => b
                     .Must(

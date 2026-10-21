@@ -1,4 +1,4 @@
-﻿namespace InboxHero.ContactManagementApi.EventHandlers;
+namespace InboxHero.ContactManagementApi.EventHandlers;
 
 public sealed class ContactDeletedDomainEventHandler(
     ElasticsearchClient esClient,
@@ -8,13 +8,14 @@ public sealed class ContactDeletedDomainEventHandler(
     public async Task Handle(ContactDeletedDomainEvent request, CancellationToken cancellationToken)
     {
         var esId = ContactSearchDocument.ComposeEsId(request.TenantId, request.Id);
+        var indexName = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(request.TenantId);
 
         var deleteResponse = await esClient.DeleteAsync<ContactSearchDocument>(
             esId,
-            d => d.Index(ContactEventIndex.IndexNameConst),
+            d => d.Index(indexName),
             cancellationToken);
 
-        if (deleteResponse.Result == Result.NotFound)
+        if (deleteResponse.Result == Result.NotFound || deleteResponse.ApiCallDetails.HttpStatusCode == 404)
         {
             logger.LogInformation("Contact already absent (idempotent). ContactId={ContactId} TenantId={TenantId}", request.Id, request.TenantId);
             return;
@@ -25,6 +26,6 @@ public sealed class ContactDeletedDomainEventHandler(
             throw new Exception(deleteResponse.DebugInformation);
         }
 
-        logger.LogInformation("Deleted contact. ContactId={ContactId} TenantId={TenantId}", request.Id, request.TenantId);
+        logger.LogInformation("Deleted contact from {IndexName}. ContactId={ContactId} TenantId={TenantId}", indexName, request.Id, request.TenantId);
     }
 }

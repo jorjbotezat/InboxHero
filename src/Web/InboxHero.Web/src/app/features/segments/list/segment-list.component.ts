@@ -145,16 +145,16 @@ export class SegmentListComponent implements OnInit {
 
   private formatCriteriaPart(criteria: Criteria): string {
     if (!criteria.field) return '';
+    const fieldName = criteria.field.replace(/^customFields\.(string|number|date|boolean)\./, '');
     const operation = this.formatOperation(criteria.operation);
-    return `${criteria.field} ${operation} "${criteria.value}"`;
+    return `${fieldName} ${operation} "${criteria.value}"`;
   }
 
   private formatOperation(operation?: string): string {
     switch (operation) {
       case 'Equals': return 'is';
+      case 'NotEquals': return 'is not';
       case 'Contains': return 'contains';
-      case 'StartsWith': return 'starts with';
-      case 'EndsWith': return 'ends with';
       case 'GreaterThan': return '>';
       case 'LessThan': return '<';
       default: return 'is';

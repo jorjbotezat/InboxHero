@@ -1,4 +1,4 @@
-﻿namespace InboxHero.SegmentationService.Infrastructure.Services;
+namespace InboxHero.SegmentationService.Infrastructure.Services;
 
 /// <summary>
 /// Domain service that coordinates Elasticsearch contact searches based on segment criteria.
@@ -8,17 +8,26 @@ public sealed class SegmentSearchService(
     ElasticsearchClient elasticsearchClient,
     ElasticQueryFactory elasticQueryFactory) : ISegmentSearchService
 {
-    private const string ContactsIndexName = ResourceNames.ElasticsearchIndex.Contacts;
-
     public async Task<IReadOnlyCollection<ContactSearchDocument>> GetContactsAsync(
         Segment segment,
         CancellationToken cancellationToken = default)
     {
+        var tenantIndex = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(segment.TenantId);
         var criteriaQuery = elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
 
         var response = await elasticsearchClient.SearchAsync<ContactSearchDocument>(s => s
-            .Indices(ContactsIndexName)
+            .Indices(tenantIndex)
             .Query(criteriaQuery), cancellationToken);
+
+        if (response.ApiCallDetails.HttpStatusCode == 404)
+        {
+            return [];
+        }
+
+        if (!response.IsValidResponse)
+        {
+            throw new InvalidOperationException($"Failed to search contacts for segment '{segment.Id}': {response.DebugInformation}");
+        }
 
         return response.Documents;
     }
@@ -45,16 +54,27 @@ public sealed class SegmentSearchService(
             pageSize = 100;
         }
 
+        var tenantIndex = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(segment.TenantId);
         var criteriaQuery = elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
         var from = (page - 1) * pageSize;
 
         var response = await elasticsearchClient.SearchAsync<ContactSearchDocument>(s => s
-            .Indices(ContactsIndexName)
+            .Indices(tenantIndex)
             .From(from)
             .Size(pageSize)
             .TrackTotalHits(true)
             .Query(criteriaQuery),
             cancellationToken);
+
+        if (response.ApiCallDetails.HttpStatusCode == 404)
+        {
+            return PaginatedResult<ContactSearchDocument>.Empty(page, pageSize);
+        }
+
+        if (!response.IsValidResponse)
+        {
+            throw new InvalidOperationException($"Failed to search paginated contacts for segment '{segment.Id}': {response.DebugInformation}");
+        }
 
         var total = response.HitsMetadata?.Total?.Value1?.Value ?? 0;
         return PaginatedResult<ContactSearchDocument>.Create(response.Documents, page, pageSize, total);
@@ -64,11 +84,22 @@ public sealed class SegmentSearchService(
         Segment segment,
         CancellationToken cancellationToken = default)
     {
+        var tenantIndex = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(segment.TenantId);
         var criteriaQuery = elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
 
         var countResponse = await elasticsearchClient.CountAsync<ContactSearchDocument>(c => c
-            .Indices(ContactsIndexName)
+            .Indices(tenantIndex)
             .Query(criteriaQuery), cancellationToken);
+
+        if (countResponse.ApiCallDetails.HttpStatusCode == 404)
+        {
+            return 0L;
+        }
+
+        if (!countResponse.IsValidResponse)
+        {
+            throw new InvalidOperationException($"Failed to count contacts for segment '{segment.Id}': {countResponse.DebugInformation}");
+        }
 
         return countResponse.Count;
     }

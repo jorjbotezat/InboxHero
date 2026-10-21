@@ -63,8 +63,15 @@ public static class ResourceNames
     public static class ElasticsearchIndex
     {
         public const string Contacts = "contacts";
+        public const string ContactsTemplateName = "contacts-template";
+        public const string ContactsIndexPattern = "contacts-*";
         public const string ContactCampaignInteractions = "contact-campaign-interactions";
         public const string ContactLinkClicks = "contact-link-clicks";
         public const string CampaignEngagements = "campaign-engagements";
+
+        public static string GetTenantContactsIndex(Guid tenantId) =>
+            tenantId != Guid.Empty
+                ? $"{Contacts}-{tenantId:N}"
+                : throw new ArgumentException("TenantId cannot be empty when resolving tenant contacts index.", nameof(tenantId));
     }
 }

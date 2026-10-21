@@ -1,4 +1,4 @@
-﻿using Elastic.Clients.Elasticsearch;
+using Elastic.Clients.Elasticsearch;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +13,9 @@ public static class ElasticsearchIndexRegistrationExtensions
             scan.FromAssembliesOf(assemblyMarker)
                 .AddClasses(c => c.AssignableTo<IEventIndex>())
                 .AsImplementedInterfaces()
+                .WithSingletonLifetime()
+                .AddClasses(c => c.AssignableTo<IEventIndexTemplate>())
+                .AsImplementedInterfaces()
                 .WithSingletonLifetime());
     }
 
@@ -20,8 +23,14 @@ public static class ElasticsearchIndexRegistrationExtensions
     {
         using var scope = app.Services.CreateScope();
         var esClient = scope.ServiceProvider.GetRequiredService<ElasticsearchClient>();
-        var indexes = scope.ServiceProvider.GetRequiredService<IEnumerable<IEventIndex>>();
 
+        var templates = scope.ServiceProvider.GetRequiredService<IEnumerable<IEventIndexTemplate>>();
+        foreach (var template in templates)
+        {
+            await esClient.EnsureIndexTemplateExistsAsync(template.TemplateName, template.Selector, cancellationToken);
+        }
+
+        var indexes = scope.ServiceProvider.GetRequiredService<IEnumerable<IEventIndex>>();
         foreach (var index in indexes)
         {
             await esClient.EnsureIndexExistsAsync(index.IndexName, index.Selector, cancellationToken);

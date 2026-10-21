@@ -1,4 +1,5 @@
-﻿using Grpc.Core;
+using System.Globalization;
+using Grpc.Core;
 using Google.Protobuf;
 using Microsoft.EntityFrameworkCore;
 using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
@@ -25,8 +26,8 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
     }
 
     public override async Task StreamContacts(
-        StreamContactsRequest request, 
-        IServerStreamWriter<ContactResponse> responseStream, 
+        StreamContactsRequest request,
+        IServerStreamWriter<ContactResponse> responseStream,
         ServerCallContext context)
     {
         if (request.TenantId.Length != 16)
@@ -35,6 +36,10 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
         }
 
         var tenantId = new Guid(request.TenantId.ToByteArray());
+
+        var schema = await dbContext.ContactSchemas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.TenantId == tenantId, context.CancellationToken);
 
         var contacts = dbContext.Contacts
             .AsNoTracking()
@@ -48,17 +53,70 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
             var emailValue = contact.Email?.Value;
             if (string.IsNullOrWhiteSpace(emailValue))
             {
-                // Logic check: A contact without an email is invalid in our domain, 
+                // Logic check: A contact without an email is invalid in our domain,
                 // but we skip it here to avoid crashing the entire sync stream.
-                continue; 
+                continue;
             }
 
             var response = new ContactResponse
             {
-                Email = emailValue,
-                FirstName = contact.FirstName,
-                LastName = contact.LastName
+                Email = emailValue
             };
+
+            if (contact.FirstName is not null)
+            {
+                response.FirstName = contact.FirstName;
+            }
+
+            if (contact.LastName is not null)
+            {
+                response.LastName = contact.LastName;
+            }
+
+            if (contact.PhoneNumber is not null)
+            {
+                response.PhoneNumber = contact.PhoneNumber;
+            }
+
+            if (contact.Company is not null)
+            {
+                response.Company = contact.Company;
+            }
+
+            if (contact.JobTitle is not null)
+            {
+                response.JobTitle = contact.JobTitle;
+            }
+
+            response.CreatedAt = contact.CreatedAt.ToString("O", CultureInfo.InvariantCulture);
+            if (contact.LastModifiedAt.HasValue)
+            {
+                response.LastModifiedAt = contact.LastModifiedAt.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            if (schema is not null && contact.CustomFields is { Count: > 0 })
+            {
+                var projected = schema.ProjectToSearchFields(contact.CustomFields);
+                foreach (var (k, v) in projected.Strings)
+                {
+                    response.CustomStringFields[k] = v;
+                }
+
+                foreach (var (k, v) in projected.Numbers)
+                {
+                    response.CustomNumberFields[k] = v;
+                }
+
+                foreach (var (k, v) in projected.Dates)
+                {
+                    response.CustomDateFields[k] = v.ToString("O", CultureInfo.InvariantCulture);
+                }
+
+                foreach (var (k, v) in projected.Booleans)
+                {
+                    response.CustomBooleanFields[k] = v;
+                }
+            }
 
             if (!contact.Id.TryWriteBytes(idBuffer))
             {

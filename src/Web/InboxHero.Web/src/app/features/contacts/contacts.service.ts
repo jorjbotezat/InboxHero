@@ -1,7 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Contact, CreateContactRequest, UpdateContactRequest } from './models/contact.model';
+import {
+  Contact,
+  ContactSchema,
+  CreateContactRequest,
+  UpdateContactRequest,
+  UpsertContactSchemaRequest
+} from './models/contact.model';
 import { PaginatedResult } from '../../core/models/paginated-result.model';
 
 @Injectable({
@@ -33,5 +39,13 @@ export class ContactsService {
 
   deleteContact(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  getSchema(): Observable<ContactSchema> {
+    return this.http.get<ContactSchema>(`${this.baseUrl}/schema`);
+  }
+
+  updateSchema(request: UpsertContactSchemaRequest): Observable<ContactSchema> {
+    return this.http.put<ContactSchema>(`${this.baseUrl}/schema`, request);
   }
 }

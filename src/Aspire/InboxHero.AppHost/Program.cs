@@ -1,4 +1,4 @@
-﻿var builder = DistributedApplication.CreateBuilder(args);
+var builder = DistributedApplication.CreateBuilder(args);
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService);
 var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>(ResourceNames.Services.SegmentationService);
@@ -8,6 +8,7 @@ var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingServ
 var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(ResourceNames.Services.AnalyticsService);
 var engagementProjectionService = builder.AddProject<Projects.InboxHero_EngagementProjectionService>(ResourceNames.Services.EngagementProjectionService);
 var tenantManagementService = builder.AddProject<Projects.InboxHero_TenantManagementService>(ResourceNames.Services.TenantManagementService);
+var templateCatalogService = builder.AddProject<Projects.InboxHero_TemplateCatalogService>(ResourceNames.Services.TemplateCatalogService);
 var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions");
 var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions");
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway");
@@ -78,6 +79,7 @@ var postgres = builder.AddPostgres("postgres")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var analyticsDb = postgres.AddDatabase(ResourceNames.AnalyticsDb);
+var templateCatalogDb = postgres.AddDatabase(ResourceNames.TemplateCatalogDb);
 
 // Azure Storage (used by both Azure Functions and EmailTemplateService)
 var storage = builder.AddAzureStorage("inboxHero-storage")
@@ -224,6 +226,28 @@ tenantManagementService
     .WithEndpoint("https", e => e.Port = 5115)
     .WithIconName("PeopleTeam", IconVariant.Filled);
 
+// TemplateCatalogService — global platform email template catalog
+templateCatalogService
+    .WithReference(templateCatalogDb)
+    .WaitFor(templateCatalogDb)
+    .WithReference(blobs)
+    .WaitFor(blobs)
+    .WithKeycloakAuth(keycloak)
+    .WithEndpoint("http", e => e.Port = 5116)
+    .WithEndpoint("https", e => e.Port = 5117)
+    .WithIconName("BookContacts", IconVariant.Filled)
+    .WithHttpCommand(
+        path: "/api/catalog/seed",
+        displayName: "Populate Template Catalog",
+        commandOptions: new HttpCommandOptions
+        {
+            Description = "Seeds curated Unlayer email templates (HTML + JSON) from the repository into Azure Blob Storage and PostgreSQL.",
+            Method = HttpMethod.Post,
+            IconName = "DatabaseArrowUp",
+            IconVariant = IconVariant.Filled,
+            ConfirmationMessage = "Populate the Email Template Catalog with starter Unlayer templates from the repository?"
+        });
+
 // API Gateway - aggregates all services with YARP and Scalar UI
 apiGateway
     .WithReference(contactServices)
@@ -232,6 +256,7 @@ apiGateway
     .WithReference(campaignService)
     .WithReference(analyticsService)
     .WithReference(tenantManagementService)
+    .WithReference(templateCatalogService)
     .WithKeycloakAuth(keycloak)
     .WaitFor(contactServices)
     .WaitFor(segmentationService)
@@ -239,6 +264,7 @@ apiGateway
     .WaitFor(campaignService)
     .WaitFor(analyticsService)
     .WaitFor(tenantManagementService)
+    .WaitFor(templateCatalogService)
     .WithEndpoint("http", e => e.Port = 5000)
     .WithEndpoint("https", e => e.Port = 5001);
 

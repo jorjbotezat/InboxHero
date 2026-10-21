@@ -1,0 +1,168 @@
+<div class="catalog-page fade-in">
+  <div class="page-header">
+    <div class="header-content">
+      <div class="breadcrumb">
+        <a mat-button [routerLink]="['/templates']" class="back-link">
+          <mat-icon>arrow_back</mat-icon>
+          My Templates
+        </a>
+      </div>
+      <h1 class="page-title">Email Template Catalog</h1>
+      <p class="page-subtitle">
+        Browse curated, mobile-responsive email templates. Clone any template directly into your workspace or customize it in the visual editor.
+      </p>
+    </div>
+
+    @if (isPlatformAdmin()) {
+      <div class="admin-actions">
+        <button mat-flat-button color="primary" (click)="openCreateDialog()">
+          <mat-icon>add</mat-icon>
+          New Catalog Template
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Category Filter Chips -->
+  <div class="category-filters">
+    <mat-chip-listbox [value]="selectedCategory()">
+      @for (cat of categories; track cat) {
+        <mat-chip-option
+          [value]="cat"
+          [selected]="selectedCategory() === cat"
+          (selectionChange)="onCategorySelect(cat)">
+          {{ cat }}
+        </mat-chip-option>
+      }
+    </mat-chip-listbox>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <mat-spinner diameter="48"></mat-spinner>
+      <p>Loading curated templates...</p>
+    </div>
+  } @else if (templates().length === 0) {
+    <div class="empty-state">
+      <mat-icon>auto_stories</mat-icon>
+      <h3>No templates found</h3>
+      <p>There are no templates matching category "{{ selectedCategory() }}".</p>
+      @if (selectedCategory() !== 'All') {
+        <button mat-stroked-button (click)="onCategorySelect('All')">Show All Templates</button>
+      }
+    </div>
+  } @else {
+    <div class="catalog-grid">
+      @for (template of templates(); track template.id) {
+        <mat-card class="catalog-card">
+          <mat-card-header>
+            <div class="card-header-top">
+              <span class="category-badge">{{ template.category }}</span>
+              @if (isPlatformAdmin()) {
+                <div class="admin-card-actions">
+                  <button mat-icon-button color="primary" [routerLink]="['/templates/catalog', template.id, 'editor']" matTooltip="Edit in Unlayer">
+                    <mat-icon>brush</mat-icon>
+                  </button>
+                  <button mat-icon-button (click)="openEditDialog(template)" matTooltip="Edit Metadata">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button mat-icon-button color="warn" (click)="openDeleteDialog(template)" matTooltip="Delete Template">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+            <mat-card-title class="template-name">{{ template.name }}</mat-card-title>
+          </mat-card-header>
+
+          <mat-card-content>
+            @if (template.subject) {
+              <div class="subject-line">
+                <mat-icon class="subject-icon">mail_outline</mat-icon>
+                <span>{{ template.subject }}</span>
+              </div>
+            }
+            <p class="template-desc">{{ template.description || 'No description available.' }}</p>
+          </mat-card-content>
+
+          <mat-card-actions class="card-actions">
+            <button mat-stroked-button (click)="openPreview(template)" class="preview-btn">
+              <mat-icon>visibility</mat-icon>
+              Preview
+            </button>
+            <button
+              mat-flat-button
+              color="primary"
+              (click)="useTemplate(template)"
+              [disabled]="cloningTemplateId() === template.id"
+              class="use-btn">
+              @if (cloningTemplateId() === template.id) {
+                <span class="btn-content">
+                  <mat-spinner diameter="18"></mat-spinner>
+                  <span>Cloning...</span>
+                </span>
+              } @else {
+                <span class="btn-content">
+                  <mat-icon>content_copy</mat-icon>
+                  <span>Use Template</span>
+                </span>
+              }
+            </button>
+          </mat-card-actions>
+        </mat-card>
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="pagination-wrapper">
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          [pageSize]="pageSize()"
+          [totalItems]="totalItems()"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)">
+        </app-pagination>
+      </div>
+    }
+  }
+</div>
+
+<!-- Preview Modal Dialog Template -->
+<ng-template #previewDialog>
+  <div class="preview-dialog">
+    <div class="preview-header">
+      <h2 mat-dialog-title>{{ previewingTemplate()?.name }} — Preview</h2>
+      <button mat-icon-button mat-dialog-close aria-label="Close dialog">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <mat-dialog-content class="preview-content">
+      @if (isPreviewLoading()) {
+        <div class="preview-loading">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Rendering email preview...</p>
+        </div>
+      } @else {
+        <div class="iframe-container">
+          <iframe [attr.srcdoc]="previewHtml()" title="Template Preview" class="preview-iframe"></iframe>
+        </div>
+      }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="preview-actions">
+      <button mat-button mat-dialog-close>Close</button>
+      @if (previewingTemplate(); as tpl) {
+        <button
+          mat-flat-button
+          color="primary"
+          (click)="useTemplate(tpl); dialog.closeAll()"
+          [disabled]="cloningTemplateId() === tpl.id">
+          <mat-icon>content_copy</mat-icon>
+          Use This Template
+        </button>
+      }
+    </mat-dialog-actions>
+  </div>
+</ng-template>

@@ -1,0 +1,149 @@
+{
+  "counters": {
+    "u_column": 1,
+    "u_row": 3,
+    "u_content_heading": 2,
+    "u_content_text": 3,
+    "u_content_button": 1,
+    "u_content_divider": 1
+  },
+  "body": {
+    "rows": [
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "heading",
+                "values": {
+                  "text": "Something Big Just Arrived 🚀",
+                  "headingType": "h1",
+                  "fontSize": "32px",
+                  "textAlign": "center",
+                  "color": "#0F172A"
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<p style=\"text-align: center; font-size: 16px; color: #475569;\">We are thrilled to unveil our brand new Email Template Catalog with pre-built designs and instant workspace cloning.</p>",
+                  "fontSize": "16px",
+                  "lineHeight": "150%"
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#FFFFFF",
+              "padding": "36px 24px 20px 24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "heading",
+                "values": {
+                  "text": "What's New in This Release",
+                  "headingType": "h2",
+                  "fontSize": "22px",
+                  "color": "#1E293B"
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<p style=\"color: #334155; font-size: 15px; line-height: 1.6;\">⚡ <strong>One-Click Cloning:</strong> Pick any curated template and spin it directly into your tenant workspace.<br/><br/>🎨 <strong>Unlayer Visual Editor:</strong> Full drag-and-drop customization with mobile-ready responsive layouts.<br/><br/>📊 <strong>Built-in Engagement Tracking:</strong> Effortlessly trace links, clicks, and conversion rates across all your audiences.</p>",
+                  "fontSize": "15px",
+                  "lineHeight": "160%"
+                }
+              },
+              {
+                "type": "button",
+                "values": {
+                  "text": "Explore New Features",
+                  "href": {
+                    "name": "web",
+                    "values": {
+                      "href": "https://inboxhero.dev/templates/catalog"
+                    }
+                  },
+                  "buttonColors": {
+                    "color": "#FFFFFF",
+                    "backgroundColor": "#7C3AED",
+                    "hoverColor": "#6D28D9"
+                  },
+                  "size": {
+                    "auto": false,
+                    "width": "240px"
+                  },
+                  "textAlign": "center"
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#FFFFFF",
+              "padding": "20px 24px 36px 24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "divider",
+                "values": {
+                  "width": "100%",
+                  "border": {
+                    "borderTopWidth": "1px",
+                    "borderTopStyle": "solid",
+                    "borderTopColor": "#E2E8F0"
+                  }
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<p style=\"text-align: center; color: #94A3B8; font-size: 12px;\">InboxHero Platform Inc. · Product Updates & Announcements<br/>Prefer not to receive product updates? <a href=\"https://inboxhero.dev/preferences\" style=\"color: #7C3AED; text-decoration: underline;\">Manage preferences</a>.</p>",
+                  "fontSize": "12px",
+                  "lineHeight": "140%"
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#FFFFFF",
+              "padding": "16px 24px 32px 24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#FFFFFF"
+        }
+      }
+    ],
+    "values": {
+      "backgroundColor": "#F1F5F9",
+      "fontFamily": {
+        "label": "Arial",
+        "value": "Arial, Helvetica, sans-serif"
+      },
+      "contentWidth": "600px"
+    }
+  }
+}

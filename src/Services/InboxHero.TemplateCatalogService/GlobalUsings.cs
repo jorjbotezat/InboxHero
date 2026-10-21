@@ -1,0 +1,26 @@
+global using System;
+global using System.ComponentModel.DataAnnotations;
+global using System.Text;
+global using System.Text.Json;
+global using System.Text.Json.Serialization;
+
+global using Azure.Storage.Blobs;
+global using Azure.Storage.Blobs.Models;
+global using InboxHero.Shared.Aspire;
+global using InboxHero.Shared.Auth;
+global using InboxHero.Shared.Endpoints;
+global using InboxHero.Shared.Exceptions;
+global using InboxHero.Shared.Extensions;
+global using InboxHero.Shared.Kernel.Results;
+global using InboxHero.Shared.Kernel.SeedWork;
+global using InboxHero.TemplateCatalogService;
+global using InboxHero.TemplateCatalogService.Domain;
+global using InboxHero.TemplateCatalogService.Features.Catalog.Models;
+global using InboxHero.TemplateCatalogService.Features.Catalog.Validation;
+global using InboxHero.TemplateCatalogService.Infrastructure.DbContexts;
+global using InboxHero.TemplateCatalogService.Infrastructure.Storage;
+global using InboxHero.TemplateCatalogService.Serialization;
+global using MediatR;
+global using Microsoft.AspNetCore.Http.HttpResults;
+global using Microsoft.AspNetCore.Mvc;
+global using Microsoft.EntityFrameworkCore;

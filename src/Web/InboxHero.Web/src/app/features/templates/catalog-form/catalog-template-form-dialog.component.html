@@ -1,0 +1,54 @@
+<h2 mat-dialog-title>{{ dialogTitle }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="catalog-form">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Slug (URL identifier)</mat-label>
+      <input matInput formControlName="slug" placeholder="e.g. spring-newsletter" />
+      <mat-hint>Lowercase letters, numbers, and hyphens only</mat-hint>
+      @if (form.get('slug')?.hasError('required')) {
+        <mat-error>Slug is required</mat-error>
+      }
+      @if (form.get('slug')?.hasError('pattern')) {
+        <mat-error>Slug must be lowercase alphanumeric with hyphens (e.g. welcome-email)</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Template Name</mat-label>
+      <input matInput formControlName="name" placeholder="e.g. Monthly Newsletter" />
+      @if (form.get('name')?.hasError('required')) {
+        <mat-error>Template name is required</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Category</mat-label>
+      <mat-select formControlName="category">
+        @for (cat of categories; track cat) {
+          <mat-option [value]="cat">{{ cat }}</mat-option>
+        }
+      </mat-select>
+      @if (form.get('category')?.hasError('required')) {
+        <mat-error>Category is required</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Default Subject Line</mat-label>
+      <input matInput formControlName="subject" placeholder="e.g. What's new this month" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Description</mat-label>
+      <textarea matInput formControlName="description" rows="3" placeholder="Brief summary of this template's design and purpose..."></textarea>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()" [disabled]="isSubmitting()">Cancel</button>
+  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="isSubmitting()">
+    {{ isEditMode ? 'Save Changes' : 'Create Template' }}
+  </button>
+</mat-dialog-actions>

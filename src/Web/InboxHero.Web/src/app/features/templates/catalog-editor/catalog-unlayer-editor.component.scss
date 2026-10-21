@@ -1,0 +1,70 @@
+:host {
+  display: block;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.editor-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.editor-toolbar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  height: 56px;
+  background: var(--mat-sys-surface, #ffffff);
+  border-bottom: 1px solid var(--mat-sys-outline-variant, #e0e0e0);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  .toolbar-title {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+}
+
+.loading-overlay {
+  position: absolute;
+  top: 56px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--mat-sys-surface, #ffffff);
+  z-index: 20;
+
+  p {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant, #666);
+    font-size: 0.875rem;
+  }
+}
+
+.unlayer-wrapper {
+  flex: 1;
+  height: calc(100vh - 56px);
+  position: relative;
+
+  &.hidden {
+    visibility: hidden;
+  }
+
+  ::ng-deep email-editor,
+  ::ng-deep #editor-1 {
+    height: 100% !important;
+    min-height: 100% !important;
+  }
+}

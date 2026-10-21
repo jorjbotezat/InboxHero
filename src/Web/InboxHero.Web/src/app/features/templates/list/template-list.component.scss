@@ -98,6 +98,19 @@
     color: #6b7280;
     margin-bottom: 1.5rem;
   }
+
+  .empty-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
 }
 
 .status-badge {

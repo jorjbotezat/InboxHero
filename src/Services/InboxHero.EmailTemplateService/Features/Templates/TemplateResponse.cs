@@ -1,4 +1,4 @@
-﻿namespace InboxHero.EmailTemplateService.Features.Templates;
+namespace InboxHero.EmailTemplateService.Features.Templates;
 
 public sealed record TemplateResponse(
     Guid Id,
@@ -10,6 +10,7 @@ public sealed record TemplateResponse(
     bool IsVisualTemplate,
     bool HasContent,
     string? DesignJsonBlobPath,
+    string? ThumbnailUrl,
     DateTime CreatedAt,
     DateTime? LastModifiedAt,
     DateTime? PublishedAt)
@@ -19,11 +20,14 @@ public sealed record TemplateResponse(
         template.Name,
         template.Subject,
         template.Description,
-        template.IsDraft,   
+        template.IsDraft,
         template.IsDeleted,
         template.DesignJsonBlobPath is not null,
-        false, // Content uploaded separately
+        template.HasContent,
         template.DesignJsonBlobPath,
+        template.ThumbnailBlobPath is not null
+            ? $"/images/{template.TenantId}/templates/{template.Id}/thumbnail?v={(template.LastModifiedAt ?? template.CreatedAt).Ticks}"
+            : null,
         template.CreatedAt,
         template.LastModifiedAt,
         template.PublishedAt)

@@ -9,6 +9,7 @@ export interface EmailTemplate {
   isVisualTemplate: boolean;
   hasContent: boolean;
   designJsonBlobPath?: string;
+  thumbnailUrl?: string | null;
   publishedAt?: string;
   createdAt: string;
   lastModifiedAt?: string;

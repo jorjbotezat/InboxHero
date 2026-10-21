@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { Router } from '@angular/router';
-import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
@@ -16,6 +15,7 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { TemplateFormDialogComponent } from '../form/template-form-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { resolveTemplateImageUrl } from '../template-image-url.util';
 
 @Component({
   selector: 'app-template-list',
@@ -23,7 +23,6 @@ import { NotificationService } from '../../../shared/services/notification.servi
   imports: [
     DatePipe,
     NgClass,
-    MatTableModule,
     MatButtonModule,
     MatIconModule,
     MatCardModule,
@@ -47,8 +46,7 @@ export class TemplateListComponent implements OnInit {
   totalItems = signal(0);
   totalPages = signal(0);
   isLoading = signal(false);
-
-  displayedColumns = ['name', 'subject', 'status', 'lastModified', 'actions', 'content'];
+  failedThumbnails = signal<Set<string>>(new Set());
 
   ngOnInit(): void {
     this.loadTemplates();
@@ -78,6 +76,24 @@ export class TemplateListComponent implements OnInit {
 
   onPageSizeChange(size: number): void {
     this.pageSize.set(size);
+    this.currentPage.set(1);
+    this.loadTemplates();
+  }
+
+  getThumbnailUrl(template: EmailTemplate): string | null {
+    if (!template.thumbnailUrl || this.failedThumbnails().has(template.id)) {
+      return null;
+    }
+
+    return resolveTemplateImageUrl(template.thumbnailUrl);
+  }
+
+  onThumbnailError(templateId: string): void {
+    this.failedThumbnails.update(set => {
+      const next = new Set(set);
+      next.add(templateId);
+      return next;
+    });
   }
 
   navigateToCatalog(): void {
@@ -145,7 +161,7 @@ export class TemplateListComponent implements OnInit {
   }
 
   getStatusClass(template: EmailTemplate): string {
-    return template.isDraft ? 'status-draft' : 'status-active';
+    return template.isDraft ? 'status-draft' : 'status-published';
   }
 
   getStatusText(template: EmailTemplate): string {

@@ -1,0 +1,149 @@
+{
+  "counters": {
+    "u_column": 1,
+    "u_row": 3,
+    "u_content_heading": 2,
+    "u_content_text": 3,
+    "u_content_button": 1,
+    "u_content_divider": 1
+  },
+  "body": {
+    "rows": [
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "heading",
+                "values": {
+                  "text": "FLASH SALE: 30% OFF ALL PLANS 🔥",
+                  "headingType": "h1",
+                  "fontSize": "28px",
+                  "textAlign": "center",
+                  "color": "#DC2626"
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<p style=\"text-align: center; font-size: 18px; font-weight: bold; color: #1E293B;\">Unlock Unlimited Campaigns & Advanced Analytics</p><p style=\"text-align: center; font-size: 15px; color: #64748B;\">For the next 72 hours only, upgrade to any annual tier with promo code <strong>SAVESEASON30</strong>.</p>",
+                  "fontSize": "15px",
+                  "lineHeight": "150%"
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#FEF2F2",
+              "padding": "36px 24px 20px 24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#FEF2F2"
+        }
+      },
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "heading",
+                "values": {
+                  "text": "What's Included in Your Upgrade:",
+                  "headingType": "h2",
+                  "fontSize": "18px",
+                  "color": "#0F172A"
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<p style=\"color: #334155; font-size: 14px; line-height: 1.8;\">✔ <strong>Unlimited Contacts & Segments</strong> — grow your reach without artificial barriers.<br/>✔ <strong>High-Volume SMTP Relay</strong> — guaranteed ultra-fast delivery and inbox reputation protection.<br/>✔ <strong>Priority 24/7 Support</strong> — dedicated technical guidance whenever you need it.</p>",
+                  "fontSize": "14px",
+                  "lineHeight": "160%"
+                }
+              },
+              {
+                "type": "button",
+                "values": {
+                  "text": "Claim 30% Discount Now",
+                  "href": {
+                    "name": "web",
+                    "values": {
+                      "href": "https://inboxhero.dev/pricing?coupon=SAVESEASON30"
+                    }
+                  },
+                  "buttonColors": {
+                    "color": "#FFFFFF",
+                    "backgroundColor": "#DC2626",
+                    "hoverColor": "#B91C1C"
+                  },
+                  "size": {
+                    "auto": false,
+                    "width": "260px"
+                  },
+                  "textAlign": "center"
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#FFFFFF",
+              "padding": "24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "cells": [1],
+        "columns": [
+          {
+            "contents": [
+              {
+                "type": "divider",
+                "values": {
+                  "width": "100%",
+                  "border": {
+                    "borderTopWidth": "1px",
+                    "borderTopStyle": "solid",
+                    "borderTopColor": "#E2E8F0"
+                  }
+                }
+              },
+              {
+                "type": "text",
+                "values": {
+                  "text": "<p style=\"text-align: center; color: #94A3B8; font-size: 12px;\">Offer valid on new subscriptions and upgrades through Sunday midnight UTC.<br/>Questions? Contact our team at <a href=\"mailto:support@inboxhero.dev\" style=\"color: #DC2626;\">support@inboxhero.dev</a>.</p>",
+                  "fontSize": "12px",
+                  "lineHeight": "140%"
+                }
+              }
+            ],
+            "values": {
+              "backgroundColor": "#FFFFFF",
+              "padding": "16px 24px 32px 24px"
+            }
+          }
+        ],
+        "values": {
+          "backgroundColor": "transparent",
+          "columnsBackgroundColor": "#FFFFFF"
+        }
+      }
+    ],
+    "values": {
+      "backgroundColor": "#F8FAFC",
+      "fontFamily": {
+        "label": "Arial",
+        "value": "Arial, Helvetica, sans-serif"
+      },
+      "contentWidth": "600px"
+    }
+  }
+}

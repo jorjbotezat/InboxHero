@@ -14,16 +14,14 @@ var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero
 var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway");
 var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start:aspire");
 
-#pragma warning disable ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 var cosmos = builder.AddAzureCosmosDB(ResourceNames.Cosmos)
-    .RunAsPreviewEmulator(options =>
+    .RunAsEmulator(options =>
     {
         options.WithDataExplorer();
         options.WithDataVolume("inboxHero-cosmosDb");
         options.WithGatewayPort(8081);
         options.WithLifetime(ContainerLifetime.Persistent);
     });
-#pragma warning restore ASPIRECOSMOSDB001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
 var contactDb = cosmos.AddCosmosDatabase(ResourceNames.ContactManagementDb, ResourceNames.CosmosDatabase.Contacts);
 

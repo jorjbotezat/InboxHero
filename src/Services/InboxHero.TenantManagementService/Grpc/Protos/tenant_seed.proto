@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.TenantManagementService.Grpc";
+
+package tenant_seed;
+
+service TenantSeedGrpc {
+  rpc CreateDemoTenant (CreateDemoTenantRequest) returns (CreateDemoTenantResponse);
+  rpc GetTenants (GetTenantsRequest) returns (GetTenantsResponse);
+}
+
+message CreateDemoTenantRequest {
+  string tenant_name = 1;
+  string owner_email = 2;
+}
+
+message CreateDemoTenantResponse {
+  bool success = 1;
+  string tenant_id = 2;
+  string tenant_name = 3;
+  string owner_email = 4;
+  string message = 5;
+}
+
+message GetTenantsRequest {}
+
+message TenantSummary {
+  string tenant_id = 1;
+  string name = 2;
+  string created_at = 3;
+}
+
+message GetTenantsResponse {
+  repeated TenantSummary tenants = 1;
+}

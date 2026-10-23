@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.ContactManagementApi.Grpc";
+
+package contact_seed;
+
+service ContactSeedGrpc {
+  rpc SeedCustomFields (SeedCustomFieldsRequest) returns (SeedCustomFieldsResponse);
+  rpc SeedContacts (SeedContactsRequest) returns (SeedContactsResponse);
+}
+
+message SeedCustomFieldsRequest {
+  string tenant_id = 1;
+}
+
+message SeedCustomFieldsResponse {
+  bool success = 1;
+  int32 fields_created = 2;
+  string message = 3;
+}
+
+message SeedContactItem {
+  string email = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string phone_number = 4;
+  string company = 5;
+  string job_title = 6;
+  map<string, string> custom_fields = 7;
+}
+
+message SeedContactsRequest {
+  string tenant_id = 1;
+  repeated SeedContactItem contacts = 2;
+}
+
+message SeedContactsResponse {
+  bool success = 1;
+  int32 contacts_created = 2;
+  string message = 3;
+}

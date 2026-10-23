@@ -84,6 +84,7 @@ app.MapGrpcService<GetSegmentGrpcService>();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapGrpcService<InboxHero.SegmentationService.Grpc.Services.SegmentSeedGrpcService>();
 
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<SegmentationServiceDbContext>();

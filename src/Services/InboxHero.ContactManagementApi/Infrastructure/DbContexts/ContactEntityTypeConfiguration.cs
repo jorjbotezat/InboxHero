@@ -1,3 +1,8 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using InboxHero.ContactManagement.Domain.ContactAggregate;
+
 namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 
 public sealed class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Contact>
@@ -25,7 +30,11 @@ public sealed class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Co
         builder.Property(c => c.PhoneNumber).ToJsonProperty("phoneNumber");
         builder.Property(c => c.Company).ToJsonProperty("company");
         builder.Property(c => c.JobTitle).ToJsonProperty("jobTitle");
-        builder.Property(c => c.CustomFields).ToJsonProperty("customFields");
+        builder.Property(c => c.CustomFields)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<Dictionary<string, string>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<string, string>())
+            .ToJsonProperty("customFields");
         builder.Property(c => c.CreatedAt).ToJsonProperty("createdAt");
         builder.Property(c => c.LastModifiedAt).ToJsonProperty("lastModifiedAt");
     }

@@ -71,6 +71,7 @@ app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactExportGrp
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactSeedGrpcService>();
 
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<ContactManagementDbContext>();

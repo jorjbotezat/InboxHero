@@ -62,10 +62,9 @@ Tenant-scoped roles are represented by the final segment of a tenant role group:
 Tenant roles use the exact hierarchical group path `/tenants/{tenantId}/{role}`. Add a
 user to one or more leaf role groups; do not use user attributes for tenant roles.
 
-**Pre-seeded Development Tenant:**
+**On-Demand Development Tenant Seeding:**
 
-- **Tenant Role Group**: `/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner`
-- **Display Name**: `Development Tenant` (via `displayName` attribute)
+No tenant is pre-seeded on startup. Use the **"Seed Demo Tenant"** command button on `inboxhero-tenantmanagementservice` in the .NET Aspire Dashboard to dynamically create a new `tenantId`, provision `/tenants/{tenantId}/{role}` groups in Keycloak, assign `owner@inboxhero.local` to `/tenants/{tenantId}/TenantOwner`, and seed custom fields, 300 contacts, and segments.
 
 The built-in Keycloak Group Membership Mapper emits these full paths as a multivalued
 `groups` access-token claim.
@@ -79,7 +78,7 @@ The `memberships` scope injects full tenant role group paths into the `groups` J
 ```json
 {
   "groups": [
-    "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner"
+    "/tenants/{tenantId}/TenantOwner"
   ]
 }
 ```
@@ -120,7 +119,7 @@ Pre-configured users for local development:
 | Username | Email | Password | Roles | Tenant Membership |
 |----------|-------|----------|-------|-------------------|
 | `admin` | `admin@inboxhero.local` | `Admin1234!` | `PlatformAdmin` | None (global access) |
-| `owner` | `owner@inboxhero.local` | `Owner1234!` | None | `/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner` |
+| `owner` | `owner@inboxhero.local` | `Owner1234!` | None | Assigned on-demand via Aspire **Seed Demo Tenant** button |
 
 > ⚠️ **Security Note**: These are **development credentials only**. Never use these passwords in production.
 

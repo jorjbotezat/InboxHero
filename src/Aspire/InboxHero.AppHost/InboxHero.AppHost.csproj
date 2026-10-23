@@ -19,6 +19,19 @@
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Redis" />
     <PackageReference Include="Aspire.Hosting.SqlServer" />
+    <PackageReference Include="Bogus" />
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="Grpc.Tools">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="..\..\Services\InboxHero.TenantManagementService\Grpc\Protos\tenant_seed.proto" GrpcServices="Client" Link="Protos\tenant_seed.proto" />
+    <Protobuf Include="..\..\Services\InboxHero.ContactManagementApi\Grpc\Protos\contact_seed.proto" GrpcServices="Client" Link="Protos\contact_seed.proto" />
+    <Protobuf Include="..\..\Services\InboxHero.SegmentationService\Grpc\Protos\Segments\segment_seed.proto" GrpcServices="Client" Link="Protos\segment_seed.proto" />
   </ItemGroup>
 
   <ItemGroup>

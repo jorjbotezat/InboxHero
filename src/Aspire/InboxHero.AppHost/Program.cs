@@ -1,3 +1,6 @@
+using InboxHero.AppHost;
+using Microsoft.Extensions.Hosting;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService);
@@ -225,6 +228,11 @@ tenantManagementService
     .WithEndpoint("http", e => e.Port = 5114)
     .WithEndpoint("https", e => e.Port = 5115)
     .WithIconName("PeopleTeam", IconVariant.Filled);
+
+if (builder.Environment.IsDevelopment())
+{
+    tenantManagementService.AddDemoTenantSeedCommands(contactServices, segmentationService);
+}
 
 // TemplateCatalogService — global platform email template catalog
 templateCatalogService

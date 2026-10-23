@@ -403,12 +403,20 @@ public static class DemoTenantSeedCommandExtensions
         var tiers = new[] { "Free", "Starter", "Pro", "Enterprise" };
 
         var items = new List<SeedContactItem>(count);
+        var seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (var i = 0; i < count; i++)
         {
             var firstName = faker.Name.FirstName();
             var lastName = faker.Name.LastName();
-            var email = faker.Internet.Email(firstName, lastName, $"demo{i}.inboxhero.local");
+            var email = faker.Internet.ExampleEmail(firstName, lastName);
+
+            // Ensure unique email addresses across the seeded dataset
+            if (!seenEmails.Add(email))
+            {
+                email = faker.Internet.ExampleEmail(firstName, $"{lastName}{i}");
+                seenEmails.Add(email);
+            }
             var phone = faker.Phone.PhoneNumber("+1##########");
             var company = faker.Company.CompanyName();
             var jobTitle = faker.Name.JobTitle();

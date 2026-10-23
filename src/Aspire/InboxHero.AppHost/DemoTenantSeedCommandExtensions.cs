@@ -39,12 +39,44 @@ public static class DemoTenantSeedCommandExtensions
                     using var tenantChannel = GrpcChannel.ForAddress(tenantUrl);
                     var tenantClient = new TenantSeedGrpc.TenantSeedGrpcClient(tenantChannel);
 
-                    // Step 1: Create a new demo tenant via gRPC in TenantManagementService
-                    logger.LogInformation("Step 1: Creating Demo Tenant in Keycloak and SQL Server via gRPC...");
+                    // Step 1: Prompt user for Tenant Name if interaction service is available
+                    var tenantName = $"Demo Tenant ({DateTime.UtcNow:yyyy-MM-dd HH:mm})";
+                    if (interactionService is not null && interactionService.IsAvailable)
+                    {
+                        var nameInput = new InteractionInput
+                        {
+                            Name = "tenantName",
+                            Label = "Tenant Name",
+                            Description = "Enter a name for the new demo tenant organization:",
+                            InputType = InputType.Text,
+                            Required = true,
+                            Value = $"Demo Tenant {DateTime.Now:MMM dd}"
+                        };
+
+                        var namePrompt = await interactionService.PromptInputAsync(
+                            title: "Seed Demo Tenant - Organization Name",
+                            message: "Enter the name for the new tenant to create in Keycloak and SQL Server:",
+                            input: nameInput,
+                            cancellationToken: context.CancellationToken);
+
+                        if (namePrompt.Canceled)
+                        {
+                            logger.LogInformation("Seed flow was canceled by user during tenant name entry.");
+                            return CommandResults.Success();
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(namePrompt.Data?.Value))
+                        {
+                            tenantName = namePrompt.Data.Value.Trim();
+                        }
+                    }
+
+                    // Step 2: Create the demo tenant via gRPC in TenantManagementService
+                    logger.LogInformation("Creating Demo Tenant '{TenantName}' in Keycloak and SQL Server via gRPC...", tenantName);
                     var createTenantResponse = await tenantClient.CreateDemoTenantAsync(
                         new CreateDemoTenantRequest
                         {
-                            TenantName = $"Demo Tenant ({DateTime.UtcNow:yyyy-MM-dd HH:mm})",
+                            TenantName = tenantName,
                             OwnerEmail = "owner@inboxhero.local"
                         },
                         cancellationToken: context.CancellationToken);
@@ -57,9 +89,9 @@ public static class DemoTenantSeedCommandExtensions
                     }
 
                     var selectedTenantId = createTenantResponse.TenantId;
-                    logger.LogInformation("Demo Tenant created with TenantId: {TenantId}", selectedTenantId);
+                    logger.LogInformation("Demo Tenant created with TenantId: {TenantId} and Name: '{TenantName}'", selectedTenantId, tenantName);
 
-                    // Step 2: Fetch available tenants and prompt user with interactive dropdown
+                    // Step 3: Fetch available tenants and prompt user with interactive dropdown (pre-selecting the new tenant)
                     var getTenantsResponse = await tenantClient.GetTenantsAsync(
                         new GetTenantsRequest(),
                         cancellationToken: context.CancellationToken);

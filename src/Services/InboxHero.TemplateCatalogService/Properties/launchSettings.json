@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "InboxHero.TemplateCatalogService": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:58158;http://localhost:58159"
+    }
+  }
+}

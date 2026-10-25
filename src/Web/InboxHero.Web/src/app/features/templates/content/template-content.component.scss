@@ -17,7 +17,7 @@
 .breadcrumb {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   color: rgba(0, 0, 0, 0.6);
 
   .breadcrumb-label {
@@ -33,9 +33,56 @@
   }
 
   .breadcrumb-current {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     color: rgba(0, 0, 0, 0.87);
+    max-width: 300px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 4px;
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  &.status-draft {
+    background: #f8fafc;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+    .status-dot { background: #94a3b8; }
+  }
+
+  &.status-published {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+    .status-dot { background: #10b981; }
+  }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 }
 

@@ -6,24 +6,61 @@
       </button>
       <span class="breadcrumb-label">Templates</span>
       <mat-icon class="breadcrumb-sep">chevron_right</mat-icon>
-      <span class="breadcrumb-current">Edit Content</span>
+      <span class="breadcrumb-current">{{ template()?.name || 'Edit Content' }}</span>
+      @if (template(); as tmpl) {
+        <span class="status-badge" [class.status-published]="!tmpl.isDraft" [class.status-draft]="tmpl.isDraft">
+          <span class="status-dot"></span>
+          {{ tmpl.isDraft ? 'Draft' : 'Published' }}
+        </span>
+      }
     </div>
 
-    <button
-      mat-flat-button
-      color="primary"
-      (click)="save()"
-      [disabled]="isSaving() || isLoading() || contentControl.invalid">
-      @if (isSaving()) {
-        <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
-        Saving…
-      } @else {
-        <ng-container>
-          <mat-icon>save</mat-icon>
-          Save Content
-        </ng-container>
+    <div class="header-actions">
+      @if (template() && !template()!.isDraft) {
+        <button
+          mat-stroked-button
+          color="warn"
+          (click)="unpublish()"
+          [disabled]="isPublishing() || isSaving()">
+          <mat-icon>unpublished</mat-icon>
+          Revert to Draft
+        </button>
       }
-    </button>
+
+      <button
+        mat-stroked-button
+        (click)="save()"
+        [disabled]="isSaving() || isPublishing() || isLoading() || contentControl.invalid">
+        @if (isSaving() && !isPublishing()) {
+          <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
+          Saving…
+        } @else {
+          <ng-container>
+            <mat-icon>save</mat-icon>
+            Save Content
+          </ng-container>
+        }
+      </button>
+
+      @if (template()?.isDraft) {
+        <button
+          mat-flat-button
+          color="primary"
+          (click)="saveAndPublish()"
+          [disabled]="isSaving() || isPublishing() || isLoading() || contentControl.invalid"
+          matTooltip="Save changes and publish for campaigns">
+          @if (isPublishing()) {
+            <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
+            Publishing…
+          } @else {
+            <ng-container>
+              <mat-icon>rocket_launch</mat-icon>
+              Publish
+            </ng-container>
+          }
+        </button>
+      }
+    </div>
   </div>
 
   <mat-card class="editor-card">

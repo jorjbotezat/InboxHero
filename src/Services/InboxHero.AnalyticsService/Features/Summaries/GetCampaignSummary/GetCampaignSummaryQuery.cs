@@ -1,4 +1,4 @@
-﻿namespace InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
+namespace InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
 
 public sealed record GetCampaignSummaryQuery(Guid CampaignId, Guid TenantId) : IRequest<CampaignSummaryDto?>;
 
@@ -8,21 +8,56 @@ public sealed class GetCampaignSummaryQueryHandler(
 {
     public async Task<CampaignSummaryDto?> Handle(GetCampaignSummaryQuery request, CancellationToken cancellationToken)
     {
-        var result = await db.Database
-            .SqlQuery<CampaignSummaryDto>($"""
-                SELECT "CampaignId", "TenantId", "EmailsSent", "EmailsOpened",
-                       "UniqueOpens", "TotalClicks", "UniqueClicks"
-                FROM "mv_campaign_summaries"
-                WHERE "CampaignId" = {request.CampaignId}
-                  AND "TenantId"   = {request.TenantId}
-                """)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (result is null)
+        if (db.Database.IsRelational())
         {
-            logger.LogWarning("Campaign summary not found. CampaignId={CampaignId}", request.CampaignId);
+            var result = await db.Database
+                .SqlQuery<CampaignSummaryDto>($"""
+                    SELECT "CampaignId", "TenantId", "EmailsSent", "EmailsOpened",
+                           "UniqueOpens", "TotalClicks", "UniqueClicks"
+                    FROM "mv_campaign_summaries"
+                    WHERE "CampaignId" = {request.CampaignId}
+                      AND "TenantId"   = {request.TenantId}
+                    """)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (result is not null)
+            {
+                return result;
+            }
         }
 
-        return result;
+        logger.LogDebug(
+            "Campaign summary not yet in mv_campaign_summaries; falling back to live AnalyticsEvents. CampaignId={CampaignId}",
+            request.CampaignId);
+
+        var baseEvents = db.AnalyticsEvents
+            .AsNoTracking()
+            .Where(e => e.CampaignId == request.CampaignId && e.TenantId == request.TenantId);
+
+        var emailsSent = await baseEvents
+            .LongCountAsync(e => e.EventType == AnalyticsEventType.EmailSent, cancellationToken);
+        var emailsOpened = await baseEvents
+            .LongCountAsync(e => e.EventType == AnalyticsEventType.EmailOpened, cancellationToken);
+        var uniqueOpens = await baseEvents
+            .Where(e => e.EventType == AnalyticsEventType.EmailOpened)
+            .Select(e => e.ContactId)
+            .Distinct()
+            .LongCountAsync(cancellationToken);
+        var totalClicks = await baseEvents
+            .LongCountAsync(e => e.EventType == AnalyticsEventType.LinkClicked, cancellationToken);
+        var uniqueClicks = await baseEvents
+            .Where(e => e.EventType == AnalyticsEventType.LinkClicked)
+            .Select(e => e.ContactId)
+            .Distinct()
+            .LongCountAsync(cancellationToken);
+
+        return new CampaignSummaryDto(
+            request.CampaignId,
+            request.TenantId,
+            emailsSent,
+            emailsOpened,
+            uniqueOpens,
+            totalClicks,
+            uniqueClicks);
     }
 }

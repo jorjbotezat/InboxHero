@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,6 +15,7 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
   selector: 'app-segment-contacts',
   standalone: true,
   imports: [
+    RouterLink,
     MatTableModule,
     MatButtonModule,
     MatIconModule,
@@ -39,7 +40,7 @@ export class SegmentContactsComponent implements OnInit {
   totalPages = signal(0);
   isLoading = signal(false);
 
-  displayedColumns = ['email', 'firstName', 'lastName', 'company', 'phoneNumber'];
+  displayedColumns = ['email', 'firstName', 'lastName', 'company', 'phoneNumber', 'actions'];
 
   ngOnInit(): void {
     this.route.paramMap

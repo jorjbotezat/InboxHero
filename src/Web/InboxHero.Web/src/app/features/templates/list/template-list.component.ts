@@ -47,6 +47,7 @@ export class TemplateListComponent implements OnInit {
   totalPages = signal(0);
   isLoading = signal(false);
   failedThumbnails = signal<Set<string>>(new Set());
+  publishingTemplateId = signal<string | null>(null);
 
   ngOnInit(): void {
     this.loadTemplates();
@@ -173,6 +174,97 @@ export class TemplateListComponent implements OnInit {
       this.router.navigate(['/templates', template.id, 'editor']);
     } else {
       this.router.navigate(['/templates', template.id, 'content']);
+    }
+  }
+
+  publishTemplate(template: EmailTemplate, event?: Event): void {
+    event?.stopPropagation();
+
+    if (this.publishingTemplateId()) return;
+
+    if (!template.hasContent) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: '440px',
+        data: {
+          title: 'Publish Template Without Content?',
+          message: `"${template.name}" does not have email content yet. You can still publish it, but campaigns will send an empty template until content is added. Proceed?`,
+          confirmText: 'Publish Anyway',
+          confirmColor: 'primary'
+        } as ConfirmDialogData
+      });
+
+      dialogRef.afterClosed().subscribe(confirmed => {
+        if (confirmed) {
+          this.executePublish(template);
+        }
+      });
+      return;
+    }
+
+    this.executePublish(template);
+  }
+
+  private executePublish(template: EmailTemplate): void {
+    this.publishingTemplateId.set(template.id);
+    this.templatesService.publishTemplate(template.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.publishingTemplateId.set(null);
+          this.templates.update(list =>
+            list.map(t => (t.id === template.id ? { ...t, isDraft: false, publishedAt: new Date().toISOString() } : t))
+          );
+          this.notifications.success(`Template "${template.name}" published! It is now available for campaigns.`);
+        },
+        error: () => {
+          this.publishingTemplateId.set(null);
+          this.notifications.error('Failed to publish template');
+        }
+      });
+  }
+
+  unpublishTemplate(template: EmailTemplate, event?: Event): void {
+    event?.stopPropagation();
+
+    if (this.publishingTemplateId()) return;
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '440px',
+      data: {
+        title: 'Revert Template to Draft?',
+        message: `Are you sure you want to revert "${template.name}" to draft? It will no longer appear as an option for new campaigns until published again.`,
+        confirmText: 'Revert to Draft',
+        confirmColor: 'warn'
+      } as ConfirmDialogData
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        this.publishingTemplateId.set(template.id);
+        this.templatesService.unpublishTemplate(template.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.publishingTemplateId.set(null);
+              this.templates.update(list =>
+                list.map(t => (t.id === template.id ? { ...t, isDraft: true, publishedAt: undefined } : t))
+              );
+              this.notifications.info(`Template "${template.name}" reverted to draft.`);
+            },
+            error: () => {
+              this.publishingTemplateId.set(null);
+              this.notifications.error('Failed to unpublish template');
+            }
+          });
+      }
+    });
+  }
+
+  togglePublish(template: EmailTemplate, event?: Event): void {
+    if (template.isDraft) {
+      this.publishTemplate(template, event);
+    } else {
+      this.unpublishTemplate(template, event);
     }
   }
 }

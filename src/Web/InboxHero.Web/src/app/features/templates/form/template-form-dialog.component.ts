@@ -6,8 +6,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSelectModule } from '@angular/material/select';
+import { finalize, of, switchMap } from 'rxjs';
 import { EmailTemplate, CreateTemplateRequest, UpdateTemplateRequest } from '../models/template.model';
 import { TemplatesService } from '../templates.service';
+import { NotificationService } from '../../../shared/services/notification.service';
 
 export interface TemplateFormDialogData {
   template: EmailTemplate | null;
@@ -31,6 +33,7 @@ export interface TemplateFormDialogData {
 export class TemplateFormDialogComponent {
   private fb = inject(FormBuilder);
   private templatesService = inject(TemplatesService);
+  private notifications = inject(NotificationService);
   dialogRef = inject(MatDialogRef<TemplateFormDialogComponent>);
   data = inject<TemplateFormDialogData>(MAT_DIALOG_DATA);
 
@@ -65,19 +68,39 @@ export class TemplateFormDialogComponent {
     this.isSubmitting.set(true);
 
     if (this.isEditMode && this.data.template) {
+      const template = this.data.template;
+      const initialIsDraft = template.isDraft;
+      const newIsDraft = !!this.form.value.isDraft;
+
       const request: UpdateTemplateRequest = {
         name: this.form.value.name,
         subject: this.form.value.subject || undefined,
         description: this.form.value.description || undefined
       };
 
-      this.templatesService.updateTemplate(this.data.template.id, request).subscribe({
-        next: () => {
-          this.isSubmitting.set(false);
-          this.dialogRef.close(true);
-        },
-        error: () => this.isSubmitting.set(false)
-      });
+      this.templatesService
+        .updateTemplate(template.id, request)
+        .pipe(
+          switchMap(() => {
+            if (initialIsDraft === newIsDraft) {
+              return of(undefined);
+            }
+            return newIsDraft
+              ? this.templatesService.unpublishTemplate(template.id)
+              : this.templatesService.publishTemplate(template.id);
+          }),
+          finalize(() => this.isSubmitting.set(false))
+        )
+        .subscribe({
+          next: () => this.dialogRef.close(true),
+          error: () => {
+            this.notifications.error(
+              initialIsDraft !== newIsDraft
+                ? 'Failed to update template status. Ensure the template has content before publishing.'
+                : 'Failed to update template.'
+            );
+          }
+        });
     } else {
       const request: CreateTemplateRequest = {
         name: this.form.value.name,
@@ -87,13 +110,13 @@ export class TemplateFormDialogComponent {
         isVisualTemplate: this.isVisualTemplate()
       };
 
-      this.templatesService.createTemplate(request).subscribe({
-        next: template => {
-          this.isSubmitting.set(false);
-          this.dialogRef.close(template);
-        },
-        error: () => this.isSubmitting.set(false)
-      });
+      this.templatesService
+        .createTemplate(request)
+        .pipe(finalize(() => this.isSubmitting.set(false)))
+        .subscribe({
+          next: template => this.dialogRef.close(template),
+          error: () => this.notifications.error('Failed to create template.')
+        });
     }
   }
 }

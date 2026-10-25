@@ -107,10 +107,40 @@
               aria-label="Edit content">
               <mat-icon>{{ template.isVisualTemplate ? 'brush' : 'code' }}</mat-icon>
             </button>
+
+            @if (template.isDraft) {
+              <button
+                mat-icon-button
+                color="primary"
+                (click)="publishTemplate(template, $event)"
+                [disabled]="publishingTemplateId() === template.id"
+                matTooltip="Publish template (makes it selectable in campaigns)"
+                aria-label="Publish template">
+                @if (publishingTemplateId() === template.id) {
+                  <mat-spinner diameter="18"></mat-spinner>
+                } @else {
+                  <mat-icon>publish</mat-icon>
+                }
+              </button>
+            } @else {
+              <button
+                mat-icon-button
+                (click)="unpublishTemplate(template, $event)"
+                [disabled]="publishingTemplateId() === template.id"
+                matTooltip="Revert template to draft"
+                aria-label="Revert to draft">
+                @if (publishingTemplateId() === template.id) {
+                  <mat-spinner diameter="18"></mat-spinner>
+                } @else {
+                  <mat-icon>unpublished</mat-icon>
+                }
+              </button>
+            }
+
             <span class="actions-spacer"></span>
+
             <button
               mat-icon-button
-              color="primary"
               (click)="openEditDialog(template)"
               matTooltip="Edit Metadata"
               aria-label="Edit Metadata">

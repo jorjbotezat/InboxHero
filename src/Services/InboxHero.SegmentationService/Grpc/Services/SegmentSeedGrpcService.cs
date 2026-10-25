@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using InboxHero.SegmentationService.Domain;
 using InboxHero.SegmentationService.Infrastructure.DbContexts;
 
@@ -13,12 +14,18 @@ namespace InboxHero.SegmentationService.Grpc.Services;
 public sealed class SegmentSeedGrpcService(
     SegmentationServiceDbContext dbContext,
     ISegmentSearchService searchService,
-    ILogger<SegmentSeedGrpcService> logger) : SegmentSeedGrpc.SegmentSeedGrpcBase
+    ILogger<SegmentSeedGrpcService> logger,
+    IHostEnvironment? environment = null) : SegmentSeedGrpc.SegmentSeedGrpcBase
 {
     public override async Task<SeedSegmentsResponse> SeedSegments(
         SeedSegmentsRequest request,
         ServerCallContext context)
     {
+        if (environment is not null && !environment.IsDevelopment())
+        {
+            throw new RpcException(new Status(StatusCode.PermissionDenied, "Seed gRPC endpoints are only available in the Development environment."));
+        }
+
         if (!Guid.TryParse(request.TenantId, out var tenantId) || tenantId == Guid.Empty)
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "Valid TenantId is required."));

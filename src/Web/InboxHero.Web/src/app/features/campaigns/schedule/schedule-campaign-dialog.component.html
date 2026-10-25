@@ -1,24 +1,115 @@
 <h2 mat-dialog-title>Schedule Campaign</h2>
 
 <mat-dialog-content>
-  <p class="campaign-name">{{ data.campaignName }}</p>
+  <div class="schedule-dialog-container">
+    <!-- Campaign Name Card -->
+    <div class="campaign-badge">
+      <mat-icon class="campaign-icon">campaign</mat-icon>
+      <div>
+        <div class="campaign-label">Campaign</div>
+        <div class="campaign-title">{{ data.campaignName }}</div>
+      </div>
+    </div>
 
-  <form [formGroup]="form">
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Schedule Date &amp; Time</mat-label>
-      <input
-        matInput
-        type="datetime-local"
-        formControlName="scheduledAt"
-        [min]="minDateTime" />
-      @if (form.get('scheduledAt')?.hasError('required') && form.get('scheduledAt')?.touched) {
-        <mat-error>Please select a date and time.</mat-error>
-      }
-    </mat-form-field>
-  </form>
+    <!-- Quick Presets -->
+    <div class="presets-section">
+      <span class="section-label">
+        <mat-icon style="font-size: 16px; width: 16px; height: 16px;">bolt</mat-icon>
+        Quick Presets
+      </span>
+      <div class="preset-chips">
+        <button type="button" (click)="applyPreset('30m')">+30 min</button>
+        <button type="button" (click)="applyPreset('1h')">+1 hour</button>
+        <button type="button" (click)="applyPreset('3h')">+3 hours</button>
+        <button type="button" (click)="applyPreset('tomorrow-morning')">Tomorrow 9:00 AM</button>
+        <button type="button" (click)="applyPreset('tomorrow-afternoon')">Tomorrow 2:00 PM</button>
+      </div>
+    </div>
+
+    <!-- Date & Time Form -->
+    <form [formGroup]="form" class="schedule-form">
+      <div class="datetime-grid">
+        <!-- Date Picker -->
+        <mat-form-field appearance="outline">
+          <mat-label>Date</mat-label>
+          <input
+            matInput
+            [matDatepicker]="picker"
+            formControlName="date"
+            [min]="minDate"
+            placeholder="Select date" />
+          <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+          @if (form.get('date')?.hasError('required') && form.get('date')?.touched) {
+            <mat-error>Date is required</mat-error>
+          }
+        </mat-form-field>
+
+        <!-- Time Picker -->
+        <mat-form-field appearance="outline">
+          <mat-label>Time</mat-label>
+          <input
+            matInput
+            type="time"
+            formControlName="time"
+            step="300" />
+          <mat-icon matIconSuffix>schedule</mat-icon>
+          @if (form.get('time')?.hasError('required') && form.get('time')?.touched) {
+            <mat-error>Time is required</mat-error>
+          }
+          @if (form.get('time')?.hasError('pattern') && form.get('time')?.touched) {
+            <mat-error>Invalid time format (HH:mm)</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <!-- Timezone Note -->
+      <div class="timezone-info">
+        <mat-icon>public</mat-icon>
+        <span>Times shown in your local timezone: <strong>{{ userTimeZone }}</strong> ({{ timeZoneOffset }})</span>
+      </div>
+    </form>
+
+    <!-- Live Preview Card -->
+    @if (localFormattedTime) {
+      <div class="preview-card" [class.past-warning]="!isFutureTime">
+        <div class="preview-header">
+          <span class="preview-title">Send Schedule Preview</span>
+          <span class="relative-badge" [class.badge-warning]="!isFutureTime">
+            {{ relativeTimeString }}
+          </span>
+        </div>
+
+        <div class="preview-local-time">
+          <mat-icon>event</mat-icon>
+          <span>{{ localFormattedTime }}</span>
+        </div>
+
+        <div class="preview-utc">
+          <span class="utc-label">UTC Payload:</span>
+          <span class="utc-value">{{ utcFormattedTime }}</span>
+        </div>
+      </div>
+    }
+
+    <!-- Past Date/Time Alert -->
+    @if (form.valid && !isFutureTime) {
+      <div class="past-error-message">
+        <mat-icon>error_outline</mat-icon>
+        <span>Selected time is in the past. Please select a future time.</span>
+      </div>
+    }
+  </div>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-button (click)="onCancel()">Cancel</button>
-  <button mat-flat-button color="primary" (click)="onSubmit()">Schedule</button>
+  <button
+    mat-flat-button
+    color="primary"
+    [disabled]="form.invalid || !isFutureTime"
+    (click)="onSubmit()">
+    <mat-icon>schedule_send</mat-icon>
+    Schedule Campaign
+  </button>
 </mat-dialog-actions>

@@ -2,6 +2,7 @@ using Elastic.Clients.Elasticsearch;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using InboxHero.ContactManagement.Domain.ContactAggregate;
 using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
 using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
@@ -17,12 +18,15 @@ namespace InboxHero.ContactManagementApi.Grpc.Services;
 public sealed class ContactSeedGrpcService(
     ContactManagementDbContext dbContext,
     ElasticsearchClient esClient,
-    ILogger<ContactSeedGrpcService> logger) : ContactSeedGrpc.ContactSeedGrpcBase
+    ILogger<ContactSeedGrpcService> logger,
+    IHostEnvironment? environment = null) : ContactSeedGrpc.ContactSeedGrpcBase
 {
     public override async Task<SeedCustomFieldsResponse> SeedCustomFields(
         SeedCustomFieldsRequest request,
         ServerCallContext context)
     {
+        EnsureDevelopmentEnvironment();
+
         if (!Guid.TryParse(request.TenantId, out var tenantId) || tenantId == Guid.Empty)
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "Valid TenantId is required."));
@@ -83,6 +87,8 @@ public sealed class ContactSeedGrpcService(
         SeedContactsRequest request,
         ServerCallContext context)
     {
+        EnsureDevelopmentEnvironment();
+
         if (!Guid.TryParse(request.TenantId, out var tenantId) || tenantId == Guid.Empty)
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "Valid TenantId is required."));
@@ -96,11 +102,32 @@ public sealed class ContactSeedGrpcService(
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.TenantId == tenantId, context.CancellationToken);
 
+            var existingEmails = await dbContext.Contacts
+                .AsNoTracking()
+                .Where(c => c.TenantId == tenantId)
+                .Select(c => c.Email)
+                .ToListAsync(context.CancellationToken);
+
+            var seenEmails = new HashSet<string>(
+                existingEmails.Select(e => e.Value),
+                StringComparer.OrdinalIgnoreCase);
+
             var contactsToInsert = new List<Contact>(request.Contacts.Count);
             var searchDocs = new List<ContactSearchDocument>(request.Contacts.Count);
 
             foreach (var item in request.Contacts)
             {
+                if (string.IsNullOrWhiteSpace(item.Email))
+                {
+                    continue;
+                }
+
+                var email = new EmailAddress(item.Email);
+                if (!seenEmails.Add(email.Value))
+                {
+                    continue;
+                }
+
                 var customFieldsDict = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
                 foreach (var kvp in item.CustomFields)
                 {
@@ -114,7 +141,6 @@ public sealed class ContactSeedGrpcService(
                     searchFields = sf;
                 }
 
-                var email = new EmailAddress(item.Email);
                 var contact = new Contact(
                     tenantId: tenantId,
                     email: email,
@@ -145,6 +171,16 @@ public sealed class ContactSeedGrpcService(
                 });
             }
 
+            if (contactsToInsert.Count == 0)
+            {
+                return new SeedContactsResponse
+                {
+                    Success = true,
+                    ContactsCreated = 0,
+                    Message = "No new contacts to insert (all provided emails already exist for this tenant)."
+                };
+            }
+
             // Save in batches of 50 to avoid Cosmos DB batch limits
             const int batchSize = 50;
             for (var i = 0; i < contactsToInsert.Count; i += batchSize)
@@ -164,6 +200,12 @@ public sealed class ContactSeedGrpcService(
             if (!bulkResponse.IsValidResponse)
             {
                 logger.LogWarning("Elasticsearch bulk index reported issues: {DebugInfo}", bulkResponse.DebugInformation);
+                return new SeedContactsResponse
+                {
+                    Success = false,
+                    ContactsCreated = contactsToInsert.Count,
+                    Message = $"Saved {contactsToInsert.Count} contacts in Cosmos DB, but Elasticsearch bulk indexing failed: {bulkResponse.DebugInformation}"
+                };
             }
 
             // Refresh index so subsequent queries find all contacts immediately
@@ -187,6 +229,14 @@ public sealed class ContactSeedGrpcService(
                 ContactsCreated = 0,
                 Message = $"Error seeding contacts: {ex.Message}"
             };
+        }
+    }
+
+    private void EnsureDevelopmentEnvironment()
+    {
+        if (environment is not null && !environment.IsDevelopment())
+        {
+            throw new RpcException(new Status(StatusCode.PermissionDenied, "Seed gRPC endpoints are only available in the Development environment."));
         }
     }
 }

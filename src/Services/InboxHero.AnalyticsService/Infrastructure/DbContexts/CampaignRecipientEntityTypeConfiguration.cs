@@ -1,4 +1,4 @@
-﻿namespace InboxHero.AnalyticsService.Infrastructure.DbContexts;
+namespace InboxHero.AnalyticsService.Infrastructure.DbContexts;
 
 public sealed class CampaignRecipientEntityTypeConfiguration
     : IEntityTypeConfiguration<CampaignRecipient>
@@ -24,6 +24,7 @@ public sealed class CampaignRecipientEntityTypeConfiguration
             .IsRequired();
 
         builder.HasIndex(r => new { r.TenantId, r.CampaignId });
+        builder.HasIndex(r => new { r.TenantId, r.ContactId });
         builder.HasIndex(r => new { r.CampaignId, r.ContactId }).IsUnique();
     }
 }

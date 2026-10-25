@@ -7,11 +7,48 @@
 
 .editor-toolbar {
   flex-shrink: 0;
+  gap: 8px;
 }
 
 .toolbar-title {
   margin-left: 8px;
   font-size: 18px;
+  font-weight: 500;
+  max-width: 320px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toolbar-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  margin-left: 12px;
+
+  .badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  &.badge-draft {
+    background: rgba(255, 255, 255, 0.2);
+    color: #e2e8f0;
+    .badge-dot { background: #cbd5e1; }
+  }
+
+  &.badge-published {
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    .badge-dot { background: #6ee7b7; }
+  }
 }
 
 .spacer {
@@ -22,14 +59,48 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-right: 8px;
   color: white;
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.15);
+  }
+}
+
+.unpublish-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #fecaca;
+  &:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.2);
+  }
 }
 
 .save-button {
   display: flex;
   align-items: center;
   gap: 4px;
+  color: white;
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.15);
+  }
+}
+
+.publish-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  background-color: #ffffff !important;
+  color: #0f766e !important;
+
+  .mat-icon {
+    color: #0f766e !important;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: #e0f2f1 !important;
+    color: #0a4840 !important;
+  }
 }
 
 .spinner {
@@ -46,10 +117,9 @@
 
 .email-editor {
   flex: 1;
-  min-height: 0; // required for flex children to shrink below content size
+  min-height: 0;
   display: block;
 
-  // Override the library's hardcoded inline height so the iframe fills the flex container.
   ::ng-deep > div {
     height: 100% !important;
     min-height: unset !important;

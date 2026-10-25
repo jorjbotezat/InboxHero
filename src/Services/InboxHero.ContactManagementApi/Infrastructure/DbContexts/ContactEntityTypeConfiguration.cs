@@ -15,7 +15,7 @@ public sealed class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Co
 
         builder.HasPartitionKey(x => x.TenantId);
 
-        builder.HasAlternateKey(x => x.Email);
+        builder.HasAlternateKey(x => new { x.TenantId, x.Email });
 
         builder.Property(c => c.Email)
           .HasConversion(

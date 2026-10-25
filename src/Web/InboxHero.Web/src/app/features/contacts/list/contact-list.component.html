@@ -35,7 +35,10 @@
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>Name</th>
           <td mat-cell *matCellDef="let contact">
-            <div class="contact-name-cell">
+            <a
+              class="contact-name-cell contact-row-link"
+              [routerLink]="[contact.id]"
+              [queryParams]="{ returnUrl: '/contacts' }">
               <div class="contact-avatar">{{ getContactInitials(contact) }}</div>
               <div class="contact-name-info">
                 <span class="contact-name">{{ getContactFullName(contact) }}</span>
@@ -43,14 +46,19 @@
                   <span class="contact-subtitle">{{ contact.jobTitle }}</span>
                 }
               </div>
-            </div>
+            </a>
           </td>
         </ng-container>
 
         <!-- Email Column -->
         <ng-container matColumnDef="email">
           <th mat-header-cell *matHeaderCellDef>Email</th>
-          <td mat-cell *matCellDef="let contact">{{ contact.email }}</td>
+          <td mat-cell *matCellDef="let contact">
+            <a
+              class="contact-email-link"
+              [routerLink]="[contact.id]"
+              [queryParams]="{ returnUrl: '/contacts' }">{{ contact.email }}</a>
+          </td>
         </ng-container>
 
         <!-- Company Column -->
@@ -75,6 +83,15 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef class="actions-column">Actions</th>
           <td mat-cell *matCellDef="let contact" class="actions-column">
+            <button
+              mat-icon-button
+              color="primary"
+              [routerLink]="[contact.id]"
+              [queryParams]="{ returnUrl: '/contacts' }"
+              matTooltip="View Campaigns & Activity"
+              aria-label="View Campaigns & Activity">
+              <mat-icon>insights</mat-icon>
+            </button>
             <button mat-icon-button color="primary" (click)="openEditDialog(contact)" matTooltip="Edit">
               <mat-icon>edit</mat-icon>
             </button>

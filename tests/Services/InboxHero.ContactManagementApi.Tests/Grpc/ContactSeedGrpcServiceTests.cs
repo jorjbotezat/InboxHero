@@ -1,8 +1,11 @@
 using Elastic.Clients.Elasticsearch;
+using Elastic.Clients.Elasticsearch.Core.Bulk;
+using Elastic.Clients.Elasticsearch.IndexManagement;
 using FluentAssertions;
 using Grpc.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using InboxHero.ContactManagementApi.Grpc;
 using InboxHero.ContactManagementApi.Grpc.Services;
 using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
@@ -23,8 +26,15 @@ public sealed class ContactSeedGrpcServiceTests
 
     private static ElasticsearchClient CreateElasticsearchClient()
     {
-        var settings = new ElasticsearchClientSettings(new Uri("http://localhost:9200"));
-        return new ElasticsearchClient(settings);
+        var esClient = Substitute.For<ElasticsearchClient>();
+        var bulkResponse = Substitute.For<BulkResponse>();
+        bulkResponse.IsValidResponse.Returns(true);
+        esClient.BulkAsync(
+                Arg.Any<Action<BulkRequestDescriptor>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(bulkResponse));
+
+        return esClient;
     }
 
     [Fact]
@@ -115,13 +125,48 @@ public sealed class ContactSeedGrpcServiceTests
         var response = await service.SeedContacts(seedContactsRequest, CreateTestCallContext());
 
         // Assert
-        response.Success.Should().BeTrue();
+        response.Success.Should().BeTrue(response.Message);
         response.ContactsCreated.Should().Be(1);
 
         var savedContact = await dbContext.Contacts.FirstOrDefaultAsync(c => c.TenantId == tenantId);
         savedContact.Should().NotBeNull();
         savedContact!.Email.Value.Should().Be("john.doe@test.com");
         savedContact.CustomFields["subscription_tier"].Should().Be("Enterprise");
+    }
+
+    [Fact]
+    public async Task SeedContacts_DuplicateEmailForSameTenant_SkipsExistingContact()
+    {
+        // Arrange
+        using var dbContext = CreateDbContext();
+        var esClient = CreateElasticsearchClient();
+        var service = new ContactSeedGrpcService(dbContext, esClient, NullLogger<ContactSeedGrpcService>.Instance);
+        var tenantId = Guid.NewGuid();
+
+        var seedContactsRequest = new SeedContactsRequest
+        {
+            TenantId = tenantId.ToString()
+        };
+        seedContactsRequest.Contacts.Add(new SeedContactItem
+        {
+            Email = "duplicate@test.com",
+            FirstName = "Jane",
+            LastName = "Doe"
+        });
+
+        // Act: seed first time, then second time with same email
+        var firstResponse = await service.SeedContacts(seedContactsRequest, CreateTestCallContext());
+        var secondResponse = await service.SeedContacts(seedContactsRequest, CreateTestCallContext());
+
+        // Assert
+        firstResponse.Success.Should().BeTrue(firstResponse.Message);
+        firstResponse.ContactsCreated.Should().Be(1);
+
+        secondResponse.Success.Should().BeTrue(secondResponse.Message);
+        secondResponse.ContactsCreated.Should().Be(0);
+
+        var totalContacts = await dbContext.Contacts.CountAsync(c => c.TenantId == tenantId);
+        totalContacts.Should().Be(1);
     }
 
     private static ServerCallContext CreateTestCallContext() => new TestServerCallContext();

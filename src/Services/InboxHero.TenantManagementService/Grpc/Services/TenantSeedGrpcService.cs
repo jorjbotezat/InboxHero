@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using InboxHero.Shared.Auth;
 using InboxHero.TenantManagementService.Domain;
 using InboxHero.TenantManagementService.Infrastructure.DbContexts;
@@ -15,7 +16,8 @@ namespace InboxHero.TenantManagementService.Grpc.Services;
 public sealed class TenantSeedGrpcService(
     TenantManagementDbContext dbContext,
     IKeycloakService keycloakService,
-    ILogger<TenantSeedGrpcService> logger) : TenantSeedGrpc.TenantSeedGrpcBase
+    ILogger<TenantSeedGrpcService> logger,
+    IHostEnvironment? environment = null) : TenantSeedGrpc.TenantSeedGrpcBase
 {
     private static readonly string[] DefaultTenantRoles =
     [
@@ -30,6 +32,8 @@ public sealed class TenantSeedGrpcService(
         CreateDemoTenantRequest request,
         ServerCallContext context)
     {
+        EnsureDevelopmentEnvironment();
+
         var tenantName = string.IsNullOrWhiteSpace(request.TenantName)
             ? $"Demo Tenant ({DateTime.UtcNow:yyyy-MM-dd HH:mm})"
             : request.TenantName.Trim();
@@ -88,6 +92,8 @@ public sealed class TenantSeedGrpcService(
         GetTenantsRequest request,
         ServerCallContext context)
     {
+        EnsureDevelopmentEnvironment();
+
         var tenants = await dbContext.Tenants
             .AsNoTracking()
             .OrderByDescending(t => t.CreatedAt)
@@ -102,5 +108,13 @@ public sealed class TenantSeedGrpcService(
         var response = new GetTenantsResponse();
         response.Tenants.AddRange(tenants);
         return response;
+    }
+
+    private void EnsureDevelopmentEnvironment()
+    {
+        if (environment is not null && !environment.IsDevelopment())
+        {
+            throw new RpcException(new Status(StatusCode.PermissionDenied, "Seed gRPC endpoints are only available in the Development environment."));
+        }
     }
 }

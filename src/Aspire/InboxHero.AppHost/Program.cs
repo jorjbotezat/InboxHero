@@ -1,4 +1,5 @@
-using InboxHero.AppHost;
+﻿using InboxHero.AppHost;
+using InboxHero.AppHost.Services;
 using Microsoft.Extensions.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -231,7 +232,10 @@ tenantManagementService
 
 if (builder.Environment.IsDevelopment())
 {
-    tenantManagementService.AddDemoTenantSeedCommands(contactServices, segmentationService);
+    builder.AddSeedGrpcClients(tenantManagementService, contactServices, segmentationService);
+    tenantManagementService.AddTenantManagementSeedCommands();
+    contactServices.AddContactSeedCommands();
+    segmentationService.AddSegmentationSeedCommands();
 }
 
 // TemplateCatalogService — global platform email template catalog
@@ -291,6 +295,7 @@ ui
 campaingAzureFunctions
     .WithHostStorage(storage)
     .WithReference(campaignService)
+    .WaitFor(campaignService)
     .WithReference(kafka)
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.CampaignEvents)

@@ -10,6 +10,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionItems", "SolutionIt
 	ProjectSection(SolutionItems) = preProject
 		.editorconfig = .editorconfig
 		Directory.Packages.props = Directory.Packages.props
+		keycloak\realm-export.json = keycloak\realm-export.json
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InboxHero.AppHost", "src\Aspire\InboxHero.AppHost\InboxHero.AppHost.csproj", "{E59D6932-09F6-D8E7-3934-B020232FBCE4}"

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <NoWarn>$(NoWarn);NU1507;CS0200</NoWarn>
+    <NoWarn>$(NoWarn);NU1507;CS0200;NU1900;NU1902</NoWarn>
   </PropertyGroup>
   <!-- Shared version variables for related package groups -->
   <PropertyGroup>
@@ -74,6 +74,7 @@
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.11.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="10.11.0" />
     <!-- Other -->
+    <PackageVersion Include="Bogus" Version="35.6.5" />
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
     <PackageVersion Include="Keycloak.AuthServices.Authentication" Version="3.0.0" />
     <PackageVersion Include="Keycloak.AuthServices.Authorization" Version="3.0.0" />

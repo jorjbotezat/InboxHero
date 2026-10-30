@@ -1,0 +1,332 @@
+<div class="contact-detail-page fade-in">
+  <div class="page-header">
+    <button
+      mat-icon-button
+      class="back-button"
+      (click)="goBack()"
+      [matTooltip]="backTooltip()"
+      [attr.aria-label]="backTooltip()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+
+    @if (contact(); as c) {
+      <div class="contact-header-main">
+        <div class="contact-avatar-lg">{{ getContactInitials(c) }}</div>
+        <div class="contact-title-group">
+          <h1 class="page-title">{{ getContactFullName(c) }}</h1>
+          <div class="contact-submeta">
+            <span class="submeta-item">
+              <mat-icon>mail_outline</mat-icon>
+              {{ c.email }}
+            </span>
+            @if (c.jobTitle || c.company) {
+              <span class="submeta-item">
+                <mat-icon>business</mat-icon>
+                {{ getRoleCompanyText(c) }}
+              </span>
+            }
+            @if (c.phoneNumber) {
+              <span class="submeta-item">
+                <mat-icon>phone</mat-icon>
+                {{ c.phoneNumber }}
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+    } @else {
+      <h1 class="page-title">Contact Activity</h1>
+    }
+
+    <span class="header-spacer"></span>
+
+    @if (contact()) {
+      <button mat-stroked-button color="primary" (click)="openEditDialog()">
+        <mat-icon>edit</mat-icon>
+        Edit Contact
+      </button>
+    }
+    <button mat-stroked-button (click)="loadContactActivity(contactId())" [disabled]="isLoading()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <mat-spinner diameter="48"></mat-spinner>
+      <p>Loading contact profile &amp; campaign history...</p>
+    </div>
+  } @else if (hasError()) {
+    <div class="error-state">
+      <mat-icon>error_outline</mat-icon>
+      <p>Failed to load contact details. Please try again.</p>
+      <button mat-flat-button color="primary" (click)="loadContactActivity(contactId())">Retry</button>
+    </div>
+  } @else if (contact(); as c) {
+    <!-- Custom Fields Card (if any) -->
+    @if (hasCustomFields()) {
+      <mat-card class="custom-fields-card">
+        <div class="custom-fields-header">
+          <mat-icon>tune</mat-icon>
+          <span>Custom Attributes</span>
+        </div>
+        <div class="custom-fields-grid">
+          @for (entry of c.customFields | keyvalue; track entry.key) {
+            <div class="custom-field-chip">
+              <span class="cf-key">{{ entry.key }}</span>
+              <span class="cf-val">{{ entry.value || '—' }}</span>
+            </div>
+          }
+        </div>
+      </mat-card>
+    }
+
+    <!-- KPI Stat Cards -->
+    <div class="stat-cards">
+      <app-stat-card
+        title="Campaigns Part Of"
+        [value]="campaigns().length"
+        subtitle="Total campaigns targeting this contact"
+        icon="campaign"
+        badgeText="Included"
+        badgeColor="primary" />
+
+      <app-stat-card
+        title="Campaigns Opened"
+        [value]="openedCampaignsCount()"
+        [badgeText]="openRateBadge() + ' open rate'"
+        [subtitle]="(totalOpensCount() | number) + ' total email opens'"
+        icon="drafts"
+        badgeColor="primary" />
+
+      <app-stat-card
+        title="Campaigns Clicked"
+        [value]="clickedCampaignsCount()"
+        [badgeText]="clickRateBadge() + ' click rate'"
+        [subtitle]="(totalClicksCount() | number) + ' total link clicks'"
+        icon="ads_click"
+        badgeColor="accent" />
+    </div>
+
+    <!-- Campaigns & Engagement History -->
+    <mat-card class="campaigns-history-card">
+      <div class="history-header">
+        <div class="history-title-group">
+          <h2 class="section-title">Campaigns &amp; Email Engagement</h2>
+          <p class="section-subtitle">Select any campaign below to load its snapshot, open timestamps, and interacted links</p>
+        </div>
+
+        <div class="filter-pills" role="group" aria-label="Filter campaigns by engagement">
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="campaignFilter() === 'all'"
+            (click)="setFilter('all')">
+            All ({{ campaigns().length }})
+          </button>
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="campaignFilter() === 'opened'"
+            (click)="setFilter('opened')">
+            <mat-icon>drafts</mat-icon>
+            Opened ({{ openedCampaignsCount() }})
+          </button>
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="campaignFilter() === 'clicked'"
+            (click)="setFilter('clicked')">
+            <mat-icon>ads_click</mat-icon>
+            Clicked ({{ clickedCampaignsCount() }})
+          </button>
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="campaignFilter() === 'unopened'"
+            (click)="setFilter('unopened')">
+            Not Opened ({{ campaigns().length - openedCampaignsCount() }})
+          </button>
+        </div>
+      </div>
+
+      @if (filteredCampaigns().length === 0) {
+        <div class="empty-history">
+          <mat-icon>mail_outline</mat-icon>
+          <h3>No campaigns found</h3>
+          <p>
+            @if (campaigns().length === 0) {
+              This contact has not been part of any sent campaigns yet.
+            } @else {
+              No campaigns match the selected filter.
+            }
+          </p>
+        </div>
+      } @else {
+        <div class="campaign-accordion-list">
+          @for (item of filteredCampaigns(); track item.campaignId) {
+            <div
+              class="campaign-item"
+              [class.expanded]="selectedCampaignId() === item.campaignId">
+
+              <!-- Clickable Campaign Summary Bar (Campaign ID + Opened/Not Opened status) -->
+              <div
+                class="campaign-item-summary"
+                role="button"
+                tabindex="0"
+                (click)="toggleCampaignSelection(item.campaignId)"
+                (keydown.enter)="toggleCampaignSelection(item.campaignId)"
+                (keydown.space)="toggleCampaignSelection(item.campaignId); $event.preventDefault()">
+
+                <div class="campaign-main-info">
+                  <div class="campaign-name-row">
+                    <span class="campaign-name">
+                      {{ campaignSnapshots()[item.campaignId]?.campaignName || ('Campaign ' + item.campaignId) }}
+                    </span>
+                    <span class="segment-chip">ID: {{ item.campaignId }}</span>
+                  </div>
+                  <span class="campaign-date">
+                    {{ (item.sentAt || item.campaignCreatedAt) | date:'medium' }}
+                  </span>
+                </div>
+
+                <div class="campaign-badges">
+                  <span
+                    class="delivery-badge"
+                    [class.sent]="item.deliveryStatus === 'Sent'"
+                    [class.failed]="item.deliveryStatus === 'Failed'"
+                    [class.pending]="item.deliveryStatus === 'Pending'">
+                    <mat-icon>
+                      {{ item.deliveryStatus === 'Sent' ? 'check_circle' : item.deliveryStatus === 'Failed' ? 'error' : 'schedule' }}
+                    </mat-icon>
+                    {{ item.deliveryStatus }}
+                  </span>
+
+                  @if (item.hasOpened) {
+                    <span class="engagement-badge opened">
+                      <mat-icon>drafts</mat-icon>
+                      Opened ({{ item.openCount }}&times;)
+                    </span>
+                  } @else {
+                    <span class="engagement-badge neutral">Not opened</span>
+                  }
+
+                  @if (item.hasClicked) {
+                    <span class="engagement-badge clicked">
+                      <mat-icon>ads_click</mat-icon>
+                      Clicked ({{ item.totalClicks }}&times;)
+                    </span>
+                  } @else {
+                    <span class="engagement-badge neutral">No clicks</span>
+                  }
+
+                  <mat-icon class="expand-chevron">
+                    {{ selectedCampaignId() === item.campaignId ? 'expand_less' : 'expand_more' }}
+                  </mat-icon>
+                </div>
+              </div>
+
+              <!-- Expanded Campaign Interaction Detail Panel (loads Campaign Snapshot on selection) -->
+              @if (selectedCampaignId() === item.campaignId) {
+                <div class="campaign-item-details">
+                  @if (loadingSnapshotId() === item.campaignId) {
+                    <div class="inline-loading">
+                      <mat-spinner diameter="24"></mat-spinner>
+                      <span>Loading campaign snapshot...</span>
+                    </div>
+                  } @else if (selectedSnapshot(); as snap) {
+                    <div class="snapshot-meta-bar">
+                      <span><strong>Campaign:</strong> {{ snap.campaignName }}</span>
+                      <span><strong>Subject:</strong> {{ snap.subject }}</span>
+                      <span><strong>Sender:</strong> {{ snap.fromName }} &lt;{{ snap.fromEmail }}&gt;</span>
+                      @if (snap.segmentName) {
+                        <span><strong>Segment:</strong> {{ snap.segmentName }}</span>
+                      }
+                    </div>
+                  }
+
+                  <div class="details-columns">
+
+                    <!-- Column 1: Email Open Timestamps -->
+                    <div class="detail-box">
+                      <div class="detail-box-header">
+                        <mat-icon>drafts</mat-icon>
+                        <span>Email Open History ({{ item.openCount }})</span>
+                      </div>
+
+                      @if (item.openTimestamps.length === 0) {
+                        <p class="detail-empty">This contact has not opened this email yet.</p>
+                      } @else {
+                        <ul class="timestamp-list">
+                          @for (ts of item.openTimestamps; track ts; let i = $index) {
+                            <li class="timestamp-item">
+                              <span class="timestamp-badge">
+                                {{ i === 0 ? 'First Open' : 'Open #' + (i + 1) }}
+                              </span>
+                              <span class="timestamp-val">{{ ts | date:'medium' }}</span>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    </div>
+
+                    <!-- Column 2: Interacted Links -->
+                    <div class="detail-box">
+                      <div class="detail-box-header">
+                        <mat-icon>ads_click</mat-icon>
+                        <span>Links Interacted With ({{ item.clickedLinks.length }})</span>
+                      </div>
+
+                      @if (item.clickedLinks.length === 0) {
+                        <p class="detail-empty">No links were clicked in this campaign.</p>
+                      } @else {
+                        <div class="clicked-links-list">
+                          @for (link of item.clickedLinks; track link.url) {
+                            <div class="clicked-link-card">
+                              <div class="clicked-link-top">
+                                <a
+                                  [href]="link.url"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  class="clicked-link-url"
+                                  [matTooltip]="link.url">
+                                  {{ link.url }}
+                                </a>
+                                <span class="click-count-pill">{{ link.clickCount }}&times; clicked</span>
+                              </div>
+                              <div class="clicked-link-times">
+                                @for (clickTs of link.clickTimestamps; track clickTs) {
+                                  <span class="click-time-chip">
+                                    <mat-icon>schedule</mat-icon>
+                                    {{ clickTs | date:'short' }}
+                                  </span>
+                                }
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+
+                  </div>
+
+                  <div class="details-footer">
+                    <a
+                      mat-stroked-button
+                      color="primary"
+                      [routerLink]="['/campaigns', item.campaignId, 'analytics']"
+                      [queryParams]="{ returnUrl: '/contacts/' + contactId() }">
+                      <mat-icon>bar_chart</mat-icon>
+                      View Full Campaign Status &amp; Template
+                    </a>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </mat-card>
+  }
+</div>

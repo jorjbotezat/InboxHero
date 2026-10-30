@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -14,7 +14,9 @@ import { UnlayerEditorComponent } from './unlayer-editor.component';
   standalone: true,
   template: ''
 })
-class StubEmailEditorComponent {}
+class StubEmailEditorComponent {
+  @Input() options: unknown;
+}
 
 describe('UnlayerEditorComponent', () => {
   let httpTesting: HttpTestingController;
@@ -56,15 +58,29 @@ describe('UnlayerEditorComponent', () => {
     overlayContainer.ngOnDestroy();
   });
 
-  it('opens the image library dialog without throwing', async () => {
+  it('loads template and opens the image library dialog without throwing', async () => {
     const fixture = TestBed.createComponent(UnlayerEditorComponent);
     fixture.detectChanges();
+
+    httpTesting.expectOne('/templates/template-1').flush({
+      id: 'template-1',
+      tenantId: 'tenant-1',
+      name: 'Sample Template',
+      isDraft: true,
+      isDeleted: false,
+      isVisualTemplate: true,
+      hasContent: true,
+      createdAt: new Date().toISOString()
+    });
 
     httpTesting.expectOne('/templates/template-1/content').flush({
       html: '',
       designJson: undefined
     });
     await fixture.whenStable();
+
+    expect(fixture.componentInstance.template()?.name).toBe('Sample Template');
+    expect(fixture.componentInstance.template()?.isDraft).toBeTrue();
 
     expect(() => fixture.componentInstance.openImageLibrary()).not.toThrow();
 
@@ -85,5 +101,47 @@ describe('UnlayerEditorComponent', () => {
     });
 
     expect(overlayContainer.getContainerElement().textContent).toContain('Image Library');
+  });
+
+  it('unpublishes a published template after confirmation', async () => {
+    const fixture = TestBed.createComponent(UnlayerEditorComponent);
+    fixture.detectChanges();
+
+    httpTesting.expectOne('/templates/template-1').flush({
+      id: 'template-1',
+      tenantId: 'tenant-1',
+      name: 'Sample Template',
+      isDraft: false,
+      isDeleted: false,
+      isVisualTemplate: true,
+      hasContent: true,
+      createdAt: new Date().toISOString()
+    });
+
+    httpTesting.expectOne('/templates/template-1/content').flush({
+      html: '<p>Hello</p>',
+      designJson: undefined
+    });
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.template()?.isDraft).toBeFalse();
+
+    fixture.componentInstance.unpublish();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const confirmBtn = Array.from(
+      overlayContainer.getContainerElement().querySelectorAll('button')
+    ).find(b => b.textContent?.includes('Revert to Draft'));
+    expect(confirmBtn).toBeTruthy();
+    confirmBtn!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const unpublishReq = httpTesting.expectOne('/templates/template-1/unpublish');
+    expect(unpublishReq.request.method).toBe('POST');
+    unpublishReq.flush(null);
+
+    expect(fixture.componentInstance.template()?.isDraft).toBeTrue();
   });
 });

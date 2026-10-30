@@ -2,8 +2,17 @@
   <button mat-icon-button (click)="back()" matTooltip="Back to templates">
     <mat-icon>arrow_back</mat-icon>
   </button>
-  <span class="toolbar-title">Edit Template</span>
+  <span class="toolbar-title">{{ template()?.name || 'Edit Template' }}</span>
+
+  @if (template(); as tmpl) {
+    <span class="toolbar-badge" [class.badge-published]="!tmpl.isDraft" [class.badge-draft]="tmpl.isDraft">
+      <span class="badge-dot"></span>
+      {{ tmpl.isDraft ? 'Draft' : 'Published' }}
+    </span>
+  }
+
   <span class="spacer"></span>
+
   <button
     mat-button
     (click)="openImageLibrary()"
@@ -12,18 +21,47 @@
     <mat-icon>photo_library</mat-icon>
     Images
   </button>
+
+  @if (template() && !template()!.isDraft) {
+    <button
+      mat-button
+      (click)="unpublish()"
+      [disabled]="isPublishing() || isSaving()"
+      matTooltip="Revert template to draft"
+      class="unpublish-button">
+      <mat-icon>unpublished</mat-icon>
+      Revert to Draft
+    </button>
+  }
+
   <button
-    mat-raised-button
+    mat-button
     (click)="save()"
-    [disabled]="isSaving()"
+    [disabled]="isSaving() || isPublishing()"
     class="save-button">
-    @if (isSaving()) {
+    @if (isSaving() && !isPublishing()) {
       <mat-spinner diameter="18" class="spinner"></mat-spinner>
     } @else {
       <mat-icon>save</mat-icon>
     }
     Save
   </button>
+
+  @if (template()?.isDraft) {
+    <button
+      mat-raised-button
+      (click)="saveAndPublish()"
+      [disabled]="isSaving() || isPublishing()"
+      matTooltip="Save changes and publish for campaigns"
+      class="publish-button">
+      @if (isPublishing()) {
+        <mat-spinner diameter="18" class="spinner"></mat-spinner>
+      } @else {
+        <mat-icon>publish</mat-icon>
+      }
+      Publish
+    </button>
+  }
 </mat-toolbar>
 
 @if (isLoading()) {

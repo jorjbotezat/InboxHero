@@ -1,6 +1,15 @@
 <div class="segment-contacts-page fade-in">
   <div class="page-header">
-    <h1 class="page-title">Segment Contacts</h1>
+    <div class="header-left">
+      <button
+        mat-icon-button
+        [routerLink]="['/segments']"
+        matTooltip="Back to Segments"
+        aria-label="Back to Segments">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <h1 class="page-title">Segment Contacts</h1>
+    </div>
   </div>
 
   <mat-card>
@@ -21,13 +30,27 @@
         <!-- Email Column -->
         <ng-container matColumnDef="email">
           <th mat-header-cell *matHeaderCellDef>Email</th>
-          <td mat-cell *matCellDef="let contact">{{ contact.email }}</td>
+          <td mat-cell *matCellDef="let contact">
+            <a
+              class="contact-link"
+              [routerLink]="['/contacts', contact.id]"
+              [queryParams]="{ returnUrl: '/segments/' + segmentId() + '/contacts' }">
+              {{ contact.email }}
+            </a>
+          </td>
         </ng-container>
 
         <!-- First Name Column -->
         <ng-container matColumnDef="firstName">
           <th mat-header-cell *matHeaderCellDef>First Name</th>
-          <td mat-cell *matCellDef="let contact">{{ contact.firstName }}</td>
+          <td mat-cell *matCellDef="let contact">
+            <a
+              class="contact-link"
+              [routerLink]="['/contacts', contact.id]"
+              [queryParams]="{ returnUrl: '/segments/' + segmentId() + '/contacts' }">
+              {{ contact.firstName || '—' }}
+            </a>
+          </td>
         </ng-container>
 
         <!-- Last Name Column -->
@@ -46,6 +69,22 @@
         <ng-container matColumnDef="phoneNumber">
           <th mat-header-cell *matHeaderCellDef>Phone</th>
           <td mat-cell *matCellDef="let contact">{{ contact.phoneNumber || '—' }}</td>
+        </ng-container>
+
+        <!-- Actions Column -->
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-column">Actions</th>
+          <td mat-cell *matCellDef="let contact" class="actions-column">
+            <button
+              mat-icon-button
+              color="primary"
+              [routerLink]="['/contacts', contact.id]"
+              [queryParams]="{ returnUrl: '/segments/' + segmentId() + '/contacts' }"
+              matTooltip="View Contact Details & Campaigns"
+              aria-label="View Contact Details & Campaigns">
+              <mat-icon>insights</mat-icon>
+            </button>
+          </td>
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>

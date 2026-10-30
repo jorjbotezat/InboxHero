@@ -1,5 +1,7 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,13 +11,30 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { CampaignAnalyticsService, CampaignSummary, LinkSummary } from './analytics.service';
+import { MatTabsModule } from '@angular/material/tabs';
+import {
+  CampaignAnalyticsService,
+  CampaignRecipientEngagement,
+  CampaignSnapshot,
+  CampaignSummary,
+  LinkSummary,
+  RecipientEngagementFilter
+} from './analytics.service';
+import { CampaignsService } from '../campaigns.service';
+import { Campaign, CampaignStatus } from '../models/campaign.model';
+import { TemplatesService } from '../../templates/templates.service';
+import { EmailTemplate } from '../../templates/models/template.model';
+import { SegmentsService } from '../../segments/segments.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-campaign-analytics',
   standalone: true,
   imports: [
+    DatePipe,
+    DecimalPipe,
+    NgClass,
     RouterLink,
     MatCardModule,
     MatTableModule,
@@ -23,32 +42,123 @@ import { StatCardComponent } from '../../../shared/components/stat-card/stat-car
     MatIconModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
-    StatCardComponent
+    MatTabsModule,
+    StatCardComponent,
+    PaginationComponent
   ],
   templateUrl: './campaign-analytics.component.html',
   styleUrl: './campaign-analytics.component.scss'
 })
 export class CampaignAnalyticsComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private sanitizer = inject(DomSanitizer);
   private analyticsService = inject(CampaignAnalyticsService);
+  private campaignsService = inject(CampaignsService);
+  private templatesService = inject(TemplatesService);
+  private segmentsService = inject(SegmentsService);
   private destroyRef = inject(DestroyRef);
 
   campaignId = signal('');
+  returnUrl = signal<string | null>(null);
   isLoading = signal(false);
-  summary = signal<CampaignSummary | null>(null);
-  links = signal<LinkSummary[]>([]);
   hasError = signal(false);
 
-  linkColumns = ['originalUrl', 'totalClicks', 'uniqueClicks'];
+  campaign = signal<Campaign | null>(null);
+  summary = signal<CampaignSummary | null>(null);
+  snapshot = signal<CampaignSnapshot | null>(null);
+  links = signal<LinkSummary[]>([]);
+
+  template = signal<EmailTemplate | null>(null);
+  templateHtml = signal<string>('');
+  isLoadingTemplate = signal(false);
+  previewViewport = signal<'desktop' | 'mobile'>('desktop');
+
+  segmentName = signal<string>('');
+
+  // Recipients table state
+  recipients = signal<CampaignRecipientEngagement[]>([]);
+  recipientsFilter = signal<RecipientEngagementFilter>('all');
+  recipientsPage = signal(1);
+  recipientsPageSize = signal(10);
+  recipientsTotalItems = signal(0);
+  recipientsTotalPages = signal(0);
+  isLoadingRecipients = signal(false);
+
+  selectedTabIndex = signal(0);
+
+  readonly recipientColumns = ['contact', 'delivery', 'opened', 'clicked'];
+  readonly linkColumns = ['originalUrl', 'totalClicks', 'uniqueClicks'];
+
+  readonly emailsSentCount = computed(() => {
+    const s = this.summary();
+    const c = this.campaign();
+    return Math.max(s?.emailsSent ?? 0, c?.emailsSent ?? 0);
+  });
+
+  readonly totalRecipientsCount = computed(() => {
+    const snap = this.snapshot();
+    const c = this.campaign();
+    return Math.max(snap?.recipientCount ?? 0, c?.totalRecipients ?? 0, this.recipientsTotalItems());
+  });
+
+  readonly openRateBadge = computed(() => {
+    const sent = this.emailsSentCount();
+    const uniqueOpens = this.summary()?.uniqueOpens ?? 0;
+    if (sent <= 0) return '0%';
+    return `${Math.min(100, Math.round((uniqueOpens / sent) * 100))}%`;
+  });
+
+  readonly clickRateBadge = computed(() => {
+    const sent = this.emailsSentCount();
+    const uniqueClicks = this.summary()?.uniqueClicks ?? 0;
+    if (sent <= 0) return '0%';
+    return `${Math.min(100, Math.round((uniqueClicks / sent) * 100))}%`;
+  });
+
+  readonly trustedTemplateHtml = computed<SafeHtml>(() => {
+    const rawHtml = this.templateHtml();
+    if (!rawHtml) return '';
+    const cleanHtml = rawHtml.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+    return this.sanitizer.bypassSecurityTrustHtml(cleanHtml);
+  });
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.campaignId.set(id);
-    if (!id) {
-      this.hasError.set(true);
+    const queryParamMap$ =
+      this.route.queryParamMap ??
+      of(this.route.snapshot?.queryParamMap ?? { get: () => null });
+    queryParamMap$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(qParams => {
+        const rawReturn = qParams.get('returnUrl');
+        if (rawReturn && rawReturn.startsWith('/') && !rawReturn.startsWith('//')) {
+          this.returnUrl.set(rawReturn);
+        } else {
+          this.returnUrl.set(null);
+        }
+      });
+
+    const paramMap$ = this.route.paramMap ?? of(this.route.snapshot.paramMap);
+    paramMap$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const id = params.get('id') ?? '';
+        this.campaignId.set(id);
+        if (!id) {
+          this.hasError.set(true);
+          return;
+        }
+        this.loadAnalytics(id);
+      });
+  }
+
+  goBack(): void {
+    const target = this.returnUrl();
+    if (target) {
+      this.router.navigateByUrl(target);
       return;
     }
-    this.loadAnalytics(id);
+    this.router.navigate(['/campaigns']);
   }
 
   loadAnalytics(campaignId: string): void {
@@ -56,30 +166,162 @@ export class CampaignAnalyticsComponent implements OnInit {
     this.hasError.set(false);
 
     forkJoin({
+      campaign: this.campaignsService.getCampaign(campaignId).pipe(
+        catchError(() => of(null))
+      ),
       summary: this.analyticsService.getCampaignSummary(campaignId).pipe(
-        catchError(() => {
-          this.hasError.set(true);
-          return of(null);
-        })
+        catchError(() => of(null))
+      ),
+      snapshot: this.analyticsService.getCampaignSnapshot(campaignId).pipe(
+        catchError(() => of(null))
       ),
       links: this.analyticsService.getLinkSummaries(campaignId).pipe(
-        catchError(() => {
-          this.hasError.set(true);
-          return of([] as LinkSummary[]);
-        })
+        catchError(() => of([] as LinkSummary[]))
       )
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ summary, links }) => {
+        next: ({ campaign, summary, snapshot, links }) => {
+          if (!campaign && !summary && !snapshot) {
+            this.hasError.set(true);
+            this.isLoading.set(false);
+            return;
+          }
+
+          this.campaign.set(campaign);
           this.summary.set(summary);
+          this.snapshot.set(snapshot);
           this.links.set(links);
+
+          if (snapshot?.segmentName) {
+            this.segmentName.set(snapshot.segmentName);
+          } else if (campaign?.segmentId) {
+            this.loadSegmentMetadata(campaign.segmentId);
+          }
+
+          if (snapshot?.htmlTemplate) {
+            this.templateHtml.set(snapshot.htmlTemplate);
+          }
+
+          const resolvedTemplateId = snapshot?.templateId || campaign?.templateId;
+          if (resolvedTemplateId && resolvedTemplateId !== '00000000-0000-0000-0000-000000000000') {
+            this.loadTemplateDetails(resolvedTemplateId, !snapshot?.htmlTemplate);
+          }
+
           this.isLoading.set(false);
+          this.loadRecipients();
         },
         error: () => {
           this.hasError.set(true);
           this.isLoading.set(false);
         }
       });
+  }
+
+  private loadSegmentMetadata(segmentId: string): void {
+    this.segmentsService
+      .getSegment(segmentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: segment => this.segmentName.set(segment.name),
+        error: () => {}
+      });
+  }
+
+  private loadTemplateDetails(templateId: string, fetchHtmlContent: boolean): void {
+    this.templatesService
+      .getTemplate(templateId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: template => this.template.set(template),
+        error: () => {}
+      });
+
+    if (fetchHtmlContent) {
+      this.isLoadingTemplate.set(true);
+      this.templatesService
+        .getTemplateContent(templateId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: content => {
+            if (content.html && !this.templateHtml()) {
+              this.templateHtml.set(content.html);
+            }
+            this.isLoadingTemplate.set(false);
+          },
+          error: () => this.isLoadingTemplate.set(false)
+        });
+    }
+  }
+
+  loadRecipients(): void {
+    const id = this.campaignId();
+    if (!id) return;
+
+    this.isLoadingRecipients.set(true);
+    this.analyticsService
+      .getCampaignRecipients(
+        id,
+        this.recipientsPage(),
+        this.recipientsPageSize(),
+        this.recipientsFilter()
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          this.recipients.set(result.items);
+          this.recipientsTotalItems.set(result.totalCount);
+          this.recipientsTotalPages.set(result.totalPages);
+          this.isLoadingRecipients.set(false);
+        },
+        error: () => {
+          this.recipients.set([]);
+          this.isLoadingRecipients.set(false);
+        }
+      });
+  }
+
+  onFilterChange(filter: RecipientEngagementFilter): void {
+    if (this.recipientsFilter() === filter) return;
+    this.recipientsFilter.set(filter);
+    this.recipientsPage.set(1);
+    this.loadRecipients();
+  }
+
+  onRecipientsPageChange(page: number): void {
+    this.recipientsPage.set(page);
+    this.loadRecipients();
+  }
+
+  onRecipientsPageSizeChange(size: number): void {
+    this.recipientsPageSize.set(size);
+    this.recipientsPage.set(1);
+    this.loadRecipients();
+  }
+
+  viewTemplateTab(): void {
+    this.selectedTabIndex.set(1);
+  }
+
+  openTemplateEditor(): void {
+    const tmpl = this.template();
+    const templateId = tmpl?.id || this.snapshot()?.templateId || this.campaign()?.templateId;
+    if (!templateId) return;
+
+    if (tmpl && !tmpl.isVisualTemplate) {
+      this.router.navigate(['/templates', templateId, 'content']);
+    } else {
+      this.router.navigate(['/templates', templateId, 'editor']);
+    }
+  }
+
+  getStatusClass(status?: CampaignStatus): string {
+    if (!status) return 'status-draft';
+    return `status-${status.toLowerCase()}`;
+  }
+
+  getContactDisplayName(recipient: CampaignRecipientEngagement): string {
+    const full = [recipient.firstName, recipient.lastName].filter(Boolean).join(' ').trim();
+    return full || '—';
   }
 }

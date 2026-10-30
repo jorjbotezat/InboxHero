@@ -60,11 +60,11 @@ export class TemplatesService {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 
-  publishTemplate(id: string): Observable<EmailTemplate> {
-    return this.http.post<EmailTemplate>(`${this.baseUrl}/${id}/publish`, {});
+  publishTemplate(id: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/publish`, {});
   }
 
-  unpublishTemplate(id: string): Observable<EmailTemplate> {
-    return this.http.post<EmailTemplate>(`${this.baseUrl}/${id}/unpublish`, {});
+  unpublishTemplate(id: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/unpublish`, {});
   }
 }

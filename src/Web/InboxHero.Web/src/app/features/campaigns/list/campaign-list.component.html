@@ -30,7 +30,9 @@
           <th mat-header-cell *matHeaderCellDef>Campaign Name</th>
           <td mat-cell *matCellDef="let campaign">
             <div class="campaign-name-cell">
-              <span class="campaign-name">{{ campaign.name }}</span>
+              <a class="campaign-name-link" [routerLink]="[campaign.id, 'analytics']">
+                {{ campaign.name }}
+              </a>
               <span class="campaign-subject">{{ campaign.subject }}</span>
               @if (campaign.scheduledAt) {
                 <span class="campaign-scheduled">
@@ -46,10 +48,14 @@
         <ng-container matColumnDef="status">
           <th mat-header-cell *matHeaderCellDef>Status</th>
           <td mat-cell *matCellDef="let campaign">
-            <span class="status-badge" [ngClass]="getStatusClass(campaign.status)">
+            <a
+              class="status-badge status-badge-link"
+              [ngClass]="getStatusClass(campaign.status)"
+              [routerLink]="[campaign.id, 'analytics']"
+              matTooltip="View campaign status, contacts reached, opens, clicks & template">
               <span class="status-dot"></span>
               {{ campaign.status }}
-            </span>
+            </a>
           </td>
         </ng-container>
 
@@ -77,8 +83,8 @@
           <td mat-cell *matCellDef="let campaign">
             <button mat-icon-button
               [routerLink]="[campaign.id, 'analytics']"
-              matTooltip="View Analytics"
-              aria-label="View Analytics">
+              matTooltip="View Status, Contacts Reached & Analytics"
+              aria-label="View Status, Contacts Reached & Analytics">
               <mat-icon>bar_chart</mat-icon>
             </button>
           </td>

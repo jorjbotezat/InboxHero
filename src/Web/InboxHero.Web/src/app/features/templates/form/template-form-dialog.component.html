@@ -12,7 +12,7 @@
 
     <mat-form-field appearance="outline" floatLabel="always" class="full-width">
       <mat-label>Subject Line</mat-label>
-      <input matInput formControlName="subject" placeholder="e.g., Welcome to InboxHero! ??">
+      <input matInput formControlName="subject" placeholder="e.g., Welcome to InboxHero! 🎉">
     </mat-form-field>
 
     <mat-form-field appearance="outline" floatLabel="always" class="full-width">
@@ -33,6 +33,12 @@
       <mat-checkbox formControlName="isDraft" color="primary">
         Save as draft
       </mat-checkbox>
+    } @else {
+      <div class="draft-toggle-field">
+        <mat-checkbox formControlName="isDraft" color="primary">
+          Draft mode (uncheck to publish for campaigns)
+        </mat-checkbox>
+      </div>
     }
   </form>
 </mat-dialog-content>

@@ -1,4 +1,4 @@
-﻿namespace InboxHero.AnalyticsService.Infrastructure.DbContexts;
+namespace InboxHero.AnalyticsService.Infrastructure.DbContexts;
 
 public sealed class AnalyticsEventEntityTypeConfiguration : IEntityTypeConfiguration<AnalyticsEvent>
 {
@@ -36,6 +36,7 @@ public sealed class AnalyticsEventEntityTypeConfiguration : IEntityTypeConfigura
             .HasMaxLength(128);
 
         builder.HasIndex(e => e.CampaignId);
+        builder.HasIndex(e => new { e.TenantId, e.ContactId });
         builder.HasIndex(e => new { e.CampaignId, e.EventType });
         builder.HasIndex(e => new { e.CampaignId, e.ContactId, e.EventType });
     }

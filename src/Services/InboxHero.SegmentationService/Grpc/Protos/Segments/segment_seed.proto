@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.SegmentationService.Grpc";
+
+package segment_seed;
+
+service SegmentSeedGrpc {
+  rpc SeedSegments (SeedSegmentsRequest) returns (SeedSegmentsResponse);
+}
+
+message SeedSegmentsRequest {
+  string tenant_id = 1;
+}
+
+message SeedSegmentsResponse {
+  bool success = 1;
+  int32 segments_created = 2;
+  string message = 3;
+}

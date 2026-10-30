@@ -82,6 +82,8 @@ export class CampaignListComponent implements OnInit {
 
   onPageSizeChange(size: number): void {
     this.pageSize.set(size);
+    this.currentPage.set(1);
+    this.loadCampaigns();
   }
 
   openCreateDialog(): void {
@@ -100,7 +102,8 @@ export class CampaignListComponent implements OnInit {
 
   scheduleCampaign(campaign: Campaign): void {
     const dialogRef = this.dialog.open(ScheduleCampaignDialogComponent, {
-      width: '400px',
+      width: '500px',
+      maxWidth: '95vw',
       data: { campaignName: campaign.name } as ScheduleCampaignDialogData
     });
 
@@ -119,7 +122,8 @@ export class CampaignListComponent implements OnInit {
 
   pauseCampaign(campaign: Campaign): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '400px',
+      width: '500px',
+      maxWidth: '95vw',
       data: {
         title: 'Pause Campaign',
         message: `Are you sure you want to pause "${campaign.name}"?`,
@@ -153,7 +157,8 @@ export class CampaignListComponent implements OnInit {
 
   cancelCampaign(campaign: Campaign): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '400px',
+      width: '500px',
+      maxWidth: '95vw',
       data: {
         title: 'Cancel Campaign',
         message: `Are you sure you want to cancel "${campaign.name}"? This action cannot be undone.`,

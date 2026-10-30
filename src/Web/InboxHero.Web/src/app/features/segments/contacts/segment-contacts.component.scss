@@ -1,4 +1,11 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
 .segment-contacts-page {
+  width: 100%;
+
   .page-header {
     display: flex;
     align-items: center;
@@ -6,8 +13,30 @@
     margin-bottom: 24px;
   }
 
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
   .contacts-table {
     width: 100%;
+  }
+
+  .contact-link {
+    color: #0f172a;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      color: #0f766e;
+      text-decoration: underline;
+    }
+  }
+
+  .actions-column {
+    text-align: right;
+    width: 80px;
   }
 
   .loading-state,

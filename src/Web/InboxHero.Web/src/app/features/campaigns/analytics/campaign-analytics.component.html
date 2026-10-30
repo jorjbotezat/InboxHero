@@ -1,94 +1,479 @@
 <div class="analytics-page fade-in">
   <div class="page-header">
-    <button mat-icon-button class="back-button" [routerLink]="['/campaigns']" matTooltip="Back to Campaigns" aria-label="Back to Campaigns">
+    <button
+      mat-icon-button
+      class="back-button"
+      (click)="goBack()"
+      matTooltip="Go Back"
+      aria-label="Go Back">
       <mat-icon>arrow_back</mat-icon>
     </button>
-    <h1 class="page-title">Campaign Analytics</h1>
+    <div class="header-title-group">
+      <div class="title-row">
+        <h1 class="page-title">{{ campaign()?.name || snapshot()?.campaignName || 'Campaign Status & Analytics' }}</h1>
+        @if (campaign()?.status; as status) {
+          <span class="status-badge" [ngClass]="getStatusClass(status)">
+            <span class="status-dot"></span>
+            {{ status }}
+          </span>
+        }
+      </div>
+      @if (campaign()?.subject || snapshot()?.subject) {
+        <p class="page-subtitle">
+          <mat-icon class="subtitle-icon">mail_outline</mat-icon>
+          <span>{{ campaign()?.subject || snapshot()?.subject }}</span>
+        </p>
+      }
+    </div>
+    <span class="header-spacer"></span>
+    <button mat-stroked-button (click)="loadAnalytics(campaignId())" [disabled]="isLoading()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
   </div>
 
   @if (isLoading()) {
     <div class="loading-state">
       <mat-spinner diameter="48"></mat-spinner>
-      <p>Loading analytics...</p>
+      <p>Loading campaign status &amp; engagement...</p>
     </div>
   } @else if (hasError()) {
     <div class="error-state">
       <mat-icon>error_outline</mat-icon>
-      <p>Failed to load analytics. Please try again.</p>
+      <p>Failed to load campaign details. Please try again.</p>
       <button mat-flat-button color="primary" (click)="loadAnalytics(campaignId())">Retry</button>
     </div>
   } @else {
-    @if (summary()) {
-      <div class="stat-cards">
-        <app-stat-card
-          title="Emails Sent"
-          [value]="summary()!.emailsSent"
-          icon="send"
-          badgeColor="primary" />
+    <!-- Campaign Configuration & Template Overview Card -->
+    <mat-card class="overview-card">
+      <div class="overview-grid">
+        <div class="overview-item">
+          <span class="overview-label">
+            <mat-icon>person_outline</mat-icon>
+            Sender
+          </span>
+          <span class="overview-value">
+            {{ campaign()?.fromName || snapshot()?.fromName || '—' }}
+            @if (campaign()?.fromEmail || snapshot()?.fromEmail; as email) {
+              <span class="overview-muted">&lt;{{ email }}&gt;</span>
+            }
+          </span>
+        </div>
 
-        <app-stat-card
-          title="Opened"
-          [value]="summary()!.emailsOpened"
-          icon="mail_open"
-          badgeColor="accent" />
+        <div class="overview-item">
+          <span class="overview-label">
+            <mat-icon>filter_list</mat-icon>
+            Target Segment
+          </span>
+          <span class="overview-value">
+            {{ segmentName() || 'Selected Segment' }}
+          </span>
+        </div>
 
-        <app-stat-card
-          title="Unique Opens"
-          [value]="summary()!.uniqueOpens"
-          icon="person"
-          badgeColor="accent" />
-
-        <app-stat-card
-          title="Total Clicks"
-          [value]="summary()!.totalClicks"
-          icon="mouse"
-          badgeColor="primary" />
-
-        <app-stat-card
-          title="Unique Clicks"
-          [value]="summary()!.uniqueClicks"
-          icon="ads_click"
-          badgeColor="primary" />
-      </div>
-    }
-
-    <mat-card class="links-card">
-      <mat-card-header>
-        <mat-card-title>Link Performance</mat-card-title>
-        <mat-card-subtitle>Click statistics per tracked link</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
-        @if (links().length === 0) {
-          <div class="empty-links">
-            <p>No link click data available for this campaign.</p>
+        <div class="overview-item">
+          <span class="overview-label">
+            <mat-icon>description</mat-icon>
+            Template Used
+          </span>
+          <div class="overview-template-row">
+            <span class="overview-value">{{ template()?.name || 'Campaign Email Template' }}</span>
+            <button
+              mat-button
+              color="primary"
+              class="preview-template-link"
+              (click)="viewTemplateTab()">
+              <mat-icon>visibility</mat-icon>
+              View Template
+            </button>
           </div>
-        } @else {
-          <table mat-table [dataSource]="links()" class="links-table">
+        </div>
 
-            <ng-container matColumnDef="originalUrl">
-              <th mat-header-cell *matHeaderCellDef>URL</th>
-              <td mat-cell *matCellDef="let link">
-                <a [href]="link.originalUrl" target="_blank" rel="noopener noreferrer" class="link-url" [matTooltip]="link.originalUrl">
-                  {{ link.originalUrl }}
-                </a>
-              </td>
-            </ng-container>
+        <div class="overview-item">
+          <span class="overview-label">
+            <mat-icon>schedule</mat-icon>
+            Timeline
+          </span>
+          <span class="overview-value">
+            @if (campaign()?.completedAt; as completedAt) {
+              Completed {{ completedAt | date:'medium' }}
+            } @else if (campaign()?.scheduledAt; as scheduledAt) {
+              Scheduled for {{ scheduledAt | date:'medium' }}
+            } @else if (campaign()?.createdAt; as createdAt) {
+              Created {{ createdAt | date:'mediumDate' }}
+            } @else {
+              —
+            }
+          </span>
+        </div>
+      </div>
+    </mat-card>
 
-            <ng-container matColumnDef="totalClicks">
-              <th mat-header-cell *matHeaderCellDef>Total Clicks</th>
-              <td mat-cell *matCellDef="let link">{{ link.totalClicks }}</td>
-            </ng-container>
+    <!-- KPI Stat Cards -->
+    <div class="stat-cards">
+      <app-stat-card
+        title="Contacts Reached"
+        [value]="emailsSentCount()"
+        [subtitle]="'of ' + (totalRecipientsCount() | number) + ' total recipients'"
+        icon="mark_email_read"
+        badgeText="Sent"
+        badgeColor="primary" />
 
-            <ng-container matColumnDef="uniqueClicks">
-              <th mat-header-cell *matHeaderCellDef>Unique Clicks</th>
-              <td mat-cell *matCellDef="let link">{{ link.uniqueClicks }}</td>
-            </ng-container>
+      <app-stat-card
+        title="Who Opened"
+        [value]="summary()?.uniqueOpens ?? 0"
+        [badgeText]="openRateBadge() + ' open rate'"
+        [subtitle]="((summary()?.emailsOpened ?? 0) | number) + ' total opens'"
+        icon="drafts"
+        badgeColor="primary" />
 
-            <tr mat-header-row *matHeaderRowDef="linkColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: linkColumns;"></tr>
-          </table>
-        }
-      </mat-card-content>
+      <app-stat-card
+        title="Who Clicked"
+        [value]="summary()?.uniqueClicks ?? 0"
+        [badgeText]="clickRateBadge() + ' click rate'"
+        [subtitle]="((summary()?.totalClicks ?? 0) | number) + ' total link clicks'"
+        icon="ads_click"
+        badgeColor="accent" />
+
+      <app-stat-card
+        title="Failed Deliveries"
+        [value]="campaign()?.emailsFailed ?? 0"
+        subtitle="Bounce or delivery errors"
+        icon="error_outline"
+        badgeColor="warn" />
+    </div>
+
+    <!-- Detailed Tabs: Contacts Reached, Template Used, Link Performance -->
+    <mat-card class="details-tabs-card">
+      <mat-tab-group
+        [selectedIndex]="selectedTabIndex()"
+        (selectedIndexChange)="selectedTabIndex.set($event)"
+        animationDuration="200ms">
+
+        <!-- TAB 1: Contacts Reached & Engagement -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">group</mat-icon>
+            <span>Contacts Reached &amp; Engagement</span>
+          </ng-template>
+
+          <div class="tab-body">
+            <div class="recipients-toolbar">
+              <div class="filter-pills" role="group" aria-label="Filter contacts by engagement">
+                <button
+                  type="button"
+                  class="filter-pill"
+                  [class.active]="recipientsFilter() === 'all'"
+                  (click)="onFilterChange('all')">
+                  All Recipients
+                </button>
+                <button
+                  type="button"
+                  class="filter-pill"
+                  [class.active]="recipientsFilter() === 'sent'"
+                  (click)="onFilterChange('sent')">
+                  <mat-icon>check_circle</mat-icon>
+                  Reached (Sent)
+                </button>
+                <button
+                  type="button"
+                  class="filter-pill"
+                  [class.active]="recipientsFilter() === 'opened'"
+                  (click)="onFilterChange('opened')">
+                  <mat-icon>drafts</mat-icon>
+                  Opened Email
+                </button>
+                <button
+                  type="button"
+                  class="filter-pill"
+                  [class.active]="recipientsFilter() === 'clicked'"
+                  (click)="onFilterChange('clicked')">
+                  <mat-icon>ads_click</mat-icon>
+                  Clicked Link
+                </button>
+                <button
+                  type="button"
+                  class="filter-pill"
+                  [class.active]="recipientsFilter() === 'failed'"
+                  (click)="onFilterChange('failed')">
+                  <mat-icon>error_outline</mat-icon>
+                  Failed
+                </button>
+              </div>
+
+              <span class="recipients-count-label">
+                {{ recipientsTotalItems() | number }} contact{{ recipientsTotalItems() === 1 ? '' : 's' }}
+              </span>
+            </div>
+
+            @if (isLoadingRecipients()) {
+              <div class="inline-loading">
+                <mat-spinner diameter="32"></mat-spinner>
+                <span>Loading recipient engagement...</span>
+              </div>
+            } @else if (recipients().length === 0) {
+              <div class="empty-tab-state">
+                <mat-icon>people_outline</mat-icon>
+                <h3>No matching contacts found</h3>
+                <p>
+                  @if (recipientsFilter() === 'all') {
+                    Recipient engagement records will appear here once the campaign begins sending.
+                  } @else {
+                    No contacts match the "{{ recipientsFilter() }}" filter for this campaign yet.
+                  }
+                </p>
+              </div>
+            } @else {
+              <table mat-table [dataSource]="recipients()" class="recipients-table">
+                <!-- Contact Column -->
+                <ng-container matColumnDef="contact">
+                  <th mat-header-cell *matHeaderCellDef>Contact</th>
+                  <td mat-cell *matCellDef="let r">
+                    <div class="contact-cell">
+                      <a
+                        class="contact-name"
+                        [routerLink]="['/contacts', r.contactId]"
+                        [queryParams]="{ returnUrl: '/campaigns/' + campaignId() + '/analytics' }">
+                        {{ getContactDisplayName(r) }}
+                      </a>
+                      <a
+                        class="contact-email"
+                        [routerLink]="['/contacts', r.contactId]"
+                        [queryParams]="{ returnUrl: '/campaigns/' + campaignId() + '/analytics' }">
+                        {{ r.email }}
+                      </a>
+                      @if (r.company) {
+                        <span class="contact-company">{{ r.company }}</span>
+                      }
+                    </div>
+                  </td>
+                </ng-container>
+
+                <!-- Delivery Column -->
+                <ng-container matColumnDef="delivery">
+                  <th mat-header-cell *matHeaderCellDef>Reached Status</th>
+                  <td mat-cell *matCellDef="let r">
+                    <div class="engagement-cell">
+                      <span
+                        class="delivery-badge"
+                        [class.sent]="r.deliveryStatus === 'Sent'"
+                        [class.failed]="r.deliveryStatus === 'Failed'"
+                        [class.pending]="r.deliveryStatus === 'Pending'">
+                        <mat-icon>
+                          {{ r.deliveryStatus === 'Sent' ? 'check_circle' : r.deliveryStatus === 'Failed' ? 'error' : 'schedule' }}
+                        </mat-icon>
+                        {{ r.deliveryStatus }}
+                      </span>
+                      @if (r.sentAt) {
+                        <span class="engagement-time">{{ r.sentAt | date:'short' }}</span>
+                      }
+                    </div>
+                  </td>
+                </ng-container>
+
+                <!-- Opened Column -->
+                <ng-container matColumnDef="opened">
+                  <th mat-header-cell *matHeaderCellDef>Opened Email</th>
+                  <td mat-cell *matCellDef="let r">
+                    @if (r.openCount > 0) {
+                      <div class="engagement-cell">
+                        <span class="engagement-badge opened">
+                          <mat-icon>drafts</mat-icon>
+                          Opened ({{ r.openCount }}&times;)
+                        </span>
+                        @if (r.lastOpenedAt) {
+                          <span class="engagement-time">Last: {{ r.lastOpenedAt | date:'short' }}</span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="engagement-none">Not opened</span>
+                    }
+                  </td>
+                </ng-container>
+
+                <!-- Clicked Column -->
+                <ng-container matColumnDef="clicked">
+                  <th mat-header-cell *matHeaderCellDef>Clicked Links</th>
+                  <td mat-cell *matCellDef="let r">
+                    @if (r.clickCount > 0) {
+                      <div class="engagement-cell">
+                        <span
+                          class="engagement-badge clicked"
+                          [matTooltip]="r.clickedUrls.join('\n')">
+                          <mat-icon>ads_click</mat-icon>
+                          Clicked ({{ r.clickCount }}&times;)
+                        </span>
+                        @if (r.lastClickedAt) {
+                          <span class="engagement-time">Last: {{ r.lastClickedAt | date:'short' }}</span>
+                        }
+                        @if (r.clickedUrls.length > 0) {
+                          <div class="clicked-urls-list">
+                            @for (url of r.clickedUrls.slice(0, 2); track url) {
+                              <a
+                                [href]="url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="clicked-url-chip"
+                                [matTooltip]="url">
+                                {{ url }}
+                              </a>
+                            }
+                            @if (r.clickedUrls.length > 2) {
+                              <span class="more-urls-chip" [matTooltip]="r.clickedUrls.slice(2).join('\n')">
+                                +{{ r.clickedUrls.length - 2 }} more
+                              </span>
+                            }
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <span class="engagement-none">No clicks</span>
+                    }
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="recipientColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: recipientColumns;"></tr>
+              </table>
+
+              @if (recipientsTotalPages() > 1) {
+                <app-pagination
+                  [currentPage]="recipientsPage()"
+                  [totalPages]="recipientsTotalPages()"
+                  [pageSize]="recipientsPageSize()"
+                  [totalItems]="recipientsTotalItems()"
+                  (pageChange)="onRecipientsPageChange($event)"
+                  (pageSizeChange)="onRecipientsPageSizeChange($event)">
+                </app-pagination>
+              }
+            }
+          </div>
+        </mat-tab>
+
+        <!-- TAB 2: Template Used -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">article</mat-icon>
+            <span>Template Used</span>
+          </ng-template>
+
+          <div class="tab-body">
+            <div class="template-preview-toolbar">
+              <div class="template-info">
+                <h3 class="template-name">{{ template()?.name || 'Campaign Email Template' }}</h3>
+                @if (template()?.subject || campaign()?.subject) {
+                  <span class="template-subject-line">
+                    Subject: <strong>{{ template()?.subject || campaign()?.subject }}</strong>
+                  </span>
+                }
+              </div>
+
+              <div class="template-preview-actions">
+                <div class="viewport-toggle" role="group" aria-label="Preview viewport size">
+                  <button
+                    type="button"
+                    class="viewport-btn"
+                    [class.active]="previewViewport() === 'desktop'"
+                    (click)="previewViewport.set('desktop')"
+                    matTooltip="Desktop preview (650px)">
+                    <mat-icon>desktop_windows</mat-icon>
+                    Desktop
+                  </button>
+                  <button
+                    type="button"
+                    class="viewport-btn"
+                    [class.active]="previewViewport() === 'mobile'"
+                    (click)="previewViewport.set('mobile')"
+                    matTooltip="Mobile preview (375px)">
+                    <mat-icon>smartphone</mat-icon>
+                    Mobile
+                  </button>
+                </div>
+
+                @if (template() || snapshot()?.templateId || campaign()?.templateId) {
+                  <button mat-stroked-button color="primary" (click)="openTemplateEditor()">
+                    <mat-icon>open_in_new</mat-icon>
+                    Open in Editor
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (isLoadingTemplate()) {
+              <div class="inline-loading">
+                <mat-spinner diameter="32"></mat-spinner>
+                <span>Loading template preview...</span>
+              </div>
+            } @else if (!templateHtml()) {
+              <div class="empty-tab-state">
+                <mat-icon>mail_outline</mat-icon>
+                <h3>No template HTML available</h3>
+                <p>This template does not have rendered HTML content yet.</p>
+              </div>
+            } @else {
+              <div class="template-iframe-stage">
+                <div
+                  class="template-iframe-frame"
+                  [class.mobile]="previewViewport() === 'mobile'">
+                  <iframe
+                    class="template-preview-iframe"
+                    sandbox=""
+                    [srcdoc]="trustedTemplateHtml()"
+                    title="Campaign Email Template Preview">
+                  </iframe>
+                </div>
+              </div>
+            }
+          </div>
+        </mat-tab>
+
+        <!-- TAB 3: Link Performance -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">link</mat-icon>
+            <span>Link Performance ({{ links().length }})</span>
+          </ng-template>
+
+          <div class="tab-body">
+            @if (links().length === 0) {
+              <div class="empty-tab-state">
+                <mat-icon>link_off</mat-icon>
+                <h3>No link click data yet</h3>
+                <p>Per-link click statistics will appear here as recipients interact with links in your email.</p>
+              </div>
+            } @else {
+              <table mat-table [dataSource]="links()" class="links-table">
+                <ng-container matColumnDef="originalUrl">
+                  <th mat-header-cell *matHeaderCellDef>Tracked URL</th>
+                  <td mat-cell *matCellDef="let link">
+                    <a
+                      [href]="link.originalUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="link-url"
+                      [matTooltip]="link.originalUrl">
+                      {{ link.originalUrl }}
+                    </a>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="totalClicks">
+                  <th mat-header-cell *matHeaderCellDef>Total Clicks</th>
+                  <td mat-cell *matCellDef="let link">{{ link.totalClicks | number }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="uniqueClicks">
+                  <th mat-header-cell *matHeaderCellDef>Unique Clicks</th>
+                  <td mat-cell *matCellDef="let link">{{ link.uniqueClicks | number }}</td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="linkColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: linkColumns;"></tr>
+              </table>
+            }
+          </div>
+        </mat-tab>
+
+      </mat-tab-group>
     </mat-card>
   }
 </div>

@@ -45,6 +45,9 @@ builder.Services.AddDbContextPool<TenantManagementDbContext>((sp, options) =>
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
+// gRPC services
+builder.Services.AddGrpc();
+
 // MediatR
 builder.Services.AddMediatR(config =>
 {
@@ -71,9 +74,24 @@ app.MapEndpoints();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-}
+    app.MapGrpcService<InboxHero.TenantManagementService.Grpc.Services.TenantSeedGrpcService>();
 
-await TenantManagementSeeder.SeedAsync(app.Services, app.Environment);
+    using var scope = app.Services.CreateScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<TenantManagementDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+    logger.LogInformation("Ensuring SQL Server database and running migrations for TenantManagementService...");
+    try
+    {
+        await dbContext.Database.MigrateAsync();
+        logger.LogInformation("TenantManagementService SQL Server database migrations completed successfully.");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Error running database migrations for TenantManagementService.");
+        throw;
+    }
+}
 
 if (!app.Environment.IsDevelopment())
 {

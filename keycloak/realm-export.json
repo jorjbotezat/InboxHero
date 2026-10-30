@@ -70,62 +70,7 @@
       "attributes": {},
       "realmRoles": [],
       "clientRoles": {},
-      "subGroups": [
-        {
-          "id": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
-          "name": "08fa3a83-ceec-411c-90f8-fff7b98f27af",
-          "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af",
-          "attributes": {
-            "displayName": [
-              "Development Tenant"
-            ]
-          },
-          "realmRoles": [],
-          "clientRoles": {},
-          "subGroups": [
-            {
-              "name": "TenantOwner",
-              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner",
-              "attributes": {},
-              "realmRoles": [],
-              "clientRoles": {},
-              "subGroups": []
-            },
-            {
-              "name": "CampaignManager",
-              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/CampaignManager",
-              "attributes": {},
-              "realmRoles": [],
-              "clientRoles": {},
-              "subGroups": []
-            },
-            {
-              "name": "TemplateDesigner",
-              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TemplateDesigner",
-              "attributes": {},
-              "realmRoles": [],
-              "clientRoles": {},
-              "subGroups": []
-            },
-            {
-              "name": "ContactManager",
-              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/ContactManager",
-              "attributes": {},
-              "realmRoles": [],
-              "clientRoles": {},
-              "subGroups": []
-            },
-            {
-              "name": "Analyst",
-              "path": "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/Analyst",
-              "attributes": {},
-              "realmRoles": [],
-              "clientRoles": {},
-              "subGroups": []
-            }
-          ]
-        }
-      ]
+      "subGroups": []
     }
   ],
   "defaultRole": {
@@ -215,9 +160,7 @@
         "default-roles-inboxhero"
       ],
       "clientRoles": {},
-      "groups": [
-        "/tenants/08fa3a83-ceec-411c-90f8-fff7b98f27af/TenantOwner"
-      ]
+      "groups": []
     },
     {
       "totp": false,

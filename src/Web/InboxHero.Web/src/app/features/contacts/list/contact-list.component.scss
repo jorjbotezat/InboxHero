@@ -20,9 +20,29 @@
 }
 
 .contact-name-cell {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
+}
+
+.contact-row-link {
+  text-decoration: none;
+  color: inherit;
+
+  &:hover .contact-name {
+    color: #0f766e;
+    text-decoration: underline;
+  }
+}
+
+.contact-email-link {
+  color: #334155;
+  text-decoration: none;
+
+  &:hover {
+    color: #0f766e;
+    text-decoration: underline;
+  }
 }
 
 .contact-avatar {
@@ -51,6 +71,8 @@
 
 .contact-name {
   font-weight: 500;
+  color: #0f172a;
+  transition: color 0.15s ease;
 }
 
 .contact-subtitle {
@@ -60,10 +82,10 @@
 
 .actions-column {
   text-align: right;
-  width: 100px;
+  width: 124px;
   white-space: nowrap;
 
-  button {
+  button, a {
     width: 32px;
     height: 32px;
     line-height: 32px;

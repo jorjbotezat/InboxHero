@@ -1,0 +1,202 @@
+.schedule-dialog-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 320px;
+}
+
+.campaign-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background-color: var(--mat-sys-surface-container, #f3f4f6);
+  border-radius: 8px;
+  border-left: 4px solid var(--mat-sys-primary, #6366f1);
+
+  .campaign-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--mat-sys-primary, #6366f1);
+  }
+
+  .campaign-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--mat-sys-on-surface-variant, #6b7280);
+  }
+
+  .campaign-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mat-sys-on-surface, #1f2937);
+  }
+}
+
+.presets-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--mat-sys-on-surface-variant, #6b7280);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    button {
+      font-size: 12px;
+      height: 32px;
+      line-height: 32px;
+      padding: 0 12px;
+      border-radius: 16px;
+      border: 1px solid var(--mat-sys-outline-variant, #e5e7eb);
+      background: var(--mat-sys-surface, #ffffff);
+      color: var(--mat-sys-on-surface, #374151);
+      cursor: pointer;
+      transition: all 0.15s ease-in-out;
+
+      &:hover {
+        background-color: var(--mat-sys-primary-container, #eef2ff);
+        border-color: var(--mat-sys-primary, #6366f1);
+        color: var(--mat-sys-on-primary-container, #4338ca);
+      }
+    }
+  }
+}
+
+.datetime-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+.timezone-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mat-sys-on-surface-variant, #6b7280);
+  margin-top: -6px;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.preview-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background-color: var(--mat-sys-surface-container-low, #f8fafc);
+  border: 1px solid var(--mat-sys-outline-variant, #e2e8f0);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &.past-warning {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+  }
+
+  .preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .preview-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--mat-sys-on-surface-variant, #64748b);
+    }
+
+    .relative-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background-color: #e0f2fe;
+      color: #0369a1;
+
+      &.badge-warning {
+        background-color: #fee2e2;
+        color: #b91c1c;
+      }
+    }
+  }
+
+  .preview-local-time {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--mat-sys-on-surface, #0f172a);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      color: var(--mat-sys-primary, #6366f1);
+    }
+  }
+
+  .preview-utc {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: var(--mat-sys-on-surface-variant, #64748b);
+
+    .utc-label {
+      font-weight: 600;
+      color: var(--mat-sys-outline, #94a3b8);
+    }
+
+    .utc-value {
+      background-color: var(--mat-sys-surface, #ffffff);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--mat-sys-outline-variant, #cbd5e1);
+    }
+  }
+}
+
+.past-error-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mat-sys-error, #dc2626);
+  font-size: 13px;
+  font-weight: 500;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+mat-dialog-actions {
+  padding: 16px 24px;
+}

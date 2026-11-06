@@ -85,7 +85,7 @@ Cosmos DB Cosmos DB  SQL Srv   SQL Srv   (Akka.NET) PostgreSQL
 | **gRPC** | Inter-service synchronous calls (e.g. Campaign → Segmentation, Campaign → Template) |
 | **Actor Model (Akka.NET)** | Email Sending Service pools 50 actors for high-throughput SMTP dispatch |
 
----
+```
 
 ## Services
 

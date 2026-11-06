@@ -1,14 +1,17 @@
+using System.Text.Json;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.Core.Bulk;
-using Elastic.Clients.Elasticsearch.IndexManagement;
 using FluentAssertions;
 using Grpc.Core;
+using Microsoft.Azure.Cosmos;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using InboxHero.ContactManagementApi.Grpc;
 using InboxHero.ContactManagementApi.Grpc.Services;
 using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
+using InboxHero.Shared.Aspire;
 using InboxHero.Shared.Contracts.Contacts;
 using Xunit;
 
@@ -167,6 +170,132 @@ public sealed class ContactSeedGrpcServiceTests
 
         var totalContacts = await dbContext.Contacts.CountAsync(c => c.TenantId == tenantId);
         totalContacts.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task SeedContacts_InvalidTenantId_ThrowsRpcException()
+    {
+        // Arrange
+        using var dbContext = CreateDbContext();
+        var esClient = CreateElasticsearchClient();
+        var service = new ContactSeedGrpcService(dbContext, esClient, NullLogger<ContactSeedGrpcService>.Instance);
+
+        var request = new SeedContactsRequest
+        {
+            TenantId = "not-a-guid"
+        };
+
+        // Act
+        var act = () => service.SeedContacts(request, CreateTestCallContext());
+
+        // Assert
+        await act.Should().ThrowAsync<RpcException>()
+            .Where(ex => ex.StatusCode == StatusCode.InvalidArgument);
+    }
+
+    [Fact]
+    public async Task SeedContacts_NonDevelopmentEnvironment_ThrowsRpcException()
+    {
+        // Arrange
+        using var dbContext = CreateDbContext();
+        var esClient = CreateElasticsearchClient();
+        var prodEnv = Substitute.For<IHostEnvironment>();
+        prodEnv.EnvironmentName.Returns(Environments.Production);
+
+        var service = new ContactSeedGrpcService(dbContext, esClient, NullLogger<ContactSeedGrpcService>.Instance, environment: prodEnv);
+
+        var request = new SeedContactsRequest
+        {
+            TenantId = Guid.NewGuid().ToString()
+        };
+
+        // Act
+        var act = () => service.SeedContacts(request, CreateTestCallContext());
+
+        // Assert
+        await act.Should().ThrowAsync<RpcException>()
+            .Where(ex => ex.StatusCode == StatusCode.PermissionDenied);
+    }
+
+    [Fact]
+    public async Task SeedContacts_BulkCosmosClient_UpsertsDocumentsMatchingEfCoreSchema()
+    {
+        // Arrange
+        using var dbContext = CreateDbContext();
+        var esClient = CreateElasticsearchClient();
+        var tenantId = Guid.NewGuid();
+
+        var bulkCosmosClient = Substitute.For<CosmosClient>();
+        var container = Substitute.For<Container>();
+        bulkCosmosClient.GetContainer(ResourceNames.CosmosDatabase.Contacts, ResourceNames.CosmosContainer.Contacts)
+            .Returns(container);
+
+        var upsertedDocs = new List<Dictionary<string, object?>>();
+        var itemResponse = Substitute.For<ItemResponse<Dictionary<string, object?>>>();
+
+        container.UpsertItemAsync(
+                Arg.Do<Dictionary<string, object?>>(d => upsertedDocs.Add(d)),
+                Arg.Any<PartitionKey>(),
+                cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(itemResponse));
+
+        var service = new ContactSeedGrpcService(
+            dbContext,
+            esClient,
+            NullLogger<ContactSeedGrpcService>.Instance,
+            environment: null,
+            bulkCosmosClient: bulkCosmosClient,
+            forceBulkCosmos: true);
+
+        // First seed custom fields schema
+        await service.SeedCustomFields(new SeedCustomFieldsRequest { TenantId = tenantId.ToString() }, CreateTestCallContext());
+
+        var request = new SeedContactsRequest
+        {
+            TenantId = tenantId.ToString()
+        };
+        request.Contacts.Add(new SeedContactItem
+        {
+            Email = "alice@example.com",
+            FirstName = "Alice",
+            LastName = "Smith",
+            PhoneNumber = "+123456789",
+            Company = "Contoso",
+            JobTitle = "Architect"
+        });
+        request.Contacts[0].CustomFields["subscription_tier"] = "Pro";
+
+        request.Contacts.Add(new SeedContactItem
+        {
+            Email = "bob@example.com",
+            FirstName = "Bob",
+            LastName = "Jones"
+        });
+
+        // Act
+        var response = await service.SeedContacts(request, CreateTestCallContext());
+
+        // Assert
+        response.Success.Should().BeTrue(response.Message);
+        response.ContactsCreated.Should().Be(2);
+
+        upsertedDocs.Should().HaveCount(2);
+
+        var aliceDoc = upsertedDocs.First(d => (string)d["email"]! == "alice@example.com");
+        aliceDoc["$type"].Should().Be("Contact");
+        aliceDoc["id"].Should().NotBeNull();
+        aliceDoc["tenantId"].Should().Be(tenantId.ToString());
+        aliceDoc["firstName"].Should().Be("Alice");
+        aliceDoc["lastName"].Should().Be("Smith");
+        aliceDoc["phoneNumber"].Should().Be("+123456789");
+        aliceDoc["company"].Should().Be("Contoso");
+        aliceDoc["jobTitle"].Should().Be("Architect");
+        aliceDoc["createdAt"].Should().NotBeNull();
+
+        var customFieldsJson = (string)aliceDoc["customFields"]!;
+        var deserializedFields = JsonSerializer.Deserialize<Dictionary<string, string>>(customFieldsJson);
+        deserializedFields.Should().ContainKey("subscription_tier");
+        deserializedFields!["subscription_tier"].Should().Be("Pro");
     }
 
     private static ServerCallContext CreateTestCallContext() => new TestServerCallContext();

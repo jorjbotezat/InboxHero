@@ -8,7 +8,7 @@ public static class SeedDataGenerator
 {
     public const int DefaultSeedContactCount = 300;
 
-    public static List<SeedContactItem> GenerateFakeContacts(int count)
+    public static List<SeedContactItem> GenerateFakeContacts(int count, int startIndex = 0)
     {
         var faker = new Faker("en");
         var countries = new[] { "Germany", "France", "United Kingdom", "Spain", "Italy", "United States", "Canada" };
@@ -19,14 +19,20 @@ public static class SeedDataGenerator
 
         for (var i = 0; i < count; i++)
         {
+            var globalIndex = startIndex + i;
             var firstName = faker.Name.FirstName();
             var lastName = faker.Name.LastName();
-            var email = faker.Internet.ExampleEmail(firstName, lastName);
+            var rawEmail = faker.Internet.ExampleEmail(firstName, lastName);
+
+            var atIndex = rawEmail.IndexOf('@');
+            var email = atIndex >= 0
+                ? $"{rawEmail[..atIndex]}.{globalIndex}{rawEmail[atIndex..]}"
+                : $"{firstName.ToLowerInvariant()}.{lastName.ToLowerInvariant()}.{globalIndex}@example.com";
 
             // Ensure unique email addresses across the seeded dataset (RFC 2606 reserved domains)
             if (!seenEmails.Add(email))
             {
-                email = faker.Internet.ExampleEmail(firstName, $"{lastName}{i}");
+                email = $"{firstName.ToLowerInvariant()}.{lastName.ToLowerInvariant()}.{globalIndex}.{i}@example.com";
                 seenEmails.Add(email);
             }
 

@@ -5,6 +5,7 @@ global using Elastic.Clients.Elasticsearch;
 global using Elastic.Clients.Elasticsearch.IndexManagement;
 global using InboxHero.EngagementProjectionService;
 global using InboxHero.EngagementProjectionService.Domain;
+global using InboxHero.EngagementProjectionService.Infrastructure;
 global using InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
 global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Auth;

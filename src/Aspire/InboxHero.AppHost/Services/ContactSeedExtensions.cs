@@ -14,7 +14,7 @@ public static class ContactSeedExtensions
     {
         contactResource.WithCommand(
             name: "seed-tenant-contacts",
-            displayName: "Seed Contacts (300 with Bogus)",
+            displayName: "Seed Contacts (Interactive)",
             executeCommand: async context =>
             {
                 var logger = context.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ContactSeeder");
@@ -32,13 +32,15 @@ public static class ContactSeedExtensions
                         return CommandResults.Failure("No tenants found. Run 'Seed Demo Tenant' on TenantManagementService first.");
                     }
 
-                    var selectedTenantId = await SeedInteractionHelpers.PromptTargetTenantAsync(
-                        interactionService, choices, choices[0].Key, context.CancellationToken);
+                    var promptResult = await SeedInteractionHelpers.PromptTargetTenantAndContactCountAsync(
+                        interactionService, choices, choices[0].Key, SeedDataGenerator.DefaultSeedContactCount, context.CancellationToken);
 
-                    if (selectedTenantId is null)
+                    if (promptResult is null)
                     {
                         return CommandResults.Success();
                     }
+
+                    var (selectedTenantId, contactCount) = promptResult.Value;
 
                     logger.LogInformation("Seeding custom fields for tenant {TenantId}...", selectedTenantId);
                     var fieldsResponse = await contactClient.SeedCustomFieldsAsync(
@@ -52,17 +54,24 @@ public static class ContactSeedExtensions
                         return CommandResults.Failure(errMsg);
                     }
 
-                    logger.LogInformation("Generating and seeding {Count} contacts for tenant {TenantId}...",
-                        SeedDataGenerator.DefaultSeedContactCount, selectedTenantId);
+                    logger.LogInformation("Generating and seeding {Count} contacts in chunks for tenant {TenantId}...",
+                        contactCount, selectedTenantId);
 
-                    var fakeContacts = SeedDataGenerator.GenerateFakeContacts(SeedDataGenerator.DefaultSeedContactCount);
-                    var seedContactsRequest = new SeedContactsRequest { TenantId = selectedTenantId };
-                    seedContactsRequest.Contacts.AddRange(fakeContacts);
+                    var (seedSuccess, contactsCreated, seedMessage) = await SeedInteractionHelpers.SeedContactsInChunksAsync(
+                        contactClient, selectedTenantId, contactCount, logger, context.CancellationToken);
 
-                    var resp = await contactClient.SeedContactsAsync(seedContactsRequest, cancellationToken: context.CancellationToken);
-                    return resp.Success
-                        ? CommandResults.Success()
-                        : CommandResults.Failure(resp.Message);
+                    if (!seedSuccess)
+                    {
+                        return CommandResults.Failure(seedMessage);
+                    }
+
+                    var summaryMessage = $"Successfully seeded {contactsCreated} contacts for tenant {selectedTenantId}!";
+                    logger.LogInformation(summaryMessage);
+
+                    await SeedInteractionHelpers.NotifyCompletionAsync(
+                        interactionService, "Contact Seeding Complete", summaryMessage, context.CancellationToken);
+
+                    return CommandResults.Success();
                 }
                 catch (Exception ex)
                 {
@@ -74,7 +83,7 @@ public static class ContactSeedExtensions
             {
                 IconName = "BookContacts",
                 IconVariant = IconVariant.Filled,
-                Description = "Seeds 5 custom fields and 300 contacts generated with Bogus into a selected tenant."
+                Description = "Seeds 5 custom fields and contacts (customizable count up to 250,000) generated with Bogus into a selected tenant."
             });
 
         return contactResource;

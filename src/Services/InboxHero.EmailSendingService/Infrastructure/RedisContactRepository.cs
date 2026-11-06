@@ -1,4 +1,4 @@
-﻿namespace InboxHero.EmailSendingService.Infrastructure;
+namespace InboxHero.EmailSendingService.Infrastructure;
 
 public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedisContactRepository
 {
@@ -19,14 +19,8 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
             return [];
         }
 
-        // Pipeline all HGET calls in a single round-trip
-        var batch = _db.CreateBatch();
-        var hashTasks = claimed
-            .Select(id => batch.HashGetAsync(contactsKey, id))
-            .ToArray();
-        batch.Execute();
-
-        var rawValues = await Task.WhenAll(hashTasks);
+        // Use native HMGET in a single Redis command/round-trip instead of 1,000 pipelined HGET commands
+        var rawValues = await _db.HashGetAsync(contactsKey, claimed);
 
         var contacts = new List<ContactSearchDocument>(rawValues.Length);
         foreach (var value in rawValues)
@@ -90,12 +84,25 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         string metadataKey, string linksKey, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        await _db.KeyDeleteAsync([
-            contactsKey,
-            pendingKey,
-            htmlTemplateKey,
-            metadataKey,
-            linksKey,
-        ]);
+
+        // Delete pendingKey immediately so no further batches are claimed.
+        await _db.KeyDeleteAsync(pendingKey);
+
+        // At 100k simulated speed, EmailSendingService finishes in seconds.
+        // If contactsKey were deleted immediately, AnalyticsService would fail
+        // while still streaming recipients via PostgreSQL COPY "CampaignRecipients".
+        // Setting a 1-hour expiration TTL allows downstream consumers to finish safely
+        // while guaranteeing Redis memory is eventually reclaimed.
+        var batch = _db.CreateBatch();
+        var ttl = TimeSpan.FromHours(1);
+        var expireTasks = new[]
+        {
+            batch.KeyExpireAsync(contactsKey, ttl),
+            batch.KeyExpireAsync(htmlTemplateKey, ttl),
+            batch.KeyExpireAsync(metadataKey, ttl),
+            batch.KeyExpireAsync(linksKey, ttl)
+        };
+        batch.Execute();
+        await Task.WhenAll(expireTasks);
     }
 }

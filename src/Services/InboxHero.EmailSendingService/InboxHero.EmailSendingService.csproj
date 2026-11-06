@@ -4,6 +4,8 @@
     <PackageReference Include="Akka" />
     <PackageReference Include="Akka.Hosting" />
     <PackageReference Include="Aspire.Confluent.Kafka" />
+    <PackageReference Include="Aspire.Microsoft.Extensions.Configuration.AzureAppConfiguration" />
+    <PackageReference Include="Microsoft.FeatureManagement.AspNetCore" />
     <PackageReference Include="Aspire.StackExchange.Redis" />
     <PackageReference Include="Fluid.Core" />
     <PackageReference Include="MailKit" />

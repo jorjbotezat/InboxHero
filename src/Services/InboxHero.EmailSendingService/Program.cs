@@ -1,4 +1,4 @@
-﻿using Akka.Hosting;
+using Akka.Hosting;
 using Confluent.Kafka;
 using Microsoft.Extensions.Options;
 
@@ -6,7 +6,37 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-builder.AddRedisClient(ResourceNames.Redis);
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString(ResourceNames.AppConfiguration)))
+{
+    builder.AddAzureAppConfiguration(
+        ResourceNames.AppConfiguration,
+        configureOptions: options =>
+        {
+            options.Select("*");
+            options.ConfigureRefresh(refresh =>
+            {
+                refresh.Register("EmailSending:Sentinel", refreshAll: true)
+                       .SetRefreshInterval(TimeSpan.FromSeconds(5));
+            });
+            options.UseFeatureFlags(featureFlagOptions =>
+            {
+                featureFlagOptions.SetRefreshInterval(TimeSpan.FromSeconds(5));
+            });
+        });
+    builder.Services.AddAzureAppConfiguration();
+}
+builder.Services.AddFeatureManagement();
+builder.Services.AddHostedService<AppConfigurationBootstrapHostedService>();
+builder.Services.AddSingleton<EmailSendingMetrics>();
+
+// Configure minimum threadpool threads to prevent starvation during high-throughput burst completions
+ThreadPool.SetMinThreads(100, 100);
+
+builder.AddRedisClient(ResourceNames.Redis, configureOptions: options =>
+{
+    options.SyncTimeout = 15000;
+    options.AsyncTimeout = 15000;
+});
 
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, settings =>
 {
@@ -50,6 +80,7 @@ builder.Services.AddSingleton<IRedisContactRepository, RedisContactRepository>()
 builder.Services.AddSingleton<TemplateFieldReplacer>();
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
 builder.Services.AddSingleton<IValidateOptions<SmtpSettings>, SmtpSettingsValidator>();
+builder.Services.AddSingleton<IEmailSmtpClientFactory, MailKitEmailSmtpClientFactory>();
 builder.Services.AddSingleton<IEmailEventPublisher, KafkaEmailEventPublisher>();
 
 builder.Services.AddKafkaEventsHandler(TopicNames.CampaignEvents);

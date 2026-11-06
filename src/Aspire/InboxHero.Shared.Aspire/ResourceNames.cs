@@ -10,6 +10,7 @@ public static class ResourceNames
     public const string Elasticsearch = "elasticsearch";
     public const string Redis = "redis";
     public const string Keycloak = "keycloak";
+    public const string AppConfiguration = "appconfig";
 
     public const string ContactManagementDb = "inboxHero-ContactManagementdb";
     public const string SegmentationDb = "inboxHero-SegmentationServicedb";

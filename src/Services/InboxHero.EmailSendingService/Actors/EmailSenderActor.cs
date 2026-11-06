@@ -1,4 +1,4 @@
-﻿using Akka.Pattern;
+using Akka.Pattern;
 
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -6,6 +6,7 @@ using MailKit.Security;
 using MimeKit;
 using MimeKit.Text;
 
+using System.Diagnostics;
 using System.Net.Sockets;
 
 namespace InboxHero.EmailSendingService.Actors;
@@ -16,9 +17,12 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
     private readonly TemplateFieldReplacer _templateReplacer;
     private readonly IEmailEventPublisher _eventPublisher;
     private readonly CircuitBreaker _breaker;
+    private readonly EmailSendingMetrics _metrics;
+    private readonly IEmailSmtpClientFactory _smtpClientFactory;
+    private readonly IEngagementSimulator? _engagementSimulator;
     private readonly ILoggingAdapter _log;
     private readonly CancellationTokenSource _cts = new();
-    private SmtpClient _smtp = new();
+    private IEmailSmtpClient? _smtp;
 
     public IStash Stash { get; set; } = null!;
     public ITimerScheduler Timers { get; set; } = null!;
@@ -34,13 +38,19 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
         IOptions<SmtpSettings> settings,
         TemplateFieldReplacer templateReplacer,
         IEmailEventPublisher eventPublisher,
-        CircuitBreaker breaker)
+        CircuitBreaker breaker,
+        EmailSendingMetrics metrics,
+        IEmailSmtpClientFactory smtpClientFactory,
+        IEngagementSimulator? engagementSimulator = null)
     {
         _log = Context.GetLogger();
         _settings = settings.Value;
         _templateReplacer = templateReplacer;
         _eventPublisher = eventPublisher;
         _breaker = breaker;
+        _metrics = metrics;
+        _smtpClientFactory = smtpClientFactory;
+        _engagementSimulator = engagementSimulator;
 
         BecomeDisconnected();
     }
@@ -55,9 +65,12 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
         // Send QUIT before disposing — without it, Mailpit's side stays in TIME_WAIT
         // and accumulates zombie connections that prevent new greeting responses.
         // Synchronous Disconnect is fine here; it's a single-packet exchange.
-        try { _smtp.Disconnect(quit: true); } catch { /* already dead */ }
-        try { _smtp.Dispose(); } catch { /* ignore */ }
-        _smtp = new SmtpClient { Timeout = _settings.ConnectTimeoutMs };
+        if (_smtp is not null)
+        {
+            try { _smtp.Disconnect(quit: true); } catch { /* already dead */ }
+            try { _smtp.Dispose(); } catch { /* ignore */ }
+        }
+        _smtp = _smtpClientFactory.Create(_settings.ConnectTimeoutMs);
 
         Become(() =>
         {
@@ -92,7 +105,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
 
             Receive<SmtpConnected>(_ =>
             {
-                if (_smtp.IsConnected)
+                if (_smtp?.IsConnected == true)
                 {
                     Stash.UnstashAll();
                     BecomeConnected();
@@ -167,7 +180,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
 
                 Stash.UnstashAll();
 
-                if (_smtp.IsConnected)
+                if (_smtp?.IsConnected == true)
                 {
                     BecomeConnected();
                 }
@@ -194,7 +207,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
             async (actorToken, breakerToken) =>
             {
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(actorToken, breakerToken);
-                await _smtp.ConnectAsync(_settings.Host, _settings.Port, socketOptions, linked.Token);
+                await _smtp!.ConnectAsync(_settings.Host, _settings.Port, socketOptions, linked.Token);
 
                 if (!string.IsNullOrWhiteSpace(_settings.Username))
                 {
@@ -208,18 +221,38 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
     private async Task<EmailSendResult?> SendEmailAsync(SendEmail msg)
     {
         var ct = _cts.Token;
+        var start = Stopwatch.GetTimestamp();
+        var mode = _smtp?.DeliveryMode ?? "smtp";
 
         try
         {
             var html = _templateReplacer.Render(msg.ParsedTemplate, msg.Contact, msg.CampaignId, msg.Links);
 
+            SmtpCommandException? commandRejection = null;
             await _breaker.WithCircuitBreaker(
                 _cts.Token,
                 async (actorToken, breakerToken) =>
                 {
-                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(actorToken, breakerToken);
-                    await _smtp.SendAsync(BuildMimeMessage(msg, html), linked.Token);
+                    try
+                    {
+                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(actorToken, breakerToken);
+                        await _smtp!.SendAsync(BuildMimeMessage(msg, html), linked.Token);
+                    }
+                    catch (SmtpCommandException ex) when (ex.StatusCode != SmtpStatusCode.ServiceNotAvailable)
+                    {
+                        // Recipient or message rejections prove the SMTP server itself is responsive;
+                        // do not trip the shared server-health circuit breaker.
+                        commandRejection = ex;
+                    }
                 });
+
+            if (commandRejection is not null)
+            {
+                throw commandRejection;
+            }
+
+            var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            _metrics.RecordSent(mode, elapsedMs);
 
             // Best-effort event publish — a Kafka outage must not mark the email as failed
             // since the SMTP send already succeeded.
@@ -234,6 +267,18 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
                 _log.Warning(kafkaEx, "Failed to publish EmailSentEvent for contact {ContactId}", msg.Contact.Id);
             }
 
+            if (_engagementSimulator is not null)
+            {
+                try
+                {
+                    await _engagementSimulator.SimulateEngagementAsync(msg, ct);
+                }
+                catch (Exception engagementEx)
+                {
+                    _log.Warning(engagementEx, "Failed to simulate engagement for contact {ContactId}", msg.Contact.Id);
+                }
+            }
+
             _log.Debug("Email sent. ContactId={ContactId} CampaignId={CampaignId}", msg.Contact.Id, msg.CampaignId);
 
             return new EmailSendResult(msg.CampaignId, msg.TenantId, msg.Contact.Id, Success: true);
@@ -244,6 +289,9 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
             {
                 return null;
             }
+
+            var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            _metrics.RecordFailed(mode, elapsedMs);
 
             const string cancelReason = "Operation cancelled";
             _log.Warning("OperationCanceledException from external source. ContactId={ContactId} CampaignId={CampaignId}",
@@ -259,6 +307,9 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
                                        or SocketException
                                        or OpenCircuitException)
         {
+            var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            _metrics.RecordFailed(mode, elapsedMs);
+
             var reason = SanitiseSmtpReason(ex.Message);
             _log.Warning("SMTP failure. ContactId={ContactId} CampaignId={CampaignId}: {Reason}",
                 msg.Contact.Id, msg.CampaignId, reason);
@@ -268,6 +319,9 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
         }
         catch (Exception ex)
         {
+            var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            _metrics.RecordFailed(mode, elapsedMs);
+
             var reason = SanitiseSmtpReason(ex.Message);
             _log.Error(ex, "Unexpected failure. ContactId={ContactId} CampaignId={CampaignId}", msg.Contact.Id, msg.CampaignId);
 
@@ -304,8 +358,11 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
     {
         _cts.Cancel();
         _cts.Dispose();
-        try { _smtp.Disconnect(quit: true); } catch { /* ignore */ }
-        _smtp.Dispose();
+        if (_smtp is not null)
+        {
+            try { _smtp.Disconnect(quit: true); } catch { /* ignore */ }
+            _smtp.Dispose();
+        }
         base.PostStop();
     }
 

@@ -36,6 +36,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/InboxHero.IntegrationTests/InboxHero.IntegrationTests.csproj" />
     <Project Path="tests/Services/InboxHero.AnalyticsService.Tests/InboxHero.AnalyticsService.Tests.csproj" />
+    <Project Path="tests/Services/InboxHero.EmailSendingService.Tests/InboxHero.EmailSendingService.Tests.csproj" />
     <Project Path="tests/Services/InboxHero.EngagementProjectionService.Tests/InboxHero.EngagementProjectionService.Tests.csproj" />
     <Project Path="tests/Services/InboxHero.TenantManagementService.Tests/InboxHero.TenantManagementService.Tests.csproj" />
     <Project Path="tests/Shared/InboxHero.Shared.Tests/InboxHero.Shared.Tests.csproj" />

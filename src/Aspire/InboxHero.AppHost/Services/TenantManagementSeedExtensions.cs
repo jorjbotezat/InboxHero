@@ -30,15 +30,17 @@ public static class TenantManagementSeedExtensions
                 {
                     logger.LogInformation("Starting Multi-Step Demo Tenant Seed Flow...");
 
-                    // Step 1: Prompt user for Tenant Name
-                    var tenantName = await SeedInteractionHelpers.PromptTenantNameAsync(
-                        interactionService, context.CancellationToken);
+                    // Step 1: Prompt user for Tenant Name and Contact Count in one dialog
+                    var promptResult = await SeedInteractionHelpers.PromptTenantNameAndContactCountAsync(
+                        interactionService, SeedDataGenerator.DefaultSeedContactCount, context.CancellationToken);
 
-                    if (tenantName is null)
+                    if (promptResult is null)
                     {
-                        logger.LogInformation("Seed flow was canceled by user during tenant name prompt.");
+                        logger.LogInformation("Seed flow was canceled by user during tenant prompt.");
                         return CommandResults.Success();
                     }
+
+                    var (tenantName, contactCount) = promptResult.Value;
 
                     // Step 2: Create Demo Tenant via gRPC
                     logger.LogInformation("Creating Demo Tenant '{TenantName}' via gRPC...", tenantName);
@@ -73,18 +75,14 @@ public static class TenantManagementSeedExtensions
                         return CommandResults.Failure(errMsg);
                     }
 
-                    // Step 4: Generate and Seed 300 Contacts via Bogus
-                    logger.LogInformation("Generating and seeding {Count} contacts with Bogus...", SeedDataGenerator.DefaultSeedContactCount);
-                    var fakeContacts = SeedDataGenerator.GenerateFakeContacts(SeedDataGenerator.DefaultSeedContactCount);
-                    var seedContactsRequest = new SeedContactsRequest { TenantId = tenantId };
-                    seedContactsRequest.Contacts.AddRange(fakeContacts);
+                    // Step 4: Generate and Seed Contacts in chunks via Bogus
+                    logger.LogInformation("Generating and seeding {Count} contacts in chunks with Bogus...", contactCount);
+                    var (seedSuccess, contactsCreated, seedMessage) = await SeedInteractionHelpers.SeedContactsInChunksAsync(
+                        contactClient, tenantId, contactCount, logger, context.CancellationToken);
 
-                    var contactsResponse = await contactClient.SeedContactsAsync(
-                        seedContactsRequest, cancellationToken: context.CancellationToken);
-
-                    if (!contactsResponse.Success)
+                    if (!seedSuccess)
                     {
-                        var errMsg = $"Failed to seed contacts: {contactsResponse.Message}";
+                        var errMsg = $"Failed to seed contacts: {seedMessage}";
                         logger.LogError(errMsg);
                         return CommandResults.Failure(errMsg);
                     }
@@ -102,7 +100,7 @@ public static class TenantManagementSeedExtensions
                         return CommandResults.Failure(errMsg);
                     }
 
-                    var summaryMessage = $"Successfully seeded tenant {tenantId} with {fieldsResponse.FieldsCreated} custom fields, {contactsResponse.ContactsCreated} contacts, and {segmentsResponse.SegmentsCreated} segments!";
+                    var summaryMessage = $"Successfully seeded tenant {tenantId} with {fieldsResponse.FieldsCreated} custom fields, {contactsCreated} contacts, and {segmentsResponse.SegmentsCreated} segments!";
                     logger.LogInformation(summaryMessage);
 
                     await SeedInteractionHelpers.NotifyCompletionAsync(
@@ -120,7 +118,7 @@ public static class TenantManagementSeedExtensions
             {
                 IconName = "DatabaseArrowUp",
                 IconVariant = IconVariant.Filled,
-                Description = "Interactively creates a new demo tenant and seeds 5 custom fields, 300 contacts, and 3 segments via gRPC."
+                Description = "Interactively creates a new demo tenant and seeds 5 custom fields, Bogus contacts (customizable count up to 250,000), and 3 segments via gRPC."
             });
 
         return tenantResource;

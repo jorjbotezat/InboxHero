@@ -46,15 +46,11 @@ public sealed class SegmentContactsGrpcService(
             throw new RpcException(new Status(StatusCode.NotFound, $"Segment with ID {segmentId} not found for tenant {tenantId}"));
         }
 
-        const int batchSize = 500;
-        var page = 1;
         var contactCount = 0;
 
-        while (!context.CancellationToken.IsCancellationRequested)
+        try
         {
-            var batch = await searchService.GetContactsAsync(segment, page, batchSize, context.CancellationToken);
-
-            foreach (var c in batch.Items)
+            await foreach (var c in searchService.StreamContactsAsync(segment, batchSize: 1000, context.CancellationToken))
             {
                 if (context.CancellationToken.IsCancellationRequested)
                 {
@@ -71,13 +67,13 @@ public sealed class SegmentContactsGrpcService(
                 await responseStream.WriteAsync(contact, context.CancellationToken);
                 contactCount++;
             }
-
-            if (batch.Items.Count < batchSize || contactCount >= batch.TotalCount)
-            {
-                break;
-            }
-
-            page++;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or OperationCanceledException && context.CancellationToken.IsCancellationRequested)
+        {
+            logger.LogInformation(
+                "Streaming segment contacts cancelled or connection closed by client after {Count} contacts",
+                contactCount);
+            return;
         }
 
         logger.LogInformation(

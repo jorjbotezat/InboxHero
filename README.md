@@ -13,6 +13,7 @@
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Running the App](#running-the-app)
+- [Running Tests](#running-tests)
 - [First-Time Setup (Users & Tenants)](#first-time-setup-users--tenants)
 - [Kafka Topics](#kafka-topics)
 - [API Gateway & Documentation](#api-gateway--documentation)
@@ -22,14 +23,15 @@
 
 ## Features
 
-- **Contact Management** — Create, update, delete, and search contacts. Full-text search powered by Elasticsearch.
+- **Contact Management** — Create, update, delete, and search contacts with dynamic **Custom Fields** per tenant. Full-text search powered by Elasticsearch.
 - **Dynamic Segmentation** — Build smart contact groups with AND/OR criteria (equals, contains, greater-than, etc.) evaluated against Elasticsearch indexes.
-- **Email Template Editor** — Design responsive emails with a visual WYSIWYG editor (Unlayer-compatible). Templates are versioned and stored as HTML + JSON in Azure Blob Storage.
+- **Email Template Editor & Catalog** — Design responsive emails with a visual WYSIWYG editor (Unlayer-compatible), browse a pre-built **Template Catalog**, and generate automatic template thumbnails stored in Azure Blob Storage.
 - **Campaign Lifecycle** — Create campaigns in Draft, schedule them, monitor them through Running → Completed. Supports Pause, Resume, and Cancel.
-- **High-Throughput Email Sending** — Akka.NET actor pool (50 workers) handles large campaign sends with circuit-breaker resiliency, per-contact field substitution, and HMAC-signed tracking URLs.
+- **High-Throughput Email Sending (100k+ Scale)** — Akka.NET actor pool (50 workers) with single-flight backpressure, gRPC recipient streaming, bulk Redis multi-key operations, and dynamic throttling/simulated delivery rates configured via Azure App Configuration.
+- **Demo Data Seeding** — One-click seeding of realistic tenants, contacts, segments, templates, and campaign history directly from the Aspire dashboard.
 - **Open & Click Tracking** — Pixel-based open tracking and signed redirect URLs for link-click tracking.
 - **Real-Time Analytics** — Aggregated campaign summaries (opens, clicks, sends, failures) backed by PostgreSQL materialized views.
-- **Authentication & RBAC** — Keycloak OIDC with JWT validation, six tenant-scoped roles (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`) and a global `PlatformAdmin` realm role.
+- **Authentication & RBAC** — Keycloak 26 OIDC with JWT validation, six tenant-scoped roles (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`), a global `PlatformAdmin` realm role, and a tenant switcher UI.
 - **Multi-Tenancy** — Tenant ID propagated via `X-Tenant-Id` header; `TenantMiddleware` validates the header and sets up tenant context. Membership validation is enforced by `TenantRoleHandler` (authorization policy).
 - **Invitation Workflow** — `TenantOwner` invites users via email; `TenantManagementService` provisions them in Keycloak with a 72-hour single-use token.
 - **Reliable Event Publishing** — Outbox Pattern guarantees at-least-once delivery of domain events to Kafka.
@@ -95,7 +97,7 @@ Single entry point for the Angular frontend. Validates JWT Bearer tokens (issued
 ### Contact Management API
 **Port 5100 (HTTP) / 5101 (HTTPS)** · Cosmos DB + Elasticsearch
 
-Manages the contact database. Publishes `ContactCreated`, `ContactUpdated`, and `ContactDeleted` domain events. A Kafka consumer indexes contacts into Elasticsearch to enable fast full-text and field-based searches used by the Segmentation Service.
+Manages the contact database with support for dynamic custom fields per tenant. Publishes `ContactCreated`, `ContactUpdated`, and `ContactDeleted` domain events. A Kafka consumer indexes contacts into Elasticsearch to enable fast full-text and field-based searches used by the Segmentation Service.
 
 ### Segmentation Service
 **Port 5102 (HTTP) / 5103 (HTTPS)** · Cosmos DB + Elasticsearch · gRPC
@@ -107,7 +109,7 @@ Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasti
 ### Email Template Service
 **Port 5104 (HTTP) / 5105 (HTTPS)** · SQL Server + Azure Blob Storage · gRPC
 
-Stores email template metadata in SQL Server and the rendered HTML + BeeFree JSON design in Azure Blob Storage. Supports publish/unpublish lifecycle. Exposes a gRPC endpoint (`GetHtmlEmailTemplate`) so the sending service can retrieve the compiled HTML at send time.
+Stores email template metadata in SQL Server and the rendered HTML + BeeFree JSON design in Azure Blob Storage. Includes a pre-built template catalog and automated SVG/image thumbnail generation. Supports publish/unpublish lifecycle. Exposes a gRPC endpoint (`GetHtmlEmailTemplate`) so the sending service can retrieve the compiled HTML at send time.
 
 ### Analytics Service
 **Port 5106 (HTTP) / 5107 (HTTPS)** · PostgreSQL + Redis · Event Ingestion
@@ -122,7 +124,7 @@ Manages the full campaign lifecycle: **Draft → Scheduled → Starting → Runn
 ### Email Sending Service
 **Port 5110 (HTTP) / 5111 (HTTPS)** · Akka.NET + Redis + SMTP
 
-The high-throughput sending engine. A `TenantCoordinatorActor` manages per-tenant state; `CampaignCoordinatorActor` drives per-campaign batches; a pool of 50 `EmailSenderActor` workers dispatch via SMTP with circuit-breaker protection. Each email has contact-specific field substitution (e.g. `{{FirstName}}`) and HMAC-signed open/click tracking URLs injected before sending.
+The high-throughput sending engine capable of dispatching 100k+ emails. A `TenantCoordinatorActor` manages per-tenant state; `CampaignCoordinatorActor` coordinates execution with single-flight backpressure and native `HMGET` Redis lookups; a pool of 50 `EmailSenderActor` workers dispatch via SMTP with circuit-breaker protection and simulated sending speed controlled via Azure App Configuration. Each email has contact-specific field substitution (e.g. `{{FirstName}}`) and HMAC-signed open/click tracking URLs injected before sending.
 
 ### Engagement Projection Service
 **Port 5112 (HTTP) / 5113 (HTTPS)** · Elasticsearch · Event Projection
@@ -137,6 +139,11 @@ Owns the platform user lifecycle: invitations, tenant membership records, and Ke
 > **Distinct from ContactManagementApi**: this service manages *platform users* (people operating InboxHero), not *marketing contacts* (email recipients).
 
 > **Status**: Implemented in PR #38.
+
+### Template Catalog Service
+**Port 5116 (HTTP) / 5117 (HTTPS)** · PostgreSQL + Azure Blob Storage
+
+Provides a global repository of curated, pre-built Unlayer email templates categorized by industry and marketing objective. Stores template metadata in PostgreSQL and design JSON + rendered thumbnails in Azure Blob Storage. Includes an Aspire dashboard custom command (`Populate Template Catalog`) to seed starter templates into the environment on demand.
 
 ### Azure Functions
 
@@ -155,16 +162,16 @@ Owns the platform user lifecycle: invitations, tenant membership records, and Ke
 
 | Layer | Technology |
 |---|---|
-| Runtime | .NET 10 / ASP.NET Core (Minimal APIs) |
-| Orchestration | .NET Aspire |
+| Runtime | .NET 11 (Preview) / ASP.NET Core (Minimal APIs) |
+| Orchestration | .NET Aspire 13.6 |
 | Architecture | DDD · CQRS · Vertical Slice · Outbox Pattern |
 | Messaging | Apache Kafka (Confluent.Kafka) |
 | Actor System | Akka.NET |
 | CQRS Bus | MediatR |
-| ORM | Entity Framework Core 10 |
+| ORM | Entity Framework Core 10 / 11 |
 | Inter-service RPC | gRPC (Grpc.AspNetCore) |
 | Reverse Proxy | YARP |
-| Serverless | Azure Functions v4 |
+| Serverless | Azure Functions (Azure.Functions.Sdk) |
 
 ### Databases & Storage
 
@@ -172,10 +179,11 @@ Owns the platform user lifecycle: invitations, tenant membership records, and Ke
 |---|---|
 | Azure Cosmos DB (NoSQL) | Contact Management, Segmentation |
 | SQL Server | Campaign Service, Email Template Service, Tenant Management Service |
-| PostgreSQL | Analytics Service |
-| Azure Blob Storage | Email Template HTML + JSON, images |
+| PostgreSQL | Analytics Service, Template Catalog Service |
+| Azure Blob Storage | Email Template HTML + JSON, template thumbnails, images |
 | Redis | Campaign execution cache, rate limiting, analytics materialized views |
 | Elasticsearch | Contact search index, segment filtering |
+| Azure App Configuration | Email Sending Service (dynamic delivery simulation & throttling) |
 
 ### Frontend
 
@@ -237,6 +245,7 @@ InboxHero/
 │   │   ├── InboxHero.EmailSendingService           # Akka.NET high-throughput SMTP sender
 │   │   ├── InboxHero.AnalyticsService              # Event aggregation + dashboards
 │   │   ├── InboxHero.TenantManagementService       # Platform users, invitations, tenant memberships
+│   │   ├── InboxHero.TemplateCatalogService        # Global curated email template catalog & starter templates
 │   │   ├── InboxHero.AzureFunctions                # Contact & segment outbox relays
 │   │   └── InboxHero.CampaignService.AzureFunctions # Campaign scheduler
 │   ├── Shared/
@@ -257,16 +266,20 @@ InboxHero/
 
 | Tool | Version |
 |---|---|
-| [.NET SDK](https://dotnet.microsoft.com/download) | 10.0 or later |
+| [.NET SDK](https://dotnet.microsoft.com/download) | 11.0 Preview (or 10.0+) |
 | [Node.js](https://nodejs.org) | 22 LTS |
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | latest |
 | [Azure Functions Core Tools](https://learn.microsoft.com/en-us/azure/azure-functions/functions-run-local) | v4 |
 
 > All infrastructure (Kafka, Cosmos DB emulator, SQL Server, PostgreSQL, Elasticsearch, Redis, Azurite, Mailpit) is started automatically by .NET Aspire via Docker containers.
 
-### Install the Aspire workload
+### Install Aspire Tooling
 
 ```bash
+# Install the global Aspire CLI (recommended)
+dotnet tool install -g Aspire.Cli
+
+# Or install the Aspire SDK workload
 dotnet workload install aspire
 ```
 
@@ -284,6 +297,10 @@ cd src/Web/InboxHero.Web && npm install
 Start the full stack with a single command from the AppHost:
 
 ```bash
+# Using the Aspire CLI
+aspire run --project src/Aspire/InboxHero.AppHost
+
+# Or using .NET CLI
 dotnet run --project src/Aspire/InboxHero.AppHost
 ```
 
@@ -296,8 +313,25 @@ The Aspire dashboard opens automatically and shows all services, logs, and trace
 | `http://localhost:18080` | Keycloak Admin Console |
 | `http://localhost:8025` | Mailpit — view sent emails in dev |
 | `http://localhost:8080` | Kafka UI |
+| `http://localhost:8082` | PgWeb — PostgreSQL database explorer |
 | `http://localhost:5601` | Kibana (Elasticsearch) |
 | `http://localhost:5540` | RedisInsight |
+
+---
+
+## Running Tests
+
+Run the full suite of unit, integration, and architecture tests (330+ tests across 9 test projects) using the .NET CLI:
+
+```bash
+dotnet test InboxHero.sln
+```
+
+To run a specific test suite (e.g. shared domain tests):
+
+```bash
+dotnet test tests/Shared/InboxHero.Shared.Tests/InboxHero.Shared.Tests.csproj
+```
 
 ---
 
@@ -411,6 +445,7 @@ All client traffic flows through the YARP API Gateway on port **5000**. Routes:
 | `/api/contacts` | Contact Management API |
 | `/api/segments` | Segmentation Service |
 | `/api/templates`, `/api/images` | Email Template Service |
+| `/api/catalog` | Template Catalog Service |
 | `/api/campaigns` | Campaign Service |
 | `/api/analytics` | Analytics Service |
 | `/api/tenant-management` | Tenant Management Service |
@@ -423,7 +458,11 @@ The gateway aggregates OpenAPI specs from every service. Visit `/scalar/v1` for 
 
 ### Planned Features
 
-- 🚧 **Authentication & RBAC** — Keycloak OIDC with tenant-scoped roles and invitation workflow *(implemented in PRs #36-#41)*
+- [x] **Authentication & RBAC** — Keycloak 26 OIDC with tenant-scoped roles, user invitations, and tenant switcher (PRs #36-#56)
+- [x] **Contact Custom Fields** — Dynamic tenant-scoped metadata definitions and contact values (PR #60)
+- [x] **Template Catalog & Thumbnails** — Pre-built email templates and automated SVG/image thumbnail generation (PRs #58, #59, #61)
+- [x] **High-Throughput Campaign Engine & Simulation** — 100k+ streaming, Redis multi-key optimizations, backpressure guards, and Azure App Configuration simulation rate controls (PR #62)
+- [x] **.NET 11 & Aspire 13.6 Modernization** — Solution upgraded to .NET 11 preview, `Azure.Functions.Sdk`, and Aspire 13.6.4 CLI
 - [ ] **Campaign A/B Testing** — Split audience between template variants and compare results
 - [ ] **Webhooks** — Notify external systems on campaign completion, bounces, or unsubscribes
 - [ ] **Data Import / Export** — CSV bulk import and export for contacts

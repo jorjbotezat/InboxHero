@@ -1,3 +1,6 @@
+using System.Runtime.CompilerServices;
+using Elastic.Clients.Elasticsearch.Core.Search;
+
 namespace InboxHero.SegmentationService.Infrastructure.Services;
 
 /// <summary>
@@ -102,5 +105,98 @@ public sealed class SegmentSearchService(
         }
 
         return countResponse.Count;
+    }
+
+    public async IAsyncEnumerable<ContactSearchDocument> StreamContactsAsync(
+        Segment segment,
+        int batchSize = 1000,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var tenantIndex = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(segment.TenantId);
+        var criteriaQuery = elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
+        var clampedBatchSize = Math.Clamp(batchSize, 1, 2000);
+
+        var pitResponse = await elasticsearchClient.OpenPointInTimeAsync(
+            new OpenPointInTimeRequest(tenantIndex) { KeepAlive = "2m" },
+            cancellationToken);
+
+        if (pitResponse.ApiCallDetails.HttpStatusCode == 404)
+        {
+            yield break;
+        }
+
+        if (!pitResponse.IsValidResponse || string.IsNullOrEmpty(pitResponse.Id))
+        {
+            throw new InvalidOperationException($"Failed to open point in time for segment '{segment.Id}': {pitResponse.DebugInformation}");
+        }
+
+        var pitId = pitResponse.Id;
+        IReadOnlyCollection<FieldValue>? searchAfterValues = null;
+
+        try
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                var currentPitId = pitId;
+                var currentSearchAfter = searchAfterValues;
+
+                var searchResponse = await elasticsearchClient.SearchAsync<ContactSearchDocument>(s =>
+                {
+                    s.Size(clampedBatchSize)
+                     .Pit(currentPitId, p => p.KeepAlive("2m"))
+                     .Query(criteriaQuery)
+                     .Sort(so => so.Field(new Field("_shard_doc"), d => d.Order(SortOrder.Asc)));
+
+                    if (currentSearchAfter != null && currentSearchAfter.Count > 0)
+                    {
+                        s.SearchAfter(currentSearchAfter.ToArray());
+                    }
+                }, cancellationToken);
+
+                if (!searchResponse.IsValidResponse)
+                {
+                    throw new InvalidOperationException($"Failed to search contacts with PIT for segment '{segment.Id}': {searchResponse.DebugInformation}");
+                }
+
+                if (searchResponse.PitId != null)
+                {
+                    pitId = searchResponse.PitId;
+                }
+
+                if (searchResponse.Hits.Count == 0)
+                {
+                    break;
+                }
+
+                foreach (var hit in searchResponse.Hits)
+                {
+                    if (hit.Source is not null)
+                    {
+                        yield return hit.Source;
+                    }
+                }
+
+                if (searchResponse.Hits.Count < clampedBatchSize)
+                {
+                    break;
+                }
+
+                searchAfterValues = searchResponse.Hits.Last().Sort;
+            }
+        }
+        finally
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(pitId))
+                {
+                    await elasticsearchClient.ClosePointInTimeAsync(new ClosePointInTimeRequest { Id = pitId }, CancellationToken.None);
+                }
+            }
+            catch
+            {
+                // Best-effort close
+            }
+        }
     }
 }

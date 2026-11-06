@@ -27,10 +27,17 @@ builder.Services.AddSingleton(sp =>
 
 builder.Services.AddOpenApi();
 
-builder.Services.AddKafkaEventsHandler(
-    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
-    groupId: "engagement-projection-analytics-events",
-    topicName: TopicNames.AnalyticsEvents);
+var kafkaConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka)!;
+
+// Register high-throughput micro-batched Kafka consumer for AnalyticsEvents projection to Elasticsearch
+builder.Services.AddSingleton<IHostedService>(sp =>
+    new BatchEngagementProjectionConsumer(
+        kafkaConnectionString,
+        groupId: "engagement-projection-analytics-events",
+        topicName: TopicNames.AnalyticsEvents,
+        sp.GetRequiredService<ElasticsearchClient>(),
+        sp.GetRequiredService<ILogger<BatchEngagementProjectionConsumer>>(),
+        sp.GetService<Confluent.Kafka.IProducer<string, string>>()));
 
 var app = builder.Build();
 

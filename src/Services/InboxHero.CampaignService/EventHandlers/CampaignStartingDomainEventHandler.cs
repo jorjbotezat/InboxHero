@@ -83,7 +83,7 @@ public sealed class CampaignStartingDomainEventHandler(
     private async Task CacheContacts(CampaignStartingDomainEvent request, Campaign campaign, TimeSpan ttl, CancellationToken cancellationToken)
     {
         var contactCount = 0;
-        const int batchSize = 200;
+        const int batchSize = 2000;
 
         using var streamingCall = listCampaignServiceClient.StreamSegmentContacts(
             new StreamSegmentContactsRequest
@@ -91,33 +91,35 @@ public sealed class CampaignStartingDomainEventHandler(
                 SegmentId = campaign.SegmentId.ToString(),
                 TenantId = campaign.TenantId.ToString()
             },
-            deadline: DateTime.UtcNow.AddMinutes(5),
+            deadline: DateTime.UtcNow.AddMinutes(15),
             cancellationToken: cancellationToken);
 
-        var buffer = new List<(string Id, string Json)>(batchSize);
+        var hashEntries = new List<HashEntry>(batchSize);
+        var pendingMembers = new List<RedisValue>(batchSize);
 
         await foreach (var contact in streamingCall.ResponseStream.ReadAllAsync(cancellationToken))
         {
-            var contactDocument = JsonSerializer.Deserialize<ContactSearchDocument>(contact.ContentJson, JsonOptions);
-            if (contactDocument is null)
+            if (string.IsNullOrEmpty(contact.Id) || string.IsNullOrEmpty(contact.ContentJson))
             {
                 continue;
             }
 
-            buffer.Add((contactDocument.Id.ToString(), JsonSerializer.Serialize(contactDocument, JsonOptions)));
+            hashEntries.Add(new HashEntry(contact.Id, contact.ContentJson));
+            pendingMembers.Add(contact.Id);
 
-            if (buffer.Count >= batchSize)
+            if (hashEntries.Count >= batchSize)
             {
-                await FlushContactBatchAsync(campaign, buffer);
-                contactCount += buffer.Count;
-                buffer.Clear();
+                await FlushContactBatchAsync(campaign, hashEntries, pendingMembers);
+                contactCount += hashEntries.Count;
+                hashEntries.Clear();
+                pendingMembers.Clear();
             }
         }
 
-        if (buffer.Count > 0)
+        if (hashEntries.Count > 0)
         {
-            await FlushContactBatchAsync(campaign, buffer);
-            contactCount += buffer.Count;
+            await FlushContactBatchAsync(campaign, hashEntries, pendingMembers);
+            contactCount += hashEntries.Count;
         }
 
         if (contactCount > 0)
@@ -130,19 +132,13 @@ public sealed class CampaignStartingDomainEventHandler(
             contactCount, request.CampaignId, campaign.SegmentId, ttl);
     }
 
-    private async Task FlushContactBatchAsync(Campaign campaign, List<(string Id, string Json)> contacts)
+    private async Task FlushContactBatchAsync(
+        Campaign campaign,
+        List<HashEntry> hashEntries,
+        List<RedisValue> pendingMembers)
     {
-        var batch = _redisDb.CreateBatch();
-        var tasks = new List<Task>(contacts.Count * 2);
-
-        foreach (var (id, json) in contacts)
-        {
-            tasks.Add(batch.HashSetAsync(campaign.CacheContactsKey, id, json));
-            tasks.Add(batch.SetAddAsync(campaign.CachePendingContactsKey, id));
-        }
-
-        batch.Execute();
-        await Task.WhenAll(tasks);
+        await _redisDb.HashSetAsync(campaign.CacheContactsKey, [.. hashEntries]);
+        await _redisDb.SetAddAsync(campaign.CachePendingContactsKey, [.. pendingMembers]);
     }
 
     private async Task CacheCampaignMetadata(Campaign campaign, TimeSpan ttl)

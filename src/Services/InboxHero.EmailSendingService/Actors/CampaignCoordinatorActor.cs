@@ -1,13 +1,26 @@
-﻿namespace InboxHero.EmailSendingService.Actors;
+using Microsoft.Extensions.Configuration.AzureAppConfiguration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.FeatureManagement;
+
+namespace InboxHero.EmailSendingService.Actors;
 
 public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 {
     private readonly IRedisContactRepository _repository;
     private readonly TemplateFieldReplacer _templateReplacer;
-    private readonly DependencyResolver _resolver;
     private readonly IEmailEventPublisher _eventPublisher;
-    private readonly EmailSendingSettings _settings;
+    private readonly IOptionsMonitor<EmailSendingSettings> _optionsMonitor;
+    private readonly IFeatureManager _featureManager;
+    private readonly EmailSendingMetrics _metrics;
+    private readonly IOptions<SmtpSettings> _smtpOptions;
+    private readonly Akka.Pattern.CircuitBreaker _circuitBreaker;
+    private readonly IEmailSmtpClientFactory _defaultSmtpClientFactory;
+    private readonly IConfigurationRefresherProvider? _refresherProvider;
     private readonly ILoggingAdapter _log;
+
+    private EmailSendingSettings _settings;
+    private int _activePoolSize = 50;
+    private int _activeBatchSize = 250;
 
     // Campaign state — populated when StartCampaignProcessing is received
     private Guid _campaignId;
@@ -25,6 +38,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
     private IActorRef? _emailSenderPool;
     private bool _paused;
     private bool _allDispatched;
+    private bool _claiming;
     private int _totalDispatched;
     private int _totalCompleted;
     private int _emailsSent;
@@ -39,11 +53,18 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
     // Must accommodate at least one full batch so the pipeline never stalls waiting for
     // a slot before the first claim completes. Uses 4× pool size as a floor so smaller
     // batch sizes also stay well-pipelined.
-    private int MaxInFlight => Math.Max(_settings.SenderPoolSize * 4, _settings.BatchSize * 2);
+    private int MaxInFlight => Math.Max(_activePoolSize * 4, _activeBatchSize * 2);
     private int InFlight => _totalDispatched - _totalCompleted;
 
     // Internal async result messages
-    private sealed record CampaignDataLoaded(string? HtmlTemplate, IReadOnlyList<ExtractedLink>? Links, CachedCampaignMetadata? Metadata);
+    private sealed record CampaignDataLoaded(
+        string? HtmlTemplate,
+        IReadOnlyList<ExtractedLink>? Links,
+        CachedCampaignMetadata? Metadata,
+        bool SimulateDelivery,
+        bool SimulateEngagement,
+        EmailSendingSettings Settings);
+
     private sealed record BatchClaimed(IReadOnlyList<ContactSearchDocument> Contacts);
     private sealed record RetryFinish;
 
@@ -51,14 +72,26 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         IRedisContactRepository repository,
         TemplateFieldReplacer templateReplacer,
         IEmailEventPublisher eventPublisher,
-        IOptions<EmailSendingSettings> options)
+        IOptionsMonitor<EmailSendingSettings> optionsMonitor,
+        IFeatureManager featureManager,
+        EmailSendingMetrics metrics,
+        IOptions<SmtpSettings> smtpOptions,
+        Akka.Pattern.CircuitBreaker circuitBreaker,
+        IEmailSmtpClientFactory defaultSmtpClientFactory,
+        IServiceProvider serviceProvider)
     {
         _log = Context.GetLogger();
         _repository = repository;
         _templateReplacer = templateReplacer;
-        _resolver = DependencyResolver.For(Context.System);
         _eventPublisher = eventPublisher;
-        _settings = options.Value;
+        _optionsMonitor = optionsMonitor;
+        _featureManager = featureManager;
+        _metrics = metrics;
+        _smtpOptions = smtpOptions;
+        _circuitBreaker = circuitBreaker;
+        _defaultSmtpClientFactory = defaultSmtpClientFactory;
+        _refresherProvider = serviceProvider.GetService<IConfigurationRefresherProvider>();
+        _settings = optionsMonitor.CurrentValue;
 
         Receive<StartCampaignProcessing>(HandleStart);
         Receive<CampaignDataLoaded>(HandleDataLoaded);
@@ -105,6 +138,27 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
     private async Task<CampaignDataLoaded> LoadCampaignDataAsync()
     {
+        // Refresh configuration if provider available (best-effort, 2-second timeout)
+        if (_refresherProvider is not null)
+        {
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                foreach (var refresher in _refresherProvider.Refreshers)
+                {
+                    await refresher.TryRefreshAsync(cts.Token);
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Warning(ex, "Best-effort App Configuration refresh timed out or failed before campaign start");
+            }
+        }
+
+        var simulateDelivery = await _featureManager.IsEnabledAsync(FeatureFlags.SimulateEmailDelivery);
+        var simulateEngagement = simulateDelivery && await _featureManager.IsEnabledAsync(FeatureFlags.SimulateEngagement);
+        var currentSettings = _optionsMonitor.CurrentValue;
+
         // All three keys are independent — fetch in parallel to save ~2× Redis round-trip time.
         var htmlTask     = _repository.GetHtmlTemplateAsync(_cacheHtmlTemplateKey!);
         var linksTask    = _repository.GetExtractedLinksAsync(_cacheLinksKey!);
@@ -115,7 +169,10 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         return new CampaignDataLoaded(
             await htmlTask,
             await linksTask,
-            await metadataTask);
+            await metadataTask,
+            simulateDelivery,
+            simulateEngagement,
+            currentSettings);
     }
 
     private void HandleDataLoaded(CampaignDataLoaded data)
@@ -127,21 +184,61 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
             return;
         }
 
+        _settings = data.Settings;
+        _activePoolSize = Math.Max(1, data.SimulateDelivery ? _settings.Simulation.SenderPoolSize : _settings.SenderPoolSize);
+        _activeBatchSize = Math.Max(1, data.SimulateDelivery ? _settings.Simulation.BatchSize : _settings.BatchSize);
+
         _parsedTemplate = _templateReplacer.ParseTemplate(data.HtmlTemplate);
         _links = data.Links ?? [];
         _metadata = data.Metadata;
 
+        if (data.SimulateDelivery)
+        {
+            _log.Info(
+                "Campaign {CampaignId} running in SIMULATED mode (PoolSize: {PoolSize}, BatchSize: {BatchSize}, LatencyMs: {LatencyMs}, FailureRate: {FailureRate:P1}, SimulateEngagement: {SimulateEngagement})",
+                _campaignId,
+                _activePoolSize,
+                _activeBatchSize,
+                _settings.Simulation.LatencyMs,
+                _settings.Simulation.FailureRate,
+                data.SimulateEngagement);
+        }
+        else
+        {
+            _log.Info(
+                "Campaign {CampaignId} running in REAL SMTP (Mailpit) mode (PoolSize: {PoolSize}, BatchSize: {BatchSize})",
+                _campaignId,
+                _activePoolSize,
+                _activeBatchSize);
+        }
+
+        IEmailSmtpClientFactory smtpFactory = data.SimulateDelivery
+            ? new SimulatedEmailSmtpClientFactory(_settings.Simulation)
+            : _defaultSmtpClientFactory;
+
+        IEngagementSimulator? engagementSimulator = data.SimulateEngagement
+            ? new SimulatedEngagementGenerator(_eventPublisher, _settings.Simulation)
+            : null;
+
         _emailSenderPool = Context.ActorOf(
-            _resolver.Props<EmailSenderActor>().WithRouter(new RoundRobinPool(_settings.SenderPoolSize)),
+            Props.Create(() => new EmailSenderActor(
+                _smtpOptions,
+                _templateReplacer,
+                _eventPublisher,
+                _circuitBreaker,
+                _metrics,
+                smtpFactory,
+                engagementSimulator))
+            .WithRouter(new RoundRobinPool(_activePoolSize)),
             "email-sender-pool");
 
-        _log.Info("Campaign {CampaignId} ready — pool {PoolSize}", _campaignId, _settings.SenderPoolSize);
+        _log.Info("Campaign {CampaignId} ready — pool {PoolSize}", _campaignId, _activePoolSize);
         Self.Tell(new ProcessNextBatch(_campaignId));
     }
 
     private void HandleProcessNextBatch(ProcessNextBatch _)
     {
-        if (_paused || _allDispatched)
+        if (_paused || _allDispatched || _claiming)
         {
             return;
         }
@@ -153,7 +250,8 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
             return;
         }
 
-        _repository.ClaimNextBatchAsync(_cacheContactsKey!, _cachePendingKey!, _settings.BatchSize)
+        _claiming = true;
+        _repository.ClaimNextBatchAsync(_cacheContactsKey!, _cachePendingKey!, _activeBatchSize)
             .PipeTo(Self,
                 success: contacts => new BatchClaimed(contacts),
                 failure: ex => new Status.Failure(ex));
@@ -161,6 +259,8 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
     private void HandleBatchClaimed(BatchClaimed msg)
     {
+        _claiming = false;
+
         if (msg.Contacts.Count == 0)
         {
             _allDispatched = true;
@@ -172,6 +272,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         foreach (var contact in msg.Contacts)
         {
             _totalDispatched++;
+            _metrics.RecordInFlight(1);
             _emailSenderPool!.Tell(new SendEmail(
                 _campaignId, _tenantId, contact,
                 _metadata!.FromName, _metadata.FromEmail, _metadata.Subject,
@@ -187,6 +288,8 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
     private void HandleEmailSendResult(EmailSendResult result)
     {
+        _metrics.RecordInFlight(-1);
+
         if (result.Success)
         {
             _emailsSent++;
@@ -234,6 +337,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
     private void HandleFailure(Status.Failure f)
     {
+        _claiming = false;
         _failureCount++;
 
         if (_parsedTemplate is null)
@@ -268,6 +372,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
     private void HandleCancel()
     {
+        _claiming = false;
         _log.Info("Campaign {CampaignId} cancelled — draining {InFlight} in-flight sends", _campaignId, InFlight);
         _paused = true;
         _allDispatched = true;
@@ -277,5 +382,15 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         // call CheckCompletion() after each result, which triggers FinishCampaignAsync() only
         // once _totalCompleted == _totalDispatched (all in-flight work has drained).
         CheckCompletion();
+    }
+
+    protected override void PostStop()
+    {
+        var remainingInFlight = _totalDispatched - _totalCompleted;
+        if (remainingInFlight > 0)
+        {
+            _metrics.RecordInFlight(-remainingInFlight);
+        }
+        base.PostStop();
     }
 }

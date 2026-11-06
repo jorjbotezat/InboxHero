@@ -1,4 +1,4 @@
-﻿using InboxHero.Shared.Contracts.Serialization;
+using InboxHero.Shared.Contracts.Serialization;
 using InboxHero.Shared.Exceptions;
 using InboxHero.Shared.Extensions;
 
@@ -69,7 +69,8 @@ public static class Extensions
         builder.Services.AddOpenTelemetry()
             .WithMetrics(metrics =>
             {
-                metrics.AddAspNetCoreInstrumentation()
+                metrics.AddMeter(builder.Environment.ApplicationName, "InboxHero.*")
+                    .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation();
             })

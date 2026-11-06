@@ -1,3 +1,5 @@
+using Confluent.Kafka;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -55,19 +57,32 @@ builder.Services.AddHostedService(sp =>
 
 builder.Services.AddHostedService<SqlOutboxCleaner<AnalyticsDbContext>>();
 
-// Use Add() instead of AddHostedService() — AddHostedService uses TryAddEnumerable
-// which deduplicates by implementation type, silently dropping handlers 2 and 3.
-builder.Services.AddKafkaEventsHandler(TopicNames.AnalyticsEvents);
+var kafkaConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka)!;
 
+// Register micro-batched high-throughput Kafka consumers for EmailEvents and AnalyticsEvents
+builder.Services.AddSingleton<IHostedService>(sp =>
+    new BatchAnalyticsEventsConsumer(
+        kafkaConnectionString,
+        groupId: "analytics-email-events-consumer",
+        topicName: TopicNames.EmailEvents,
+        sp.GetRequiredService<IServiceScopeFactory>(),
+        sp.GetRequiredService<ILogger<BatchAnalyticsEventsConsumer>>(),
+        sp.GetService<IProducer<string, string>>()));
+
+builder.Services.AddSingleton<IHostedService>(sp =>
+    new BatchAnalyticsEventsConsumer(
+        kafkaConnectionString,
+        groupId: "analytics-events-consumer",
+        topicName: TopicNames.AnalyticsEvents,
+        sp.GetRequiredService<IServiceScopeFactory>(),
+        sp.GetRequiredService<ILogger<BatchAnalyticsEventsConsumer>>(),
+        sp.GetService<IProducer<string, string>>()));
+
+// Low-volume campaign snapshot events handler
 builder.Services.AddKafkaEventsHandler(
-    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
+    kafkaConnectionString,
     groupId: "analytics-campaign-snapshot",
     topicName: TopicNames.CampaignEvents);
-
-builder.Services.AddKafkaEventsHandler(
-    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
-    groupId: "analytics-email-events-consumer",
-    topicName: TopicNames.EmailEvents);
 
 var app = builder.Build();
 

@@ -1,4 +1,4 @@
-﻿using InboxHero.AppHost;
+using InboxHero.AppHost;
 using InboxHero.AppHost.Services;
 using Microsoft.Extensions.Hosting;
 
@@ -92,6 +92,13 @@ var storage = builder.AddAzureStorage("inboxHero-storage")
                          .WithLifetime(ContainerLifetime.Persistent));
 
 var blobs = storage.AddBlobs(ResourceNames.TemplateStorage);
+
+var appConfig = builder.AddAzureAppConfiguration(ResourceNames.AppConfiguration)
+    .RunAsEmulator(emulator =>
+    {
+        emulator.WithDataVolume("inboxHero-appconfig");
+        emulator.WithLifetime(ContainerLifetime.Persistent);
+    });
 
 contactServices
     .WithReference(contactDb)
@@ -206,6 +213,8 @@ emailSendingService
     .WaitFor(kafka)
     .WithReference(redis)
     .WaitFor(redis)
+    .WithReference(appConfig)
+    .WaitFor(appConfig)
     .WithReference(mailpit.GetEndpoint("smtp"))
     .WaitFor(mailpit)
     .WithEnvironment("Smtp__Host", mailpit.GetEndpoint("smtp").Property(EndpointProperty.Host))

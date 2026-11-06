@@ -1,4 +1,4 @@
-﻿namespace InboxHero.SegmentationService.Domain;
+namespace InboxHero.SegmentationService.Domain;
 
 /// <summary>
 /// Domain service for searching contacts within segments using Elasticsearch.
@@ -27,5 +27,13 @@ public interface ISegmentSearchService
     /// </summary>
     Task<long> GetContactCountAsync(
         Segment segment,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Streams contacts matching the segment criteria using Point-in-Time and search_after pagination.
+    /// </summary>
+    IAsyncEnumerable<ContactSearchDocument> StreamContactsAsync(
+        Segment segment,
+        int batchSize = 1000,
         CancellationToken cancellationToken = default);
 }

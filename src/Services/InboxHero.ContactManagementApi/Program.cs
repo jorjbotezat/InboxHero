@@ -1,3 +1,5 @@
+using Microsoft.Azure.Cosmos;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -19,6 +21,26 @@ builder.Services.AddDbContextPool<ContactManagementDbContext>((sp, options) =>
     });
     options.AddInterceptors(sp.GetRequiredService<PublishDomainEventInterceptor>());
 });
+
+if (builder.Environment.IsDevelopment())
+{
+    var cosmosConnectionString = builder.Configuration.GetConnectionString(ResourceNames.ContactManagementDb);
+    if (!string.IsNullOrEmpty(cosmosConnectionString))
+    {
+        builder.Services.AddSingleton(_ => new CosmosClient(cosmosConnectionString, new CosmosClientOptions
+        {
+            AllowBulkExecution = true,
+            ConnectionMode = ConnectionMode.Gateway,
+            LimitToEndpoint = true,
+            MaxRetryAttemptsOnRateLimitedRequests = 20,
+            MaxRetryWaitTimeOnRateLimitedRequests = TimeSpan.FromSeconds(60),
+            HttpClientFactory = () => new HttpClient(new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+            })
+        }));
+    }
+}
 
 builder.Services.AddOpenApi();
 builder.Services.AddEndpoints(typeof(IContactManagementApiMarker));

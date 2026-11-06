@@ -1,7 +1,6 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Azure.Functions.Sdk">
 
   <PropertyGroup>
-    <AzureFunctionsVersion>v4</AzureFunctionsVersion>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
@@ -16,7 +15,6 @@
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.CosmosDB" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.DurableTask" />
-    <PackageReference Include="Microsoft.Azure.Functions.Worker.Sdk" />
     <PackageReference Include="Grpc.Net.ClientFactory" />
     <PackageReference Include="Grpc.Tools">
       <PrivateAssets>all</PrivateAssets>
@@ -24,15 +22,15 @@
     </PackageReference>
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Aspire.Elastic.Clients.Elasticsearch" />
-    </ItemGroup>
+  </ItemGroup>
 
-    <ItemGroup>
+  <ItemGroup>
     <Protobuf Include="..\InboxHero.AnalyticsService\Grpc\Protos\engagement.proto" GrpcServices="Client" Link="Grpc\Protos\engagement.proto" />
     <Protobuf Include="Grpc\Protos\contact_export.proto" GrpcServices="Client" />
-    </ItemGroup>
-    <ItemGroup>
-    <ProjectReference Include="..\..\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj" />
+  </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
   </ItemGroup>
 

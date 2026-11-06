@@ -168,7 +168,7 @@ Avoid direct HTTP calls from within actors; use tell/ask patterns.
 
 ### Global Settings
 
-- Target framework: `net10.0` (set in `Directory.Build.props`)
+- Target framework: `net11.0` (set in `Directory.Build.props`)
 - `TreatWarningsAsErrors = true` — all warnings must be resolved
 - `Nullable = enable` — nullable reference types enforced everywhere
 - Each service has `GlobalUsings.cs` for commonly imported namespaces

@@ -14,8 +14,8 @@ public static class SeedDataGenerator
         var countries = new[] { "Germany", "France", "United Kingdom", "Spain", "Italy", "United States", "Canada" };
         var tiers = new[] { "Free", "Starter", "Pro", "Enterprise" };
 
-        var items = new List<SeedContactItem>(count);
-        var seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<SeedContactItem> items = [with(capacity: count)];
+        HashSet<string> seenEmails = [with(StringComparer.OrdinalIgnoreCase)];
 
         for (var i = 0; i < count; i++)
         {

@@ -44,7 +44,7 @@ public static class TenantGroupRoleParser
             return [];
         }
 
-        var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> roles = [with(StringComparer.OrdinalIgnoreCase)];
 
         foreach (var groupPath in groupPaths)
         {

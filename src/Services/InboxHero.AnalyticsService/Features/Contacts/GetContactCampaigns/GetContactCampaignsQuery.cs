@@ -42,7 +42,7 @@ public sealed class GetContactCampaignsQueryHandler(
             .GroupBy(e => e.CampaignId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        var results = new List<ContactCampaignEngagementDto>(campaignIds.Count);
+        List<ContactCampaignEngagementDto> results = [with(capacity: campaignIds.Count)];
 
         foreach (var campaignId in campaignIds)
         {

@@ -1,4 +1,4 @@
-﻿
+
 namespace InboxHero.CampaignService.EventHandlers;
 
 public sealed class CampaignStartingDomainEventHandler(
@@ -94,8 +94,8 @@ public sealed class CampaignStartingDomainEventHandler(
             deadline: DateTime.UtcNow.AddMinutes(15),
             cancellationToken: cancellationToken);
 
-        var hashEntries = new List<HashEntry>(batchSize);
-        var pendingMembers = new List<RedisValue>(batchSize);
+        List<HashEntry> hashEntries = [with(capacity: batchSize)];
+        List<RedisValue> pendingMembers = [with(capacity: batchSize)];
 
         await foreach (var contact in streamingCall.ResponseStream.ReadAllAsync(cancellationToken))
         {

@@ -68,7 +68,7 @@ public sealed class BatchAnalyticsEventsConsumer(
                     continue;
                 }
 
-                var batch = new List<ConsumeResult<string, string>> { first };
+                List<ConsumeResult<string, string>> batch = [with(capacity: 500), first];
                 var deadline = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * 0.1); // 100ms window
                 while (batch.Count < 500 && Stopwatch.GetTimestamp() < deadline && !stoppingToken.IsCancellationRequested)
                 {

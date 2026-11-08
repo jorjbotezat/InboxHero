@@ -41,7 +41,7 @@ public sealed class ContactSchema : AuditableEntity, IAggregateRoot
             throw new BadRequestException($"A tenant cannot define more than {MaxCustomFieldsPerTenant} custom fields.");
         }
 
-        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seenNames = [with(StringComparer.OrdinalIgnoreCase)];
         foreach (var field in list)
         {
             if (!seenNames.Add(field.Name))

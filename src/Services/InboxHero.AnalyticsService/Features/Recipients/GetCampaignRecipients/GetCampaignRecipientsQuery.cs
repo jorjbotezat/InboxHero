@@ -82,7 +82,7 @@ public sealed class GetCampaignRecipientsQueryHandler(
             .GroupBy(e => e.ContactId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        var items = new List<CampaignRecipientEngagementDto>(pageRecipients.Count);
+        List<CampaignRecipientEngagementDto> items = [with(capacity: pageRecipients.Count)];
 
         foreach (var recipient in pageRecipients)
         {

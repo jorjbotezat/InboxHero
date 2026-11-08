@@ -15,6 +15,10 @@
     margin-left: 0;
     width: 100%;
   }
+
+  &.auth-content {
+    padding: 0;
+  }
 }
 
 @media (max-width: 768px) {
@@ -23,5 +27,9 @@
     width: 100%;
     padding: 1rem;
     padding-top: 4rem;
+
+    &.auth-content {
+      padding: 0;
+    }
   }
 }

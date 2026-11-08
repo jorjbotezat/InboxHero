@@ -5,6 +5,7 @@ This directory contains the Keycloak realm export for InboxHero development.
 ## Contents
 
 - **`realm-export.json`**: Complete realm configuration imported on first startup *(added in PR #37)*
+- **`themes/inboxhero/`**: Custom Keycloak login theme matching InboxHero's dark/teal UI branding
 
 ## Realm: `inboxhero`
 
@@ -152,6 +153,42 @@ docker cp <keycloak-container-name>:/tmp/export/inboxhero-realm.json ./keycloak/
 - **Default Credentials** (if not using realm import):
   - Username: `admin`
   - Password: `admin` (or set via `KEYCLOAK_ADMIN_PASSWORD` env var)
+
+## Custom Login Theme (`inboxhero`)
+
+InboxHero includes a customized Keycloak login theme matching the Angular Web application's teal brand palette (`#14b8a6`, `#0f766e`, `#1f2937`).
+
+### Structure
+
+```
+keycloak/themes/inboxhero/login/
+├── theme.properties           # Theme config (inherits from keycloak, locales=en)
+├── messages/
+│   └── messages_en.properties # English localized texts (titles, buttons)
+└── resources/
+    ├── css/
+    │   └── login.css          # Customized gradients, card, inputs, buttons
+    └── img/
+        ├── logo.svg           # Vector mail brand logo
+        └── logo.png           # InboxHero logo
+```
+
+### Aspire Orchestration Mount
+
+The theme is mounted into the Keycloak container in `InboxHero.AppHost/Program.cs`:
+
+```csharp
+var keycloak = builder.AddKeycloak(ResourceNames.Keycloak, port: 18080)
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithRealmImport("../../../keycloak")
+    .WithBindMount("../../../keycloak/themes", "/opt/keycloak/themes");
+```
+
+### Applying the Theme
+
+The `realm-export.json` specifies `"loginTheme": "inboxhero"`. If running against an existing persistent container volume where the realm has already been initialized, either:
+1. In Keycloak Admin UI (`http://localhost:18080/admin`), go to **Realm Settings** → **Themes** → set **Login theme** to `inboxhero` and save.
+2. Or remove the persistent Keycloak container/volume so the realm re-imports on start.
 
 ## References
 

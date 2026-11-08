@@ -6,7 +6,7 @@
     </app-sidebar>
   }
   
-  <main class="main-content" [class.sidebar-collapsed]="!isSidebarOpen || isAuthRoute()">
+  <main class="main-content" [class.sidebar-collapsed]="!isSidebarOpen || isAuthRoute()" [class.auth-content]="isAuthRoute()">
     <router-outlet></router-outlet>
   </main>
 </div>

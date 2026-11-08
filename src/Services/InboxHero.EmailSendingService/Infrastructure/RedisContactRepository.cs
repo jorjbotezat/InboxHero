@@ -22,7 +22,7 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         // Use native HMGET in a single Redis command/round-trip instead of 1,000 pipelined HGET commands
         var rawValues = await _db.HashGetAsync(contactsKey, claimed);
 
-        var contacts = new List<ContactSearchDocument>(rawValues.Length);
+        List<ContactSearchDocument> contacts = [with(capacity: rawValues.Length)];
         foreach (var value in rawValues)
         {
             if (value.IsNullOrEmpty)

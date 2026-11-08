@@ -112,7 +112,7 @@ public sealed class ContactSeedGrpcService(
             HashSet<string> seenEmails;
             if (useBulkCosmos)
             {
-                seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                seenEmails = [with(StringComparer.OrdinalIgnoreCase)];
             }
             else
             {
@@ -122,13 +122,11 @@ public sealed class ContactSeedGrpcService(
                     .Select(c => c.Email)
                     .ToListAsync(context.CancellationToken);
 
-                seenEmails = new HashSet<string>(
-                    existingEmails.Select(e => e.Value),
-                    StringComparer.OrdinalIgnoreCase);
+                seenEmails = [with(StringComparer.OrdinalIgnoreCase), .. existingEmails.Select(e => e.Value)];
             }
 
-            var contactsToInsert = new List<Contact>(request.Contacts.Count);
-            var searchDocs = new List<ContactSearchDocument>(request.Contacts.Count);
+            List<Contact> contactsToInsert = [with(capacity: request.Contacts.Count)];
+            List<ContactSearchDocument> searchDocs = [with(capacity: request.Contacts.Count)];
 
             foreach (var item in request.Contacts)
             {
@@ -203,7 +201,7 @@ public sealed class ContactSeedGrpcService(
                     ResourceNames.CosmosContainer.Contacts);
 
                 var partitionKey = new PartitionKey(tenantId.ToString());
-                var cosmosTasks = new List<Task>(contactsToInsert.Count);
+                List<Task> cosmosTasks = [with(capacity: contactsToInsert.Count)];
 
                 foreach (var contact in contactsToInsert)
                 {

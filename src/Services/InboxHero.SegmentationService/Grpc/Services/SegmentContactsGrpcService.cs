@@ -1,4 +1,4 @@
-﻿using Grpc.Core;
+using Grpc.Core;
 
 using InboxHero.SegmentationService.Grpc.Protos.Segments;
 
@@ -50,11 +50,11 @@ public sealed class SegmentContactsGrpcService(
 
         try
         {
-            await foreach (var c in searchService.StreamContactsAsync(segment, batchSize: 1000, context.CancellationToken))
+            contactStream: await foreach (var c in searchService.StreamContactsAsync(segment, batchSize: 1000, context.CancellationToken))
             {
                 if (context.CancellationToken.IsCancellationRequested)
                 {
-                    break;
+                    break contactStream;
                 }
 
                 var contact = new ContactContent

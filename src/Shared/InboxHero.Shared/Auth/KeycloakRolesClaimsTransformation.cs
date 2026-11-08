@@ -1,4 +1,4 @@
-﻿namespace InboxHero.Shared.Auth;
+namespace InboxHero.Shared.Auth;
 
 /// <summary>
 /// Maps Keycloak realm roles from the nested <c>realm_access.roles</c> JWT claim
@@ -34,9 +34,7 @@ public sealed class KeycloakRolesClaimsTransformation : IClaimsTransformation
         }
 
         // Only create a new identity if we have roles to add that aren't already present
-        var existingRoles = new HashSet<string>(
-            principal.FindAll(ClaimTypes.Role).Select(c => c.Value),
-            StringComparer.OrdinalIgnoreCase);
+        HashSet<string> existingRoles = [with(StringComparer.OrdinalIgnoreCase), .. principal.FindAll(ClaimTypes.Role).Select(c => c.Value)];
 
         var newRoles = parsed.Roles
             .Where(r => !existingRoles.Contains(r))

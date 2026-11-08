@@ -4,6 +4,7 @@
   "displayName": "InboxHero",
   "displayNameHtml": "<div class=\"kc-logo-text\"><span>InboxHero</span></div>",
   "sslRequired": "external",
+  "loginTheme": "inboxhero",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,

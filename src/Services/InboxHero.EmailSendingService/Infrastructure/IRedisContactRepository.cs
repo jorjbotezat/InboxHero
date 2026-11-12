@@ -1,14 +1,28 @@
-﻿namespace InboxHero.EmailSendingService.Infrastructure;
+namespace InboxHero.EmailSendingService.Infrastructure;
 
 public interface IRedisContactRepository
 {
     /// <summary>
     /// Atomically claims up to <paramref name="batchSize"/> contacts from the pending Set
-    /// via <c>SPOP N</c>, then fetches each <see cref="ContactSearchDocument"/> from the
-    /// contacts Hash. Returns an empty list when all contacts have been dispatched.
+    /// and adds them to the in-flight Set via an atomic Lua script (<c>SPOP</c> + <c>SADD</c>),
+    /// then fetches each <see cref="ContactSearchDocument"/> from the contacts Hash.
+    /// Returns an empty list when all contacts have been dispatched.
     /// </summary>
     Task<IReadOnlyList<ContactSearchDocument>> ClaimNextBatchAsync(
         string contactsKey, string pendingKey, int batchSize, CancellationToken ct = default);
+
+    /// <summary>
+    /// Removes processed contact IDs from the in-flight Set after their send attempt completes.
+    /// </summary>
+    Task AcknowledgeContactsAsync(
+        string pendingKey, IReadOnlyCollection<Guid> contactIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Atomically moves any orphaned contact IDs from the in-flight Set back into
+    /// <paramref name="pendingKey"/> (used on coordinator start or batch recovery).
+    /// </summary>
+    Task<long> RequeueInFlightContactsAsync(
+        string pendingKey, CancellationToken ct = default);
 
     /// <summary>
     /// Returns the link-rewritten HTML from the cached <see cref="CachedCampaignTemplate"/>,

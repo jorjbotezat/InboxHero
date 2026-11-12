@@ -148,6 +148,15 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
                 return Task.CompletedTask;
             });
 
+        var deleteCacheTcs = new TaskCompletionSource();
+        repository.DeleteCampaignCacheAsync(
+            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                deleteCacheTcs.TrySetResult();
+                return Task.CompletedTask;
+            });
+
         var breaker = new CircuitBreaker(_actorSystem.Scheduler, 10, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(60));
         var defaultSmtpClientFactory = new SimulatedEmailSmtpClientFactory(new EmailSimulationSettings { FailureRate = 0.0 });
         var serviceProvider = Substitute.For<IServiceProvider>();
@@ -186,6 +195,7 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
 
         // Wait for campaign completion
         var completedEvent = await completionTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await deleteCacheTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         // Assert
         completedEvent.Should().NotBeNull();
@@ -198,6 +208,172 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "contacts-key",
             "pending-key",
             expectedBatchSize,
+            Arg.Any<CancellationToken>());
+
+        // Verify RequeueInFlightContactsAsync was invoked on startup
+        await repository.Received(1).RequeueInFlightContactsAsync(
+            "pending-key",
+            Arg.Any<CancellationToken>());
+
+        // Verify AcknowledgeContactsAsync was invoked for the processed contact
+        await repository.Received().AcknowledgeContactsAsync(
+            "pending-key",
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(contact.Id)),
+            Arg.Any<CancellationToken>());
+
+        // Verify DeleteCampaignCacheAsync was invoked
+        await repository.Received(1).DeleteCampaignCacheAsync(
+            "contacts-key",
+            "pending-key",
+            "template-key",
+            "metadata-key",
+            "links-key",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CampaignCoordinator_RequeuesInFlightContactsOnStart_AndBatchesAcknowledgments()
+    {
+        // Arrange
+        var campaignId = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+
+        var repository = Substitute.For<IRedisContactRepository>();
+        repository.RequeueInFlightContactsAsync("pending-key", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(5L));
+
+        repository.GetHtmlTemplateAsync("template-key")
+            .Returns(Task.FromResult<string?>("<p>Hello {{ contact.first_name }}</p>"));
+        repository.GetExtractedLinksAsync("links-key")
+            .Returns(Task.FromResult<IReadOnlyList<ExtractedLink>?>([]) );
+        repository.GetCampaignMetadataAsync("metadata-key")
+            .Returns(Task.FromResult<CachedCampaignMetadata?>(new CachedCampaignMetadata
+            {
+                FromName = "Test",
+                FromEmail = "test@example.com",
+                Subject = "Test Subject",
+                Name = "Test Campaign"
+            }));
+
+        var contact1 = new ContactSearchDocument { TenantId = tenantId, Id = Guid.NewGuid(), Email = "c1@test.com", FirstName = "C1", CreatedAt = DateTime.UtcNow };
+        var contact2 = new ContactSearchDocument { TenantId = tenantId, Id = Guid.NewGuid(), Email = "c2@test.com", FirstName = "C2", CreatedAt = DateTime.UtcNow };
+        var contact3 = new ContactSearchDocument { TenantId = tenantId, Id = Guid.NewGuid(), Email = "c3@test.com", FirstName = "C3", CreatedAt = DateTime.UtcNow };
+
+        var claimCallCount = 0;
+        repository.ClaimNextBatchAsync("contacts-key", "pending-key", 2, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                var call = Interlocked.Increment(ref claimCallCount);
+                return call switch
+                {
+                    1 => Task.FromResult<IReadOnlyList<ContactSearchDocument>>([contact1, contact2]),
+                    2 => Task.FromResult<IReadOnlyList<ContactSearchDocument>>([contact3]),
+                    _ => Task.FromResult<IReadOnlyList<ContactSearchDocument>>([])
+                };
+            });
+
+        var acknowledgedBatches = new List<IReadOnlyCollection<Guid>>();
+        repository.AcknowledgeContactsAsync("pending-key", Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                lock (acknowledgedBatches)
+                {
+                    acknowledgedBatches.Add(callInfo.Arg<IReadOnlyCollection<Guid>>().ToArray());
+                }
+                return Task.CompletedTask;
+            });
+
+        var settings = new EmailSendingSettings
+        {
+            SenderPoolSize = 5,
+            BatchSize = 2,
+            Simulation = new EmailSimulationSettings
+            {
+                SenderPoolSize = 5,
+                BatchSize = 2,
+                FailureRate = 0.0,
+                LatencyMs = 0
+            }
+        };
+
+        var optionsMonitor = Substitute.For<IOptionsMonitor<EmailSendingSettings>>();
+        optionsMonitor.CurrentValue.Returns(settings);
+
+        var featureManager = Substitute.For<IFeatureManager>();
+        featureManager.IsEnabledAsync(FeatureFlags.SimulateEmailDelivery).Returns(true);
+        featureManager.IsEnabledAsync(FeatureFlags.SimulateEngagement).Returns(false);
+
+        var publisher = Substitute.For<IEmailEventPublisher>();
+        var completionTcs = new TaskCompletionSource<CampaignEmailsCompletedEvent>();
+        publisher.PublishCampaignCompletedAsync(Arg.Any<CampaignEmailsCompletedEvent>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                completionTcs.TrySetResult(callInfo.Arg<CampaignEmailsCompletedEvent>());
+                return Task.CompletedTask;
+            });
+
+        var deleteCacheTcs = new TaskCompletionSource();
+        repository.DeleteCampaignCacheAsync(
+            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                deleteCacheTcs.TrySetResult();
+                return Task.CompletedTask;
+            });
+
+        var breaker = new CircuitBreaker(_actorSystem.Scheduler, 10, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(60));
+        var defaultSmtpClientFactory = new SimulatedEmailSmtpClientFactory(new EmailSimulationSettings { FailureRate = 0.0 });
+        var serviceProvider = Substitute.For<IServiceProvider>();
+
+        var coordinatorProps = Props.Create(() => new CampaignCoordinatorActor(
+            repository,
+            _replacer,
+            publisher,
+            optionsMonitor,
+            featureManager,
+            _metrics,
+            _smtpOptions,
+            breaker,
+            defaultSmtpClientFactory,
+            serviceProvider));
+
+        var coordinator = _actorSystem.ActorOf(coordinatorProps);
+
+        // Act
+        coordinator.Tell(new StartCampaignProcessing(
+            campaignId,
+            tenantId,
+            "contacts-key",
+            "pending-key",
+            "template-key",
+            "metadata-key",
+            "links-key"));
+
+        // Wait for campaign completion
+        var completedEvent = await completionTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await deleteCacheTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Assert
+        completedEvent.Should().NotBeNull();
+        completedEvent.EmailsSent.Should().Be(3);
+
+        await repository.Received(1).RequeueInFlightContactsAsync(
+            "pending-key",
+            Arg.Any<CancellationToken>());
+
+        lock (acknowledgedBatches)
+        {
+            var allAckedIds = acknowledgedBatches.SelectMany(b => b).ToList();
+            allAckedIds.Should().HaveCount(3);
+            allAckedIds.Should().Contain([contact1.Id, contact2.Id, contact3.Id]);
+        }
+
+        await repository.Received(1).DeleteCampaignCacheAsync(
+            "contacts-key",
+            "pending-key",
+            "template-key",
+            "metadata-key",
+            "links-key",
             Arg.Any<CancellationToken>());
     }
 }

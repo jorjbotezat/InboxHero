@@ -44,6 +44,8 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
     private int _emailsSent;
     private int _emailsFailed;
     private int _failureCount;
+    private readonly List<Guid> _pendingAcks = [];
+    private Task _ackTask = Task.CompletedTask;
 
     private const int MaxFailureRetries = 3;
 
@@ -66,6 +68,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         EmailSendingSettings Settings);
 
     private sealed record BatchClaimed(IReadOnlyList<ContactSearchDocument> Contacts);
+    private sealed record RequeueFailedAcks(Guid[] ContactIds);
     private sealed record RetryFinish;
 
     public CampaignCoordinatorActor(
@@ -105,6 +108,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
             Self.Tell(new ProcessNextBatch(_campaignId));
         });
         Receive<CancelCampaignProcessing>(_ => HandleCancel());
+        Receive<RequeueFailedAcks>(msg => _pendingAcks.AddRange(msg.ContactIds));
         Receive<RetryFinish>(_ => CheckCompletion());
         Receive<Status.Failure>(HandleFailure);
     }
@@ -159,12 +163,18 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         var simulateEngagement = simulateDelivery && await _featureManager.IsEnabledAsync(FeatureFlags.SimulateEngagement);
         var currentSettings = _optionsMonitor.CurrentValue;
 
-        // All three keys are independent — fetch in parallel to save ~2× Redis round-trip time.
+        // Requeue any orphaned in-flight contacts alongside fetching template, links, and metadata.
+        var requeueTask  = _repository.RequeueInFlightContactsAsync(_cachePendingKey!);
         var htmlTask     = _repository.GetHtmlTemplateAsync(_cacheHtmlTemplateKey!);
         var linksTask    = _repository.GetExtractedLinksAsync(_cacheLinksKey!);
         var metadataTask = _repository.GetCampaignMetadataAsync(_cacheMetadataKey!);
 
-        await Task.WhenAll(htmlTask, linksTask, metadataTask);
+        await Task.WhenAll(requeueTask, htmlTask, linksTask, metadataTask);
+        var requeuedCount = await requeueTask;
+        if (requeuedCount > 0)
+        {
+            _log.Info("Requeued {Count} orphaned in-flight contacts for campaign {CampaignId}", requeuedCount, _campaignId);
+        }
 
         return new CampaignDataLoaded(
             await htmlTask,
@@ -301,6 +311,12 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
         _totalCompleted++;
 
+        _pendingAcks.Add(result.ContactId);
+        if (_pendingAcks.Count >= _activeBatchSize || InFlight == 0)
+        {
+            FlushPendingAcks();
+        }
+
         // A slot opened — re-trigger the pipeline if we still have contacts to claim
         if (!_allDispatched && InFlight < MaxInFlight)
         {
@@ -308,6 +324,44 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         }
 
         CheckCompletion();
+    }
+
+    private void FlushPendingAcks()
+    {
+        if (_pendingAcks.Count == 0)
+        {
+            return;
+        }
+
+        var toAck = _pendingAcks.ToArray();
+        _pendingAcks.Clear();
+
+        var pendingKey = _cachePendingKey!;
+        var self = Self;
+        var previousTask = _ackTask;
+        _ackTask = AcknowledgeBatchAsync(previousTask, pendingKey, toAck, self);
+    }
+
+    private async Task AcknowledgeBatchAsync(Task previousTask, string pendingKey, Guid[] contactIds, IActorRef self)
+    {
+        try
+        {
+            await previousTask;
+        }
+        catch (Exception ex)
+        {
+            _log.Warning(ex, "Previous acknowledgment failed for campaign {CampaignId}", _campaignId);
+        }
+
+        try
+        {
+            await _repository.AcknowledgeContactsAsync(pendingKey, contactIds);
+        }
+        catch (Exception)
+        {
+            self.Tell(new RequeueFailedAcks(contactIds));
+            throw;
+        }
     }
 
     private void CheckCompletion()
@@ -319,14 +373,19 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
         _log.Info("Campaign {CampaignId} complete — sent {Sent}, failed {Failed}", _campaignId, _emailsSent, _emailsFailed);
 
-        FinishCampaignAsync()
+        FlushPendingAcks();
+        var ackTask = _ackTask;
+
+        FinishCampaignAsync(ackTask)
             .PipeTo(Self,
                 success: () => PoisonPill.Instance,
                 failure: ex => new Status.Failure(ex));
     }
 
-    private async Task FinishCampaignAsync()
+    private async Task FinishCampaignAsync(Task pendingAckTask)
     {
+        await pendingAckTask;
+
         var evt = new CampaignEmailsCompletedEvent(
             _campaignId, _tenantId, _totalDispatched, _emailsSent, _emailsFailed, DateTime.UtcNow);
 

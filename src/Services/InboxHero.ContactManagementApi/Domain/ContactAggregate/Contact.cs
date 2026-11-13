@@ -1,3 +1,6 @@
+using System.Globalization;
+using InboxHero.Shared.Contracts.Contacts;
+
 namespace InboxHero.ContactManagement.Domain.ContactAggregate;
 
 public sealed class Contact : AuditableEntity, IAggregateRoot
@@ -103,5 +106,59 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
         }
 
         return (new Dictionary<string, string>(StringComparer.Ordinal), null);
+    }
+
+    public static Contact FromSearchDocument(ContactSearchDocument doc)
+    {
+        var customFields = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (doc.CustomFields is not null)
+        {
+            if (doc.CustomFields.Strings is not null)
+            {
+                foreach (var (key, value) in doc.CustomFields.Strings)
+                {
+                    customFields[key] = value;
+                }
+            }
+
+            if (doc.CustomFields.Numbers is not null)
+            {
+                foreach (var (key, value) in doc.CustomFields.Numbers)
+                {
+                    customFields[key] = value.ToString(CultureInfo.InvariantCulture);
+                }
+            }
+
+            if (doc.CustomFields.Dates is not null)
+            {
+                foreach (var (key, value) in doc.CustomFields.Dates)
+                {
+                    customFields[key] = value.ToString("O");
+                }
+            }
+
+            if (doc.CustomFields.Booleans is not null)
+            {
+                foreach (var (key, value) in doc.CustomFields.Booleans)
+                {
+                    customFields[key] = value ? "true" : "false";
+                }
+            }
+        }
+
+        return new Contact
+        {
+            Id = doc.Id,
+            TenantId = doc.TenantId,
+            Email = !string.IsNullOrWhiteSpace(doc.Email) ? new EmailAddress(doc.Email) : null!,
+            FirstName = doc.FirstName,
+            LastName = doc.LastName,
+            PhoneNumber = doc.PhoneNumber,
+            Company = doc.Company,
+            JobTitle = doc.JobTitle,
+            CustomFields = customFields,
+            CreatedAt = doc.CreatedAt,
+            LastModifiedAt = doc.LastModifiedAt
+        };
     }
 }

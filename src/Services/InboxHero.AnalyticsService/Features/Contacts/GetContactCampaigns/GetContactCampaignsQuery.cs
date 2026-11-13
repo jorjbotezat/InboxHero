@@ -2,12 +2,12 @@ namespace InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
 
 public sealed record GetContactCampaignsQuery(
     Guid ContactId,
-    Guid TenantId) : IRequest<IReadOnlyList<ContactCampaignEngagementDto>>;
+    Guid TenantId) : IRequest<IReadOnlyList<ContactCampaignEngagementResponse>>;
 
 public sealed class GetContactCampaignsQueryHandler(
-    AnalyticsDbContext db) : IRequestHandler<GetContactCampaignsQuery, IReadOnlyList<ContactCampaignEngagementDto>>
+    AnalyticsDbContext db) : IRequestHandler<GetContactCampaignsQuery, IReadOnlyList<ContactCampaignEngagementResponse>>
 {
-    public async Task<IReadOnlyList<ContactCampaignEngagementDto>> Handle(
+    public async Task<IReadOnlyList<ContactCampaignEngagementResponse>> Handle(
         GetContactCampaignsQuery request,
         CancellationToken cancellationToken)
     {
@@ -42,7 +42,7 @@ public sealed class GetContactCampaignsQueryHandler(
             .GroupBy(e => e.CampaignId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        List<ContactCampaignEngagementDto> results = [with(capacity: campaignIds.Count)];
+        List<ContactCampaignEngagementResponse> results = [with(capacity: campaignIds.Count)];
 
         foreach (var campaignId in campaignIds)
         {
@@ -90,7 +90,7 @@ public sealed class GetContactCampaignsQueryHandler(
                 .Select(g =>
                 {
                     var ordered = g.OrderBy(x => x.Timestamp).ToList();
-                    return new ContactCampaignLinkClickDto(
+                    return new ContactCampaignLinkClickResponse(
                         LinkId: ordered[0].LinkId,
                         Url: g.Key,
                         ClickCount: ordered.Count,
@@ -101,7 +101,7 @@ public sealed class GetContactCampaignsQueryHandler(
                 .OrderByDescending(l => l.LastClickedAt)
                 .ToList();
 
-            results.Add(new ContactCampaignEngagementDto(
+            results.Add(new ContactCampaignEngagementResponse(
                 CampaignId: campaignId,
                 DeliveryStatus: deliveryStatus,
                 SentAt: sentEvent?.Timestamp ?? failedEvent?.Timestamp,

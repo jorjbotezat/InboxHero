@@ -1,17 +1,20 @@
 namespace InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
 
-public sealed record GetCampaignSummaryQuery(Guid CampaignId, Guid TenantId) : IRequest<CampaignSummaryDto?>;
+public sealed record GetCampaignSummaryQuery(
+    Guid CampaignId,
+    Guid TenantId,
+    bool BypassMaterializedView = false) : IRequest<CampaignSummaryResponse?>;
 
 public sealed class GetCampaignSummaryQueryHandler(
     AnalyticsDbContext db,
-    ILogger<GetCampaignSummaryQueryHandler> logger) : IRequestHandler<GetCampaignSummaryQuery, CampaignSummaryDto?>
+    ILogger<GetCampaignSummaryQueryHandler> logger) : IRequestHandler<GetCampaignSummaryQuery, CampaignSummaryResponse?>
 {
-    public async Task<CampaignSummaryDto?> Handle(GetCampaignSummaryQuery request, CancellationToken cancellationToken)
+    public async Task<CampaignSummaryResponse?> Handle(GetCampaignSummaryQuery request, CancellationToken cancellationToken)
     {
-        if (db.Database.IsRelational())
+        if (db.Database.IsRelational() && !request.BypassMaterializedView)
         {
             var result = await db.Database
-                .SqlQuery<CampaignSummaryDto>($"""
+                .SqlQuery<CampaignSummaryResponse>($"""
                     SELECT "CampaignId", "TenantId", "EmailsSent", "EmailsOpened",
                            "UniqueOpens", "TotalClicks", "UniqueClicks"
                     FROM "mv_campaign_summaries"
@@ -27,8 +30,8 @@ public sealed class GetCampaignSummaryQueryHandler(
         }
 
         logger.LogDebug(
-            "Campaign summary not yet in mv_campaign_summaries; falling back to live AnalyticsEvents. CampaignId={CampaignId}",
-            request.CampaignId);
+            "Fetching live campaign summary from AnalyticsEvents. CampaignId={CampaignId}, BypassMv={BypassMv}",
+            request.CampaignId, request.BypassMaterializedView);
 
         var baseEvents = db.AnalyticsEvents
             .AsNoTracking()
@@ -51,7 +54,7 @@ public sealed class GetCampaignSummaryQueryHandler(
             .Distinct()
             .LongCountAsync(cancellationToken);
 
-        return new CampaignSummaryDto(
+        return new CampaignSummaryResponse(
             request.CampaignId,
             request.TenantId,
             emailsSent,

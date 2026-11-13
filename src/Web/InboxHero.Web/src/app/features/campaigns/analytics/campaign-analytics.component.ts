@@ -63,6 +63,7 @@ export class CampaignAnalyticsComponent implements OnInit {
   returnUrl = signal<string | null>(null);
   isLoading = signal(false);
   hasError = signal(false);
+  isLiveStreaming = signal(false);
 
   campaign = signal<Campaign | null>(null);
   summary = signal<CampaignSummary | null>(null);
@@ -210,10 +211,50 @@ export class CampaignAnalyticsComponent implements OnInit {
 
           this.isLoading.set(false);
           this.loadRecipients();
+          this.subscribeToLiveStream(campaignId);
         },
         error: () => {
           this.hasError.set(true);
           this.isLoading.set(false);
+        }
+      });
+  }
+
+  private subscribeToLiveStream(campaignId: string): void {
+    this.analyticsService
+      .streamCampaignMetrics(campaignId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: live => {
+          this.isLiveStreaming.set(true);
+
+          this.summary.set({
+            campaignId: live.campaignId,
+            tenantId: live.tenantId,
+            emailsSent: live.emailsSent,
+            emailsOpened: live.emailsOpened,
+            uniqueOpens: live.uniqueOpens,
+            totalClicks: live.totalClicks,
+            uniqueClicks: live.uniqueClicks
+          });
+
+          if (live.links && live.links.length > 0) {
+            this.links.set(live.links);
+          }
+
+          this.campaign.update(current => {
+            if (!current) return current;
+            return {
+              ...current,
+              emailsSent: live.emailsSent,
+              emailsFailed: live.emailsFailed,
+              status: live.isCompleted ? 'Completed' : current.status
+            };
+          });
+        },
+        error: err => {
+          this.isLiveStreaming.set(false);
+          console.warn('Real-time campaign metrics stream disconnected:', err);
         }
       });
   }

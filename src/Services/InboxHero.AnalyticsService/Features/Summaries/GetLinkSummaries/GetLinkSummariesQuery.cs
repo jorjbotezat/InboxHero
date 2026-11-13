@@ -1,18 +1,53 @@
 namespace InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 
-public sealed record GetLinkSummariesQuery(Guid CampaignId, Guid TenantId, int Page = 1, int PageSize = 10) : IRequest<List<LinkSummaryDto>>;
+public sealed record GetLinkSummariesQuery(
+    Guid CampaignId,
+    Guid TenantId,
+    int Page = 1,
+    int PageSize = 10,
+    bool BypassMaterializedView = false) : IRequest<List<LinkSummaryResponse>>;
 
 public sealed class GetLinkSummariesQueryHandler(
-    AnalyticsDbContext db) : IRequestHandler<GetLinkSummariesQuery, List<LinkSummaryDto>>
+    AnalyticsDbContext db) : IRequestHandler<GetLinkSummariesQuery, List<LinkSummaryResponse>>
 {
-    public async Task<List<LinkSummaryDto>> Handle(GetLinkSummariesQuery request, CancellationToken cancellationToken)
+    public async Task<List<LinkSummaryResponse>> Handle(GetLinkSummariesQuery request, CancellationToken cancellationToken)
     {
         var offset = (request.Page - 1) * request.PageSize;
 
         if (db.Database.IsRelational())
         {
+            if (request.BypassMaterializedView)
+            {
+                return await db.Database
+                    .SqlQuery<LinkSummaryResponse>($"""
+                        SELECT l."CampaignId",
+                               l."Id" AS "LinkId",
+                               l."OriginalUrl",
+                               (
+                                   SELECT COUNT(*)
+                                   FROM "AnalyticsEvents" e
+                                   WHERE e."CampaignId" = l."CampaignId"
+                                     AND e."LinkId" = l."Id"
+                                     AND e."EventType" = 'LinkClicked'
+                               ) AS "TotalClicks",
+                               (
+                                   SELECT COUNT(DISTINCT e."ContactId")
+                                   FROM "AnalyticsEvents" e
+                                   WHERE e."CampaignId" = l."CampaignId"
+                                     AND e."LinkId" = l."Id"
+                                     AND e."EventType" = 'LinkClicked'
+                               ) AS "UniqueClicks"
+                        FROM "CampaignLinks" l
+                        WHERE l."CampaignId" = {request.CampaignId}
+                          AND l."TenantId" = {request.TenantId}
+                        ORDER BY "TotalClicks" DESC, l."OriginalUrl" ASC
+                        LIMIT {request.PageSize} OFFSET {offset}
+                        """)
+                    .ToListAsync(cancellationToken);
+            }
+
             return await db.Database
-                .SqlQuery<LinkSummaryDto>($"""
+                .SqlQuery<LinkSummaryResponse>($"""
                     SELECT l."CampaignId",
                            l."Id" AS "LinkId",
                            l."OriginalUrl",
@@ -65,7 +100,7 @@ public sealed class GetLinkSummariesQueryHandler(
             .Select(l =>
             {
                 clicksByLink.TryGetValue(l.Id, out var stats);
-                return new LinkSummaryDto(
+                return new LinkSummaryResponse(
                     l.CampaignId,
                     l.Id,
                     l.OriginalUrl,

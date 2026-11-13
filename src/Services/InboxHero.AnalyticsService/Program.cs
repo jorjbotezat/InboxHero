@@ -46,6 +46,7 @@ builder.Services.AddSingleton(sp =>
     resolver.Register<CampaignStartedDomainEvent>();
     resolver.Register<EmailSentEvent>();
     resolver.Register<EmailFailedEvent>();
+    resolver.Register<CampaignEmailsCompletedEvent>();
     return resolver;
 });
 
@@ -54,6 +55,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<TrackingUrlSigner>();
 builder.Services.AddSingleton<ITrackingMetadataCache, TrackingMetadataCache>();
 builder.Services.AddSingleton<ITrackingEventPublisher, KafkaTrackingEventPublisher>();
+builder.Services.AddSingleton<CampaignMetricsBroadcaster>();
+builder.Services.AddSingleton<ICampaignMetricsBroadcaster>(sp => sp.GetRequiredService<CampaignMetricsBroadcaster>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<CampaignMetricsBroadcaster>());
 builder.Services.AddEndpoints(typeof(IAnalyticsServiceApiMarker));
 builder.Services.AddGrpc();
 
@@ -69,7 +73,8 @@ builder.Services.AddSingleton<IHostedService>(sp =>
         topicName: TopicNames.EmailEvents,
         sp.GetRequiredService<IServiceScopeFactory>(),
         sp.GetRequiredService<ILogger<BatchAnalyticsEventsConsumer>>(),
-        sp.GetService<IProducer<string, string>>()));
+        sp.GetService<IProducer<string, string>>(),
+        broadcaster: sp.GetRequiredService<ICampaignMetricsBroadcaster>()));
 
 builder.Services.AddSingleton<IHostedService>(sp =>
     new BatchAnalyticsEventsConsumer(
@@ -78,7 +83,8 @@ builder.Services.AddSingleton<IHostedService>(sp =>
         topicName: TopicNames.AnalyticsEvents,
         sp.GetRequiredService<IServiceScopeFactory>(),
         sp.GetRequiredService<ILogger<BatchAnalyticsEventsConsumer>>(),
-        sp.GetService<IProducer<string, string>>()));
+        sp.GetService<IProducer<string, string>>(),
+        broadcaster: sp.GetRequiredService<ICampaignMetricsBroadcaster>()));
 
 // Low-volume campaign snapshot events handler
 builder.Services.AddKafkaEventsHandler(

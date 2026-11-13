@@ -11,7 +11,7 @@ public sealed class GetContactCampaignsEndpoint : IEndpoint
                 ITenantContext tenantContext,
                 CancellationToken cancellationToken) =>
                 await HandleAsync(contactId, sender, tenantContext, cancellationToken))
-            .Produces<IReadOnlyList<ContactCampaignEngagementDto>>(StatusCodes.Status200OK)
+            .Produces<IReadOnlyList<ContactCampaignEngagementResponse>>(StatusCodes.Status200OK)
             .RequireAuthorization(InboxHeroPolicies.RequiresAnalystOrTenantOwner)
             .WithTags("Analytics")
             .WithName(nameof(GetContactCampaignsEndpoint))
@@ -19,7 +19,7 @@ public sealed class GetContactCampaignsEndpoint : IEndpoint
             .WithDescription("Returns all campaigns a contact was part of along with email open status, timestamps, and clicked links.");
     }
 
-    private static async Task<Ok<IReadOnlyList<ContactCampaignEngagementDto>>> HandleAsync(
+    private static async Task<Ok<IReadOnlyList<ContactCampaignEngagementResponse>>> HandleAsync(
         Guid contactId,
         ISender sender,
         ITenantContext tenantContext,
@@ -31,7 +31,7 @@ public sealed class GetContactCampaignsEndpoint : IEndpoint
     }
 }
 
-public sealed record ContactCampaignEngagementDto(
+public sealed record ContactCampaignEngagementResponse(
     Guid CampaignId,
     string DeliveryStatus,
     DateTimeOffset? SentAt,
@@ -44,9 +44,9 @@ public sealed record ContactCampaignEngagementDto(
     bool HasClicked,
     int TotalClicks,
     DateTimeOffset? LastClickedAt,
-    IReadOnlyList<ContactCampaignLinkClickDto> ClickedLinks);
+    IReadOnlyList<ContactCampaignLinkClickResponse> ClickedLinks);
 
-public sealed record ContactCampaignLinkClickDto(
+public sealed record ContactCampaignLinkClickResponse(
     Guid? LinkId,
     string Url,
     int ClickCount,

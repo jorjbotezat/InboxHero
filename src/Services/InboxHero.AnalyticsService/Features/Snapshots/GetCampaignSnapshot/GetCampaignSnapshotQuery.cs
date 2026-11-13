@@ -1,16 +1,16 @@
 namespace InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
 
-public sealed record GetCampaignSnapshotQuery(Guid CampaignId, Guid TenantId) : IRequest<CampaignSnapshotDto?>;
+public sealed record GetCampaignSnapshotQuery(Guid CampaignId, Guid TenantId) : IRequest<CampaignSnapshotResponse?>;
 
 public sealed class GetCampaignSnapshotQueryHandler(
-    AnalyticsDbContext db) : IRequestHandler<GetCampaignSnapshotQuery, CampaignSnapshotDto?>
+    AnalyticsDbContext db) : IRequestHandler<GetCampaignSnapshotQuery, CampaignSnapshotResponse?>
 {
-    public async Task<CampaignSnapshotDto?> Handle(GetCampaignSnapshotQuery request, CancellationToken cancellationToken)
+    public async Task<CampaignSnapshotResponse?> Handle(GetCampaignSnapshotQuery request, CancellationToken cancellationToken)
     {
         return await db.CampaignSnapshots
             .AsNoTracking()
             .Where(s => s.CampaignId == request.CampaignId && s.TenantId == request.TenantId)
-            .Select(s => new CampaignSnapshotDto(
+            .Select(s => new CampaignSnapshotResponse(
                 s.CampaignId,
                 s.TenantId,
                 s.CampaignName,

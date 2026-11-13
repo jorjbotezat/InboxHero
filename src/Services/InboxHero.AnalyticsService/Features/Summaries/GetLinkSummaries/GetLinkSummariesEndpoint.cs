@@ -13,7 +13,7 @@ public sealed class GetLinkSummariesEndpoint : IEndpoint
                 HttpContext httpContext,
                 CancellationToken cancellationToken) =>
                 await HandleAsync(campaignId, pagination, sender, tenantContext, httpContext, cancellationToken))
-            .Produces<List<LinkSummaryDto>>(StatusCodes.Status200OK)
+            .Produces<List<LinkSummaryResponse>>(StatusCodes.Status200OK)
             .RequireAuthorization(InboxHeroPolicies.RequiresAnalystOrTenantOwner)
             .WithTags("Analytics")
             .WithName(nameof(GetLinkSummariesEndpoint))
@@ -21,7 +21,7 @@ public sealed class GetLinkSummariesEndpoint : IEndpoint
             .WithDescription("Returns per-link click statistics for a campaign from precomputed materialized views. Use ?page=1&pageSize=10 for pagination.");
     }
 
-    private static async Task<Ok<List<LinkSummaryDto>>> HandleAsync(
+    private static async Task<Ok<List<LinkSummaryResponse>>> HandleAsync(
         Guid campaignId,
         PaginationRequest pagination,
         ISender sender,
@@ -37,7 +37,7 @@ public sealed class GetLinkSummariesEndpoint : IEndpoint
     }
 }
 
-public sealed record LinkSummaryDto(
+public sealed record LinkSummaryResponse(
     Guid CampaignId, Guid LinkId,
     string OriginalUrl,
     long TotalClicks, long UniqueClicks);

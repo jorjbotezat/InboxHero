@@ -17,6 +17,12 @@
             {{ status }}
           </span>
         }
+        @if (isLiveStreaming()) {
+          <span class="live-indicator" matTooltip="Real-time updates active">
+            <span class="pulse-dot"></span>
+            LIVE
+          </span>
+        }
       </div>
       @if (campaign()?.subject || snapshot()?.subject) {
         <p class="page-subtitle">

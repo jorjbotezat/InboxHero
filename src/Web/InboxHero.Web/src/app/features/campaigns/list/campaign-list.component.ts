@@ -11,6 +11,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CampaignsService } from '../campaigns.service';
+import { CampaignAnalyticsService } from '../analytics/analytics.service';
 import { Campaign, CampaignStatus } from '../models/campaign.model';
 import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
@@ -41,6 +42,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
 })
 export class CampaignListComponent implements OnInit {
   private campaignsService = inject(CampaignsService);
+  private analyticsService = inject(CampaignAnalyticsService);
   private dialog = inject(MatDialog);
   private notifications = inject(NotificationService);
   private destroyRef = inject(DestroyRef);
@@ -56,6 +58,33 @@ export class CampaignListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCampaigns();
+    this.subscribeToLiveUpdates();
+  }
+
+  private subscribeToLiveUpdates(): void {
+    this.analyticsService
+      .streamTenantCampaignMetrics()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: update => {
+          this.campaigns.update(current =>
+            current.map(c => {
+              if (c.id.toLowerCase() === update.campaignId.toLowerCase()) {
+                return {
+                  ...c,
+                  emailsSent: update.emailsSent,
+                  emailsFailed: update.emailsFailed,
+                  status: update.isCompleted ? 'Completed' : c.status
+                };
+              }
+              return c;
+            })
+          );
+        },
+        error: err => {
+          console.warn('Real-time tenant campaign stream error:', err);
+        }
+      });
   }
 
   loadCampaigns(): void {

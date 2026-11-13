@@ -12,7 +12,7 @@ public sealed class GetCampaignSnapshotEndpoint : IEndpoint
                 HttpContext httpContext,
                 CancellationToken cancellationToken) =>
                 await HandleAsync(campaignId, sender, tenantContext, httpContext, cancellationToken))
-            .Produces<CampaignSnapshotDto>(StatusCodes.Status200OK)
+            .Produces<CampaignSnapshotResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequireAuthorization(InboxHeroPolicies.RequiresAnalystOrTenantOwner)
             .WithTags("Analytics")
@@ -21,7 +21,7 @@ public sealed class GetCampaignSnapshotEndpoint : IEndpoint
             .WithDescription("Returns the captured campaign snapshot including the segment name, template ID, and rendered HTML template.");
     }
 
-    private static async Task<Results<Ok<CampaignSnapshotDto>, NotFound>> HandleAsync(
+    private static async Task<Results<Ok<CampaignSnapshotResponse>, NotFound>> HandleAsync(
         Guid campaignId,
         ISender sender,
         ITenantContext tenantContext,
@@ -41,7 +41,7 @@ public sealed class GetCampaignSnapshotEndpoint : IEndpoint
     }
 }
 
-public sealed record CampaignSnapshotDto(
+public sealed record CampaignSnapshotResponse(
     Guid CampaignId,
     Guid TenantId,
     string CampaignName,

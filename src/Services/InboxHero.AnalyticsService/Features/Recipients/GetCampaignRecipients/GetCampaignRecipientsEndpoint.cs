@@ -13,7 +13,7 @@ public sealed class GetCampaignRecipientsEndpoint : IEndpoint
                 ITenantContext tenantContext,
                 CancellationToken cancellationToken) =>
                 await HandleAsync(campaignId, pagination, filter, sender, tenantContext, cancellationToken))
-            .Produces<PaginatedResult<CampaignRecipientEngagementDto>>(StatusCodes.Status200OK)
+            .Produces<PaginatedResult<CampaignRecipientEngagementResponse>>(StatusCodes.Status200OK)
             .RequireAuthorization(InboxHeroPolicies.RequiresAnalystOrTenantOwner)
             .WithTags("Analytics")
             .WithName(nameof(GetCampaignRecipientsEndpoint))
@@ -21,7 +21,7 @@ public sealed class GetCampaignRecipientsEndpoint : IEndpoint
             .WithDescription("Returns paginated recipient contact details and per-contact send, open, and link click metrics for a campaign. Optional filter: all, sent, opened, clicked, failed.");
     }
 
-    private static async Task<Ok<PaginatedResult<CampaignRecipientEngagementDto>>> HandleAsync(
+    private static async Task<Ok<PaginatedResult<CampaignRecipientEngagementResponse>>> HandleAsync(
         Guid campaignId,
         PaginationRequest pagination,
         string? filter,
@@ -41,7 +41,7 @@ public sealed class GetCampaignRecipientsEndpoint : IEndpoint
     }
 }
 
-public sealed record CampaignRecipientEngagementDto(
+public sealed record CampaignRecipientEngagementResponse(
     Guid ContactId,
     string Email,
     string? FirstName,

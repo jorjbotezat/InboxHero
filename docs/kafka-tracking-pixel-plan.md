@@ -1,4 +1,4 @@
-# Real-Time Email Open & Link Click Tracking Plan: Kafka + HybridCache
+# Real-Time Email Open & Link Click Tracking Plan: Kafka + HybridCache + gRPC Simulation
 
 ## 1. Why the Current Tracking Service Is a Bottleneck
 
@@ -32,109 +32,145 @@ sequenceDiagram
 
 ---
 
-## 2. The Solution: Kafka + `HybridCache`
+## 2. The Solution: Kafka + `HybridCache` + Multiplexed gRPC Simulation
 
-Instead of creating new external emulator dependencies, we use **Kafka** (which is already configured and running in Aspire) together with .NET 11 **`HybridCache`** (L1 In-Memory RAM + L2 Redis).
+We use **Kafka** (already running in Aspire), .NET 11 **`HybridCache`** (L1 In-Memory RAM + L2 Redis via `IDistributedCache`), and a **gRPC `TrackingSimulation` service** so that Simulation Mode exercises the exact same signature verification, `HybridCache` lookup, and Kafka ingestion pipeline in `AnalyticsService` without HTTP/1.1 socket exhaustion.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client as Recipient HTTP / Simulation
-    participant API as TrackOpen / TrackClick
+    participant Client as Recipient HTTP (/t/o, /t/c)
+    participant Sim as EmailSendingService (gRPC Simulation)
+    participant Analytics as AnalyticsService (HTTP Endpoints & gRPC Service)
+    participant Signer as TrackingUrlSigner (HMAC-SHA256)
     participant Cache as HybridCache (L1 RAM + L2 Redis)
     participant Producer as Kafka Producer (analytics-events)
     participant Consumer as BatchAnalyticsEventsConsumer
     participant PG as PostgreSQL (AnalyticsEvents)
     participant ES as Elasticsearch (EngagementProjection)
 
-    Client->>API: GET /t/o/{campaignId}/{contactId}?sig=...
-    API->>Cache: GetCampaignTenantIdAsync(campaignId) (L1 RAM hit: ~0.01ms, 0 SQL)
-    API->>Producer: ProduceAsync(AnalyticsEventIngested) (In-Memory Buffer)
-    API-->>Client: Return 1x1 GIF / 302 Redirect immediately (< 1ms, 0 SQL queries!)
-    Producer->>Consumer: Kafka Partition Stream Batch (e.g., 500 events)
+    alt Real Recipient HTTP Request
+        Client->>Analytics: GET /t/o/{campaignId}/{contactId}?sig=...
+    else Simulation Mode (Multiplexed HTTP/2 gRPC)
+        Sim->>Analytics: gRPC TrackOpen(campaignId, contactId, sig, timestamp)
+    end
+    Analytics->>Signer: VerifyOpenSignature / VerifyClickSignature
+    Analytics->>Cache: GetCampaignTenantIdAsync / GetLinkInfoAsync (L1 RAM: ~0.01ms, 0 SQL)
+    Analytics->>Producer: EnqueueEventAsync(AnalyticsEventIngested) (In-Memory Buffer)
+    Analytics-->>Client: Return 1x1 GIF / 302 Redirect (or gRPC Ack) (< 1ms, 0 SQL queries!)
+    Producer->>Consumer: Kafka Partition Stream Batch (up to 500 events)
     Consumer->>PG: 1 Bulk SQL INSERT (500 rows in 1 query)
     Consumer->>ES: Batch Indexing into Elasticsearch
 ```
 
 ### How Each Piece Works:
-1. **`HybridCache` (Zero-SQL Lookups)**:
-   - The first time someone opens an email for `campaignId`, `HybridCache` fetches `TenantId` from PostgreSQL and stores it in **L2 Redis** and **L1 In-Memory RAM**.
-   - The next 99,999 opens for that campaign read `TenantId` (and link `OriginalUrl`) straight from L1 RAM in nanoseconds—**zero SQL `SELECT` queries**.
+1. **`HybridCache` (Zero-SQL Lookups + Pre-Warming)**:
+   - Wired with both L1 In-Memory RAM (30m TTL) and L2 Redis (`IDistributedCache` via `Aspire.StackExchange.Redis.DistributedCaching`, 24h TTL).
+   - **Pre-warmed on Campaign Start**: `CampaignStartedDomainEventHandler` pre-warms `TenantId` and `CachedLinkInfo` in `HybridCache` as soon as the campaign snapshot and links are saved, preventing race conditions when rapid simulation hits arrive.
+   - **No Negative Caching**: Cache misses (`Guid.Empty` or `null`) are never cached for 24 hours.
 2. **`Confluent.Kafka` Producer (Zero-Wait Ingestion)**:
-   - Instead of waiting for a database `INSERT`, the HTTP endpoint drops the `AnalyticsEventIngested` event into Kafka's asynchronous in-memory producer buffer and returns the 1×1 GIF or 302 Redirect immediately.
-   - The producer automatically groups events by `CampaignId` partition key and flushes in micro-batches to the existing Kafka cluster.
+   - Wraps `AnalyticsEventIngested` in `OutboxEnvelope` (`JsonSerializerDefaults.Web`) keyed by `CampaignId` and enqueues into Kafka's producer buffer (`TopicNames.AnalyticsEvents`).
+   - Uses `Guid.CreateVersion7():N` in event IDs to prevent `DateTimeOffset.UtcNow.Ticks` collisions under high concurrency.
 3. **`BatchAnalyticsEventsConsumer` (Bulk SQL & Projections)**:
-   - Reads batches of events from Kafka (`analytics-events`).
-   - Executes **one bulk SQL `INSERT INTO "AnalyticsEvents" ... ON CONFLICT ("Id") DO NOTHING`** (500 rows at once).
-   - Forwards to `EngagementProjectionService` to update Elasticsearch projections in real time.
-4. **Simulation Mode (Option B)**:
-   - When campaigns run with `SimulateDelivery = true`, `SimulatedEngagementGenerator` bypasses HTTP networking and produces directly to Kafka via the unified tracking event publisher.
-   - Under the hood, the entire stream ingestion, partition ordering, bulk SQL insertion, and Elasticsearch projection are exercised identically to real recipient traffic.
+   - Reads micro-batches of up to 500 events from `analytics-events` and executes **one bulk SQL `INSERT INTO "AnalyticsEvents" ... ON CONFLICT ("Id") DO NOTHING`**.
+   - `BatchEngagementProjectionConsumer` in `EngagementProjectionService` consumes the same topic and bulk-indexes into Elasticsearch.
+4. **gRPC Simulation Mode (End-to-End Under-the-Hood Verification)**:
+   - In `EmailSendingService`, `SimulatedEngagementGenerator` no longer bypasses `AnalyticsService` by writing `AnalyticsEventIngested` directly to Kafka with pre-filled `TenantId`/`OriginalUrl`.
+   - Instead, it computes the real HMAC signature using `TrackingUrlSigner` and sends a `TrackOpenRequest` / `TrackClickRequest` via gRPC (`tracking.proto`) to `AnalyticsService`.
+   - `TrackingSimulationGrpcService` in `AnalyticsService` executes the **exact same flow** as `TrackOpenEndpoint` and `TrackClickEndpoint` (verifies HMAC &rarr; resolves `TenantId` and `OriginalUrl` from `HybridCache` &rarr; enqueues `AnalyticsEventIngested` to Kafka).
+5. **Database Model Cleanup (`AnalyticsDbContext`)**:
+   - Removes `OutboxMessages` from `AnalyticsDbContext`, drops `IOutboxDbContext`, removes `OutboxMessageEntityTypeConfiguration`, removes the unused `NpgsqlOutboxProcessor` and `SqlOutboxCleaner` background polling workers, and adds a migration to drop the `OutboxMessages` table.
 
 ---
 
 ## 3. Proposed Changes
 
-### Component 1: Packages & Caching (`Directory.Packages.props` & `InboxHero.AnalyticsService`)
+### Component 1: Packages & Redis L2 Caching (`Directory.Packages.props` & Project Files)
 
 #### [MODIFY] `Directory.Packages.props`
-- Add `Microsoft.Extensions.Caching.Hybrid` (v11.0.0 or latest).
+- Add `Microsoft.Extensions.Caching.Hybrid` (`10.4.0` / compatible with target framework) and `Aspire.StackExchange.Redis.DistributedCaching` (`13.6.4`).
 
 #### [MODIFY] `src/Services/InboxHero.AnalyticsService/InboxHero.AnalyticsService.csproj`
-- Add `<PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />`.
+- Add `<PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />` and `<PackageReference Include="Aspire.StackExchange.Redis.DistributedCaching" />`.
+- Add `<Protobuf Include="Grpc\Protos\tracking.proto" GrpcServices="Server" />`.
+
+#### [MODIFY] `src/Services/InboxHero.EmailSendingService/InboxHero.EmailSendingService.csproj`
+- Add `<PackageReference Include="Google.Protobuf" />`, `<PackageReference Include="Grpc.Net.ClientFactory" />`, and `<PackageReference Include="Grpc.Tools" PrivateAssets="All" />`.
+- Add `<Protobuf Include="..\InboxHero.AnalyticsService\Grpc\Protos\tracking.proto" GrpcServices="Client" Link="Grpc\Protos\tracking.proto" />`.
 
 ---
 
-### Component 2: `HybridCache` Metadata Lookup (`InboxHero.AnalyticsService`)
+### Component 2: `HybridCache` Metadata Lookup & Pre-Warming (`InboxHero.AnalyticsService`)
 
 #### [NEW] `src/Services/InboxHero.AnalyticsService/Infrastructure/ITrackingMetadataCache.cs` & `TrackingMetadataCache.cs`
-- Provides cached lookups for campaign metadata so tracking endpoints never execute SQL `SELECT` queries on the request thread:
-  - `ValueTask<Guid> GetCampaignTenantIdAsync(Guid campaignId, CancellationToken ct)`
-  - `ValueTask<CachedLinkInfo?> GetLinkInfoAsync(Guid linkId, CancellationToken ct)`
-- Uses `HybridCache.GetOrCreateAsync` with:
-  - L1 In-Memory Cache (duration: 30 minutes).
-  - L2 Distributed Redis Cache (duration: 24 hours).
+- Defines `CachedLinkInfo(Guid LinkId, Guid CampaignId, Guid TenantId, string OriginalUrl)`.
+- Implements `ITrackingMetadataCache`:
+  - `ValueTask<Guid> GetCampaignTenantIdAsync(Guid campaignId, CancellationToken ct = default)`
+  - `ValueTask<CachedLinkInfo?> GetLinkInfoAsync(Guid linkId, CancellationToken ct = default)`
+  - `ValueTask SetCampaignTenantIdAsync(Guid campaignId, Guid tenantId, CancellationToken ct = default)`
+  - `ValueTask SetLinkInfoAsync(CachedLinkInfo link, CancellationToken ct = default)`
+- Ensures `Guid.Empty` / `null` DB results are not cached in `HybridCache` (prevents negative-caching race conditions).
+
+#### [MODIFY] `src/Services/InboxHero.AnalyticsService/EventHandlers/CampaignStartedDomainEventHandler.cs`
+- Pre-warms `ITrackingMetadataCache` with the campaign's `TenantId` and all `CampaignLinks` immediately after saving the snapshot and links.
 
 ---
 
 ### Component 3: Kafka Tracking Event Publisher (`InboxHero.AnalyticsService`)
 
 #### [NEW] `src/Services/InboxHero.AnalyticsService/Infrastructure/ITrackingEventPublisher.cs` & `KafkaTrackingEventPublisher.cs`
-- Injects `IProducer<string, string>` configured with `TopicNames.AnalyticsEvents`.
-- Partition key = `campaignId.ToString()` (preserves ordering per campaign).
-- Non-blocking in-memory buffer enqueue:
-  ```csharp
-  public ValueTask EnqueueEventAsync(AnalyticsEventIngested evt, CancellationToken ct = default);
-  ```
+- Serializes `AnalyticsEventIngested` inside `OutboxEnvelope` (`JsonSerializerDefaults.Web`) and publishes to `TopicNames.AnalyticsEvents` with `Key = evt.CampaignId.ToString()`.
 
 ---
 
-### Component 4: Fast Tracking Endpoints (`InboxHero.AnalyticsService`)
+### Component 4: Fast Tracking Endpoints & gRPC Simulation Service (`InboxHero.AnalyticsService`)
 
 #### [MODIFY] `src/Services/InboxHero.AnalyticsService/Features/Opens/TrackOpen/TrackOpenEndpoint.cs`
-- Injects `ITrackingMetadataCache` and `ITrackingEventPublisher`.
-- Validates signature with `TrackingUrlSigner`.
+- Injects `ITrackingMetadataCache` and `ITrackingEventPublisher` (removes `AnalyticsDbContext`).
+- Verifies HMAC signature via `TrackingUrlSigner.VerifyOpenSignature`.
 - Resolves `TenantId` via `trackingCache.GetCampaignTenantIdAsync(campaignId)`.
-- Produces event via `trackingPublisher.EnqueueEventAsync(eventPayload)`.
-- **Completely removes** `db.CampaignSnapshots` SQL query and `db.OutboxMessages.Add` + `db.SaveChangesAsync()`.
-- Returns transparent 1×1 GIF immediately (< 1ms).
+- Enqueues `AnalyticsEventIngested` (with collision-free ID `$"{campaignId}-{contactId}-EmailOpened-{Guid.CreateVersion7():N}"`) via `trackingPublisher.EnqueueEventAsync`.
+- Returns 1×1 GIF immediately (< 1ms, 0 SQL queries).
 
 #### [MODIFY] `src/Services/InboxHero.AnalyticsService/Features/Links/TrackClick/TrackClickEndpoint.cs`
-- Injects `ITrackingMetadataCache` and `ITrackingEventPublisher`.
-- Validates signature with `TrackingUrlSigner`.
-- Resolves `OriginalUrl` and `TenantId` via `trackingCache.GetLinkInfoAsync(linkId)`.
-- Produces event via `trackingPublisher.EnqueueEventAsync(eventPayload)`.
-- **Completely removes** `db.CampaignLinks` SQL query and `db.OutboxMessages.Add` + `db.SaveChangesAsync()`.
-- Returns `302 Redirect` to `OriginalUrl` immediately.
+- Injects `ITrackingMetadataCache` and `ITrackingEventPublisher` (removes `AnalyticsDbContext`).
+- Verifies HMAC signature via `TrackingUrlSigner.VerifyClickSignature`.
+- Resolves `CachedLinkInfo` via `trackingCache.GetLinkInfoAsync(linkId)` and validates `link.CampaignId == campaignId`.
+- Enqueues `AnalyticsEventIngested` (with collision-free ID `$"{campaignId}-{contactId}-LinkClicked-{linkId}-{Guid.CreateVersion7():N}"`) via `trackingPublisher.EnqueueEventAsync`.
+- Returns `302 Redirect` to `link.OriginalUrl` immediately.
+
+#### [NEW] `src/Services/InboxHero.AnalyticsService/Grpc/Protos/tracking.proto` & `src/Services/InboxHero.AnalyticsService/Grpc/Services/TrackingSimulationGrpcService.cs`
+- Exposes `TrackOpen` and `TrackClick` gRPC methods on `AnalyticsService`.
+- Executes the exact same HMAC verification, `ITrackingMetadataCache` lookup, `CampaignId` validation, and `ITrackingEventPublisher.EnqueueEventAsync` call as the HTTP endpoints, preserving the simulated timestamp and user agent.
 
 ---
 
-### Component 5: Simulation Mode Integration (`InboxHero.EmailSendingService`)
+### Component 5: Database Model & Program Cleanup (`InboxHero.AnalyticsService`)
+
+#### [MODIFY] `src/Services/InboxHero.AnalyticsService/Infrastructure/DbContexts/AnalyticsDbContext.cs`
+- Remove `IOutboxDbContext` interface and `DbSet<OutboxMessage> OutboxMessages`.
+- Delete `src/Services/InboxHero.AnalyticsService/Infrastructure/DbContexts/OutboxMessageEntityTypeConfiguration.cs`.
+- Add EF Core migration `DropOutboxMessages` to drop the unused `"OutboxMessages"` table.
+
+#### [MODIFY] `src/Services/InboxHero.AnalyticsService/Program.cs`
+- Add `builder.AddRedisDistributedCache("redis")` and `builder.Services.AddHybridCache()`.
+- Register `ITrackingMetadataCache` (`TrackingMetadataCache`) and `ITrackingEventPublisher` (`KafkaTrackingEventPublisher`).
+- Map `app.MapGrpcService<TrackingSimulationGrpcService>()`.
+- Remove `NpgsqlOutboxProcessor<AnalyticsDbContext>` and `SqlOutboxCleaner<AnalyticsDbContext>`.
+
+---
+
+### Component 6: Simulation Mode via gRPC (`InboxHero.EmailSendingService`)
 
 #### [MODIFY] `src/Services/InboxHero.EmailSendingService/Infrastructure/SimulatedEngagementGenerator.cs`
-- In simulation mode, opens and clicks are generated with configured rates (`OpenRate: 0.35`, `ClickRate: 0.12`).
-- Events flow into Kafka `analytics-events` keyed by `CampaignId`.
-- Under the hood, `BatchAnalyticsEventsConsumer` handles both real tracking hits and simulated hits identically.
+- Injects `TrackingSimulation.TrackingSimulationClient` and `TrackingUrlSigner`.
+- Computes real HMAC open/click signatures and calls `TrackOpenAsync` / `TrackClickAsync` on `AnalyticsService` via gRPC.
+
+#### [MODIFY] `src/Services/InboxHero.EmailSendingService/Infrastructure/IEmailEventPublisher.cs` & `KafkaEmailEventPublisher.cs`
+- Remove `PublishAnalyticsEventAsync` (since simulated engagement now routes through `AnalyticsService` via gRPC instead of bypassing directly to Kafka).
+
+#### [MODIFY] `src/Services/InboxHero.EmailSendingService/Actors/CampaignCoordinatorActor.cs` & `Program.cs`
+- Register `AddGrpcClient<TrackingSimulation.TrackingSimulationClient>` pointing to `https://{ResourceNames.Services.AnalyticsService}` and pass it along with `TrackingUrlSigner` to `SimulatedEngagementGenerator`.
 
 ---
 
@@ -142,19 +178,14 @@ sequenceDiagram
 
 ### Automated Unit Tests
 ```powershell
-dotnet test tests/Services/InboxHero.AnalyticsService.Tests/InboxHero.AnalyticsService.Tests.csproj
+dotnet test InboxHero.sln
 ```
-1. `TrackingMetadataCacheTests`:
-   - Verifies `TenantId` and `LinkInfo` are fetched from database on cache miss and served from `HybridCache` on subsequent calls with 0 database queries.
-2. `TrackOpenEndpointTests`:
-   - Verifies signature verification.
-   - Verifies metadata resolution via `ITrackingMetadataCache`.
-   - Verifies event enqueueing to `ITrackingEventPublisher`.
-   - Verifies `1x1 GIF` is returned without touching `AnalyticsDbContext`.
-3. `TrackClickEndpointTests`:
-   - Verifies signature verification.
-   - Verifies metadata resolution via `ITrackingMetadataCache`.
-   - Verifies event enqueueing to `ITrackingEventPublisher`.
-   - Verifies `302 Redirect` to original URL is returned without touching `AnalyticsDbContext`.
-4. `BatchAnalyticsEventsConsumerTests`:
-   - Verifies micro-batched bulk SQL inserts into `AnalyticsEvents` table with `ON CONFLICT ("Id") DO NOTHING`.
+1. `TrackingMetadataCacheTests` (`InboxHero.AnalyticsService.Tests`):
+   - Verifies `TenantId` and `CachedLinkInfo` are fetched from PostgreSQL on cache miss, cached in `HybridCache`, and served with 0 DB queries on subsequent hits.
+   - Verifies missing snapshots/links (`Guid.Empty` / `null`) are not negatively cached.
+2. `TrackOpenEndpointTests` & `TrackClickEndpointTests` (`InboxHero.AnalyticsService.Tests`):
+   - Verifies HMAC signature validation, `ITrackingMetadataCache` resolution, cross-campaign `LinkId` validation, and `ITrackingEventPublisher` enqueueing without touching `AnalyticsDbContext`.
+3. `TrackingSimulationGrpcServiceTests` (`InboxHero.AnalyticsService.Tests`):
+   - Verifies gRPC `TrackOpen` and `TrackClick` verify HMAC signatures, resolve metadata from `ITrackingMetadataCache`, and enqueue `AnalyticsEventIngested` with the simulated timestamp.
+4. `EmailSendingService.Tests`:
+   - Updates `CampaignCoordinatorActorTests` / `EmailSenderActorTests` for the gRPC-backed `SimulatedEngagementGenerator`.

@@ -213,7 +213,7 @@ public sealed class CampaignMetricsBroadcaster(
                     COUNT(*) FILTER (WHERE "EventType" = 'LinkClicked')                         AS "TotalClicks",
                     COUNT(DISTINCT "ContactId") FILTER (WHERE "EventType" = 'LinkClicked')      AS "UniqueClicks"
                 FROM "AnalyticsEvents"
-                WHERE "CampaignId" = @p0 AND "TenantId" = @p1;
+                WHERE "CampaignId" = @p0 AND "TenantId" = @p1
                 """,
                 campaignId, tenantId)
                 .FirstOrDefaultAsync(cancellationToken);
@@ -234,7 +234,7 @@ public sealed class CampaignMetricsBroadcaster(
                   AND l."TenantId" = @p1
                 GROUP BY l."CampaignId", l."Id", l."OriginalUrl"
                 ORDER BY "TotalClicks" DESC, l."OriginalUrl" ASC
-                LIMIT 100;
+                LIMIT 100
                 """,
                 campaignId, tenantId)
                 .ToListAsync(cancellationToken);

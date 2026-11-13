@@ -42,16 +42,47 @@ public sealed class StreamCampaignMetricsEndpoint : IEndpoint
         var updates = broadcaster.SubscribeCampaignAsync(tenantId, campaignId, cancellationToken);
 
         // 2. Initial snapshot
-        var initial = await broadcaster.GetSnapshotAsync(tenantId, campaignId, cancellationToken);
+        CampaignLiveMetricsResponse? initial;
+        try
+        {
+            initial = await broadcaster.GetSnapshotAsync(tenantId, campaignId, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            yield break;
+        }
+
         if (initial is not null)
         {
             yield return initial;
         }
 
         // 3. Stream coalesced updates
-        await foreach (var update in updates)
+        var enumerator = updates.GetAsyncEnumerator(cancellationToken);
+        try
         {
-            yield return update;
+            while (true)
+            {
+                CampaignLiveMetricsResponse item;
+                try
+                {
+                    if (!await enumerator.MoveNextAsync())
+                    {
+                        break;
+                    }
+                    item = enumerator.Current;
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
+
+                yield return item;
+            }
+        }
+        finally
+        {
+            await enumerator.DisposeAsync();
         }
     }
 }

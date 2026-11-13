@@ -67,8 +67,26 @@ public sealed class CampaignMetricsBroadcaster(
     {
         try
         {
-            await foreach (var item in channel.Reader.ReadAllAsync(cancellationToken))
+            while (true)
             {
+                CampaignLiveMetricsResponse item;
+                try
+                {
+                    if (!await channel.Reader.WaitToReadAsync(cancellationToken))
+                    {
+                        break;
+                    }
+
+                    if (!channel.Reader.TryRead(out item!))
+                    {
+                        continue;
+                    }
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
+
                 yield return item;
             }
         }
@@ -101,8 +119,26 @@ public sealed class CampaignMetricsBroadcaster(
     {
         try
         {
-            await foreach (var item in channel.Reader.ReadAllAsync(cancellationToken))
+            while (true)
             {
+                CampaignLiveMetricsResponse item;
+                try
+                {
+                    if (!await channel.Reader.WaitToReadAsync(cancellationToken))
+                    {
+                        break;
+                    }
+
+                    if (!channel.Reader.TryRead(out item!))
+                    {
+                        continue;
+                    }
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
+
                 yield return item;
             }
         }

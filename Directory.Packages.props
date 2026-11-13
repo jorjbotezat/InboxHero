@@ -81,16 +81,16 @@
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
     <PackageVersion Include="Keycloak.AuthServices.Authentication" Version="3.0.0" />
     <PackageVersion Include="Keycloak.AuthServices.Authorization" Version="3.0.0" />
-    <PackageVersion Include="MediatR" Version="14.2.0" />
+    <PackageVersion Include="MediatR" Version="15.0.0" />
     <!-- Akka.NET — EmailSendingService actor system -->
     <PackageVersion Include="Akka" Version="1.5.74" />
     <PackageVersion Include="Akka.Hosting" Version="1.5.74" />
     <!-- Email sending — EmailSendingService SMTP client -->
-    <PackageVersion Include="MailKit" Version="4.18.1" />
-    <PackageVersion Include="MimeKit" Version="4.18.1" />
+    <PackageVersion Include="MailKit" Version="5.0.0" />
+    <PackageVersion Include="MimeKit" Version="5.0.0" />
     <!-- Fluid template engine — EmailSendingService HTML rendering -->
     <PackageVersion Include="Fluid.Core" Version="2.41.1" />
-    <PackageVersion Include="Microsoft.ApplicationInsights.WorkerService" Version="2.23.0" />
+    <PackageVersion Include="Microsoft.ApplicationInsights.WorkerService" Version="3.2.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
     <PackageVersion Include="Microsoft.OpenApi" Version="3.11.0" />
     <!-- Microsoft.Azure.WebJobs.Core removed - functionality included with framework -->

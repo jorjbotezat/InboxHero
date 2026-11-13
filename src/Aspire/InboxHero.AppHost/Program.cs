@@ -1,4 +1,4 @@
-using InboxHero.AppHost;
+﻿using InboxHero.AppHost;
 using InboxHero.AppHost.Services;
 using Microsoft.Extensions.Hosting;
 
@@ -92,7 +92,8 @@ var storage = builder.AddAzureStorage("inboxHero-storage")
                          .WithDataVolume("inboxHero-azurite")
                          .WithLifetime(ContainerLifetime.Persistent));
 
-var blobs = storage.AddBlobs(ResourceNames.TemplateStorage);
+var blobs = storage.AddBlobs(ResourceNames.TemplateStorage)
+        .WithIconName("Storage", IconVariant.Filled);
 
 var appConfig = builder.AddAzureAppConfiguration(ResourceNames.AppConfiguration)
     .RunAsEmulator(emulator =>

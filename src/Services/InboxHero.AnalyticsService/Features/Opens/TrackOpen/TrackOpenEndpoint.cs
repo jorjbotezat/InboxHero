@@ -34,7 +34,7 @@ public sealed class TrackOpenEndpoint : IEndpoint
             .WithDescription("Logs an email-open event via Kafka stream and returns a 1×1 transparent GIF without database overhead");
     }
 
-    private static async Task<FileContentHttpResult> HandleAsync(
+    internal static async Task<FileContentHttpResult> HandleAsync(
         Guid campaignId,
         Guid contactId,
         string? sig,

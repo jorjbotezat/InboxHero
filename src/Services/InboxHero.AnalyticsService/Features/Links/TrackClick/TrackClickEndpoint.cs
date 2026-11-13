@@ -32,7 +32,7 @@ public sealed class TrackClickEndpoint : IEndpoint
             .WithDescription("Logs a link-click event via Kafka stream and redirects the recipient to the original URL without database overhead");
     }
 
-    private static async Task<Results<RedirectHttpResult, NotFound, BadRequest>> HandleAsync(
+    internal static async Task<Results<RedirectHttpResult, NotFound, BadRequest>> HandleAsync(
         Guid linkId,
         Guid campaignId,
         Guid contactId,

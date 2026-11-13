@@ -40,7 +40,7 @@ public sealed class SimulatedEngagementGenerator(
                 UserAgent = "Simulated/InboxHeroLoadTest"
             };
 
-            await trackingClient.TrackOpenAsync(request, cancellationToken: ct);
+            await TrackOpenWithRetryAsync(request, ct);
         }
 
         var clickRate = Math.Clamp(simulationSettings.ClickRate, 0.0, 1.0);
@@ -68,8 +68,34 @@ public sealed class SimulatedEngagementGenerator(
                     UserAgent = "Simulated/InboxHeroLoadTest"
                 };
 
-                await trackingClient.TrackClickAsync(request, cancellationToken: ct);
+                await TrackClickWithRetryAsync(request, ct);
             }
+        }
+    }
+
+    private async Task TrackOpenWithRetryAsync(TrackOpenRequest request, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var response = await trackingClient.TrackOpenAsync(request, cancellationToken: ct);
+            if (response.Success || response.Message != "Campaign not found")
+            {
+                return;
+            }
+            await Task.Delay(200, ct);
+        }
+    }
+
+    private async Task TrackClickWithRetryAsync(TrackClickRequest request, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var response = await trackingClient.TrackClickAsync(request, cancellationToken: ct);
+            if (response.Success || response.Message != "Link not found or campaign mismatch")
+            {
+                return;
+            }
+            await Task.Delay(200, ct);
         }
     }
 }

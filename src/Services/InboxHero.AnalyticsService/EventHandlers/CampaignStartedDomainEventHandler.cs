@@ -19,6 +19,9 @@ public sealed class CampaignStartedDomainEventHandler(
 
     public async Task Handle(CampaignStartedDomainEvent request, CancellationToken cancellationToken)
     {
+        // Pre-warm HybridCache with Campaign -> TenantId immediately
+        await trackingCache.SetCampaignTenantIdAsync(request.Id, request.TenantId, cancellationToken);
+
         // Idempotency: skip if snapshot already exists (Kafka redeliver guard)
         var alreadyProcessed = await db.CampaignSnapshots
             .AnyAsync(s => s.CampaignId == request.Id && s.TenantId == request.TenantId, cancellationToken);
@@ -38,19 +41,17 @@ public sealed class CampaignStartedDomainEventHandler(
         // binary COPY threw, neither links nor snapshot were ever committed.
         var campaignLinks = await PersistLinksAsync(request);
 
-        var snapshot = await BuildSnapshotAsync(request, now);
-        db.CampaignSnapshots.Add(snapshot);
-
-        await db.SaveChangesAsync(cancellationToken);
-
-        // Pre-warm HybridCache so tracking hits immediately hit L1 RAM / L2 Redis
-        await trackingCache.SetCampaignTenantIdAsync(request.Id, request.TenantId, cancellationToken);
         foreach (var link in campaignLinks)
         {
             await trackingCache.SetLinkInfoAsync(
                 new CachedLinkInfo(link.Id, link.CampaignId, link.TenantId, link.OriginalUrl),
                 cancellationToken);
         }
+
+        var snapshot = await BuildSnapshotAsync(request, now);
+        db.CampaignSnapshots.Add(snapshot);
+
+        await db.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation(
             "Persisted campaign snapshot and links for CampaignId: {CampaignId}",

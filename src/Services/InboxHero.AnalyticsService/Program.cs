@@ -4,8 +4,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-builder.AddRedisClient("redis");
-builder.AddRedisDistributedCache("redis");
+builder.AddRedisDistributedCache(ResourceNames.Redis);
 builder.Services.AddHybridCache();
 
 // Authentication & Authorization
@@ -22,7 +21,12 @@ builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, config =>
     config.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
 });
 
-builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
+{
+    settings.Config.LingerMs = 5;
+    settings.Config.BatchNumMessages = 1000;
+    settings.Config.CompressionType = CompressionType.Lz4;
+});
 
 builder.Services.AddDbContextPool<AnalyticsDbContext>(options =>
 {

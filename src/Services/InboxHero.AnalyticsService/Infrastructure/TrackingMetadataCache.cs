@@ -26,6 +26,7 @@ public sealed class TrackingMetadataCache(
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<AnalyticsDbContext>();
                 return await db.CampaignSnapshots
+                    .AsNoTracking()
                     .Where(s => s.CampaignId == campaignId)
                     .Select(s => s.TenantId)
                     .FirstOrDefaultAsync(token);
@@ -53,6 +54,7 @@ public sealed class TrackingMetadataCache(
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<AnalyticsDbContext>();
                 var link = await db.CampaignLinks
+                    .AsNoTracking()
                     .Where(l => l.Id == linkId)
                     .Select(l => new { l.Id, l.CampaignId, l.TenantId, l.OriginalUrl })
                     .FirstOrDefaultAsync(token);

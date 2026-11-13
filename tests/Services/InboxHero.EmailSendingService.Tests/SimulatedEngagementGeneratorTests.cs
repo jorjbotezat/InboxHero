@@ -145,4 +145,45 @@ public sealed class SimulatedEngagementGeneratorTests
             Arg.Any<TrackClickRequest>(),
             cancellationToken: Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task SimulateEngagementAsync_WhenCampaignNotYetSynced_RetriesUntilSuccess()
+    {
+        // Arrange
+        var callCount = 0;
+        _trackingClient
+            .TrackOpenAsync(Arg.Any<TrackOpenRequest>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                callCount++;
+                return callCount == 1
+                    ? CreateAsyncUnaryCall(new TrackResponse { Success = false, Message = "Campaign not found" })
+                    : CreateAsyncUnaryCall(new TrackResponse { Success = true, Message = "Open event tracked" });
+            });
+
+        var settings = new EmailSimulationSettings
+        {
+            OpenRate = 1.0,
+            ClickRate = 0.0
+        };
+
+        var generator = new SimulatedEngagementGenerator(_trackingClient, _signer, settings);
+        var template = Substitute.For<Fluid.IFluidTemplate>();
+
+        var msg = new SendEmail(
+            CampaignId: Guid.NewGuid(),
+            TenantId: Guid.NewGuid(),
+            Contact: new ContactSearchDocument { Id = Guid.NewGuid(), TenantId = Guid.NewGuid(), Email = "user@example.com" },
+            FromName: "Sender",
+            FromEmail: "sender@example.com",
+            Subject: "Test",
+            ParsedTemplate: template,
+            Links: []);
+
+        // Act
+        await generator.SimulateEngagementAsync(msg);
+
+        // Assert — first open retried once after "Campaign not found", so total calls >= 2
+        callCount.Should().BeGreaterThanOrEqualTo(2);
+    }
 }

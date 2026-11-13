@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angula
 import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, of, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
@@ -220,8 +220,11 @@ export class CampaignAnalyticsComponent implements OnInit {
       });
   }
 
+  private liveSub?: Subscription;
+
   private subscribeToLiveStream(campaignId: string): void {
-    this.analyticsService
+    this.liveSub?.unsubscribe();
+    this.liveSub = this.analyticsService
       .streamCampaignMetrics(campaignId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -255,6 +258,9 @@ export class CampaignAnalyticsComponent implements OnInit {
         error: err => {
           this.isLiveStreaming.set(false);
           console.warn('Real-time campaign metrics stream disconnected:', err);
+        },
+        complete: () => {
+          this.isLiveStreaming.set(false);
         }
       });
   }

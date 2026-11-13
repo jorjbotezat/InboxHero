@@ -38,15 +38,18 @@ public sealed class StreamCampaignMetricsEndpoint : IEndpoint
         Guid tenantId,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        // 1. Initial snapshot
+        // 1. Subscribe FIRST so no live ticks are missed during snapshot generation
+        var updates = broadcaster.SubscribeCampaignAsync(tenantId, campaignId, cancellationToken);
+
+        // 2. Initial snapshot
         var initial = await broadcaster.GetSnapshotAsync(tenantId, campaignId, cancellationToken);
         if (initial is not null)
         {
             yield return initial;
         }
 
-        // 2. Stream coalesced updates
-        await foreach (var update in broadcaster.SubscribeCampaignAsync(tenantId, campaignId, cancellationToken))
+        // 3. Stream coalesced updates
+        await foreach (var update in updates)
         {
             yield return update;
         }

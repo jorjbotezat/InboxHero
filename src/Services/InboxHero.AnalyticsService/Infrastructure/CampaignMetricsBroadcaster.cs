@@ -50,41 +50,31 @@ public sealed class CampaignMetricsBroadcaster(
         CancellationToken cancellationToken)
     {
         var channel = Channel.CreateBounded<CampaignLiveMetricsResponse>(
-            new BoundedChannelOptions(16) { FullMode = BoundedChannelFullMode.DropOldest });
+            new BoundedChannelOptions(128) { FullMode = BoundedChannelFullMode.DropOldest });
 
         var subId = Guid.NewGuid();
         var subs = _campaignSubscribers.GetOrAdd((tenantId, campaignId), _ => new());
         subs[subId] = channel;
 
-        return ReadCampaignChannelAsync(channel, subId, (tenantId, campaignId), cancellationToken);
+        return ReadCampaignChannelAsync(channel, subId, subs, cancellationToken);
     }
 
-    private async IAsyncEnumerable<CampaignLiveMetricsResponse> ReadCampaignChannelAsync(
+    private static async IAsyncEnumerable<CampaignLiveMetricsResponse> ReadCampaignChannelAsync(
         Channel<CampaignLiveMetricsResponse> channel,
         Guid subId,
-        (Guid TenantId, Guid CampaignId) key,
+        ConcurrentDictionary<Guid, Channel<CampaignLiveMetricsResponse>> subs,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         try
         {
-            while (await channel.Reader.WaitToReadAsync(cancellationToken))
+            await foreach (var item in channel.Reader.ReadAllAsync(cancellationToken))
             {
-                while (channel.Reader.TryRead(out var item))
-                {
-                    yield return item;
-                }
+                yield return item;
             }
         }
         finally
         {
-            if (_campaignSubscribers.TryGetValue(key, out var map))
-            {
-                map.TryRemove(subId, out _);
-                if (map.IsEmpty)
-                {
-                    _campaignSubscribers.TryRemove(key, out _);
-                }
-            }
+            subs.TryRemove(subId, out _);
             channel.Writer.TryComplete();
         }
     }
@@ -94,41 +84,31 @@ public sealed class CampaignMetricsBroadcaster(
         CancellationToken cancellationToken)
     {
         var channel = Channel.CreateBounded<CampaignLiveMetricsResponse>(
-            new BoundedChannelOptions(16) { FullMode = BoundedChannelFullMode.DropOldest });
+            new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.DropOldest });
 
         var subId = Guid.NewGuid();
         var subs = _tenantSubscribers.GetOrAdd(tenantId, _ => new());
         subs[subId] = channel;
 
-        return ReadTenantChannelAsync(channel, subId, tenantId, cancellationToken);
+        return ReadTenantChannelAsync(channel, subId, subs, cancellationToken);
     }
 
-    private async IAsyncEnumerable<CampaignLiveMetricsResponse> ReadTenantChannelAsync(
+    private static async IAsyncEnumerable<CampaignLiveMetricsResponse> ReadTenantChannelAsync(
         Channel<CampaignLiveMetricsResponse> channel,
         Guid subId,
-        Guid tenantId,
+        ConcurrentDictionary<Guid, Channel<CampaignLiveMetricsResponse>> subs,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         try
         {
-            while (await channel.Reader.WaitToReadAsync(cancellationToken))
+            await foreach (var item in channel.Reader.ReadAllAsync(cancellationToken))
             {
-                while (channel.Reader.TryRead(out var item))
-                {
-                    yield return item;
-                }
+                yield return item;
             }
         }
         finally
         {
-            if (_tenantSubscribers.TryGetValue(tenantId, out var map))
-            {
-                map.TryRemove(subId, out _);
-                if (map.IsEmpty)
-                {
-                    _tenantSubscribers.TryRemove(tenantId, out _);
-                }
-            }
+            subs.TryRemove(subId, out _);
             channel.Writer.TryComplete();
         }
     }
@@ -162,7 +142,7 @@ public sealed class CampaignMetricsBroadcaster(
         }
 
         var snapshot = _dirtyCampaigns.ToArray();
-        foreach (var (key, isCompleted) in snapshot)
+        foreach (var (key, _) in snapshot)
         {
             var (tenantId, campaignId) = key;
 
@@ -175,11 +155,15 @@ public sealed class CampaignMetricsBroadcaster(
                 continue;
             }
 
+            // Remove BEFORE querying so any new events arriving during QueryMetricsAsync re-add key to dirty set
+            if (!_dirtyCampaigns.TryRemove(key, out var isCompleted))
+            {
+                continue;
+            }
+
             try
             {
                 var metrics = await QueryMetricsAsync(tenantId, campaignId, isCompleted, cancellationToken);
-                _dirtyCampaigns.TryRemove(key, out _);
-
                 if (metrics is null)
                 {
                     continue;
@@ -239,23 +223,16 @@ public sealed class CampaignMetricsBroadcaster(
                 SELECT l."CampaignId",
                        l."Id" AS "LinkId",
                        l."OriginalUrl",
-                       (
-                           SELECT COUNT(*)
-                           FROM "AnalyticsEvents" e
-                           WHERE e."CampaignId" = l."CampaignId"
-                             AND e."LinkId" = l."Id"
-                             AND e."EventType" = 'LinkClicked'
-                       ) AS "TotalClicks",
-                       (
-                           SELECT COUNT(DISTINCT e."ContactId")
-                           FROM "AnalyticsEvents" e
-                           WHERE e."CampaignId" = l."CampaignId"
-                             AND e."LinkId" = l."Id"
-                             AND e."EventType" = 'LinkClicked'
-                       ) AS "UniqueClicks"
+                       COUNT(e."Id") FILTER (WHERE e."EventType" = 'LinkClicked') AS "TotalClicks",
+                       COUNT(DISTINCT e."ContactId") FILTER (WHERE e."EventType" = 'LinkClicked') AS "UniqueClicks"
                 FROM "CampaignLinks" l
+                LEFT JOIN "AnalyticsEvents" e
+                    ON e."CampaignId" = l."CampaignId"
+                   AND e."LinkId" = l."Id"
+                   AND e."EventType" = 'LinkClicked'
                 WHERE l."CampaignId" = @p0
                   AND l."TenantId" = @p1
+                GROUP BY l."CampaignId", l."Id", l."OriginalUrl"
                 ORDER BY "TotalClicks" DESC, l."OriginalUrl" ASC
                 LIMIT 100;
                 """,

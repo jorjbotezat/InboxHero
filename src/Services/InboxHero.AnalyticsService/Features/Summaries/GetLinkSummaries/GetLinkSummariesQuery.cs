@@ -23,23 +23,16 @@ public sealed class GetLinkSummariesQueryHandler(
                         SELECT l."CampaignId",
                                l."Id" AS "LinkId",
                                l."OriginalUrl",
-                               (
-                                   SELECT COUNT(*)
-                                   FROM "AnalyticsEvents" e
-                                   WHERE e."CampaignId" = l."CampaignId"
-                                     AND e."LinkId" = l."Id"
-                                     AND e."EventType" = 'LinkClicked'
-                               ) AS "TotalClicks",
-                               (
-                                   SELECT COUNT(DISTINCT e."ContactId")
-                                   FROM "AnalyticsEvents" e
-                                   WHERE e."CampaignId" = l."CampaignId"
-                                     AND e."LinkId" = l."Id"
-                                     AND e."EventType" = 'LinkClicked'
-                               ) AS "UniqueClicks"
+                               COUNT(e."Id") FILTER (WHERE e."EventType" = 'LinkClicked') AS "TotalClicks",
+                               COUNT(DISTINCT e."ContactId") FILTER (WHERE e."EventType" = 'LinkClicked') AS "UniqueClicks"
                         FROM "CampaignLinks" l
+                        LEFT JOIN "AnalyticsEvents" e
+                            ON e."CampaignId" = l."CampaignId"
+                           AND e."LinkId" = l."Id"
+                           AND e."EventType" = 'LinkClicked'
                         WHERE l."CampaignId" = {request.CampaignId}
                           AND l."TenantId" = {request.TenantId}
+                        GROUP BY l."CampaignId", l."Id", l."OriginalUrl"
                         ORDER BY "TotalClicks" DESC, l."OriginalUrl" ASC
                         LIMIT {request.PageSize} OFFSET {offset}
                         """)

@@ -139,51 +139,57 @@ export class CampaignAnalyticsService {
       const fullUrl = `${environment.apiUrl}${relativeUrl}`;
 
       (async () => {
-        try {
-          const response = await fetch(fullUrl, {
-            method: 'GET',
-            headers,
-            signal: controller.signal
-          });
+        while (!controller.signal.aborted && !subscriber.closed) {
+          try {
+            const response = await fetch(fullUrl, {
+              method: 'GET',
+              headers,
+              signal: controller.signal
+            });
 
-          if (!response.ok || !response.body) {
-            subscriber.error(new Error(`SSE stream failed: ${response.status} ${response.statusText}`));
-            return;
-          }
-
-          const reader = response.body.getReader();
-          const decoder = new TextDecoder('utf-8');
-          let buffer = '';
-
-          while (!subscriber.closed) {
-            const { done, value } = await reader.read();
-            if (done) {
-              subscriber.complete();
-              break;
+            if (!response.ok || !response.body) {
+              if (response.status === 404) {
+                subscriber.complete();
+                return;
+              }
+              throw new Error(`SSE stream failed: ${response.status} ${response.statusText}`);
             }
 
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split('\n');
-            buffer = lines.pop() ?? '';
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
 
-            for (const line of lines) {
-              const trimmed = line.trim();
-              if (trimmed.startsWith('data:')) {
-                const jsonStr = trimmed.substring(5).trim();
-                if (jsonStr) {
-                  try {
-                    const data = JSON.parse(jsonStr) as T;
-                    subscriber.next(data);
-                  } catch {
-                    // Ignore keep-alives or non-JSON payloads
+            while (!subscriber.closed && !controller.signal.aborted) {
+              const { done, value } = await reader.read();
+              if (done) {
+                break;
+              }
+
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop() ?? '';
+
+              for (const line of lines) {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('data:')) {
+                  const jsonStr = trimmed.substring(5).trim();
+                  if (jsonStr) {
+                    try {
+                      const data = JSON.parse(jsonStr) as T;
+                      subscriber.next(data);
+                    } catch {
+                      // Ignore keep-alives or non-JSON payloads
+                    }
                   }
                 }
               }
             }
-          }
-        } catch (err: any) {
-          if (err.name !== 'AbortError' && !subscriber.closed) {
-            subscriber.error(err);
+          } catch (err: any) {
+            if (err.name === 'AbortError' || controller.signal.aborted || subscriber.closed) {
+              break;
+            }
+            // Wait 2s before auto-reconnecting
+            await new Promise(resolve => setTimeout(resolve, 2000));
           }
         }
       })();

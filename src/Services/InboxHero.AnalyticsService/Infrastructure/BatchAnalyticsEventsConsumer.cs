@@ -129,81 +129,79 @@ public sealed class BatchAnalyticsEventsConsumer(
             return null;
         }
 
-        OutboxEnvelope? envelope;
         try
         {
-            envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonOptions);
+            var envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonOptions);
+            if (envelope is null || string.IsNullOrWhiteSpace(envelope.Type) || string.IsNullOrWhiteSpace(envelope.Payload))
+            {
+                return null;
+            }
+
+            switch (envelope.Type)
+            {
+                case nameof(EmailSentEvent):
+                {
+                    var sent = JsonSerializer.Deserialize<EmailSentEvent>(envelope.Payload, JsonOptions);
+                    if (sent is not null)
+                    {
+                        return new AnalyticsRow(
+                            $"{sent.CampaignId}-{sent.ContactId}-EmailSent",
+                            "EmailSent",
+                            sent.CampaignId,
+                            sent.ContactId,
+                            sent.TenantId,
+                            new DateTimeOffset(sent.SentAt, TimeSpan.Zero),
+                            null, null, null, null);
+                    }
+                    break;
+                }
+
+                case nameof(EmailFailedEvent):
+                {
+                    var failed = JsonSerializer.Deserialize<EmailFailedEvent>(envelope.Payload, JsonOptions);
+                    if (failed is not null)
+                    {
+                        return new AnalyticsRow(
+                            $"{failed.CampaignId}-{failed.ContactId}-EmailFailed",
+                            "EmailFailed",
+                            failed.CampaignId,
+                            failed.ContactId,
+                            failed.TenantId,
+                            new DateTimeOffset(failed.FailedAt, TimeSpan.Zero),
+                            null, null, null, null);
+                    }
+                    break;
+                }
+
+                case nameof(AnalyticsEventIngested):
+                {
+                    var ingested = JsonSerializer.Deserialize<AnalyticsEventIngested>(envelope.Payload, JsonOptions);
+                    if (ingested is not null && !string.IsNullOrWhiteSpace(ingested.Id))
+                    {
+                        return new AnalyticsRow(
+                            ingested.Id,
+                            ingested.EventType.ToString(),
+                            ingested.CampaignId,
+                            ingested.ContactId,
+                            ingested.TenantId,
+                            ingested.Timestamp,
+                            ingested.LinkId,
+                            ingested.Url,
+                            ingested.UserAgent,
+                            ingested.IpHash);
+                    }
+                    break;
+                }
+
+                default:
+                    _logger.LogDebug("Ignoring event type {Type} in topic {Topic}", envelope.Type, _topicName);
+                    break;
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to deserialize envelope at partition {Partition} offset {Offset}", cr.Partition, cr.Offset);
+            _logger.LogWarning(ex, "Failed to deserialize event at partition {Partition} offset {Offset}", cr.Partition, cr.Offset);
             return null;
-        }
-
-        if (envelope is null || string.IsNullOrWhiteSpace(envelope.Type) || string.IsNullOrWhiteSpace(envelope.Payload))
-        {
-            return null;
-        }
-
-        switch (envelope.Type)
-        {
-            case nameof(EmailSentEvent):
-            {
-                var sent = JsonSerializer.Deserialize<EmailSentEvent>(envelope.Payload, JsonOptions);
-                if (sent is not null)
-                {
-                    return new AnalyticsRow(
-                        $"{sent.CampaignId}-{sent.ContactId}-EmailSent",
-                        "EmailSent",
-                        sent.CampaignId,
-                        sent.ContactId,
-                        sent.TenantId,
-                        new DateTimeOffset(sent.SentAt, TimeSpan.Zero),
-                        null, null, null, null);
-                }
-                break;
-            }
-
-            case nameof(EmailFailedEvent):
-            {
-                var failed = JsonSerializer.Deserialize<EmailFailedEvent>(envelope.Payload, JsonOptions);
-                if (failed is not null)
-                {
-                    return new AnalyticsRow(
-                        $"{failed.CampaignId}-{failed.ContactId}-EmailFailed",
-                        "EmailFailed",
-                        failed.CampaignId,
-                        failed.ContactId,
-                        failed.TenantId,
-                        new DateTimeOffset(failed.FailedAt, TimeSpan.Zero),
-                        null, null, null, null);
-                }
-                break;
-            }
-
-            case nameof(AnalyticsEventIngested):
-            {
-                var ingested = JsonSerializer.Deserialize<AnalyticsEventIngested>(envelope.Payload, JsonOptions);
-                if (ingested is not null && !string.IsNullOrWhiteSpace(ingested.Id))
-                {
-                    return new AnalyticsRow(
-                        ingested.Id,
-                        ingested.EventType.ToString(),
-                        ingested.CampaignId,
-                        ingested.ContactId,
-                        ingested.TenantId,
-                        ingested.Timestamp,
-                        ingested.LinkId,
-                        ingested.Url,
-                        ingested.UserAgent,
-                        ingested.IpHash);
-                }
-                break;
-            }
-
-            default:
-                _logger.LogDebug("Ignoring event type {Type} in topic {Topic}", envelope.Type, _topicName);
-                break;
         }
 
         return null;

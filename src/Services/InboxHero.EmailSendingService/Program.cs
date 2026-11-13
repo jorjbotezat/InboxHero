@@ -76,6 +76,10 @@ builder.Services.AddSingleton(sp =>
 
 builder.Services.Configure<EmailSendingSettings>(builder.Configuration.GetSection("EmailSending"));
 builder.Services.AddSingleton<TrackingUrlSigner>();
+builder.Services.AddGrpcClient<InboxHero.AnalyticsService.Grpc.TrackingSimulation.TrackingSimulationClient>(o =>
+{
+    o.Address = new($"https://{ResourceNames.Services.AnalyticsService}");
+});
 builder.Services.AddSingleton<IRedisContactRepository, RedisContactRepository>();
 builder.Services.AddSingleton<TemplateFieldReplacer>();
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));

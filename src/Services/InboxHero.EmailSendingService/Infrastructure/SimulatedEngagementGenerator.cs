@@ -1,4 +1,5 @@
-using InboxHero.Shared.Contracts.Analytics;
+using Google.Protobuf.WellKnownTypes;
+using InboxHero.AnalyticsService.Grpc;
 
 namespace InboxHero.EmailSendingService.Infrastructure;
 
@@ -8,7 +9,8 @@ public interface IEngagementSimulator
 }
 
 public sealed class SimulatedEngagementGenerator(
-    IEmailEventPublisher eventPublisher,
+    TrackingSimulation.TrackingSimulationClient trackingClient,
+    TrackingUrlSigner signer,
     EmailSimulationSettings simulationSettings) : IEngagementSimulator
 {
     public async Task SimulateEngagementAsync(SendEmail msg, CancellationToken ct = default)
@@ -22,24 +24,23 @@ public sealed class SimulatedEngagementGenerator(
         // Generate 1 to 3 opens
         var openCount = Random.Shared.Next(1, 4);
         var baseOpenTimestamp = DateTimeOffset.UtcNow.AddSeconds(Random.Shared.Next(5, 3600));
+        var openSig = signer.ComputeOpenSignature(msg.CampaignId, msg.Contact.Id);
 
         for (var i = 0; i < openCount; i++)
         {
             ct.ThrowIfCancellationRequested();
             var openTimestamp = i == 0 ? baseOpenTimestamp : baseOpenTimestamp.AddSeconds(Random.Shared.Next(10, 1800));
-            var openEvent = new AnalyticsEventIngested(
-                Id: $"{msg.CampaignId}-{msg.Contact.Id}-EmailOpened-sim-{i}-{Guid.CreateVersion7():N}",
-                EventType: AnalyticsEventType.EmailOpened,
-                CampaignId: msg.CampaignId,
-                ContactId: msg.Contact.Id,
-                TenantId: msg.TenantId,
-                Timestamp: openTimestamp,
-                LinkId: null,
-                Url: null,
-                UserAgent: "Simulated/InboxHeroLoadTest",
-                IpHash: null);
 
-            await eventPublisher.PublishAnalyticsEventAsync(openEvent, ct);
+            var request = new TrackOpenRequest
+            {
+                CampaignId = msg.CampaignId.ToString(),
+                ContactId = msg.Contact.Id.ToString(),
+                Signature = openSig,
+                Timestamp = Timestamp.FromDateTimeOffset(openTimestamp),
+                UserAgent = "Simulated/InboxHeroLoadTest"
+            };
+
+            await TrackOpenWithRetryAsync(request, ct);
         }
 
         var clickRate = Math.Clamp(simulationSettings.ClickRate, 0.0, 1.0);
@@ -55,20 +56,46 @@ public sealed class SimulatedEngagementGenerator(
             {
                 ct.ThrowIfCancellationRequested();
                 var clickTimestamp = baseOpenTimestamp.AddSeconds(Random.Shared.Next(1, 300));
-                var clickEvent = new AnalyticsEventIngested(
-                    Id: $"{msg.CampaignId}-{msg.Contact.Id}-LinkClicked-sim-{link.LinkId}-{Guid.CreateVersion7():N}",
-                    EventType: AnalyticsEventType.LinkClicked,
-                    CampaignId: msg.CampaignId,
-                    ContactId: msg.Contact.Id,
-                    TenantId: msg.TenantId,
-                    Timestamp: clickTimestamp,
-                    LinkId: link.LinkId,
-                    Url: link.OriginalUrl,
-                    UserAgent: "Simulated/InboxHeroLoadTest",
-                    IpHash: null);
+                var clickSig = signer.ComputeClickSignature(link.LinkId, msg.CampaignId, msg.Contact.Id);
 
-                await eventPublisher.PublishAnalyticsEventAsync(clickEvent, ct);
+                var request = new TrackClickRequest
+                {
+                    CampaignId = msg.CampaignId.ToString(),
+                    ContactId = msg.Contact.Id.ToString(),
+                    LinkId = link.LinkId.ToString(),
+                    Signature = clickSig,
+                    Timestamp = Timestamp.FromDateTimeOffset(clickTimestamp),
+                    UserAgent = "Simulated/InboxHeroLoadTest"
+                };
+
+                await TrackClickWithRetryAsync(request, ct);
             }
+        }
+    }
+
+    private async Task TrackOpenWithRetryAsync(TrackOpenRequest request, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var response = await trackingClient.TrackOpenAsync(request, cancellationToken: ct);
+            if (response.Success || response.Message != "Campaign not found")
+            {
+                return;
+            }
+            await Task.Delay(200, ct);
+        }
+    }
+
+    private async Task TrackClickWithRetryAsync(TrackClickRequest request, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var response = await trackingClient.TrackClickAsync(request, cancellationToken: ct);
+            if (response.Success || response.Message != "Link not found or campaign mismatch")
+            {
+                return;
+            }
+            await Task.Delay(200, ct);
         }
     }
 }

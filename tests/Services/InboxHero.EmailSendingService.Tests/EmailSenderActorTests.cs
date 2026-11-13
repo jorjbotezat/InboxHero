@@ -154,13 +154,10 @@ public sealed class EmailSenderActorTests : IAsyncLifetime
         await publisher.DidNotReceive().PublishEmailSentAsync(
             Arg.Any<EmailSentEvent>(),
             Arg.Any<CancellationToken>());
-        await publisher.DidNotReceive().PublishAnalyticsEventAsync(
-            Arg.Any<AnalyticsEventIngested>(),
-            Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task SendEmail_WithEngagementSimulator_PublishesSentAndEngagementEvents()
+    public async Task SendEmail_WithEngagementSimulator_PublishesSentAndInvokesSimulator()
     {
         // Arrange
         var publisher = Substitute.For<IEmailEventPublisher>();
@@ -172,7 +169,7 @@ public sealed class EmailSenderActorTests : IAsyncLifetime
             LatencyMs = 0
         };
         var factory = new SimulatedEmailSmtpClientFactory(settings);
-        var engagementSimulator = new SimulatedEngagementGenerator(publisher, settings);
+        var engagementSimulator = Substitute.For<IEngagementSimulator>();
         var breaker = CreateBreaker();
 
         var actor = _actorSystem.ActorOf(Props.Create(() =>
@@ -192,22 +189,8 @@ public sealed class EmailSenderActorTests : IAsyncLifetime
             Arg.Is<EmailSentEvent>(e => e.CampaignId == msg.CampaignId && e.ContactId == msg.Contact.Id),
             Arg.Any<CancellationToken>());
 
-        await publisher.Received().PublishAnalyticsEventAsync(
-            Arg.Is<AnalyticsEventIngested>(e =>
-                e.CampaignId == msg.CampaignId &&
-                e.ContactId == msg.Contact.Id &&
-                e.EventType == AnalyticsEventType.EmailOpened &&
-                e.UserAgent == "Simulated/InboxHeroLoadTest"),
-            Arg.Any<CancellationToken>());
-
-        await publisher.Received().PublishAnalyticsEventAsync(
-            Arg.Is<AnalyticsEventIngested>(e =>
-                e.CampaignId == msg.CampaignId &&
-                e.ContactId == msg.Contact.Id &&
-                e.EventType == AnalyticsEventType.LinkClicked &&
-                e.LinkId == link.LinkId &&
-                e.Url == link.OriginalUrl &&
-                e.UserAgent == "Simulated/InboxHeroLoadTest"),
+        await engagementSimulator.Received(1).SimulateEngagementAsync(
+            Arg.Is<SendEmail>(m => m.CampaignId == msg.CampaignId && m.Contact.Id == msg.Contact.Id),
             Arg.Any<CancellationToken>());
     }
 }

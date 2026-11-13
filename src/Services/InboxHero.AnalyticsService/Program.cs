@@ -4,7 +4,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-builder.AddRedisClient("redis");
+builder.AddRedisDistributedCache(ResourceNames.Redis);
+builder.Services.AddHybridCache();
 
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
@@ -20,7 +21,12 @@ builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, config =>
     config.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
 });
 
-builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
+{
+    settings.Config.LingerMs = 5;
+    settings.Config.BatchNumMessages = 1000;
+    settings.Config.CompressionType = CompressionType.Lz4;
+});
 
 builder.Services.AddDbContextPool<AnalyticsDbContext>(options =>
 {
@@ -46,16 +52,12 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton<TrackingUrlSigner>();
+builder.Services.AddSingleton<ITrackingMetadataCache, TrackingMetadataCache>();
+builder.Services.AddSingleton<ITrackingEventPublisher, KafkaTrackingEventPublisher>();
 builder.Services.AddEndpoints(typeof(IAnalyticsServiceApiMarker));
 builder.Services.AddGrpc();
 
 builder.Services.AddHostedService<MaterializedViewRefreshService>();
-
-builder.Services.AddHostedService(sp =>
-    ActivatorUtilities.CreateInstance<NpgsqlOutboxProcessor<AnalyticsDbContext>>(
-        sp, TopicNames.AnalyticsEvents));
-
-builder.Services.AddHostedService<SqlOutboxCleaner<AnalyticsDbContext>>();
 
 var kafkaConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka)!;
 
@@ -92,6 +94,7 @@ app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.EngagementGrpcService>();
+app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.TrackingSimulationGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {

@@ -18,26 +18,6 @@ public sealed class KafkaEmailEventPublisher(IProducer<string, string> producer)
     public Task PublishCampaignCompletedAsync(CampaignEmailsCompletedEvent evt, CancellationToken ct = default) =>
         PublishAsync(TopicNames.EmailEvents, evt.CampaignId, evt.TenantId, evt, ct);
 
-    public async Task PublishAnalyticsEventAsync(AnalyticsEventIngested evt, CancellationToken ct = default)
-    {
-        var envelope = new OutboxEnvelope
-        {
-            Id = Guid.CreateVersion7().ToString(),
-            Type = nameof(AnalyticsEventIngested),
-            Payload = JsonSerializer.Serialize(evt, JsonOptions),
-            TenantId = evt.TenantId,
-            OccurredOn = DateTime.UtcNow,
-        };
-
-        var message = new Message<string, string>
-        {
-            Key = evt.CampaignId.ToString(),
-            Value = JsonSerializer.Serialize(envelope, JsonOptions),
-        };
-
-        await producer.ProduceAsync(TopicNames.AnalyticsEvents, message, ct);
-    }
-
     private async Task PublishAsync<T>(string topic, Guid campaignId, Guid tenantId, T evt, CancellationToken ct)
         where T : class
     {

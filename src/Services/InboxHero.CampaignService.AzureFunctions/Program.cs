@@ -3,6 +3,7 @@ using InboxHero.Shared.Aspire;
 
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Builder;
+using Microsoft.Azure.Functions.Worker.OpenTelemetry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -12,9 +13,8 @@ builder.AddServiceDefaults();
 
 builder.ConfigureFunctionsWebApplication();
 
-builder.Services
-    .AddApplicationInsightsTelemetryWorkerService()
-    .ConfigureFunctionsApplicationInsights();
+builder.Services.AddOpenTelemetry()
+    .UseFunctionsWorkerDefaults();
 
 builder.Services.AddGrpcClient<ListCampaignsService.ListCampaignsServiceClient>(client =>
     client.Address = new Uri($"https://{ResourceNames.Services.CampaignService}"));

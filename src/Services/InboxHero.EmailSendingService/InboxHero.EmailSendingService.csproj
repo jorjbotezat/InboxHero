@@ -8,9 +8,16 @@
     <PackageReference Include="Microsoft.FeatureManagement.AspNetCore" />
     <PackageReference Include="Aspire.StackExchange.Redis" />
     <PackageReference Include="Fluid.Core" />
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Net.ClientFactory" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="All" />
     <PackageReference Include="MailKit" />
     <PackageReference Include="MediatR" />
     <PackageReference Include="MimeKit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="..\InboxHero.AnalyticsService\Grpc\Protos\tracking.proto" GrpcServices="Client" Link="Grpc\Protos\tracking.proto" />
   </ItemGroup>
 
   <ItemGroup>

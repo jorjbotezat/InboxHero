@@ -19,9 +19,4 @@ public interface IEmailEventPublisher
     /// once all contacts in the campaign have been processed.
     /// </summary>
     Task PublishCampaignCompletedAsync(CampaignEmailsCompletedEvent evt, CancellationToken ct = default);
-
-    /// <summary>
-    /// Publishes an <see cref="AnalyticsEventIngested"/> to the <c>analytics-events</c> Kafka topic.
-    /// </summary>
-    Task PublishAnalyticsEventAsync(AnalyticsEventIngested evt, CancellationToken ct = default);
 }

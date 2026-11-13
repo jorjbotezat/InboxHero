@@ -1,4 +1,5 @@
-﻿using InboxHero.Shared.Contracts.Contacts;
+﻿using InboxHero.AnalyticsService.Infrastructure;
+using InboxHero.Shared.Contracts.Contacts;
 using InboxHero.Shared.Contracts.Segments;
 
 namespace InboxHero.AnalyticsService.EventHandlers;
@@ -6,6 +7,7 @@ namespace InboxHero.AnalyticsService.EventHandlers;
 public sealed class CampaignStartedDomainEventHandler(
     AnalyticsDbContext db,
     IConnectionMultiplexer redis,
+    ITrackingMetadataCache trackingCache,
     ILogger<CampaignStartedDomainEventHandler> logger)
     : IRequestHandler<CampaignStartedDomainEvent>
 {
@@ -17,6 +19,9 @@ public sealed class CampaignStartedDomainEventHandler(
 
     public async Task Handle(CampaignStartedDomainEvent request, CancellationToken cancellationToken)
     {
+        // Pre-warm HybridCache with Campaign -> TenantId immediately
+        await trackingCache.SetCampaignTenantIdAsync(request.Id, request.TenantId, cancellationToken);
+
         // Idempotency: skip if snapshot already exists (Kafka redeliver guard)
         var alreadyProcessed = await db.CampaignSnapshots
             .AnyAsync(s => s.CampaignId == request.Id && s.TenantId == request.TenantId, cancellationToken);
@@ -34,7 +39,14 @@ public sealed class CampaignStartedDomainEventHandler(
         // Persist links and snapshot first — independent of the bulk recipient import.
         // Previously SaveChangesAsync was called only after PersistRecipientsAsync; if the
         // binary COPY threw, neither links nor snapshot were ever committed.
-        await PersistLinksAsync(request);
+        var campaignLinks = await PersistLinksAsync(request);
+
+        foreach (var link in campaignLinks)
+        {
+            await trackingCache.SetLinkInfoAsync(
+                new CachedLinkInfo(link.Id, link.CampaignId, link.TenantId, link.OriginalUrl),
+                cancellationToken);
+        }
 
         var snapshot = await BuildSnapshotAsync(request, now);
         db.CampaignSnapshots.Add(snapshot);
@@ -64,7 +76,7 @@ public sealed class CampaignStartedDomainEventHandler(
         return value.HasValue ? JsonSerializer.Deserialize<T>(value.ToString(), JsonOptions) : default;
     }
 
-    private async Task PersistLinksAsync(
+    private async Task<List<CampaignLink>> PersistLinksAsync(
         CampaignStartedDomainEvent request)
     {
         var linksJson = await _redisDb.StringGetAsync(request.CacheLinksKey);
@@ -74,7 +86,7 @@ public sealed class CampaignStartedDomainEventHandler(
             logger.LogWarning(
                 "No links data in Redis for CampaignId={CampaignId} (key={Key})",
                 request.Id, request.CacheLinksKey);
-            return;
+            return [];
         }
 
         var linkSnapshots = JsonSerializer.Deserialize<List<LinkSnapshot>>(linksJson.ToString(), JsonOptions) ?? [];
@@ -84,7 +96,7 @@ public sealed class CampaignStartedDomainEventHandler(
             logger.LogInformation(
                 "Template has no extracted links for CampaignId={CampaignId}",
                 request.Id);
-            return;
+            return [];
         }
 
         var campaignLinks = linkSnapshots
@@ -95,6 +107,8 @@ public sealed class CampaignStartedDomainEventHandler(
         logger.LogInformation(
             "Queued {Count} campaign links for CampaignId={CampaignId}",
             campaignLinks.Count, request.Id);
+
+        return campaignLinks;
     }
 
     private async Task<CampaignSnapshot> BuildSnapshotAsync(

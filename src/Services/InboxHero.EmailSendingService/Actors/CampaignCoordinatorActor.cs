@@ -1,3 +1,4 @@
+using InboxHero.AnalyticsService.Grpc;
 using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.FeatureManagement;
@@ -16,6 +17,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
     private readonly Akka.Pattern.CircuitBreaker _circuitBreaker;
     private readonly IEmailSmtpClientFactory _defaultSmtpClientFactory;
     private readonly IConfigurationRefresherProvider? _refresherProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILoggingAdapter _log;
 
     private EmailSendingSettings _settings;
@@ -93,6 +95,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         _smtpOptions = smtpOptions;
         _circuitBreaker = circuitBreaker;
         _defaultSmtpClientFactory = defaultSmtpClientFactory;
+        _serviceProvider = serviceProvider;
         _refresherProvider = serviceProvider.GetService<IConfigurationRefresherProvider>();
         _settings = optionsMonitor.CurrentValue;
 
@@ -226,8 +229,11 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
             ? new SimulatedEmailSmtpClientFactory(_settings.Simulation)
             : _defaultSmtpClientFactory;
 
-        IEngagementSimulator? engagementSimulator = data.SimulateEngagement
-            ? new SimulatedEngagementGenerator(_eventPublisher, _settings.Simulation)
+        var trackingClient = _serviceProvider.GetService<TrackingSimulation.TrackingSimulationClient>();
+        var signer = _serviceProvider.GetService<TrackingUrlSigner>();
+
+        IEngagementSimulator? engagementSimulator = data.SimulateEngagement && trackingClient is not null && signer is not null
+            ? new SimulatedEngagementGenerator(trackingClient, signer, _settings.Simulation)
             : null;
 
         _emailSenderPool = Context.ActorOf(

@@ -1,4 +1,9 @@
-﻿namespace InboxHero.AnalyticsService.Features.Links.TrackClick;
+﻿using InboxHero.AnalyticsService.Infrastructure;
+using InboxHero.Shared.Contracts.Analytics;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+
+namespace InboxHero.AnalyticsService.Features.Links.TrackClick;
 
 public sealed class TrackClickEndpoint : IEndpoint
 {
@@ -13,9 +18,10 @@ public sealed class TrackClickEndpoint : IEndpoint
                 [FromQuery(Name = "ctid")] Guid contactId,
                 [FromQuery(Name = "sig")] string? sig,
                 HttpContext httpContext,
-                AnalyticsDbContext db,
+                ITrackingMetadataCache trackingCache,
+                ITrackingEventPublisher trackingPublisher,
                 TrackingUrlSigner signer) =>
-                await HandleAsync(linkId, campaignId, contactId, sig, httpContext, db, signer))
+                await HandleAsync(linkId, campaignId, contactId, sig, httpContext, trackingCache, trackingPublisher, signer))
             .AllowAnonymous()
             .Produces(StatusCodes.Status302Found)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -23,7 +29,7 @@ public sealed class TrackClickEndpoint : IEndpoint
             .WithTags("Tracking")
             .WithName(nameof(TrackClickEndpoint))
             .WithSummary("Track link click")
-            .WithDescription("Logs a link-click event via the outbox and redirects the recipient to the original URL");
+            .WithDescription("Logs a link-click event via Kafka stream and redirects the recipient to the original URL without database overhead");
     }
 
     private static async Task<Results<RedirectHttpResult, NotFound, BadRequest>> HandleAsync(
@@ -32,7 +38,8 @@ public sealed class TrackClickEndpoint : IEndpoint
         Guid contactId,
         string? sig,
         HttpContext httpContext,
-        AnalyticsDbContext db,
+        ITrackingMetadataCache trackingCache,
+        ITrackingEventPublisher trackingPublisher,
         TrackingUrlSigner signer)
     {
         // Always reject when signature is absent — no anonymous click tracking allowed.
@@ -42,17 +49,17 @@ public sealed class TrackClickEndpoint : IEndpoint
             return TypedResults.BadRequest();
         }
 
-        var link = await db.CampaignLinks
-            .Where(l => l.Id == linkId)
-            .FirstOrDefaultAsync();
+        var ct = httpContext.RequestAborted;
+        var link = await trackingCache.GetLinkInfoAsync(linkId, ct);
 
-        if (link is null)
+        // Link must exist and match the campaign specified in the query
+        if (link is null || link.CampaignId != campaignId)
         {
             return TypedResults.NotFound();
         }
 
         var eventPayload = new AnalyticsEventIngested(
-            Id: $"{campaignId}-{contactId}-LinkClicked-{linkId}-{DateTimeOffset.UtcNow.Ticks}",
+            Id: $"{campaignId}-{contactId}-LinkClicked-{linkId}-{Guid.CreateVersion7():N}",
             EventType: AnalyticsEventType.LinkClicked,
             CampaignId: campaignId,
             ContactId: contactId,
@@ -63,18 +70,8 @@ public sealed class TrackClickEndpoint : IEndpoint
             UserAgent: httpContext.Request.Headers.UserAgent.ToString(),
             IpHash: IpHashHelper.Compute(httpContext.Connection.RemoteIpAddress?.ToString(), signer.IpHashKey));
 
-        db.OutboxMessages.Add(new OutboxMessage
-        {
-            Id = eventPayload.Id,
-            Type = nameof(AnalyticsEventIngested),
-            Payload = JsonSerializer.Serialize(eventPayload),
-            TenantId = link.TenantId,
-            OccurredOn = DateTime.UtcNow
-        });
-
-        await db.SaveChangesAsync();
+        await trackingPublisher.EnqueueEventAsync(eventPayload, ct);
 
         return TypedResults.Redirect(link.OriginalUrl, permanent: false);
     }
 }
-

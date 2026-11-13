@@ -1,4 +1,9 @@
-﻿namespace InboxHero.AnalyticsService.Features.Opens.TrackOpen;
+﻿using InboxHero.AnalyticsService.Infrastructure;
+using InboxHero.Shared.Contracts.Analytics;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+
+namespace InboxHero.AnalyticsService.Features.Opens.TrackOpen;
 
 public sealed class TrackOpenEndpoint : IEndpoint
 {
@@ -16,16 +21,17 @@ public sealed class TrackOpenEndpoint : IEndpoint
                 Guid contactId,
                 [FromQuery(Name = "sig")] string? sig,
                 HttpContext httpContext,
-                AnalyticsDbContext db,
+                ITrackingMetadataCache trackingCache,
+                ITrackingEventPublisher trackingPublisher,
                 TrackingUrlSigner signer,
                 ILogger<TrackOpenEndpoint> logger) =>
-                await HandleAsync(campaignId, contactId, sig, httpContext, db, signer, logger))
+                await HandleAsync(campaignId, contactId, sig, httpContext, trackingCache, trackingPublisher, signer, logger))
             .AllowAnonymous()
             .Produces(StatusCodes.Status200OK)
             .WithTags("Tracking")
             .WithName(nameof(TrackOpenEndpoint))
             .WithSummary("Track email open")
-            .WithDescription("Logs an email-open event via the outbox when the tracking pixel is loaded and returns a 1×1 transparent GIF");
+            .WithDescription("Logs an email-open event via Kafka stream and returns a 1×1 transparent GIF without database overhead");
     }
 
     private static async Task<FileContentHttpResult> HandleAsync(
@@ -33,7 +39,8 @@ public sealed class TrackOpenEndpoint : IEndpoint
         Guid contactId,
         string? sig,
         HttpContext httpContext,
-        AnalyticsDbContext db,
+        ITrackingMetadataCache trackingCache,
+        ITrackingEventPublisher trackingPublisher,
         TrackingUrlSigner signer,
         ILogger<TrackOpenEndpoint> logger)
     {
@@ -53,21 +60,19 @@ public sealed class TrackOpenEndpoint : IEndpoint
             return TypedResults.File(TrackingPixel, "image/gif");
         }
 
-        var tenantId = await db.CampaignSnapshots
-            .Where(s => s.CampaignId == campaignId)
-            .Select(s => s.TenantId)
-            .FirstOrDefaultAsync();
+        var ct = httpContext.RequestAborted;
+        var tenantId = await trackingCache.GetCampaignTenantIdAsync(campaignId, ct);
 
         if (tenantId == Guid.Empty)
         {
             logger.LogWarning(
-                "Campaign snapshot not found for open event — skipping outbox write. CampaignId={CampaignId}",
+                "Campaign snapshot not found for open event — skipping event publish. CampaignId={CampaignId}",
                 campaignId);
             return TypedResults.File(TrackingPixel, "image/gif");
         }
 
         var eventPayload = new AnalyticsEventIngested(
-            Id: $"{campaignId}-{contactId}-EmailOpened-{DateTimeOffset.UtcNow.Ticks}",
+            Id: $"{campaignId}-{contactId}-EmailOpened-{Guid.CreateVersion7():N}",
             EventType: AnalyticsEventType.EmailOpened,
             CampaignId: campaignId,
             ContactId: contactId,
@@ -78,18 +83,8 @@ public sealed class TrackOpenEndpoint : IEndpoint
             UserAgent: httpContext.Request.Headers.UserAgent.ToString(),
             IpHash: IpHashHelper.Compute(httpContext.Connection.RemoteIpAddress?.ToString(), signer.IpHashKey));
 
-        db.OutboxMessages.Add(new OutboxMessage
-        {
-            Id = eventPayload.Id,
-            Type = nameof(AnalyticsEventIngested),
-            Payload = JsonSerializer.Serialize(eventPayload),
-            TenantId = tenantId,
-            OccurredOn = DateTime.UtcNow
-        });
-
-        await db.SaveChangesAsync();
+        await trackingPublisher.EnqueueEventAsync(eventPayload, ct);
 
         return TypedResults.File(TrackingPixel, "image/gif");
     }
 }
-

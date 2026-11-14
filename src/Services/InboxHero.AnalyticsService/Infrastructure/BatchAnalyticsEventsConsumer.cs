@@ -14,7 +14,8 @@ public sealed class BatchAnalyticsEventsConsumer(
     IServiceScopeFactory scopeFactory,
     ILogger<BatchAnalyticsEventsConsumer> logger,
     IProducer<string, string>? dlqProducer = null,
-    IConsumer<string, string>? consumer = null) : BackgroundService
+    IConsumer<string, string>? consumer = null,
+    ICampaignMetricsBroadcaster? broadcaster = null) : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -26,6 +27,7 @@ public sealed class BatchAnalyticsEventsConsumer(
     private readonly ILogger<BatchAnalyticsEventsConsumer> _logger = logger;
     private readonly IProducer<string, string>? _dlqProducer = dlqProducer;
     private readonly IConsumer<string, string>? _injectedConsumer = consumer;
+    private readonly ICampaignMetricsBroadcaster? _broadcaster = broadcaster;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -103,10 +105,11 @@ public sealed class BatchAnalyticsEventsConsumer(
         CancellationToken ct)
     {
         var rows = new Dictionary<string, AnalyticsRow>();
+        var completedCampaigns = new HashSet<(Guid TenantId, Guid CampaignId)>();
 
         foreach (var cr in batch)
         {
-            var row = TryExtractRow(cr);
+            var row = TryExtractRow(cr, completedCampaigns);
             if (row is not null)
             {
                 rows[row.Id] = row; // Deduplicate by Id within batch
@@ -119,9 +122,29 @@ public sealed class BatchAnalyticsEventsConsumer(
         }
 
         CommitBatchOffsets(consumer, batch);
+
+        if (_broadcaster is not null)
+        {
+            var updatedCampaigns = rows.Values
+                .Select(r => (r.TenantId, r.CampaignId))
+                .Distinct();
+
+            foreach (var (tenantId, campaignId) in updatedCampaigns)
+            {
+                var isCompleted = completedCampaigns.Contains((tenantId, campaignId));
+                _broadcaster.MarkDirty(tenantId, campaignId, isCompleted);
+            }
+
+            foreach (var (tenantId, campaignId) in completedCampaigns)
+            {
+                _broadcaster.MarkDirty(tenantId, campaignId, isCompleted: true);
+            }
+        }
     }
 
-    private AnalyticsRow? TryExtractRow(ConsumeResult<string, string> cr)
+    private AnalyticsRow? TryExtractRow(
+        ConsumeResult<string, string> cr,
+        HashSet<(Guid TenantId, Guid CampaignId)>? completedCampaigns = null)
     {
         var raw = cr.Message?.Value;
         if (string.IsNullOrWhiteSpace(raw))
@@ -189,6 +212,16 @@ public sealed class BatchAnalyticsEventsConsumer(
                             ingested.Url,
                             ingested.UserAgent,
                             ingested.IpHash);
+                    }
+                    break;
+                }
+
+                case nameof(CampaignEmailsCompletedEvent):
+                {
+                    var completed = JsonSerializer.Deserialize<CampaignEmailsCompletedEvent>(envelope.Payload, JsonOptions);
+                    if (completed is not null && completedCampaigns is not null)
+                    {
+                        completedCampaigns.Add((completed.TenantId, completed.CampaignId));
                     }
                     break;
                 }

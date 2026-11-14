@@ -5,10 +5,10 @@ public sealed record GetCampaignRecipientsQuery(
     Guid TenantId,
     int Page = 1,
     int PageSize = 10,
-    string? Filter = null) : IRequest<PaginatedResult<CampaignRecipientEngagementDto>>;
+    string? Filter = null) : IRequest<PaginatedResult<CampaignRecipientEngagementResponse>>;
 
 public sealed class GetCampaignRecipientsQueryHandler(
-    AnalyticsDbContext db) : IRequestHandler<GetCampaignRecipientsQuery, PaginatedResult<CampaignRecipientEngagementDto>>
+    AnalyticsDbContext db) : IRequestHandler<GetCampaignRecipientsQuery, PaginatedResult<CampaignRecipientEngagementResponse>>
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -16,7 +16,7 @@ public sealed class GetCampaignRecipientsQueryHandler(
         Converters = { new JsonStringEnumConverter() }
     };
 
-    public async Task<PaginatedResult<CampaignRecipientEngagementDto>> Handle(
+    public async Task<PaginatedResult<CampaignRecipientEngagementResponse>> Handle(
         GetCampaignRecipientsQuery request,
         CancellationToken cancellationToken)
     {
@@ -58,7 +58,7 @@ public sealed class GetCampaignRecipientsQueryHandler(
         var totalCount = await recipientsQuery.LongCountAsync(cancellationToken);
         if (totalCount == 0)
         {
-            return PaginatedResult<CampaignRecipientEngagementDto>.Empty(page, pageSize);
+            return PaginatedResult<CampaignRecipientEngagementResponse>.Empty(page, pageSize);
         }
 
         var pageRecipients = await recipientsQuery
@@ -82,7 +82,7 @@ public sealed class GetCampaignRecipientsQueryHandler(
             .GroupBy(e => e.ContactId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        List<CampaignRecipientEngagementDto> items = [with(capacity: pageRecipients.Count)];
+        List<CampaignRecipientEngagementResponse> items = [with(capacity: pageRecipients.Count)];
 
         foreach (var recipient in pageRecipients)
         {
@@ -138,7 +138,7 @@ public sealed class GetCampaignRecipientsQueryHandler(
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            items.Add(new CampaignRecipientEngagementDto(
+            items.Add(new CampaignRecipientEngagementResponse(
                 ContactId: recipient.ContactId,
                 Email: contact?.Email ?? string.Empty,
                 FirstName: contact?.FirstName,
@@ -154,6 +154,6 @@ public sealed class GetCampaignRecipientsQueryHandler(
                 ClickedUrls: clickedUrls));
         }
 
-        return PaginatedResult<CampaignRecipientEngagementDto>.Create(items, page, pageSize, totalCount);
+        return PaginatedResult<CampaignRecipientEngagementResponse>.Create(items, page, pageSize, totalCount);
     }
 }

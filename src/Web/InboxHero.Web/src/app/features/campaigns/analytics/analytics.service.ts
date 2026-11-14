@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { PaginatedResult } from '../../../core/models/paginated-result.model';
+import { AuthService } from '../../../core/auth/auth.service';
+import { environment } from '../../../../environments/environment';
 
 export interface CampaignSummary {
   campaignId: string;
@@ -19,6 +21,20 @@ export interface LinkSummary {
   originalUrl: string;
   totalClicks: number;
   uniqueClicks: number;
+}
+
+export interface CampaignLiveMetrics {
+  campaignId: string;
+  tenantId: string;
+  emailsSent: number;
+  emailsFailed: number;
+  emailsOpened: number;
+  uniqueOpens: number;
+  totalClicks: number;
+  uniqueClicks: number;
+  isCompleted: boolean;
+  timestamp: string;
+  links: LinkSummary[];
 }
 
 export interface CampaignSnapshot {
@@ -82,6 +98,7 @@ export interface ContactCampaignEngagement {
 @Injectable({ providedIn: 'root' })
 export class CampaignAnalyticsService {
   private http = inject(HttpClient);
+  private authService = inject(AuthService);
   private readonly baseUrl = '/analytics/campaigns';
 
   getCampaignSummary(campaignId: string): Observable<CampaignSummary> {
@@ -94,6 +111,93 @@ export class CampaignAnalyticsService {
 
   getCampaignSnapshot(campaignId: string): Observable<CampaignSnapshot> {
     return this.http.get<CampaignSnapshot>(`${this.baseUrl}/${campaignId}/snapshot`);
+  }
+
+  streamCampaignMetrics(campaignId: string): Observable<CampaignLiveMetrics> {
+    return this.createSseStream<CampaignLiveMetrics>(`${this.baseUrl}/${campaignId}/stream`);
+  }
+
+  streamTenantCampaignMetrics(): Observable<CampaignLiveMetrics> {
+    return this.createSseStream<CampaignLiveMetrics>(`${this.baseUrl}/stream`);
+  }
+
+  private createSseStream<T>(relativeUrl: string): Observable<T> {
+    return new Observable<T>(subscriber => {
+      const controller = new AbortController();
+      const headers: Record<string, string> = {
+        Accept: 'text/event-stream'
+      };
+      const token = this.authService.getAccessToken();
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      const tenantId = this.authService.currentTenantId();
+      if (tenantId) {
+        headers['X-Tenant-Id'] = tenantId;
+      }
+
+      const fullUrl = `${environment.apiUrl}${relativeUrl}`;
+
+      (async () => {
+        while (!controller.signal.aborted && !subscriber.closed) {
+          try {
+            const response = await fetch(fullUrl, {
+              method: 'GET',
+              headers,
+              signal: controller.signal
+            });
+
+            if (!response.ok || !response.body) {
+              if (response.status === 404) {
+                subscriber.complete();
+                return;
+              }
+              throw new Error(`SSE stream failed: ${response.status} ${response.statusText}`);
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+
+            while (!subscriber.closed && !controller.signal.aborted) {
+              const { done, value } = await reader.read();
+              if (done) {
+                break;
+              }
+
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop() ?? '';
+
+              for (const line of lines) {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('data:')) {
+                  const jsonStr = trimmed.substring(5).trim();
+                  if (jsonStr) {
+                    try {
+                      const data = JSON.parse(jsonStr) as T;
+                      subscriber.next(data);
+                    } catch {
+                      // Ignore keep-alives or non-JSON payloads
+                    }
+                  }
+                }
+              }
+            }
+          } catch (err: any) {
+            if (err.name === 'AbortError' || controller.signal.aborted || subscriber.closed) {
+              break;
+            }
+            // Wait 2s before auto-reconnecting
+            await new Promise(resolve => setTimeout(resolve, 2000));
+          }
+        }
+      })();
+
+      return () => {
+        controller.abort();
+      };
+    });
   }
 
   getCampaignRecipients(

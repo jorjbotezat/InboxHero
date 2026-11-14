@@ -39,5 +39,6 @@ public sealed class AnalyticsEventEntityTypeConfiguration : IEntityTypeConfigura
         builder.HasIndex(e => new { e.TenantId, e.ContactId });
         builder.HasIndex(e => new { e.CampaignId, e.EventType });
         builder.HasIndex(e => new { e.CampaignId, e.ContactId, e.EventType });
+        builder.HasIndex(e => new { e.CampaignId, e.LinkId, e.EventType });
     }
 }

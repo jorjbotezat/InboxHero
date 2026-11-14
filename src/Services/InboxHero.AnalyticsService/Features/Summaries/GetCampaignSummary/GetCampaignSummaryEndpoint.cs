@@ -7,7 +7,7 @@ public sealed class GetCampaignSummaryEndpoint : IEndpoint
         app.MapGet("/analytics/campaigns/{campaignId:guid}",
             async (Guid campaignId, ISender sender, ITenantContext tenantContext, HttpContext httpContext, CancellationToken cancellationToken) =>
                 await HandleAsync(campaignId, sender, tenantContext, httpContext, cancellationToken))
-            .Produces<CampaignSummaryDto>(StatusCodes.Status200OK)
+            .Produces<CampaignSummaryResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequireAuthorization(InboxHeroPolicies.RequiresAnalystOrTenantOwner)
             .WithTags("Analytics")
@@ -16,7 +16,7 @@ public sealed class GetCampaignSummaryEndpoint : IEndpoint
             .WithDescription("Returns aggregated send/open/click statistics for a campaign from precomputed materialized views");
     }
 
-    private static async Task<Results<Ok<CampaignSummaryDto>, NotFound>> HandleAsync(
+    private static async Task<Results<Ok<CampaignSummaryResponse>, NotFound>> HandleAsync(
         Guid campaignId,
         ISender sender,
         ITenantContext tenantContext,
@@ -36,7 +36,7 @@ public sealed class GetCampaignSummaryEndpoint : IEndpoint
     }
 }
 
-public sealed record CampaignSummaryDto(
+public sealed record CampaignSummaryResponse(
     Guid CampaignId, Guid TenantId,
     long EmailsSent, long EmailsOpened, long UniqueOpens,
     long TotalClicks, long UniqueClicks);

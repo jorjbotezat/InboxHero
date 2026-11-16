@@ -1,4 +1,9 @@
+using Akka.Hosting;
+using InboxHero.ContactManagementApi.Infrastructure.Import;
+using InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
 using Microsoft.Azure.Cosmos;
+using Microsoft.Extensions.AI;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +26,42 @@ builder.Services.AddDbContextPool<ContactManagementDbContext>((sp, options) =>
     });
     options.AddInterceptors(sp.GetRequiredService<PublishDomainEventInterceptor>());
 });
+
+// PostgreSQL pgvector store for self-learning CSV column mappings
+var vectorDbConnectionString = builder.Configuration.GetConnectionString(ResourceNames.ContactImportVectorDb);
+var effectiveVectorConnectionString = !string.IsNullOrWhiteSpace(vectorDbConnectionString)
+    ? vectorDbConnectionString
+    : "Host=localhost;Database=contactvectors";
+var vectorDataSourceBuilder = new NpgsqlDataSourceBuilder(effectiveVectorConnectionString);
+vectorDataSourceBuilder.UseVector();
+var vectorDataSource = vectorDataSourceBuilder.Build();
+builder.Services.AddSingleton(vectorDataSource);
+
+builder.Services.AddDbContextPool<CsvColumnVectorDbContext>(options =>
+{
+    options.UseNpgsql(vectorDataSource, npgsqlOptions => npgsqlOptions.UseVector());
+});
+
+// Azure Table Storage for CSV import staging & job state
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString(ResourceNames.ContactImportTables)))
+{
+    builder.AddAzureTableServiceClient(ResourceNames.ContactImportTables);
+}
+else
+{
+    builder.Services.AddSingleton(_ => new Azure.Data.Tables.TableServiceClient("UseDevelopmentStorage=true"));
+}
+
+// Google Gemini AI (IChatClient + IEmbeddingGenerator) & CSV import pipeline services
+builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
+builder.Services.AddHttpClient<GeminiAiService>();
+builder.Services.AddSingleton<IChatClient>(sp => sp.GetRequiredService<GeminiAiService>());
+builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp => sp.GetRequiredService<GeminiAiService>());
+builder.Services.AddScoped<ICsvColumnAiMapper, CsvColumnAiMapper>();
+builder.Services.AddScoped<ICsvImportRowProcessor, CsvImportRowProcessor>();
+builder.Services.AddScoped<ICsvImportJobDispatcher, CsvImportJobDispatcher>();
+builder.Services.AddSingleton<ICsvImportProgressBroadcaster, CsvImportProgressBroadcaster>();
+builder.Services.AddHostedService<CsvImportCleanupWorker>();
 
 if (builder.Environment.IsDevelopment())
 {
@@ -67,17 +108,38 @@ builder.Services.AddSingleton(sp =>
     resolver.Register<ContactCreatedDomainEvent>();
     resolver.Register<ContactUpdatedDomainEvent>();
     resolver.Register<ContactDeletedDomainEvent>();
+    resolver.Register<ContactImportJobQueuedEvent>();
     return resolver;
 });
 
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
-// Register all IEventIndex implementationsin this assembly
+// Register all IEventIndex implementations in this assembly
 builder.Services.AddElasticsearchIndexes(typeof(IContactManagementApiMarker));
 
 // Use the shared Kafka indexer; get topic from config
 builder.Services.AddKafkaEventsHandler(TopicNames.ContactEvents);
+
+var kafkaConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
+if (!string.IsNullOrWhiteSpace(kafkaConnectionString))
+{
+    builder.Services.AddKafkaEventsHandler(
+        kafkaConnectionString,
+        groupId: "contact-import-events-consumer",
+        topicName: TopicNames.ContactImportEvents);
+}
+
+builder.Services.AddAkka("ContactImportSystem", akkaBuilder =>
+{
+    akkaBuilder.WithActors((system, registry, resolver) =>
+    {
+        var coordinator = system.ActorOf(
+            resolver.Props<ImportCoordinatorActor>(),
+            "import-coordinator");
+        registry.Register<ImportCoordinatorActor>(coordinator);
+    });
+});
 
 var app = builder.Build();
 
@@ -108,6 +170,17 @@ if (app.Environment.IsDevelopment())
     catch (Exception ex)
     {
         logger.LogError(ex, "An error occurred while ensuring Cosmos DB database and 'Contacts' container creation. Application might not function correctly.");
+    }
+
+    try
+    {
+        var vectorDbContext = scope.ServiceProvider.GetRequiredService<CsvColumnVectorDbContext>();
+        var embeddingGenerator = scope.ServiceProvider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
+        await CsvVectorSeedInitializer.EnsureInitializedAsync(vectorDbContext, embeddingGenerator, logger);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "An error occurred while ensuring PostgreSQL pgvector CSV column mappings database.");
     }
 }
 

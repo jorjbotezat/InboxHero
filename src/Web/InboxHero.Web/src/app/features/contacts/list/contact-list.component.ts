@@ -16,6 +16,7 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ContactFormDialogComponent } from '../form/contact-form-dialog.component';
 import { ContactSchemaDialogComponent } from '../schema-dialog/contact-schema-dialog.component';
+import { ContactCsvImportDialogComponent } from '../import-dialog/contact-csv-import-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
 
 @Component({
@@ -90,6 +91,20 @@ export class ContactListComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.notifications.success('Custom fields schema saved successfully');
+      }
+    });
+  }
+
+  openImportDialog(): void {
+    const dialogRef = this.dialog.open(ContactCsvImportDialogComponent, {
+      width: '920px',
+      maxWidth: '96vw'
+    });
+
+    dialogRef.afterClosed().subscribe(imported => {
+      if (imported) {
+        this.loadContacts();
+        this.notifications.success('CSV contact import finished');
       }
     });
   }

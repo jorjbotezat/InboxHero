@@ -1,0 +1,39 @@
+# InboxHero Workspace Rules
+
+## 1. Architecture Overview
+
+InboxHero is a distributed email-marketing platform orchestrated by **.NET Aspire** (`src/Aspire/InboxHero.AppHost/Program.cs`) targeting **.NET 11 (`net11.0`)** and **Angular 21**:
+
+- **`InboxHero.ApiGateway`** (`5000`/`5001`) — YARP reverse proxy + Scalar OpenAPI UI + Keycloak authentication.
+- **`InboxHero.ContactManagementApi`** (`5100`/`5101`) — Contacts & custom field schemas (Cosmos DB, Azure Table Storage for CSV import staging, PostgreSQL `pgvector` for learned column mappings, Akka.NET actors, Kafka, Elasticsearch).
+- **`InboxHero.SegmentationService`** (`5102`/`5103`) — Dynamic & static segments (Cosmos DB, Kafka, Elasticsearch).
+- **`InboxHero.EmailTemplateService`** (`5104`/`5105`) — Tenant email templates (SQL Server, Azure Blob Storage, Kafka).
+- **`InboxHero.AnalyticsService`** (`5106`/`5107`) — Campaign & contact analytics, PostgreSQL materialized views, SSE live metrics, and tracking endpoints (PostgreSQL, Kafka, Redis).
+- **`InboxHero.CampaignService`** (`5108`/`5109`) — Campaign lifecycle & scheduling (SQL Server, Kafka, Redis).
+- **`InboxHero.EmailSendingService`** (`5110`/`5111`) — Akka.NET actor-based email dispatch, Fluid rendering, and simulated/SMTP delivery (Akka.NET, Kafka, Redis, Azure App Configuration, Mailpit).
+- **`InboxHero.EngagementProjectionService`** (`5112`/`5113`) — Projects open/click events from Kafka into Elasticsearch indices.
+- **`InboxHero.TenantManagementService`** (`5114`/`5115`) — Tenants, invitations, and role management (SQL Server, Keycloak Admin API).
+- **`InboxHero.TemplateCatalogService`** (`5116`/`5117`) — Global starter email template catalog (PostgreSQL, Azure Blob Storage).
+- **`InboxHero.Web`** (`4200`) — Angular 21 standalone-component SPA using signals (`signal`, `computed`) and Angular Material.
+
+---
+
+## 2. Backend Vertical Slice & Code Conventions
+
+When creating or modifying endpoints and features in `src/Services/InboxHero.*` (see `.agents/skills/inboxhero-vertical-slice/SKILL.md` for full templates):
+
+1. **No `Dto` Suffix**: Never use the `Dto` suffix for request, response, or nested contract models. Always use `*Request`, `*Response`, and `*Item`.
+2. **Two-File Vertical Slice Layout**: Place each feature slice in `Features/<Area>/<ActionName>/` split across exactly two files:
+   - **`<ActionName>Endpoint.cs`**: Contains the `IEndpoint` class AND the `*Request`, `*Response`, and `*Item` records.
+   - **`<ActionName>Command.cs` (or `<ActionName>Query.cs`)**: Contains the MediatR `*Command` / `*Query` record AND its `*CommandHandler` / `*QueryHandler` class.
+3. **Separate Interface and Implementation Files**: Never place an `interface` (`I*`) and its implementing class in the same `.cs` file. Put each interface in its own `I<Name>.cs` file.
+4. **Concise Methods (~25 Lines Max)**: Keep methods short (~15–25 lines), single-purpose, with shallow nesting and early returns. Extract focused helper methods rather than writing long procedural methods.
+5. **JSON Source Generation**: Register any new `*Request`, `*Response`, `*Item`, enum, or event types in the service's `JsonSerializerContext` (`[JsonSerializable(typeof(...))]`).
+6. **C# & EF Core Style**:
+   - Place `using` directives outside namespace declarations (or in `GlobalUsings.cs`), use file-scoped namespaces, and use `sealed` on classes/records where appropriate.
+   - When querying EF Core Cosmos DB with `WithPartitionKey(...)`, pass the strongly-typed CLR value matching `HasPartitionKey` (e.g., `WithPartitionKey(tenantId)` as `Guid`, **never** `tenantId.ToString()`).
+7. **Outbox & Kafka**:
+   - Domain events added via `AddDomainEvent(...)` on `Entity` subclasses are persisted to `OutboxMessage` atomically by `PublishDomainEventInterceptor` during `SaveChangesAsync`.
+   - Consuming services register handled event types in `OutboxEventTypeResolver`.
+8. **Testing**:
+   - Use **xUnit** + **FluentAssertions** + **NSubstitute** (`Substitute.For<IInterface>()`).

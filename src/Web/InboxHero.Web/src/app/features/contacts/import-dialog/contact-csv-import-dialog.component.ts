@@ -444,12 +444,36 @@ export class ContactCsvImportDialogComponent {
   }
 
   private toSlug(header: string): string {
-    const cleaned = header
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '')
-      .replace(/^[0-9]+/, '');
-    return cleaned ? cleaned.substring(0, 64) : 'custom_field';
+    const normalized = this.collapseToUnderscores(header.trim().toLowerCase());
+    const trimmed = this.trimBoundaryUnderscoresAndLeadingDigits(normalized);
+    return trimmed ? trimmed.substring(0, 64) : 'custom_field';
+  }
+
+  private collapseToUnderscores(value: string): string {
+    let result = '';
+    let prevUnderscore = false;
+    for (const ch of value) {
+      const isAlphaNum = (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9');
+      if (isAlphaNum) {
+        result += ch;
+        prevUnderscore = false;
+      } else if (!prevUnderscore) {
+        result += '_';
+        prevUnderscore = true;
+      }
+    }
+    return result;
+  }
+
+  private trimBoundaryUnderscoresAndLeadingDigits(value: string): string {
+    let start = 0;
+    while (start < value.length && (value[start] === '_' || (value[start] >= '0' && value[start] <= '9'))) {
+      start++;
+    }
+    let end = value.length;
+    while (end > start && value[end - 1] === '_') {
+      end--;
+    }
+    return value.slice(start, end);
   }
 }

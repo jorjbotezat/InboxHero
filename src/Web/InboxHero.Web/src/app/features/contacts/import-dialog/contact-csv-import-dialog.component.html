@@ -43,10 +43,13 @@
       (dragleave)="onDragLeave($event)"
       (drop)="onDrop($event)"
       (click)="fileInput.click()">
+      <label for="csv-file-upload-input" class="sr-only">Select CSV file to import</label>
       <input
         #fileInput
+        id="csv-file-upload-input"
         type="file"
         accept=".csv,text/csv"
+        aria-label="Select CSV file to import"
         hidden
         (change)="onFileSelected($event)" />
       <mat-icon class="dropzone-icon">cloud_upload</mat-icon>

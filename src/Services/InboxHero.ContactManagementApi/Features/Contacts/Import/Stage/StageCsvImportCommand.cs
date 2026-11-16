@@ -77,7 +77,7 @@ public sealed class StageCsvImportCommandHandler(
         using var reader = new StreamReader(csvStream, leaveOpen: true);
         using var csv = CreateCsvReader(reader);
 
-        if (!await csv.ReadAsync() || !csv.ReadHeader())
+        if (!await csv.ReadAsync() || !csv.ReadHeader()) // NOSONAR - CsvHelper.CsvReader has no CancellationToken overload or ReadHeaderAsync
         {
             throw new BadRequestException("CSV file does not contain a header row.");
         }
@@ -89,7 +89,7 @@ public sealed class StageCsvImportCommandHandler(
 
         var rowNumber = 0;
         var batch = new List<CsvImportStagingEntity>(AzureTableBatchHelper.MaxBatchSize);
-        while (await csv.ReadAsync())
+        while (await csv.ReadAsync()) // NOSONAR - CsvHelper.CsvReader.ReadAsync has no CancellationToken overload
         {
             cancellationToken.ThrowIfCancellationRequested();
             var entity = BuildStagingEntity(tenantId, jobId, stagingPk, rowNumber + 1, csv, mappingByHeader);

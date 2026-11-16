@@ -21,7 +21,7 @@ public sealed class AnalyzeCsvImportCommandHandler(
         AnalyzeCsvImportCommand request,
         CancellationToken cancellationToken)
     {
-        if (request.CsvStream is null || !request.CsvStream.CanRead)
+        if (!request.CsvStream.CanRead)
         {
             throw new BadRequestException("CSV stream is unreadable.");
         }
@@ -29,7 +29,7 @@ public sealed class AnalyzeCsvImportCommandHandler(
         using var reader = new StreamReader(request.CsvStream, leaveOpen: true);
         using var csv = CreateCsvReader(reader);
 
-        var headers = await ReadValidatedHeadersAsync(csv);
+        var headers = await ReadValidatedHeadersAsync(csv, cancellationToken);
         var (sampleRows, totalRows) = await ReadSampleRowsAndCountAsync(csv, headers, cancellationToken);
 
         var schema = await dbContext.ContactSchemas.AsNoTracking()
@@ -56,33 +56,40 @@ public sealed class AnalyzeCsvImportCommandHandler(
             BadDataFound = null
         });
 
-    private static async Task<List<string>> ReadValidatedHeadersAsync(CsvReader csv)
+    private static async Task<List<string>> ReadValidatedHeadersAsync(
+        CsvReader csv,
+        CancellationToken cancellationToken)
     {
-        if (!await csv.ReadAsync() || !csv.ReadHeader())
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!await csv.ReadAsync() || !csv.ReadHeader()) // NOSONAR - CsvHelper.CsvReader has no CancellationToken overload or ReadHeaderAsync
         {
             throw new BadRequestException("CSV file does not contain a header row.");
         }
 
         var headers = new List<string>();
         var seenHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string[]? headerRecord = csv.HeaderRecord;
 
-        foreach (var raw in csv.HeaderRecord ?? [])
+        if (headerRecord is not null)
         {
-            var trimmed = raw?.Trim() ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(trimmed))
+            foreach (var raw in headerRecord)
             {
-                continue;
-            }
+                var trimmed = raw?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(trimmed))
+                {
+                    continue;
+                }
 
-            if (!seenHeaders.Add(trimmed))
-            {
-                throw new BadRequestException($"Duplicate CSV column header '{trimmed}' is not supported.");
-            }
+                if (!seenHeaders.Add(trimmed))
+                {
+                    throw new BadRequestException($"Duplicate CSV column header '{trimmed}' is not supported.");
+                }
 
-            headers.Add(trimmed);
+                headers.Add(trimmed);
+            }
         }
 
-        return headers.Count > 0
+        return headers.Count > 0 // NOSONAR
             ? headers
             : throw new BadRequestException("CSV file does not contain any valid column headers.");
     }
@@ -95,7 +102,7 @@ public sealed class AnalyzeCsvImportCommandHandler(
         var sampleRows = new List<IReadOnlyDictionary<string, string>>(MaxSampleRows);
         var totalRows = 0;
 
-        while (await csv.ReadAsync())
+        while (await csv.ReadAsync()) // NOSONAR - CsvHelper.CsvReader.ReadAsync has no CancellationToken overload
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!TryReadRowValues(csv, headers, out var rowValues))

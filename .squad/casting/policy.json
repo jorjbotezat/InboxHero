@@ -1,5 +1,0 @@
-{
-  "mode": "role-based",
-  "note": "InboxHero uses role-based agent names (Architect, Backend, etc.) instead of character-cast names. Casting is not used.",
-  "universes": []
-}

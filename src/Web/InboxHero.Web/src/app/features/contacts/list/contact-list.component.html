@@ -2,6 +2,10 @@
   <div class="page-header">
     <h1 class="page-title">Your Contacts</h1>
     <div class="header-actions">
+      <button mat-stroked-button color="primary" (click)="openImportDialog()">
+        <mat-icon>upload_file</mat-icon>
+        Import CSV
+      </button>
       <button mat-stroked-button color="primary" (click)="openSchemaDialog()">
         <mat-icon>tune</mat-icon>
         Custom Fields

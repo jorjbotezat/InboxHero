@@ -1,0 +1,393 @@
+<h2 mat-dialog-title class="import-dialog-title">
+  <mat-icon>upload_file</mat-icon>
+  <span>Import Contacts from CSV</span>
+</h2>
+
+<mat-dialog-content class="import-dialog-content">
+  <!-- Stepper Header -->
+  <div class="wizard-steps">
+    <div class="wizard-step" [class.active]="step() === 'upload'" [class.done]="step() !== 'upload'">
+      <span class="step-num">1</span>
+      <span>Upload CSV</span>
+    </div>
+    <div class="wizard-divider"></div>
+    <div class="wizard-step" [class.active]="step() === 'mapping'" [class.done]="step() === 'progress' || step() === 'conflicts' || step() === 'summary'">
+      <span class="step-num">2</span>
+      <span>AI Column Mapping</span>
+    </div>
+    <div class="wizard-divider"></div>
+    <div class="wizard-step" [class.active]="step() === 'progress'" [class.done]="step() === 'conflicts' || step() === 'summary'">
+      <span class="step-num">3</span>
+      <span>Live Import</span>
+    </div>
+    <div class="wizard-divider"></div>
+    <div class="wizard-step" [class.active]="step() === 'conflicts' || step() === 'summary'" [class.done]="step() === 'summary'">
+      <span class="step-num">4</span>
+      <span>Review &amp; Finish</span>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="error-banner">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- STEP 1: UPLOAD -->
+  @if (step() === 'upload') {
+    <div
+      class="dropzone"
+      [class.drag-over]="isDragOver()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="fileInput.click()">
+      <label for="csv-file-upload-input" class="sr-only">Select CSV file to import</label>
+      <input
+        #fileInput
+        id="csv-file-upload-input"
+        type="file"
+        accept=".csv,text/csv"
+        aria-label="Select CSV file to import"
+        hidden
+        (change)="onFileSelected($event)" />
+      <mat-icon class="dropzone-icon">cloud_upload</mat-icon>
+      @if (selectedFile(); as file) {
+        <div class="selected-file-pill">
+          <mat-icon>description</mat-icon>
+          <span>{{ file.name }}</span>
+          <span class="file-size">({{ (file.size / 1024).toFixed(1) }} KB)</span>
+        </div>
+        <p class="dropzone-hint">Click or drop another CSV file to replace</p>
+      } @else {
+        <h3>Drag &amp; drop your CSV file here</h3>
+        <p class="dropzone-hint">or click to browse from your computer (.csv up to thousands of contacts)</p>
+      }
+    </div>
+
+    @if (isAnalyzing()) {
+      <div class="inline-status">
+        <mat-spinner diameter="24"></mat-spinner>
+        <span>Analyzing headers and sample rows with pgvector &amp; Gemini AI...</span>
+      </div>
+    }
+  }
+
+  <!-- STEP 2: AI COLUMN MAPPING & DUPLICATE STRATEGY -->
+  @if (step() === 'mapping' && analysis(); as info) {
+    <div class="analysis-summary-bar">
+      <span><strong>File:</strong> {{ info.fileName }}</span>
+      <span><strong>Rows Detected:</strong> {{ info.totalRows }}</span>
+      <span><strong>Columns:</strong> {{ info.headers.length }}</span>
+    </div>
+
+    @if (!hasEmailMapping()) {
+      <div class="warning-banner">
+        <mat-icon>warning_amber</mat-icon>
+        <span>Please map at least one column to <strong>Email (Required)</strong> before starting the import.</span>
+      </div>
+    }
+
+    <div class="mapping-table-wrapper">
+      <table class="mapping-table">
+        <thead>
+          <tr>
+            <th>CSV Column</th>
+            <th>Sample Value</th>
+            <th>AI Confidence</th>
+            <th>Target Contact Field</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (mapping of mappings(); track mapping.csvHeader; let i = $index) {
+            <tr>
+              <td class="col-header">{{ mapping.csvHeader }}</td>
+              <td class="col-sample">{{ mapping.sampleValue || '—' }}</td>
+              <td>
+                <span
+                  class="confidence-badge"
+                  [class]="getConfidenceBadgeClass(mapping.confidence)"
+                  [matTooltip]="mapping.reasoning || ''">
+                  {{ formatConfidence(mapping.confidence) }}
+                </span>
+              </td>
+              <td class="col-target">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="target-select">
+                  <mat-select
+                    [value]="getSelectValue(mapping)"
+                    (selectionChange)="onTargetSelectionChange(i, $event.value)">
+                    <mat-option value="ignore">Ignore column</mat-option>
+                    <mat-optgroup label="Standard Fields">
+                      @for (std of standardFields; track std.value) {
+                        <mat-option [value]="'std:' + std.value">{{ std.label }}</mat-option>
+                      }
+                    </mat-optgroup>
+                    @if (info.existingCustomFields.length > 0) {
+                      <mat-optgroup label="Existing Custom Fields">
+                        @for (cf of info.existingCustomFields; track cf.name) {
+                          <mat-option [value]="'custom:' + cf.name">{{ cf.displayName }} ({{ cf.type }})</mat-option>
+                        }
+                      </mat-optgroup>
+                    }
+                    <mat-optgroup label="Schema Extension">
+                      <mat-option value="new">+ Create New Custom Field</mat-option>
+                    </mat-optgroup>
+                  </mat-select>
+                </mat-form-field>
+
+                @if (mapping.targetKind === 'NewCustomField') {
+                  <div class="new-field-controls">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="new-field-key">
+                      <mat-label>Field Key (snake_case)</mat-label>
+                      <input
+                        matInput
+                        [ngModel]="mapping.targetFieldName"
+                        (ngModelChange)="onNewFieldNameChange(i, $event)" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="new-field-type">
+                      <mat-label>Type</mat-label>
+                      <mat-select
+                        [value]="mapping.suggestedFieldType || 'String'"
+                        (selectionChange)="onNewFieldTypeChange(i, $event.value)">
+                        @for (ft of fieldTypes; track ft.value) {
+                          <mat-option [value]="ft.value">{{ ft.label }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mapping-options">
+      <mat-checkbox
+        [checked]="createMissingCustomFields()"
+        (change)="createMissingCustomFields.set($event.checked)">
+        Automatically register "+ Create New Custom Field" columns in the tenant contact schema
+      </mat-checkbox>
+    </div>
+
+    <div class="duplicate-strategy-section">
+      <h4>Duplicate Email Handling</h4>
+      <mat-radio-group
+        class="duplicate-radio-group"
+        [value]="duplicateHandlingMode()"
+        (change)="duplicateHandlingMode.set($event.value)">
+        @for (mode of duplicateModes; track mode.value) {
+          <mat-radio-button [value]="mode.value" class="duplicate-radio-option">
+            <div class="radio-text">
+              <span class="radio-title">{{ mode.title }}</span>
+              <span class="radio-subtitle">{{ mode.subtitle }}</span>
+            </div>
+          </mat-radio-button>
+        }
+      </mat-radio-group>
+    </div>
+  }
+
+  <!-- STEP 3: REAL-TIME SSE PROGRESS -->
+  @if (step() === 'progress' && progress(); as p) {
+    <div class="progress-panel">
+      <div class="progress-header">
+        <div>
+          <h3>Importing {{ selectedFile()?.name }}</h3>
+          <p class="progress-subtitle">Status: <strong>{{ p.status }}</strong> — {{ p.processedRows }} of {{ p.totalRows }} rows processed</p>
+        </div>
+        <span class="progress-percent">{{ progressPercent() }}%</span>
+      </div>
+
+      <mat-progress-bar
+        [mode]="p.status === 'Staged' ? 'indeterminate' : 'determinate'"
+        [value]="progressPercent()">
+      </mat-progress-bar>
+
+      <div class="counters-grid">
+        <div class="counter-card counter-created">
+          <span class="counter-value">{{ p.createdCount }}</span>
+          <span class="counter-label">Added / Created</span>
+        </div>
+        <div class="counter-card counter-conflicts">
+          <span class="counter-value">{{ p.conflictCount }}</span>
+          <span class="counter-label">Duplicates Found</span>
+        </div>
+        <div class="counter-card counter-updated">
+          <span class="counter-value">{{ p.updatedCount }}</span>
+          <span class="counter-label">Updated</span>
+        </div>
+        <div class="counter-card counter-skipped">
+          <span class="counter-value">{{ p.skippedCount }}</span>
+          <span class="counter-label">Skipped</span>
+        </div>
+        <div class="counter-card counter-failed">
+          <span class="counter-value">{{ p.failedCount }}</span>
+          <span class="counter-label">Failed</span>
+        </div>
+      </div>
+
+      @if (isLoadingConflicts()) {
+        <div class="inline-status">
+          <mat-spinner diameter="24"></mat-spinner>
+          <span>Loading duplicate conflicts for review...</span>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- STEP 4: CONFLICT RESOLUTION -->
+  @if (step() === 'conflicts') {
+    <div class="conflicts-toolbar">
+      <div class="conflicts-summary">
+        <strong>{{ conflicts().length }} duplicate email(s)</strong> require your decision
+      </div>
+      <div class="bulk-actions">
+        <button mat-stroked-button (click)="applyAllDecisions('Skip')">Skip All</button>
+        <button mat-stroked-button color="primary" (click)="applyAllDecisions('Merge')">Merge All</button>
+        <button mat-stroked-button color="warn" (click)="applyAllDecisions('Replace')">Replace All</button>
+      </div>
+    </div>
+
+    <div class="conflicts-list">
+      @for (row of conflicts(); track row.rowNumber) {
+        <div class="conflict-card">
+          <div class="conflict-card-header">
+            <div class="conflict-email">
+              <span class="row-pill">Row #{{ row.rowNumber }}</span>
+              <strong>{{ row.email }}</strong>
+            </div>
+            <mat-button-toggle-group
+              [value]="decisions()[row.rowNumber]"
+              (change)="setRowDecision(row.rowNumber, $event.value)">
+              <mat-button-toggle value="Skip">Skip</mat-button-toggle>
+              <mat-button-toggle value="Merge">Merge</mat-button-toggle>
+              <mat-button-toggle value="Replace">Replace</mat-button-toggle>
+            </mat-button-toggle-group>
+          </div>
+
+          <div class="conflict-diff-grid">
+            <div class="diff-col-header">Field</div>
+            <div class="diff-col-header">Existing in DB</div>
+            <div class="diff-col-header">Incoming CSV Row</div>
+
+            <div class="diff-label">First Name</div>
+            <div class="diff-val">{{ row.existingContact?.firstName || '—' }}</div>
+            <div class="diff-val" [class.diff-changed]="isFieldDifferent(row.existingContact?.firstName, row.incomingContact.firstName)">
+              {{ row.incomingContact.firstName || '—' }}
+            </div>
+
+            <div class="diff-label">Last Name</div>
+            <div class="diff-val">{{ row.existingContact?.lastName || '—' }}</div>
+            <div class="diff-val" [class.diff-changed]="isFieldDifferent(row.existingContact?.lastName, row.incomingContact.lastName)">
+              {{ row.incomingContact.lastName || '—' }}
+            </div>
+
+            <div class="diff-label">Phone</div>
+            <div class="diff-val">{{ row.existingContact?.phoneNumber || '—' }}</div>
+            <div class="diff-val" [class.diff-changed]="isFieldDifferent(row.existingContact?.phoneNumber, row.incomingContact.phoneNumber)">
+              {{ row.incomingContact.phoneNumber || '—' }}
+            </div>
+
+            <div class="diff-label">Company</div>
+            <div class="diff-val">{{ row.existingContact?.company || '—' }}</div>
+            <div class="diff-val" [class.diff-changed]="isFieldDifferent(row.existingContact?.company, row.incomingContact.company)">
+              {{ row.incomingContact.company || '—' }}
+            </div>
+
+            <div class="diff-label">Job Title</div>
+            <div class="diff-val">{{ row.existingContact?.jobTitle || '—' }}</div>
+            <div class="diff-val" [class.diff-changed]="isFieldDifferent(row.existingContact?.jobTitle, row.incomingContact.jobTitle)">
+              {{ row.incomingContact.jobTitle || '—' }}
+            </div>
+
+            @for (cfKey of getCustomFieldKeys(row); track cfKey) {
+              <div class="diff-label">{{ cfKey }}</div>
+              <div class="diff-val">{{ row.existingContact?.customFields?.[cfKey] || '—' }}</div>
+              <div class="diff-val" [class.diff-changed]="isFieldDifferent(row.existingContact?.customFields?.[cfKey], row.incomingContact.customFields[cfKey])">
+                {{ row.incomingContact.customFields[cfKey] || '—' }}
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- STEP 5: SUMMARY -->
+  @if (step() === 'summary' && progress(); as finalStats) {
+    <div class="summary-panel">
+      <mat-icon class="summary-icon">check_circle</mat-icon>
+      <h3>CSV Import Completed</h3>
+      <p>Your contacts have been saved and queued for search indexing.</p>
+
+      <div class="counters-grid">
+        <div class="counter-card counter-created">
+          <span class="counter-value">{{ finalStats.createdCount }}</span>
+          <span class="counter-label">Created</span>
+        </div>
+        <div class="counter-card counter-updated">
+          <span class="counter-value">{{ finalStats.updatedCount }}</span>
+          <span class="counter-label">Updated</span>
+        </div>
+        <div class="counter-card counter-skipped">
+          <span class="counter-value">{{ finalStats.skippedCount }}</span>
+          <span class="counter-label">Skipped</span>
+        </div>
+        <div class="counter-card counter-failed">
+          <span class="counter-value">{{ finalStats.failedCount }}</span>
+          <span class="counter-label">Failed</span>
+        </div>
+      </div>
+    </div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (step() === 'upload') {
+    <button mat-button (click)="closeDialog()">Cancel</button>
+    <button
+      mat-flat-button
+      color="primary"
+      [disabled]="!selectedFile() || isAnalyzing()"
+      (click)="analyzeFile()">
+      <mat-icon>auto_awesome</mat-icon>
+      Analyze with AI
+    </button>
+  }
+
+  @if (step() === 'mapping') {
+    <button mat-button (click)="backToUpload()" [disabled]="isStaging()">Back</button>
+    <button mat-button (click)="closeDialog()" [disabled]="isStaging()">Cancel</button>
+    <button
+      mat-flat-button
+      color="primary"
+      [disabled]="!hasEmailMapping() || isStaging()"
+      (click)="startImport()">
+      <mat-icon>play_arrow</mat-icon>
+      {{ isStaging() ? 'Staging...' : 'Start Import' }}
+    </button>
+  }
+
+  @if (step() === 'progress') {
+    <button mat-button (click)="closeDialog()">Close</button>
+  }
+
+  @if (step() === 'conflicts') {
+    <button mat-button (click)="closeDialog()" [disabled]="isResolving()">Finish Later</button>
+    <button
+      mat-flat-button
+      color="primary"
+      [disabled]="isResolving() || resolvedCount() === 0"
+      (click)="submitConflictResolutions()">
+      <mat-icon>done_all</mat-icon>
+      {{ isResolving() ? 'Applying...' : 'Submit Resolutions' }}
+    </button>
+  }
+
+  @if (step() === 'summary') {
+    <button mat-flat-button color="primary" (click)="closeDialog()">Done</button>
+  }
+</mat-dialog-actions>

@@ -78,15 +78,17 @@ var emailTemplateDb = sqlServer.AddDatabase(ResourceNames.EmailTemplateDb);
 var tenantManagementDb = sqlServer.AddDatabase(ResourceNames.TenantManagementDb);
 
 var postgres = builder.AddPostgres("postgres")
+    .WithImage("pgvector/pgvector", "pg17")
     .WithEndpoint("tcp", e => e.Port = 5432)
     .WithPgWeb(p => p.WithHostPort(8082))
-    .WithDataVolume("inboxHero-postgres")
+    .WithDataVolume("inboxHero-postgres-pg17")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var analyticsDb = postgres.AddDatabase(ResourceNames.AnalyticsDb);
 var templateCatalogDb = postgres.AddDatabase(ResourceNames.TemplateCatalogDb);
+var contactVectorDb = postgres.AddDatabase(ResourceNames.ContactImportVectorDb);
 
-// Azure Storage (used by both Azure Functions and EmailTemplateService)
+// Azure Storage (used by both Azure Functions, EmailTemplateService, and ContactManagementApi)
 var storage = builder.AddAzureStorage("inboxHero-storage")
                      .RunAsEmulator(e => e
                          .WithDataVolume("inboxHero-azurite")
@@ -95,6 +97,9 @@ var storage = builder.AddAzureStorage("inboxHero-storage")
 var blobs = storage.AddBlobs(ResourceNames.TemplateStorage)
         .WithIconName("Storage", IconVariant.Filled);
 
+var importTables = storage.AddTables(ResourceNames.ContactImportTables)
+        .WithIconName("Table", IconVariant.Filled);
+
 var appConfig = builder.AddAzureAppConfiguration(ResourceNames.AppConfiguration)
     .RunAsEmulator(emulator =>
     {
@@ -102,16 +107,26 @@ var appConfig = builder.AddAzureAppConfiguration(ResourceNames.AppConfiguration)
         emulator.WithLifetime(ContainerLifetime.Persistent);
     });
 
+var geminiApiKey = builder.AddParameter("gemini-api-key", secret: true);
+
 contactServices
     .WithReference(contactDb)
     .WaitFor(contactDb)
+    .WithReference(importTables)
+    .WaitFor(importTables)
+    .WithReference(contactVectorDb)
+    .WaitFor(contactVectorDb)
     .WithReference(kafka)
     .WaitFor(kafka)
     .EnsureTopicExists(kafka, TopicNames.ContactEvents)
     .EnsureTopicExists(kafka, TopicNames.ContactEventsDlq)
+    .EnsureTopicExists(kafka, TopicNames.ContactImportEvents)
+    .EnsureTopicExists(kafka, TopicNames.ContactImportEventsDlq)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
     .WithKeycloakAuth(keycloak)
+    .WithEnvironment("Gemini__ApiKey", geminiApiKey)
+    .WithEnvironment("Gemini__Model", builder.Configuration["Gemini:Model"] ?? "gemini-2.5-flash")
     .WithEndpoint("http", e => e.Port = 5100)
     .WithEndpoint("https", e => e.Port = 5101)
     .WithIconName("BookContacts", IconVariant.Filled);

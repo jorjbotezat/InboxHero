@@ -20,6 +20,14 @@ public static class ResourceNames
     public const string TenantManagementDb = "inboxhero-TenantManagementDb";
     public const string TemplateCatalogDb = "inboxHero-TemplateCatalogDb";
     public const string TemplateStorage = "inboxHero-template-storage";
+    public const string ContactImportTables = "inboxHero-contact-import-tables";
+    public const string ContactImportVectorDb = "inboxHero-ContactImportVectorDb";
+
+    public static class AzureTableNames
+    {
+        public const string CsvImportJobs = "CsvImportJobs";
+        public const string CsvImportStaging = "CsvImportStaging";
+    }
 
     /// <summary>
     /// Cosmos DB logical database names (the second arg to <c>AddCosmosDatabase</c>

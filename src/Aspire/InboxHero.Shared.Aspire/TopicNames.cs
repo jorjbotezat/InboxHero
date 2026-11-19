@@ -7,6 +7,8 @@ public static class TopicNames
 {
     public const string ContactEvents = "contact-events";
     public const string ContactEventsDlq = "contact-events-dlq";
+    public const string ContactImportEvents = "contact-import-events";
+    public const string ContactImportEventsDlq = "contact-import-events-dlq";
 
     public const string SegmentEvents = "segment-events";
     public const string SegmentEventsDlq = "segment-events-dlq";

@@ -12,11 +12,14 @@ namespace InboxHero.AppHost.Services;
 
 public static class SeedGrpcClientExtensions
 {
-    public static IDistributedApplicationBuilder AddSeedGrpcClients(
+    public static IDistributedApplicationBuilder AddSeedGrpcClients<TTenant, TContact, TSegment>(
         this IDistributedApplicationBuilder builder,
-        IResourceBuilder<ProjectResource> tenantResource,
-        IResourceBuilder<ProjectResource> contactResource,
-        IResourceBuilder<ProjectResource> segmentResource)
+        IResourceBuilder<TTenant> tenantResource,
+        IResourceBuilder<TContact> contactResource,
+        IResourceBuilder<TSegment> segmentResource)
+        where TTenant : IResourceWithEndpoints
+        where TContact : IResourceWithEndpoints
+        where TSegment : IResourceWithEndpoints
     {
         // 1. Initial service discovery configuration using configured endpoint ports (safe before runtime allocation)
         SetServiceEndpointConfig(builder, tenantResource, contactResource, segmentResource);
@@ -57,18 +60,22 @@ public static class SeedGrpcClientExtensions
         return builder;
     }
 
-    private static void SetServiceEndpointConfig(
+    private static void SetServiceEndpointConfig<TTenant, TContact, TSegment>(
         IDistributedApplicationBuilder builder,
-        IResourceBuilder<ProjectResource> tenantResource,
-        IResourceBuilder<ProjectResource> contactResource,
-        IResourceBuilder<ProjectResource> segmentResource)
+        IResourceBuilder<TTenant> tenantResource,
+        IResourceBuilder<TContact> contactResource,
+        IResourceBuilder<TSegment> segmentResource)
+        where TTenant : IResourceWithEndpoints
+        where TContact : IResourceWithEndpoints
+        where TSegment : IResourceWithEndpoints
     {
         builder.Configuration[$"services:{ResourceNames.Services.TenantManagementService}:https:0"] = ResolveEndpointUrl(tenantResource, 5115);
         builder.Configuration[$"services:{ResourceNames.Services.ContactManagementService}:https:0"] = ResolveEndpointUrl(contactResource, 5101);
         builder.Configuration[$"services:{ResourceNames.Services.SegmentationService}:https:0"] = ResolveEndpointUrl(segmentResource, 5103);
     }
 
-    private static string ResolveEndpointUrl(IResourceBuilder<ProjectResource> resource, int fallbackPort)
+    private static string ResolveEndpointUrl<TResource>(IResourceBuilder<TResource> resource, int fallbackPort)
+        where TResource : IResourceWithEndpoints
     {
         try
         {

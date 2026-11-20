@@ -9,8 +9,9 @@ namespace InboxHero.AppHost.Services;
 
 public static class SegmentationSeedExtensions
 {
-    public static IResourceBuilder<ProjectResource> AddSegmentationSeedCommands(
-        this IResourceBuilder<ProjectResource> segmentResource)
+    public static IResourceBuilder<TResource> AddSegmentationSeedCommands<TResource>(
+        this IResourceBuilder<TResource> segmentResource)
+        where TResource : IResource
     {
         segmentResource.WithCommand(
             name: "seed-tenant-segments",
@@ -59,6 +60,7 @@ public static class SegmentationSeedExtensions
             {
                 IconName = "Filter",
                 IconVariant = IconVariant.Filled,
+                IsHighlighted = true,
                 Description = "Seeds 3 predefined segments and calculates contact counts for a selected tenant."
             });
 

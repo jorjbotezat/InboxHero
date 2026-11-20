@@ -24,7 +24,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Update="SeedData\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="SeedData\**\*.html" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="SeedData\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

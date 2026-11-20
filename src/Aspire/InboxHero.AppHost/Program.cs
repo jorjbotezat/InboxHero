@@ -1,22 +1,37 @@
-﻿using InboxHero.AppHost;
+﻿#pragma warning disable ASPIRERESOURCETRAITS001
+
+using InboxHero.AppHost;
 using InboxHero.AppHost.Services;
 using Microsoft.Extensions.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var contactServices = builder.AddProject<Projects.InboxHero_ContactManagementApi>(ResourceNames.Services.ContactManagementService);
-var segmentationService = builder.AddProject<Projects.InboxHero_SegmentationService>(ResourceNames.Services.SegmentationService);
-var campaignService = builder.AddProject<Projects.InboxHero_CampaignService>(ResourceNames.Services.CampaignService);
-var emailTemplateService = builder.AddProject<Projects.InboxHero_EmailTemplateService>(ResourceNames.Services.EmailTemplateService);
-var emailSendingService = builder.AddProject<Projects.InboxHero_EmailSendingService>(ResourceNames.Services.EmailSendingService);
-var analyticsService = builder.AddProject<Projects.InboxHero_AnalyticsService>(ResourceNames.Services.AnalyticsService);
-var engagementProjectionService = builder.AddProject<Projects.InboxHero_EngagementProjectionService>(ResourceNames.Services.EngagementProjectionService);
-var tenantManagementService = builder.AddProject<Projects.InboxHero_TenantManagementService>(ResourceNames.Services.TenantManagementService);
-var templateCatalogService = builder.AddProject<Projects.InboxHero_TemplateCatalogService>(ResourceNames.Services.TemplateCatalogService);
-var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions");
-var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions");
-var apiGateway = builder.AddProject<Projects.InboxHero_ApiGateway>("inboxhero-apigateway");
-var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start:aspire");
+var contactServices = builder.AddDotnetProject(ResourceNames.Services.ContactManagementService, "../../Services/InboxHero.ContactManagementApi/InboxHero.ContactManagementApi.csproj")
+    .WithDisplayOrder(80);
+var segmentationService = builder.AddDotnetProject(ResourceNames.Services.SegmentationService, "../../Services/InboxHero.SegmentationService/InboxHero.SegmentationService.csproj")
+    .WithDisplayOrder(75);
+var campaignService = builder.AddDotnetProject(ResourceNames.Services.CampaignService, "../../Services/InboxHero.CampaignService/InboxHero.CampaignService.csproj")
+    .WithDisplayOrder(70);
+var emailTemplateService = builder.AddDotnetProject(ResourceNames.Services.EmailTemplateService, "../../Services/InboxHero.EmailTemplateService/InboxHero.EmailTemplateService.csproj")
+    .WithDisplayOrder(65);
+var emailSendingService = builder.AddDotnetProject(ResourceNames.Services.EmailSendingService, "../../Services/InboxHero.EmailSendingService/InboxHero.EmailSendingService.csproj")
+    .WithDisplayOrder(55);
+var analyticsService = builder.AddDotnetProject(ResourceNames.Services.AnalyticsService, "../../Services/InboxHero.AnalyticsService/InboxHero.AnalyticsService.csproj")
+    .WithDisplayOrder(50);
+var engagementProjectionService = builder.AddDotnetProject(ResourceNames.Services.EngagementProjectionService, "../../Services/InboxHero.EngagementProjectionService/InboxHero.EngagementProjectionService.csproj")
+    .WithDisplayOrder(45);
+var tenantManagementService = builder.AddDotnetProject(ResourceNames.Services.TenantManagementService, "../../Services/InboxHero.TenantManagementService/InboxHero.TenantManagementService.csproj")
+    .WithDisplayOrder(40);
+var templateCatalogService = builder.AddDotnetProject(ResourceNames.Services.TemplateCatalogService, "../../Services/InboxHero.TemplateCatalogService/InboxHero.TemplateCatalogService.csproj")
+    .WithDisplayOrder(60);
+var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions")
+    .WithDisplayOrder(35);
+var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions")
+    .WithDisplayOrder(30);
+var apiGateway = builder.AddDotnetProject("inboxhero-apigateway", "../../Services/InboxHero.ApiGateway/InboxHero.ApiGateway.csproj")
+    .WithDisplayOrder(90);
+var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start:aspire")
+    .WithDisplayOrder(100);
 
 var cosmos = builder.AddAzureCosmosDB(ResourceNames.Cosmos)
     .RunAsEmulator(options =>
@@ -81,7 +96,7 @@ var postgres = builder.AddPostgres("postgres")
     .WithImage("pgvector/pgvector", "pg17")
     .WithEndpoint("tcp", e => e.Port = 5432)
     .WithPgWeb(p => p.WithHostPort(8082))
-    .WithDataVolume("inboxHero-postgres-pg17")
+    .WithDataVolume("inboxHero-postgres")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var analyticsDb = postgres.AddDatabase(ResourceNames.AnalyticsDb);
@@ -237,7 +252,7 @@ emailSendingService
     .WithEnvironment("Smtp__Host", mailpit.GetEndpoint("smtp").Property(EndpointProperty.Host))
     .WithEnvironment("Smtp__Port", mailpit.GetEndpoint("smtp").Property(EndpointProperty.Port))
     .WithReference(analyticsService)
-    .WithEnvironment("TrackingBaseUrl", analyticsService.GetEndpoint("http"))
+    .WithEnvironment("TrackingBaseUrl", analyticsService.GetEndpoint("http").PrimaryBrowserOrigin)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
     .EnsureTopicExists(kafka, TopicNames.EmailEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.EmailDeadLetter)
@@ -283,6 +298,7 @@ templateCatalogService
             Method = HttpMethod.Post,
             IconName = "DatabaseArrowUp",
             IconVariant = IconVariant.Filled,
+            IsHighlighted = true,
             ConfirmationMessage = "Populate the Email Template Catalog with starter Unlayer templates from the repository?"
         });
 
@@ -317,6 +333,10 @@ ui
     .WithHttpEndpoint(port: 4200, targetPort: 4201)
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
+
+var uiHttpEndpoint = ui.GetEndpoint("http");
+apiGateway.WithEnvironment("Cors__AllowedOrigins", uiHttpEndpoint.BrowserOrigins);
+tenantManagementService.WithEnvironment("TenantManagement__FrontendBaseUrl", uiHttpEndpoint.PrimaryBrowserOrigin);
 
 campaingAzureFunctions
     .WithHostStorage(storage)

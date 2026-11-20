@@ -10,8 +10,9 @@ namespace InboxHero.AppHost.Services;
 
 public static class TenantManagementSeedExtensions
 {
-    public static IResourceBuilder<ProjectResource> AddTenantManagementSeedCommands(
-        this IResourceBuilder<ProjectResource> tenantResource)
+    public static IResourceBuilder<TResource> AddTenantManagementSeedCommands<TResource>(
+        this IResourceBuilder<TResource> tenantResource)
+        where TResource : IResource
     {
         tenantResource.WithCommand(
             name: "seed-demo-tenant-flow",
@@ -118,6 +119,7 @@ public static class TenantManagementSeedExtensions
             {
                 IconName = "DatabaseArrowUp",
                 IconVariant = IconVariant.Filled,
+                IsHighlighted = true,
                 Description = "Interactively creates a new demo tenant and seeds 5 custom fields, Bogus contacts (customizable count up to 250,000), and 3 segments via gRPC."
             });
 

@@ -23,6 +23,76 @@ export interface LinkSummary {
   uniqueClicks: number;
 }
 
+export type ExecutiveSummaryStatus =
+  | 'NotGenerated'
+  | 'Generating'
+  | 'Completed'
+  | 'Unavailable'
+  | 'Failed';
+
+export type ExecutiveVerdict =
+  | 'Strong'
+  | 'Healthy'
+  | 'NeedsAttention'
+  | 'Underperforming';
+
+export type InsightSentiment = 'Positive' | 'Neutral' | 'Warning';
+
+export type RecommendationPriority = 'High' | 'Medium' | 'Low';
+
+export interface LinkHeatmapDistribution {
+  linkId: string;
+  originalUrl: string;
+  totalClicks: number;
+  uniqueClicks: number;
+  clickSharePercent: number;
+  linkCtrPercent: number;
+}
+
+export interface ExecutiveSummaryMetrics {
+  totalRecipients: number;
+  emailsSent: number;
+  emailsFailed: number;
+  deliveryRatePercent: number;
+  bounceFailureRatePercent: number;
+  totalOpens: number;
+  uniqueOpens: number;
+  openRatePercent: number;
+  totalClicks: number;
+  uniqueClicks: number;
+  clickThroughRatePercent: number;
+  clickToOpenRatePercent: number;
+  linkDistribution: LinkHeatmapDistribution[];
+}
+
+export interface EngagementHighlight {
+  title: string;
+  detail: string;
+  sentiment: InsightSentiment;
+}
+
+export interface ActionableRecommendation {
+  title: string;
+  action: string;
+  expectedImpact: string;
+  priority: RecommendationPriority;
+}
+
+export interface CampaignExecutiveSummary {
+  campaignId: string;
+  status: ExecutiveSummaryStatus;
+  verdict?: ExecutiveVerdict | null;
+  headline: string;
+  overview: string;
+  highlights: EngagementHighlight[];
+  linkTakeaways: string[];
+  recommendations: ActionableRecommendation[];
+  metrics: ExecutiveSummaryMetrics;
+  modelId?: string | null;
+  failureReason?: string | null;
+  generatedAt?: string | null;
+}
+
 export interface CampaignLiveMetrics {
   campaignId: string;
   tenantId: string;
@@ -35,6 +105,7 @@ export interface CampaignLiveMetrics {
   isCompleted: boolean;
   timestamp: string;
   links: LinkSummary[];
+  executiveSummary?: CampaignExecutiveSummary | null;
 }
 
 export interface CampaignSnapshot {
@@ -111,6 +182,20 @@ export class CampaignAnalyticsService {
 
   getCampaignSnapshot(campaignId: string): Observable<CampaignSnapshot> {
     return this.http.get<CampaignSnapshot>(`${this.baseUrl}/${campaignId}/snapshot`);
+  }
+
+  getExecutiveSummary(campaignId: string): Observable<CampaignExecutiveSummary> {
+    return this.http.get<CampaignExecutiveSummary>(`${this.baseUrl}/${campaignId}/executive-summary`);
+  }
+
+  generateExecutiveSummary(
+    campaignId: string,
+    forceRegenerate = true
+  ): Observable<CampaignExecutiveSummary> {
+    return this.http.post<CampaignExecutiveSummary>(
+      `${this.baseUrl}/${campaignId}/executive-summary`,
+      { forceRegenerate }
+    );
   }
 
   streamCampaignMetrics(campaignId: string): Observable<CampaignLiveMetrics> {

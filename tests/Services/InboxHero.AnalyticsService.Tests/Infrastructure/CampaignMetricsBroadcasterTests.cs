@@ -3,6 +3,7 @@ using FluentAssertions;
 using InboxHero.AnalyticsService.Domain;
 using InboxHero.AnalyticsService.Features.Summaries;
 using InboxHero.AnalyticsService.Infrastructure;
+using InboxHero.AnalyticsService.Infrastructure.AI;
 using InboxHero.AnalyticsService.Infrastructure.DbContexts;
 using InboxHero.Shared.Contracts.Analytics;
 using InboxHero.Shared.Contracts.Campaigns;
@@ -196,11 +197,11 @@ public sealed class CampaignMetricsBroadcasterTests
     {
         var (scopeFactory, db) = CreateScopeFactory();
         var mockBroadcaster = Substitute.For<ICampaignMetricsBroadcaster>();
+        var mockQueue = Substitute.For<ICampaignExecutiveSummaryQueue>();
         var mockConsumer = Substitute.For<IConsumer<string, string>>();
 
         var tenantId = Guid.NewGuid();
         var campaignId = Guid.NewGuid();
-        var contactId = Guid.NewGuid();
 
         var consumer = new BatchAnalyticsEventsConsumer(
             "localhost:9092",
@@ -208,7 +209,8 @@ public sealed class CampaignMetricsBroadcasterTests
             "email-events",
             scopeFactory,
             NullLogger<BatchAnalyticsEventsConsumer>.Instance,
-            broadcaster: mockBroadcaster);
+            broadcaster: mockBroadcaster,
+            summaryQueue: mockQueue);
 
         var completedPayload = System.Text.Json.JsonSerializer.Serialize(new CampaignEmailsCompletedEvent(
             campaignId,
@@ -245,5 +247,49 @@ public sealed class CampaignMetricsBroadcasterTests
         await consumer.ProcessBatchAsync(mockConsumer, batch, CancellationToken.None);
 
         mockBroadcaster.Received(1).MarkDirty(tenantId, campaignId, true);
+        mockQueue.Received(1).TryEnqueue(tenantId, campaignId);
+    }
+
+    [Fact]
+    public async Task GetSnapshotAsync_ShouldIncludePersistedExecutiveSummary_WhenPresent()
+    {
+        var (scopeFactory, db) = CreateScopeFactory();
+        var broadcaster = new CampaignMetricsBroadcaster(scopeFactory, NullLogger<CampaignMetricsBroadcaster>.Instance);
+
+        var tenantId = Guid.NewGuid();
+        var campaignId = Guid.NewGuid();
+
+        var summary = CampaignExecutiveSummary.Create(tenantId, campaignId);
+        summary.MarkCompleted(
+            ExecutiveVerdict.Strong,
+            "Great campaign",
+            "Delivered cleanly.",
+            "[]", "[]", "[]", "{}",
+            "gemini-2.5-flash",
+            DateTimeOffset.UtcNow);
+        db.CampaignExecutiveSummaries.Add(summary);
+        await db.SaveChangesAsync();
+
+        var snapshot = await broadcaster.GetSnapshotAsync(tenantId, campaignId, CancellationToken.None);
+
+        snapshot.Should().NotBeNull();
+        snapshot!.IsCompleted.Should().BeTrue();
+        snapshot.ExecutiveSummary.Should().NotBeNull();
+        snapshot.ExecutiveSummary!.Status.Should().Be(ExecutiveSummaryStatus.Completed);
+        snapshot.ExecutiveSummary.Headline.Should().Be("Great campaign");
+    }
+
+    [Fact]
+    public void CampaignExecutiveSummaryQueue_DeduplicatesUntilCompleted()
+    {
+        var queue = new CampaignExecutiveSummaryQueue();
+        var tenantId = Guid.NewGuid();
+        var campaignId = Guid.NewGuid();
+
+        queue.TryEnqueue(tenantId, campaignId).Should().BeTrue();
+        queue.TryEnqueue(tenantId, campaignId).Should().BeFalse();
+
+        queue.MarkCompleted(tenantId, campaignId);
+        queue.TryEnqueue(tenantId, campaignId).Should().BeTrue();
     }
 }

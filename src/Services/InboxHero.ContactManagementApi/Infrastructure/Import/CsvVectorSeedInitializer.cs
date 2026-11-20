@@ -1,5 +1,6 @@
 using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
 using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
+using InboxHero.Shared.AI;
 using Microsoft.Extensions.AI;
 using Pgvector;
 
@@ -63,7 +64,7 @@ public static class CsvVectorSeedInitializer
             dbContext.CsvColumnMappingVectors.Add(new CsvColumnMappingVector
             {
                 TenantId = null,
-                NormalizedHeader = GeminiAiService.NormalizeHeaderText(header),
+                NormalizedHeader = DeterministicEmbeddingHelper.NormalizeHeaderText(header),
                 RawHeaderExample = header,
                 TargetKind = CsvTargetFieldKind.StandardField,
                 TargetFieldName = targetField,

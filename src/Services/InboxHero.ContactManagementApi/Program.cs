@@ -1,6 +1,7 @@
 using Akka.Hosting;
 using InboxHero.ContactManagementApi.Infrastructure.Import;
 using InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
+using InboxHero.Shared.AI;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.AI;
 using Npgsql;
@@ -54,10 +55,7 @@ else
 }
 
 // Google Gemini AI (IChatClient + IEmbeddingGenerator) & CSV import pipeline services
-builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
-builder.Services.AddHttpClient<GeminiAiService>();
-builder.Services.AddSingleton<IChatClient>(sp => sp.GetRequiredService<GeminiAiService>());
-builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp => sp.GetRequiredService<GeminiAiService>());
+builder.Services.AddGeminiAi(builder.Configuration);
 builder.Services.AddScoped<ICsvColumnAiMapper, CsvColumnAiMapper>();
 builder.Services.AddScoped<ICsvImportRowProcessor, CsvImportRowProcessor>();
 builder.Services.AddScoped<ICsvImportJobDispatcher, CsvImportJobDispatcher>();

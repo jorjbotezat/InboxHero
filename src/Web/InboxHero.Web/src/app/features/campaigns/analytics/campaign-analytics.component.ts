@@ -14,11 +14,16 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import {
   CampaignAnalyticsService,
+  CampaignExecutiveSummary,
   CampaignRecipientEngagement,
   CampaignSnapshot,
   CampaignSummary,
+  ExecutiveVerdict,
+  InsightSentiment,
+  LinkHeatmapDistribution,
   LinkSummary,
-  RecipientEngagementFilter
+  RecipientEngagementFilter,
+  RecommendationPriority
 } from './analytics.service';
 import { CampaignsService } from '../campaigns.service';
 import { Campaign, CampaignStatus } from '../models/campaign.model';
@@ -69,6 +74,21 @@ export class CampaignAnalyticsComponent implements OnInit {
   summary = signal<CampaignSummary | null>(null);
   snapshot = signal<CampaignSnapshot | null>(null);
   links = signal<LinkSummary[]>([]);
+  executiveSummary = signal<CampaignExecutiveSummary | null>(null);
+  isRegeneratingSummary = signal(false);
+  regenerationError = signal<string | null>(null);
+  liveCompleted = signal(false);
+
+  readonly isCampaignCompleted = computed(
+    () =>
+      this.campaign()?.status === 'Completed' ||
+      this.liveCompleted() ||
+      this.executiveSummary()?.status === 'Completed'
+  );
+
+  readonly linkHeatmapDistribution = computed<LinkHeatmapDistribution[]>(
+    () => this.executiveSummary()?.metrics.linkDistribution ?? []
+  );
 
   template = signal<EmailTemplate | null>(null);
   templateHtml = signal<string>('');
@@ -165,6 +185,7 @@ export class CampaignAnalyticsComponent implements OnInit {
   loadAnalytics(campaignId: string): void {
     this.isLoading.set(true);
     this.hasError.set(false);
+    this.liveCompleted.set(false);
 
     forkJoin({
       campaign: this.campaignsService.getCampaign(campaignId).pipe(
@@ -178,11 +199,14 @@ export class CampaignAnalyticsComponent implements OnInit {
       ),
       links: this.analyticsService.getLinkSummaries(campaignId).pipe(
         catchError(() => of([] as LinkSummary[]))
+      ),
+      executiveSummary: this.analyticsService.getExecutiveSummary(campaignId).pipe(
+        catchError(() => of(null))
       )
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ campaign, summary, snapshot, links }) => {
+        next: ({ campaign, summary, snapshot, links, executiveSummary }) => {
           if (!campaign && !summary && !snapshot) {
             this.hasError.set(true);
             this.isLoading.set(false);
@@ -193,6 +217,7 @@ export class CampaignAnalyticsComponent implements OnInit {
           this.summary.set(summary);
           this.snapshot.set(snapshot);
           this.links.set(links);
+          this.executiveSummary.set(executiveSummary);
 
           if (snapshot?.segmentName) {
             this.segmentName.set(snapshot.segmentName);
@@ -243,6 +268,14 @@ export class CampaignAnalyticsComponent implements OnInit {
 
           if (live.links && live.links.length > 0) {
             this.links.set(live.links);
+          }
+
+          if (live.isCompleted) {
+            this.liveCompleted.set(true);
+          }
+
+          if (live.executiveSummary) {
+            this.executiveSummary.set(live.executiveSummary);
           }
 
           this.campaign.update(current => {
@@ -370,5 +403,83 @@ export class CampaignAnalyticsComponent implements OnInit {
   getContactDisplayName(recipient: CampaignRecipientEngagement): string {
     const full = [recipient.firstName, recipient.lastName].filter(Boolean).join(' ').trim();
     return full || '—';
+  }
+
+  regenerateExecutiveSummary(): void {
+    const id = this.campaignId();
+    if (!id || this.isRegeneratingSummary()) return;
+
+    this.isRegeneratingSummary.set(true);
+    this.regenerationError.set(null);
+    this.analyticsService
+      .generateExecutiveSummary(id, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: summary => {
+          const prior = this.executiveSummary();
+          if (
+            prior?.status === 'Completed' &&
+            (summary.status === 'Failed' || summary.status === 'Unavailable')
+          ) {
+            this.regenerationError.set(
+              summary.failureReason ||
+                'Unable to regenerate executive summary. Showing the previous summary.'
+            );
+          } else {
+            this.executiveSummary.set(summary);
+            this.regenerationError.set(null);
+          }
+          this.isRegeneratingSummary.set(false);
+        },
+        error: () => {
+          this.regenerationError.set(
+            'Unable to regenerate executive summary right now. Please try again later.'
+          );
+          this.isRegeneratingSummary.set(false);
+        }
+      });
+  }
+
+  getVerdictLabel(verdict?: ExecutiveVerdict | null): string {
+    switch (verdict) {
+      case 'Strong':
+        return 'Strong';
+      case 'Healthy':
+        return 'Healthy';
+      case 'NeedsAttention':
+        return 'Needs Attention';
+      case 'Underperforming':
+        return 'Underperforming';
+      default:
+        return '';
+    }
+  }
+
+  getVerdictClass(verdict?: ExecutiveVerdict | null): string {
+    return verdict ? `verdict-${verdict.toLowerCase()}` : '';
+  }
+
+  getSentimentIcon(sentiment: InsightSentiment): string {
+    switch (sentiment) {
+      case 'Positive':
+        return 'trending_up';
+      case 'Warning':
+        return 'warning_amber';
+      default:
+        return 'info';
+    }
+  }
+
+  getSentimentClass(sentiment: InsightSentiment): string {
+    return `sentiment-${sentiment.toLowerCase()}`;
+  }
+
+  getPriorityClass(priority: RecommendationPriority): string {
+    return `priority-${priority.toLowerCase()}`;
+  }
+
+  clampPercent(value: number): number {
+    if (Number.isNaN(value) || value < 0) return 0;
+    return Math.min(100, value);
   }
 }

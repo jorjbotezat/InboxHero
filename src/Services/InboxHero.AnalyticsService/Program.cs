@@ -1,4 +1,7 @@
 using Confluent.Kafka;
+using InboxHero.AnalyticsService.Infrastructure.AI;
+using InboxHero.AnalyticsService.Serialization;
+using InboxHero.Shared.AI;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +15,7 @@ builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
+    options.SerializerOptions.TypeInfoResolverChain.Insert(0, AnalyticsJsonContext.Default);
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
@@ -61,6 +65,13 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<CampaignMetricsBro
 builder.Services.AddEndpoints(typeof(IAnalyticsServiceApiMarker));
 builder.Services.AddGrpc();
 
+builder.Services.AddGeminiChatClient(builder.Configuration);
+
+builder.Services.AddSingleton<IMaterializedViewRefresher, MaterializedViewRefresher>();
+builder.Services.AddScoped<ICampaignMetricsSnapshotReader, CampaignMetricsSnapshotReader>();
+builder.Services.AddScoped<ICampaignExecutiveSummaryGenerator, CampaignExecutiveSummaryGenerator>();
+builder.Services.AddSingleton<ICampaignExecutiveSummaryQueue, CampaignExecutiveSummaryQueue>();
+builder.Services.AddHostedService<CampaignExecutiveSummaryWorker>();
 builder.Services.AddHostedService<MaterializedViewRefreshService>();
 
 var kafkaConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka)!;
@@ -74,7 +85,8 @@ builder.Services.AddSingleton<IHostedService>(sp =>
         sp.GetRequiredService<IServiceScopeFactory>(),
         sp.GetRequiredService<ILogger<BatchAnalyticsEventsConsumer>>(),
         sp.GetService<IProducer<string, string>>(),
-        broadcaster: sp.GetRequiredService<ICampaignMetricsBroadcaster>()));
+        broadcaster: sp.GetRequiredService<ICampaignMetricsBroadcaster>(),
+        summaryQueue: sp.GetRequiredService<ICampaignExecutiveSummaryQueue>()));
 
 builder.Services.AddSingleton<IHostedService>(sp =>
     new BatchAnalyticsEventsConsumer(

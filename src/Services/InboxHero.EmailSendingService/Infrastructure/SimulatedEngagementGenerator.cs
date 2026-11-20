@@ -21,10 +21,11 @@ public sealed class SimulatedEngagementGenerator(
             return;
         }
 
-        // Generate 1 to 3 opens
+        // Generate 1 to 3 opens and optional clicks concurrently
         var openCount = Random.Shared.Next(1, 4);
         var baseOpenTimestamp = DateTimeOffset.UtcNow.AddSeconds(Random.Shared.Next(5, 3600));
         var openSig = signer.ComputeOpenSignature(msg.CampaignId, msg.Contact.Id);
+        List<Task> tasks = [with(capacity: openCount + 2)];
 
         for (var i = 0; i < openCount; i++)
         {
@@ -40,7 +41,7 @@ public sealed class SimulatedEngagementGenerator(
                 UserAgent = "Simulated/InboxHeroLoadTest"
             };
 
-            await TrackOpenWithRetryAsync(request, ct);
+            tasks.Add(TrackOpenWithRetryAsync(request, ct));
         }
 
         var clickRate = Math.Clamp(simulationSettings.ClickRate, 0.0, 1.0);
@@ -68,9 +69,11 @@ public sealed class SimulatedEngagementGenerator(
                     UserAgent = "Simulated/InboxHeroLoadTest"
                 };
 
-                await TrackClickWithRetryAsync(request, ct);
+                tasks.Add(TrackClickWithRetryAsync(request, ct));
             }
         }
+
+        await Task.WhenAll(tasks);
     }
 
     private async Task TrackOpenWithRetryAsync(TrackOpenRequest request, CancellationToken ct)

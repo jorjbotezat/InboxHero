@@ -6,6 +6,7 @@ using InboxHero.ContactManagementApi.Infrastructure.Import;
 using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
 using InboxHero.Shared.Contracts.Contacts;
 using Microsoft.EntityFrameworkCore;
+using InboxHero.Shared.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -37,7 +38,7 @@ public sealed class CsvColumnAiMapperTests
             {
                 var values = callInfo.Arg<IEnumerable<string>>().ToList();
                 var embeddings = values
-                    .Select(v => new Embedding<float>(GeminiAiService.GenerateDeterministicVector(v)))
+                    .Select(v => new Embedding<float>(DeterministicEmbeddingHelper.GenerateDeterministicVector(v)))
                     .ToList();
                 return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(embeddings));
             });
@@ -51,8 +52,8 @@ public sealed class CsvColumnAiMapperTests
         await using var vectorDb = CreateVectorDbContext();
         var tenantId = Guid.NewGuid();
         var header = "Work Mail";
-        var normalized = GeminiAiService.NormalizeHeaderText(header);
-        var vector = new Vector(GeminiAiService.GenerateDeterministicVector(header));
+        var normalized = DeterministicEmbeddingHelper.NormalizeHeaderText(header);
+        var vector = new Vector(DeterministicEmbeddingHelper.GenerateDeterministicVector(header));
 
         vectorDb.CsvColumnMappingVectors.Add(new CsvColumnMappingVector
         {
@@ -247,7 +248,7 @@ public sealed class CsvColumnAiMapperTests
         await using var vectorDb = CreateVectorDbContext();
         var tenantId = Guid.NewGuid();
         var header = "Mobile Tel";
-        var normalized = GeminiAiService.NormalizeHeaderText(header);
+        var normalized = DeterministicEmbeddingHelper.NormalizeHeaderText(header);
 
         vectorDb.CsvColumnMappingVectors.Add(new CsvColumnMappingVector
         {
@@ -258,7 +259,7 @@ public sealed class CsvColumnAiMapperTests
             TargetKind = CsvTargetFieldKind.NewCustomField,
             TargetFieldName = "mobile_tel",
             SuggestedFieldType = ContactFieldType.String,
-            Embedding = new Vector(GeminiAiService.GenerateDeterministicVector(header)),
+            Embedding = new Vector(DeterministicEmbeddingHelper.GenerateDeterministicVector(header)),
             IsUserConfirmed = false,
             UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(-10)
         });

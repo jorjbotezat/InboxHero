@@ -6,6 +6,8 @@ public interface ICampaignMetricsBroadcaster
 {
     void MarkDirty(Guid tenantId, Guid campaignId, bool isCompleted = false);
 
+    void NotifyExecutiveSummaryUpdated(Guid tenantId, Guid campaignId, bool isCompleted = true);
+
     Task<CampaignLiveMetricsResponse?> GetSnapshotAsync(
         Guid tenantId,
         Guid campaignId,

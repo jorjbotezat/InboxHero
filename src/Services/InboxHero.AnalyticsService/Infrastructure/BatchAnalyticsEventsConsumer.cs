@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Diagnostics;
 using System.Text;
 using Confluent.Kafka;
+using InboxHero.AnalyticsService.Infrastructure.AI;
 using InboxHero.Shared.Contracts.Messaging;
 
 namespace InboxHero.AnalyticsService.Infrastructure;
@@ -15,7 +16,8 @@ public sealed class BatchAnalyticsEventsConsumer(
     ILogger<BatchAnalyticsEventsConsumer> logger,
     IProducer<string, string>? dlqProducer = null,
     IConsumer<string, string>? consumer = null,
-    ICampaignMetricsBroadcaster? broadcaster = null) : BackgroundService
+    ICampaignMetricsBroadcaster? broadcaster = null,
+    ICampaignExecutiveSummaryQueue? summaryQueue = null) : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -28,6 +30,7 @@ public sealed class BatchAnalyticsEventsConsumer(
     private readonly IProducer<string, string>? _dlqProducer = dlqProducer;
     private readonly IConsumer<string, string>? _injectedConsumer = consumer;
     private readonly ICampaignMetricsBroadcaster? _broadcaster = broadcaster;
+    private readonly ICampaignExecutiveSummaryQueue? _summaryQueue = summaryQueue;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -138,6 +141,14 @@ public sealed class BatchAnalyticsEventsConsumer(
             foreach (var (tenantId, campaignId) in completedCampaigns)
             {
                 _broadcaster.MarkDirty(tenantId, campaignId, isCompleted: true);
+            }
+        }
+
+        if (_summaryQueue is not null)
+        {
+            foreach (var (tenantId, campaignId) in completedCampaigns)
+            {
+                _summaryQueue.TryEnqueue(tenantId, campaignId);
             }
         }
     }

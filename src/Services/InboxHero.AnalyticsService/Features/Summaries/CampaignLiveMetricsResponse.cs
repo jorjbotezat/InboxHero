@@ -1,3 +1,4 @@
+using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
 using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 
 namespace InboxHero.AnalyticsService.Features.Summaries;
@@ -13,4 +14,5 @@ public sealed record CampaignLiveMetricsResponse(
     long UniqueClicks,
     bool IsCompleted,
     DateTimeOffset Timestamp,
-    IReadOnlyList<LinkSummaryResponse> Links);
+    IReadOnlyList<LinkSummaryResponse> Links,
+    CampaignExecutiveSummaryResponse? ExecutiveSummary = null);

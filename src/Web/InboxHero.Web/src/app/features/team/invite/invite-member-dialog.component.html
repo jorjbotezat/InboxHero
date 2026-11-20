@@ -15,8 +15,8 @@
       </mat-form-field>
 
       <div class="roles-section">
-        <label class="roles-label">Roles (select at least one)</label>
-        <div class="roles-checkboxes">
+        <span id="roles-group-label" class="roles-label">Roles (select at least one)</span>
+        <div class="roles-checkboxes" role="group" aria-labelledby="roles-group-label">
           @for (role of roleOptions(); track role.value) {
             <mat-checkbox
               [checked]="role.selected"

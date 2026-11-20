@@ -120,12 +120,17 @@ export class ContactSchemaDialogComponent implements OnInit {
     const nameControl = group.get('name');
     const displayName = group.get('displayName')?.value ?? '';
     if (nameControl && !nameControl.dirty) {
-      const slug = displayName
+      let slug = displayName
         .toLowerCase()
         .trim()
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '')
-        .replace(/^[0-9]+/, '');
+        .replace(/[^a-z0-9]+/g, '_');
+      while (slug.startsWith('_')) {
+        slug = slug.slice(1);
+      }
+      while (slug.endsWith('_')) {
+        slug = slug.slice(0, -1);
+      }
+      slug = slug.replace(/^[0-9]+/, '');
       if (slug) {
         nameControl.setValue(slug.substring(0, 64));
       }

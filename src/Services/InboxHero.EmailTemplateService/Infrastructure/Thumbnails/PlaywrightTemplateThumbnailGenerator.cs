@@ -9,7 +9,8 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
 {
     private static readonly Regex ImgSrcRegex = new(
         @"<img\b(?<before>[^>]*?)\bsrc\s*=\s*(?<quote>[""'])(?<url>(?:https?://[^""'\s>]+)?(?:/api)?/images/(?<tenantId>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/(?<imageId>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:\.[a-zA-Z0-9]+)?(?:[?#][^""']*)?)\k<quote>(?<after>[^>]*>)",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.Compiled,
+        TimeSpan.FromSeconds(5));
 
     private static readonly SemaphoreSlim InstallLock = new(1, 1);
     private static bool _playwrightInstalled;

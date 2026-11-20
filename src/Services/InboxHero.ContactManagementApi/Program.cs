@@ -69,18 +69,16 @@ if (builder.Environment.IsDevelopment())
     var cosmosConnectionString = builder.Configuration.GetConnectionString(ResourceNames.ContactManagementDb);
     if (!string.IsNullOrEmpty(cosmosConnectionString))
     {
-        builder.Services.AddSingleton(_ => new CosmosClient(cosmosConnectionString, new CosmosClientOptions
-        {
-            AllowBulkExecution = true,
-            ConnectionMode = ConnectionMode.Gateway,
-            LimitToEndpoint = true,
-            MaxRetryAttemptsOnRateLimitedRequests = 20,
-            MaxRetryWaitTimeOnRateLimitedRequests = TimeSpan.FromSeconds(60),
-            HttpClientFactory = () => new HttpClient(new HttpClientHandler
+        builder.AddAzureCosmosClient(
+            ResourceNames.ContactManagementDb,
+            configureClientOptions: static (_, options) =>
             {
-                ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
-            })
-        }));
+                options.AllowBulkExecution = true;
+                options.ConnectionMode = ConnectionMode.Gateway;
+                options.LimitToEndpoint = true;
+                options.MaxRetryAttemptsOnRateLimitedRequests = 20;
+                options.MaxRetryWaitTimeOnRateLimitedRequests = TimeSpan.FromSeconds(60);
+            });
     }
 }
 
@@ -190,4 +188,4 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-app.Run();
+await app.RunAsync();

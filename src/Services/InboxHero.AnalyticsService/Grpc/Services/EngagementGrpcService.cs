@@ -77,7 +77,7 @@ public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : Engage
                 response.LinkId = ByteString.CopyFrom(idBuffer);
             }
 
-            await responseStream.WriteAsync(response);
+            await responseStream.WriteAsync(response, context.CancellationToken);
         }
     }
 }

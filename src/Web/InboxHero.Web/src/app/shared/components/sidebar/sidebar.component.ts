@@ -27,7 +27,7 @@ interface NavItem {
 })
 export class SidebarComponent {
   isOpen = input(true);
-  toggle = output<void>();
+  sidebarToggle = output<void>();
 
   navItems: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -41,6 +41,6 @@ export class SidebarComponent {
   settingsItem: NavItem = { path: '/settings', label: 'Settings', icon: 'settings' };
 
   onToggle(): void {
-    this.toggle.emit();
+    this.sidebarToggle.emit();
   }
 }

@@ -26,14 +26,15 @@ public sealed class RebuildEngagementDurable(
         if (!string.IsNullOrWhiteSpace(tenantId) && !Guid.TryParse(tenantId, out _))
         {
             var badRequest = req.CreateResponse(System.Net.HttpStatusCode.BadRequest);
-            await badRequest.WriteStringAsync("Invalid tenantId: must be a valid GUID.");
+            await badRequest.WriteStringAsync("Invalid tenantId: must be a valid GUID.", executionContext.CancellationToken);
             return badRequest;
         }
 
-        string instanceId = await client.ScheduleNewOrchestrationInstanceAsync(nameof(RebuildEngagementOrchestrator), tenantId);
+        string instanceId = await client.ScheduleNewOrchestrationInstanceAsync(
+            nameof(RebuildEngagementOrchestrator), tenantId, executionContext.CancellationToken);
         logger.LogInformation("Started engagement rebuild orchestration with ID = '{instanceId}'.", instanceId);
 
-        return await client.CreateCheckStatusResponseAsync(req, instanceId);
+        return await client.CreateCheckStatusResponseAsync(req, instanceId, executionContext.CancellationToken);
     }
 
     [Function(nameof(RebuildEngagementOrchestrator))]
@@ -167,7 +168,8 @@ public sealed class RebuildEngagementDurable(
                 .UpdateMany(interactions, (u, doc) => u
                     .Id($"{doc.TenantId}:{doc.ContactId}:{doc.CampaignId}")
                     .Doc(doc)
-                    .DocAsUpsert(true)));
+                    .DocAsUpsert(true)),
+                executionContext.CancellationToken);
 
             if (!response.IsValidResponse)
             {
@@ -182,7 +184,8 @@ public sealed class RebuildEngagementDurable(
         var updateResponse = await elasticsearchClient.UpdateAsync<object, object>(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
             campaignId,
-            u => u.Doc(new { openerIds, clickerIds }).DocAsUpsert(true));
+            u => u.Doc(new { openerIds, clickerIds }).DocAsUpsert(true),
+            executionContext.CancellationToken);
 
         if (!updateResponse.IsValidResponse)
         {
@@ -206,7 +209,8 @@ public sealed class RebuildEngagementDurable(
         {
             var bulkResponse = await elasticsearchClient.BulkAsync(b => b
                 .Index(ResourceNames.ElasticsearchIndex.ContactLinkClicks)
-                .IndexMany(clicks));
+                .IndexMany(clicks),
+                executionContext.CancellationToken);
 
             if (!bulkResponse.IsValidResponse)
             {

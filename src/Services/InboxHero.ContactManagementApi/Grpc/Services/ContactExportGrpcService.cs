@@ -132,7 +132,7 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
 
             response.TenantId = ByteString.CopyFrom(idBuffer);
 
-            await responseStream.WriteAsync(response);
+            await responseStream.WriteAsync(response, context.CancellationToken);
         }
     }
 }

@@ -1,19 +1,20 @@
 ﻿namespace InboxHero.Shared.Kernel.SeedWork;
 
-public abstract class ValueObject
+public abstract class ValueObject : IEquatable<ValueObject>
 {
     protected abstract IEnumerable<object> GetEqualityComponents();
 
-    public override bool Equals(object? obj)
+    public bool Equals(ValueObject? other)
     {
-        if (obj == null || obj.GetType() != GetType())
+        if (other is null || other.GetType() != GetType())
         {
             return false;
         }
 
-        var other = (ValueObject)obj;
         return GetEqualityComponents().SequenceEqual(other.GetEqualityComponents());
     }
+
+    public override bool Equals(object? obj) => obj is ValueObject other && Equals(other);
 
     public override int GetHashCode()
     {

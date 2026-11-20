@@ -102,15 +102,21 @@ public sealed class AzureBlobImageStorage(
     public async Task<ImageStreamResult?> GetImageStreamAsync(Guid tenantId, Guid imageId, CancellationToken ct = default)
     {
         var prefix = $"{tenantId}/images/{imageId}";
-        await foreach (var blobItem in _containerClient.GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: ct))
+        await using var enumerator = _containerClient
+            .GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: ct)
+            .GetAsyncEnumerator(ct);
+
+        if (!await enumerator.MoveNextAsync())
         {
-            var blobClient = _containerClient.GetBlobClient(blobItem.Name);
-            var download = await blobClient.DownloadStreamingAsync(cancellationToken: ct);
-            var contentType = blobItem.Properties.ContentType ?? "application/octet-stream";
-            var fileName = Path.GetFileName(blobItem.Name);
-            return new ImageStreamResult(download.Value.Content, contentType, fileName);
+            return null;
         }
-        return null;
+
+        var blobItem = enumerator.Current;
+        var blobClient = _containerClient.GetBlobClient(blobItem.Name);
+        var download = await blobClient.DownloadStreamingAsync(cancellationToken: ct);
+        var contentType = blobItem.Properties.ContentType ?? "application/octet-stream";
+        var fileName = Path.GetFileName(blobItem.Name);
+        return new ImageStreamResult(download.Value.Content, contentType, fileName);
     }
 
     public async Task DeleteImageAsync(Guid tenantId, Guid imageId, CancellationToken ct = default)

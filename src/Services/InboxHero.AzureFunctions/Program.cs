@@ -26,4 +26,4 @@ builder.Services.AddGrpcClient<InboxHero.ContactManagementApi.Grpc.ContactExport
     o.Address = new($"https://{InboxHero.Shared.Aspire.ResourceNames.Services.ContactManagementService}");
 });
 
-builder.Build().Run();
+await builder.Build().RunAsync();

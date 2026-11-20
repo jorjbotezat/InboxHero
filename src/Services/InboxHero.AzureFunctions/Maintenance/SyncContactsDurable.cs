@@ -29,14 +29,15 @@ public sealed class SyncContactsDurable(
         if (!string.IsNullOrWhiteSpace(tenantId) && !Guid.TryParse(tenantId, out _))
         {
             var badRequest = req.CreateResponse(System.Net.HttpStatusCode.BadRequest);
-            await badRequest.WriteStringAsync("Invalid tenantId: must be a valid GUID.");
+            await badRequest.WriteStringAsync("Invalid tenantId: must be a valid GUID.", executionContext.CancellationToken);
             return badRequest;
         }
 
-        string instanceId = await client.ScheduleNewOrchestrationInstanceAsync(nameof(SyncContactsOrchestrator), tenantId);
+        string instanceId = await client.ScheduleNewOrchestrationInstanceAsync(
+            nameof(SyncContactsOrchestrator), tenantId, executionContext.CancellationToken);
         logger.LogInformation("Started contact sync orchestration with ID = '{instanceId}'.", instanceId);
 
-        return await client.CreateCheckStatusResponseAsync(req, instanceId);
+        return await client.CreateCheckStatusResponseAsync(req, instanceId, executionContext.CancellationToken);
     }
 
     [Function(nameof(SyncContactsOrchestrator))]

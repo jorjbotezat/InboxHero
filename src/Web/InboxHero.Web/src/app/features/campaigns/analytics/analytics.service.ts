@@ -138,7 +138,7 @@ export class CampaignAnalyticsService {
 
       const fullUrl = `${environment.apiUrl}${relativeUrl}`;
 
-      (async () => {
+      void (async () => {
         while (!controller.signal.aborted && !subscriber.closed) {
           try {
             const response = await fetch(fullUrl, {

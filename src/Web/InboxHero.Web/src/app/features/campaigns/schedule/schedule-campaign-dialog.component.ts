@@ -115,15 +115,15 @@ export class ScheduleCampaignDialogComponent {
     }
 
     const date = dateVal instanceof Date ? dateVal : new Date(dateVal);
-    if (isNaN(date.getTime())) {
+    if (Number.isNaN(date.getTime())) {
       return null;
     }
 
     const [hoursStr, minutesStr] = String(timeVal).split(':');
-    const hours = parseInt(hoursStr, 10);
-    const minutes = parseInt(minutesStr, 10);
+    const hours = Number.parseInt(hoursStr, 10);
+    const minutes = Number.parseInt(minutesStr, 10);
 
-    if (isNaN(hours) || isNaN(minutes)) {
+    if (Number.isNaN(hours) || Number.isNaN(minutes)) {
       return null;
     }
 

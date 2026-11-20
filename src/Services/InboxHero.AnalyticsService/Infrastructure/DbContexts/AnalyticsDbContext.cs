@@ -6,6 +6,7 @@ public sealed class AnalyticsDbContext(DbContextOptions<AnalyticsDbContext> opti
     public DbSet<CampaignLink> CampaignLinks => Set<CampaignLink>();
     public DbSet<CampaignSnapshot> CampaignSnapshots => Set<CampaignSnapshot>();
     public DbSet<CampaignRecipient> CampaignRecipients => Set<CampaignRecipient>();
+    public DbSet<CampaignExecutiveSummary> CampaignExecutiveSummaries => Set<CampaignExecutiveSummary>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

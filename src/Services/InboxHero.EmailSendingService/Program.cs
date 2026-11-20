@@ -76,10 +76,18 @@ builder.Services.AddSingleton(sp =>
 
 builder.Services.Configure<EmailSendingSettings>(builder.Configuration.GetSection("EmailSending"));
 builder.Services.AddSingleton<TrackingUrlSigner>();
+#pragma warning disable EXTEXP0001
 builder.Services.AddGrpcClient<InboxHero.AnalyticsService.Grpc.TrackingSimulation.TrackingSimulationClient>(o =>
 {
     o.Address = new($"https://{ResourceNames.Services.AnalyticsService}");
+})
+.RemoveAllResilienceHandlers()
+.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    EnableMultipleHttp2Connections = true,
+    PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2)
 });
+#pragma warning restore EXTEXP0001
 builder.Services.AddSingleton<IRedisContactRepository, RedisContactRepository>();
 builder.Services.AddSingleton<TemplateFieldReplacer>();
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));

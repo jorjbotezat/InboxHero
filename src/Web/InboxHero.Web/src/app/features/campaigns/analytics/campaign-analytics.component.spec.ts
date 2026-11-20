@@ -3,11 +3,77 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { of, Subject, EMPTY } from 'rxjs';
 import { CampaignAnalyticsComponent } from './campaign-analytics.component';
+import {
+  CampaignAnalyticsService,
+  CampaignExecutiveSummary,
+  CampaignLiveMetrics
+} from './analytics.service';
+import { AuthService } from '../../../core/auth/auth.service';
+
+const completedExecutiveSummary: CampaignExecutiveSummary = {
+  campaignId: 'camp-1',
+  status: 'Completed',
+  verdict: 'Strong',
+  headline: 'Strong launch engagement with 50% open rate and concentrated promo link clicks.',
+  overview: 'Autumn Launch achieved 100% delivery with healthy recipient engagement across VIP customers.',
+  highlights: [
+    {
+      title: 'High Open Rate',
+      detail: '50.0% of delivered contacts opened the email.',
+      sentiment: 'Positive'
+    },
+    {
+      title: 'Strong Click-to-Open Ratio',
+      detail: '100.0% of openers clicked through to the promo page.',
+      sentiment: 'Positive'
+    }
+  ],
+  linkTakeaways: [
+    'https://inboxhero.local/promo captured 100% of total clicks.'
+  ],
+  recommendations: [
+    {
+      title: 'Add a secondary CTA',
+      action: 'Place a secondary link higher in the layout to capture early skimmers.',
+      expectedImpact: 'Increase unique clicks by 10-15%.',
+      priority: 'High'
+    }
+  ],
+  metrics: {
+    totalRecipients: 2,
+    emailsSent: 2,
+    emailsFailed: 0,
+    deliveryRatePercent: 100,
+    bounceFailureRatePercent: 0,
+    totalOpens: 3,
+    uniqueOpens: 1,
+    openRatePercent: 50,
+    totalClicks: 2,
+    uniqueClicks: 1,
+    clickThroughRatePercent: 50,
+    clickToOpenRatePercent: 100,
+    linkDistribution: [
+      {
+        linkId: 'link-1',
+        originalUrl: 'https://inboxhero.local/promo',
+        totalClicks: 2,
+        uniqueClicks: 1,
+        clickSharePercent: 100,
+        linkCtrPercent: 50
+      }
+    ]
+  },
+  modelId: 'gemini-2.5-flash',
+  failureReason: null,
+  generatedAt: '2026-10-25T10:06:00Z'
+};
 
 describe('CampaignAnalyticsComponent', () => {
   let httpTesting: HttpTestingController;
+  let analyticsService: CampaignAnalyticsService;
+  let streamSpy: jasmine.Spy;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -17,6 +83,13 @@ describe('CampaignAnalyticsComponent', () => {
         provideHttpClientTesting(),
         provideNoopAnimations(),
         provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            getAccessToken: () => 'test-token',
+            currentTenantId: () => 'tenant-1'
+          }
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -30,16 +103,18 @@ describe('CampaignAnalyticsComponent', () => {
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
+    analyticsService = TestBed.inject(CampaignAnalyticsService);
+    streamSpy = spyOn(analyticsService, 'streamCampaignMetrics').and.returnValue(EMPTY);
   });
 
   afterEach(() => {
     httpTesting.verify();
   });
 
-  it('loads campaign status, snapshot, template used, and recipient engagement', async () => {
-    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
-    fixture.detectChanges();
-
+  function flushInitialAnalyticsRequests(
+    executiveSummary: CampaignExecutiveSummary,
+    campaignStatus: 'Completed' | 'Running' = 'Completed'
+  ): void {
     httpTesting.expectOne('/campaigns/camp-1').flush({
       id: 'camp-1',
       tenantId: 'tenant-1',
@@ -49,12 +124,12 @@ describe('CampaignAnalyticsComponent', () => {
       fromName: 'InboxHero Team',
       fromEmail: 'hello@inboxhero.local',
       subject: 'Welcome to Autumn Launch',
-      status: 'Completed',
+      status: campaignStatus,
       totalRecipients: 2,
       emailsSent: 2,
       emailsFailed: 0,
       createdAt: '2026-10-25T10:00:00Z',
-      completedAt: '2026-10-25T10:05:00Z'
+      completedAt: campaignStatus === 'Completed' ? '2026-10-25T10:05:00Z' : null
     });
 
     httpTesting.expectOne('/analytics/campaigns/camp-1').flush({
@@ -77,7 +152,8 @@ describe('CampaignAnalyticsComponent', () => {
       segmentId: 'seg-1',
       segmentName: 'VIP Customers',
       templateId: 'tmpl-1',
-      htmlTemplate: '<html><head><style>body { color: #0f766e; }</style></head><body><h1>Hello VIP!</h1><script>alert(1)</script></body></html>',
+      htmlTemplate:
+        '<html><head><style>body { color: #0f766e; }</style></head><body><h1>Hello VIP!</h1><script>alert(1)</script></body></html>',
       recipientCount: 2,
       createdAt: '2026-10-25T10:00:00Z'
     });
@@ -91,6 +167,8 @@ describe('CampaignAnalyticsComponent', () => {
         uniqueClicks: 1
       }
     ]);
+
+    httpTesting.expectOne('/analytics/campaigns/camp-1/executive-summary').flush(executiveSummary);
 
     httpTesting.expectOne('/templates/tmpl-1').flush({
       id: 'tmpl-1',
@@ -136,6 +214,13 @@ describe('CampaignAnalyticsComponent', () => {
       hasPreviousPage: false,
       hasNextPage: false
     });
+  }
+
+  it('loads campaign status, snapshot, template used, and recipient engagement', async () => {
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.detectChanges();
+
+    flushInitialAnalyticsRequests(completedExecutiveSummary);
 
     fixture.detectChanges();
     await fixture.whenStable();
@@ -170,5 +255,171 @@ describe('CampaignAnalyticsComponent', () => {
     });
 
     expect(component.recipientsFilter()).toBe('opened');
+  });
+
+  it('renders all 4 AI executive summary sections when status is Completed', async () => {
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.detectChanges();
+
+    flushInitialAnalyticsRequests(completedExecutiveSummary);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const text = el.textContent ?? '';
+    expect(text).toContain('AI Executive Summary & Actionable Insights');
+    expect(text).toContain('1. Executive Overview & Verdict');
+    expect(text).toContain(completedExecutiveSummary.headline);
+    expect(text).toContain('2. Key Engagement Highlights');
+    expect(text).toContain('High Open Rate');
+    expect(text).toContain('3. Link Heatmap Takeaways');
+    expect(text).toContain('https://inboxhero.local/promo');
+    expect(text).toContain('4. Actionable Recommendations');
+    expect(text).toContain('Add a secondary CTA');
+    expect(el.querySelector('.verdict-chip')?.textContent?.trim()).toBe('Strong');
+  });
+
+  it('triggers POST regenerate and updates executive summary signal', async () => {
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.detectChanges();
+
+    flushInitialAnalyticsRequests(completedExecutiveSummary);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    component.regenerateExecutiveSummary();
+    expect(component.isRegeneratingSummary()).toBeTrue();
+
+    const postReq = httpTesting.expectOne('/analytics/campaigns/camp-1/executive-summary');
+    expect(postReq.request.method).toBe('POST');
+    expect(postReq.request.body).toEqual({ forceRegenerate: true });
+
+    const updatedSummary: CampaignExecutiveSummary = {
+      ...completedExecutiveSummary,
+      verdict: 'Healthy',
+      headline: 'Updated regenerated executive headline.'
+    };
+    postReq.flush(updatedSummary);
+
+    fixture.detectChanges();
+    expect(component.isRegeneratingSummary()).toBeFalse();
+    expect(component.executiveSummary()?.headline).toBe('Updated regenerated executive headline.');
+    expect(component.executiveSummary()?.verdict).toBe('Healthy');
+  });
+
+  it('renders graceful fallback banner and deterministic metrics when status is Unavailable or Failed', async () => {
+    const unavailableSummary: CampaignExecutiveSummary = {
+      ...completedExecutiveSummary,
+      status: 'Failed',
+      verdict: null,
+      headline: '',
+      overview: '',
+      highlights: [],
+      linkTakeaways: [],
+      recommendations: [],
+      failureReason: 'Gemini service timed out.'
+    };
+
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.detectChanges();
+
+    flushInitialAnalyticsRequests(unavailableSummary);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const text = el.textContent ?? '';
+    expect(text).toContain('Unable to generate AI narrative insights');
+    expect(text).toContain('Gemini service timed out.');
+    expect(text).toContain('Delivery Rate');
+    expect(text).toContain('100.0%');
+    expect(text).toContain('https://inboxhero.local/promo');
+    expect(text).toContain('Retry');
+  });
+
+  it('reactively updates executiveSummary when SSE stream emits an updated summary', async () => {
+    const liveStream$ = new Subject<CampaignLiveMetrics>();
+    streamSpy.and.returnValue(liveStream$.asObservable());
+
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.detectChanges();
+
+    const notGenerated: CampaignExecutiveSummary = {
+      ...completedExecutiveSummary,
+      status: 'NotGenerated',
+      verdict: null,
+      headline: '',
+      overview: '',
+      highlights: [],
+      linkTakeaways: [],
+      recommendations: []
+    };
+    flushInitialAnalyticsRequests(notGenerated, 'Running');
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    expect(component.isCampaignCompleted()).toBeFalse();
+
+    liveStream$.next({
+      campaignId: 'camp-1',
+      tenantId: 'tenant-1',
+      emailsSent: 2,
+      emailsFailed: 0,
+      emailsOpened: 3,
+      uniqueOpens: 1,
+      totalClicks: 2,
+      uniqueClicks: 1,
+      isCompleted: true,
+      timestamp: '2026-10-25T10:06:00Z',
+      links: [],
+      executiveSummary: completedExecutiveSummary
+    });
+
+    fixture.detectChanges();
+
+    expect(component.liveCompleted()).toBeTrue();
+    expect(component.isCampaignCompleted()).toBeTrue();
+    expect(component.executiveSummary()?.status).toBe('Completed');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      completedExecutiveSummary.headline
+    );
+  });
+
+  it('preserves prior Completed summary and shows inline error if regeneration returns Failed', async () => {
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.detectChanges();
+
+    flushInitialAnalyticsRequests(completedExecutiveSummary);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    component.regenerateExecutiveSummary();
+
+    const postReq = httpTesting.expectOne('/analytics/campaigns/camp-1/executive-summary');
+    postReq.flush({
+      ...completedExecutiveSummary,
+      status: 'Failed',
+      verdict: null,
+      headline: '',
+      overview: '',
+      highlights: [],
+      linkTakeaways: [],
+      recommendations: [],
+      failureReason: 'AI summary generation failed. Please try regenerating later.'
+    });
+
+    fixture.detectChanges();
+    expect(component.isRegeneratingSummary()).toBeFalse();
+    expect(component.executiveSummary()?.status).toBe('Completed');
+    expect(component.executiveSummary()?.headline).toBe(completedExecutiveSummary.headline);
+    expect(component.regenerationError()).toContain('AI summary generation failed.');
   });
 });

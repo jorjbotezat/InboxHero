@@ -23,14 +23,14 @@
 
 ## Features
 
-- **Contact Management** — Create, update, delete, and search contacts with dynamic **Custom Fields** per tenant. Full-text search powered by Elasticsearch.
+- **Contact Management & AI-Assisted CSV Import** — Create, update, delete, and search contacts with dynamic **Custom Fields** per tenant, full-text search powered by Elasticsearch, and AI-assisted CSV bulk import using Azure Table Storage staging, PostgreSQL `pgvector` learned column mappings, Akka.NET actors, and SSE progress streaming.
 - **Dynamic Segmentation** — Build smart contact groups with AND/OR criteria (equals, contains, greater-than, etc.) evaluated against Elasticsearch indexes.
 - **Email Template Editor & Catalog** — Design responsive emails with a visual WYSIWYG editor (Unlayer-compatible), browse a pre-built **Template Catalog**, and generate automatic template thumbnails stored in Azure Blob Storage.
 - **Campaign Lifecycle** — Create campaigns in Draft, schedule them, monitor them through Running → Completed. Supports Pause, Resume, and Cancel.
 - **High-Throughput Email Sending (100k+ Scale)** — Akka.NET actor pool (50 workers) with single-flight backpressure, gRPC recipient streaming, bulk Redis multi-key operations, and dynamic throttling/simulated delivery rates configured via Azure App Configuration.
 - **Demo Data Seeding** — One-click seeding of realistic tenants, contacts, segments, templates, and campaign history directly from the Aspire dashboard.
 - **Open & Click Tracking** — Pixel-based open tracking and signed redirect URLs for link-click tracking.
-- **Real-Time Analytics** — Aggregated campaign summaries (opens, clicks, sends, failures) backed by PostgreSQL materialized views.
+- **Real-Time Analytics & AI Executive Summaries** — Live campaign metrics streamed via Server-Sent Events (SSE), aggregated summaries backed by PostgreSQL materialized views (coordinated with PostgreSQL advisory locks), and automated **AI Campaign Executive Summaries** powered by `Microsoft.Extensions.AI` (`IChatClient` with Google Gemini) surfacing verdicts, engagement highlights, link takeaways, and prioritized recommendations directly in the Angular campaign analytics dashboard.
 - **Authentication & RBAC** — Keycloak 26 OIDC with JWT validation, six tenant-scoped roles (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`), a global `PlatformAdmin` realm role, and a tenant switcher UI.
 - **Multi-Tenancy** — Tenant ID propagated via `X-Tenant-Id` header; `TenantMiddleware` validates the header and sets up tenant context. Membership validation is enforced by `TenantRoleHandler` (authorization policy).
 - **Invitation Workflow** — `TenantOwner` invites users via email; `TenantManagementService` provisions them in Keycloak with a 72-hour single-use token.
@@ -95,9 +95,9 @@ Cosmos DB Cosmos DB  SQL Srv   SQL Srv   (Akka.NET) PostgreSQL
 Single entry point for the Angular frontend. Validates JWT Bearer tokens (issued by Keycloak) before forwarding requests. Routes all `/api/*` requests to the appropriate backend service. Aggregates OpenAPI specs from every service and exposes them through a unified [Scalar](https://scalar.com) interactive documentation UI at `/scalar/v1`.
 
 ### Contact Management API
-**Port 5100 (HTTP) / 5101 (HTTPS)** · Cosmos DB + Elasticsearch
+**Port 5100 (HTTP) / 5101 (HTTPS)** · Cosmos DB + Elasticsearch + Azure Table Storage + PostgreSQL (`pgvector`) + Akka.NET
 
-Manages the contact database with support for dynamic custom fields per tenant. Publishes `ContactCreated`, `ContactUpdated`, and `ContactDeleted` domain events. A Kafka consumer indexes contacts into Elasticsearch to enable fast full-text and field-based searches used by the Segmentation Service.
+Manages the contact database with support for dynamic custom fields per tenant. Publishes `ContactCreated`, `ContactUpdated`, and `ContactDeleted` domain events. A Kafka consumer indexes contacts into Elasticsearch to enable fast full-text and field-based searches used by the Segmentation Service. Includes an AI-assisted CSV bulk import pipeline backed by Azure Table Storage staging, `pgvector` learned column mappings, shared `Microsoft.Extensions.AI` Gemini integrations, Akka.NET actors, and live SSE progress updates.
 
 ### Segmentation Service
 **Port 5102 (HTTP) / 5103 (HTTPS)** · Cosmos DB + Elasticsearch · gRPC
@@ -112,9 +112,11 @@ Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasti
 Stores email template metadata in SQL Server and the rendered HTML + BeeFree JSON design in Azure Blob Storage. Includes a pre-built template catalog and automated SVG/image thumbnail generation. Supports publish/unpublish lifecycle. Exposes a gRPC endpoint (`GetHtmlEmailTemplate`) so the sending service can retrieve the compiled HTML at send time.
 
 ### Analytics Service
-**Port 5106 (HTTP) / 5107 (HTTPS)** · PostgreSQL + Redis · Event Ingestion
+**Port 5106 (HTTP) / 5107 (HTTPS)** · PostgreSQL + Redis · Event Ingestion + SSE + AI
 
-Ingests `EmailSent`, `EmailFailed`, `EmailOpened`, and `LinkClicked` events from Kafka and aggregates them into campaign summaries via the Outbox Pattern. Materialized views are periodically refreshed for fast dashboard queries. Provides endpoints for campaign-level and per-link analytics.
+Ingests `EmailSent`, `EmailFailed`, `EmailOpened`, and `LinkClicked` events from Kafka and aggregates them into campaign summaries and per-link analytics. PostgreSQL materialized views (`mv_campaign_summaries`, `mv_campaign_link_summaries`) are refreshed concurrently using PostgreSQL advisory lock coordination (`pg_try_advisory_lock`) and live metric updates are pushed to the Angular UI via Server-Sent Events (SSE).
+
+Generates **Automated Campaign Executive Summaries** using the shared `Microsoft.Extensions.AI` `IChatClient` (Google Gemini with automatic `FallbackModels` failover) in `InboxHero.Shared/AI`. Summaries are triggered automatically in the background as campaigns complete, persisted in PostgreSQL, broadcast over SSE, and accessible on demand via `GET /api/analytics/campaigns/{campaignId}/executive-summary` and `POST /api/analytics/campaigns/{campaignId}/executive-summary` (authorized for `Analyst`, `CampaignManager`, and `TenantOwner` roles). When Gemini is not configured, endpoints degrade gracefully while still returning deterministic live metrics.
 
 ### Campaign Service
 **Port 5108 (HTTP) / 5109 (HTTPS)** · SQL Server + Redis · gRPC client
@@ -163,8 +165,9 @@ Provides a global repository of curated, pre-built Unlayer email templates categ
 | Layer | Technology |
 |---|---|
 | Runtime | .NET 11 (Preview) / ASP.NET Core (Minimal APIs) |
-| Orchestration | .NET Aspire 13.6 |
+| Orchestration | .NET Aspire 17.0 |
 | Architecture | DDD · CQRS · Vertical Slice · Outbox Pattern |
+| AI Integration | `Microsoft.Extensions.AI` (`IChatClient` / `IEmbeddingGenerator`, Google Gemini) |
 | Messaging | Apache Kafka (Confluent.Kafka) |
 | Actor System | Akka.NET |
 | CQRS Bus | MediatR |
@@ -179,9 +182,10 @@ Provides a global repository of curated, pre-built Unlayer email templates categ
 |---|---|
 | Azure Cosmos DB (NoSQL) | Contact Management, Segmentation |
 | SQL Server | Campaign Service, Email Template Service, Tenant Management Service |
-| PostgreSQL | Analytics Service, Template Catalog Service |
+| PostgreSQL (`pgvector`) | Analytics Service (materialized views & executive summaries), Template Catalog Service, Contact Management API (learned CSV column embeddings) |
 | Azure Blob Storage | Email Template HTML + JSON, template thumbnails, images |
-| Redis | Campaign execution cache, rate limiting, analytics materialized views |
+| Azure Table Storage | Contact Management API (CSV import row staging) |
+| Redis | Campaign execution cache, rate limiting, analytics live metrics |
 | Elasticsearch | Contact search index, segment filtering |
 | Azure App Configuration | Email Sending Service (dynamic delivery simulation & throttling) |
 
@@ -243,13 +247,13 @@ InboxHero/
 │   │   ├── InboxHero.EmailTemplateService          # Template editor backend + Blob storage
 │   │   ├── InboxHero.CampaignService               # Campaign lifecycle management
 │   │   ├── InboxHero.EmailSendingService           # Akka.NET high-throughput SMTP sender
-│   │   ├── InboxHero.AnalyticsService              # Event aggregation + dashboards
+│   │   ├── InboxHero.AnalyticsService              # Event aggregation, SSE live metrics & AI executive summaries
 │   │   ├── InboxHero.TenantManagementService       # Platform users, invitations, tenant memberships
 │   │   ├── InboxHero.TemplateCatalogService        # Global curated email template catalog & starter templates
 │   │   ├── InboxHero.AzureFunctions                # Contact & segment outbox relays
 │   │   └── InboxHero.CampaignService.AzureFunctions # Campaign scheduler
 │   ├── Shared/
-│   │   ├── InboxHero.Shared          # Kafka, Elasticsearch, Outbox, tenant middleware, auth primitives
+│   │   ├── InboxHero.Shared          # Kafka, Elasticsearch, Outbox, tenant middleware, auth primitives, shared AI (Microsoft.Extensions.AI / Gemini)
 │   │   ├── InboxHero.Shared.Contracts # All domain events and inter-service DTOs
 │   │   └── InboxHero.Shared.Kernel   # DDD base classes (AggregateRoot, DomainEvent, etc.)
 │   └── Web/
@@ -316,6 +320,14 @@ The Aspire dashboard opens automatically and shows all services, logs, and trace
 | `http://localhost:8082` | PgWeb — PostgreSQL database explorer |
 | `http://localhost:5601` | Kibana (Elasticsearch) |
 | `http://localhost:5540` | RedisInsight |
+
+### Optional AI Configuration (Google Gemini)
+
+AI-powered features — **Automated Campaign Executive Summaries** (`AnalyticsService`) and **AI-Assisted CSV Column Mapping** (`ContactManagementApi`) — share the `Microsoft.Extensions.AI` Gemini integration in `InboxHero.Shared/AI`.
+
+- Configure the Aspire secret parameter `gemini-api-key` (injected as `Gemini__ApiKey`) via .NET user secrets on `InboxHero.AppHost` or when prompted in the Aspire dashboard.
+- Optionally override the model via `Gemini:Model` (defaults to `gemini-3.8-flash`).
+- If no API key is configured, both services degrade gracefully (returning deterministic metrics and fallback column mappings) without affecting core workflows.
 
 ---
 
@@ -462,18 +474,19 @@ The gateway aggregates OpenAPI specs from every service. Visit `/scalar/v1` for 
 - [x] **Contact Custom Fields** — Dynamic tenant-scoped metadata definitions and contact values (PR #60)
 - [x] **Template Catalog & Thumbnails** — Pre-built email templates and automated SVG/image thumbnail generation (PRs #58, #59, #61)
 - [x] **High-Throughput Campaign Engine & Simulation** — 100k+ streaming, Redis multi-key optimizations, backpressure guards, and Azure App Configuration simulation rate controls (PR #62)
-- [x] **.NET 11 & Aspire 13.6 Modernization** — Solution upgraded to .NET 11 preview, `Azure.Functions.Sdk`, and Aspire 13.6.4 CLI
+- [x] **.NET 11 & Aspire 17.0 Modernization** — Solution upgraded to .NET 11 preview, `Azure.Functions.Sdk`, and .NET Aspire 17.0 (PR #75)
+- [x] **Real-Time Analytics Refresh** — Server-Sent Events (SSE) live dashboard metrics and PostgreSQL advisory-lock materialized view refresh (PR #68)
+- [x] **AI-Assisted CSV Contact Import** — Bulk CSV import with Azure Table Storage staging, PostgreSQL `pgvector` learned column mappings, Akka.NET actors, and SSE progress (PRs #73, #74)
+- [x] **Automated Campaign Executive Summaries** — `Microsoft.Extensions.AI` (`IChatClient` + Google Gemini) campaign insights, recommendations, SSE live updates, and Angular AI Executive Summary card (Issue #70)
 - [ ] **Campaign A/B Testing** — Split audience between template variants and compare results
 - [ ] **Webhooks** — Notify external systems on campaign completion, bounces, or unsubscribes
-- [ ] **Data Import / Export** — CSV bulk import and export for contacts
+- [x] **Data Export** — CSV bulk export for contacts
 - [ ] **Subscription Preferences Center** — Self-service unsubscribe and topic preferences
 - [ ] **Campaign Approval Workflow** — Require a second reviewer before a campaign can be scheduled
 - [ ] **API Key Management** — Issue and revoke per-tenant API keys for programmatic access
 - [ ] **GDPR / CCPA Compliance** — Right-to-erasure, consent tracking, and data-export flows
 - [ ] **Predictive Send-Time Optimization** — ML model to recommend the best send time per contact
 - [ ] **AI-Powered Segmentation** — Natural language criteria builder backed by an LLM
-- [ ] **Multi-Channel Sending** — SMS and push notification adapters alongside email
-- [ ] **Template Marketplace** — Shared library of community-contributed email templates
-- [ ] **Real-Time Analytics Refresh** — WebSocket / SignalR push for live dashboard updates
+- [x] **Template Marketplace** — Shared library of community-contributed email templates
 - [ ] **Cost Reporting** — Per-tenant send volume and estimated cost dashboards
 - [ ] **Plugin System** — Extensible segmentation criteria via a plug-in interface

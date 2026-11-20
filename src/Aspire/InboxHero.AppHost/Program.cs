@@ -141,7 +141,7 @@ contactServices
     .WaitFor(elasticsearch)
     .WithKeycloakAuth(keycloak)
     .WithEnvironment("Gemini__ApiKey", geminiApiKey)
-    .WithEnvironment("Gemini__Model", builder.Configuration["Gemini:Model"] ?? "gemini-2.5-flash")
+    .WithEnvironment("Gemini__Model", builder.Configuration["Gemini:Model"] ?? "gemini-3.8-flash")
     .WithEndpoint("http", e => e.Port = 5100)
     .WithEndpoint("https", e => e.Port = 5101)
     .WithIconName("BookContacts", IconVariant.Filled);
@@ -187,6 +187,8 @@ analyticsService
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
     .WithKeycloakAuth(keycloak)
+    .WithEnvironment("Gemini__ApiKey", geminiApiKey)
+    .WithEnvironment("Gemini__Model", builder.Configuration["Gemini:Model"] ?? "gemini-3.8-flash")
     .WithEndpoint("http", e => e.Port = 5106)
     .WithEndpoint("https", e => e.Port = 5107)
     .WithIconName("ChartMultiple", IconVariant.Filled);

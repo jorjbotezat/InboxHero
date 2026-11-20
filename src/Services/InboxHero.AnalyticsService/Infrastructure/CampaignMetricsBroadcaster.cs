@@ -2,7 +2,9 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using InboxHero.AnalyticsService.Features.Summaries;
+using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
 using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
+using InboxHero.AnalyticsService.Infrastructure.AI;
 using InboxHero.AnalyticsService.Infrastructure.DbContexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,6 +28,9 @@ public sealed class CampaignMetricsBroadcaster(
             isCompleted,
             (_, current) => current || isCompleted);
     }
+
+    public void NotifyExecutiveSummaryUpdated(Guid tenantId, Guid campaignId, bool isCompleted = true) =>
+        MarkDirty(tenantId, campaignId, isCompleted);
 
     public async Task<CampaignLiveMetricsResponse?> GetSnapshotAsync(
         Guid tenantId,
@@ -237,6 +242,12 @@ public sealed class CampaignMetricsBroadcaster(
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AnalyticsDbContext>();
 
+        var summaryEntity = await db.CampaignExecutiveSummaries
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TenantId == tenantId && x.CampaignId == campaignId, cancellationToken);
+        var executiveSummary = summaryEntity is null ? null : ExecutiveSummaryMapper.ToResponse(summaryEntity);
+        var effectiveIsCompleted = isCompleted || summaryEntity?.Status == ExecutiveSummaryStatus.Completed;
+
         if (db.Database.IsRelational())
         {
             var counts = await db.Database.SqlQueryRaw<AggregatedCounts>(
@@ -284,9 +295,10 @@ public sealed class CampaignMetricsBroadcaster(
                 counts?.UniqueOpens ?? 0,
                 counts?.TotalClicks ?? 0,
                 counts?.UniqueClicks ?? 0,
-                isCompleted,
+                effectiveIsCompleted,
                 DateTimeOffset.UtcNow,
-                links);
+                links,
+                executiveSummary);
         }
 
         var baseEvents = db.AnalyticsEvents
@@ -338,9 +350,10 @@ public sealed class CampaignMetricsBroadcaster(
             uniqueOpens,
             totalClicks,
             uniqueClicks,
-            isCompleted,
+            effectiveIsCompleted,
             DateTimeOffset.UtcNow,
-            mappedLinks);
+            mappedLinks,
+            executiveSummary);
     }
 
     public sealed record AggregatedCounts(

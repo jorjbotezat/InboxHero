@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
 using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
+using InboxHero.Shared.AI;
 using Microsoft.Extensions.AI;
 using Pgvector;
 using Pgvector.EntityFrameworkCore;
@@ -502,7 +503,7 @@ public sealed class CsvColumnAiMapper(
         IReadOnlyDictionary<string, CustomFieldDefinition> existingCustomFields)
     {
         var sampleValue = GetFirstSampleValue(header, sampleRows);
-        var normalized = GeminiAiService.NormalizeHeaderText(header);
+        var normalized = DeterministicEmbeddingHelper.NormalizeHeaderText(header);
 
         var stdField = MatchStandardFieldHeader(normalized);
         if (stdField is not null)
@@ -548,7 +549,7 @@ public sealed class CsvColumnAiMapper(
         }
 
         var byDisplayName = existingCustomFields.Values.FirstOrDefault(def =>
-            string.Equals(GeminiAiService.NormalizeHeaderText(def.DisplayName), normalized, StringComparison.OrdinalIgnoreCase));
+            string.Equals(DeterministicEmbeddingHelper.NormalizeHeaderText(def.DisplayName), normalized, StringComparison.OrdinalIgnoreCase));
 
         return byDisplayName is null
             ? null
@@ -673,7 +674,7 @@ public sealed class CsvColumnAiMapper(
         CancellationToken cancellationToken)
     {
         var normalizedKeys = headers
-            .Select(GeminiAiService.NormalizeHeaderText)
+            .Select(DeterministicEmbeddingHelper.NormalizeHeaderText)
             .Where(n => !string.IsNullOrEmpty(n))
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -695,7 +696,7 @@ public sealed class CsvColumnAiMapper(
         Dictionary<string, CsvColumnMappingVector> existingByNormalized,
         CancellationToken cancellationToken)
     {
-        var normalized = GeminiAiService.NormalizeHeaderText(mapping.CsvHeader);
+        var normalized = DeterministicEmbeddingHelper.NormalizeHeaderText(mapping.CsvHeader);
         if (string.IsNullOrEmpty(normalized) || string.IsNullOrWhiteSpace(mapping.TargetFieldName))
         {
             return;
@@ -751,7 +752,7 @@ public sealed class CsvColumnAiMapper(
             logger.LogWarning(ex, "Embedding generator failed; falling back to local deterministic embeddings.");
         }
 
-        return [.. headers.Select(h => new Vector(GeminiAiService.GenerateDeterministicVector(h)))];
+        return [.. headers.Select(h => new Vector(DeterministicEmbeddingHelper.GenerateDeterministicVector(h)))];
     }
 
     private static string? GetFirstSampleValue(

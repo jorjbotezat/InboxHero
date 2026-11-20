@@ -148,6 +148,244 @@
         badgeColor="warn" />
     </div>
 
+    <!-- AI Executive Summary & Actionable Insights Card -->
+    <mat-card class="ai-summary-card" aria-label="AI Executive Summary and Actionable Insights">
+      <div class="ai-summary-header">
+        <div class="ai-summary-title-group">
+          <div class="ai-summary-title-row">
+            <mat-icon class="ai-spark-icon" aria-hidden="true">auto_awesome</mat-icon>
+            <h2 class="ai-summary-title">AI Executive Summary &amp; Actionable Insights</h2>
+            @if (executiveSummary()?.status === 'Completed' && executiveSummary()?.verdict; as verdict) {
+              <span class="verdict-chip" [ngClass]="getVerdictClass(verdict)">
+                {{ getVerdictLabel(verdict) }}
+              </span>
+            }
+          </div>
+          @if (executiveSummary()?.generatedAt; as generatedAt) {
+            <p class="ai-summary-meta">
+              Generated {{ generatedAt | date:'medium' }}
+              @if (executiveSummary()?.modelId; as modelId) {
+                <span>&middot; {{ modelId }}</span>
+              }
+            </p>
+          }
+        </div>
+
+        <button
+          mat-stroked-button
+          type="button"
+          class="ai-regenerate-btn"
+          (click)="regenerateExecutiveSummary()"
+          [disabled]="isRegeneratingSummary() || !isCampaignCompleted()"
+          [matTooltip]="isCampaignCompleted() ? 'Regenerate AI executive summary' : 'Available once the campaign completes'"
+          aria-label="Regenerate AI executive summary">
+          @if (isRegeneratingSummary()) {
+            <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+          } @else {
+            <mat-icon>auto_awesome</mat-icon>
+          }
+          <span>{{ isRegeneratingSummary() ? 'Generating...' : 'Regenerate' }}</span>
+        </button>
+      </div>
+
+      @if (isRegeneratingSummary() || executiveSummary()?.status === 'Generating') {
+        <div class="ai-summary-placeholder" role="status" aria-live="polite">
+          <mat-spinner diameter="28"></mat-spinner>
+          <div>
+            <h3>Analyzing campaign performance...</h3>
+            <p>Synthesizing delivery, open, click, and link heatmap signals into actionable insights.</p>
+          </div>
+        </div>
+      } @else if (!isCampaignCompleted() && (!executiveSummary() || executiveSummary()?.status === 'NotGenerated')) {
+        <div class="ai-summary-placeholder">
+          <mat-icon aria-hidden="true">hourglass_top</mat-icon>
+          <div>
+            <h3>Insights will generate automatically when the campaign completes</h3>
+            <p>Once all emails finish sending, an AI executive summary and prioritized recommendations will appear here.</p>
+          </div>
+        </div>
+      } @else if (!executiveSummary() || executiveSummary()?.status === 'NotGenerated') {
+        <div class="ai-summary-placeholder">
+          <mat-icon aria-hidden="true">insights</mat-icon>
+          <div class="ai-placeholder-text">
+            <h3>Executive summary not generated yet</h3>
+            <p>Generate an AI-powered breakdown of delivery health, engagement highlights, link heatmap takeaways, and next steps.</p>
+          </div>
+          <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            (click)="regenerateExecutiveSummary()"
+            [disabled]="isRegeneratingSummary()">
+            <mat-icon>auto_awesome</mat-icon>
+            Generate Insights
+          </button>
+        </div>
+      } @else if (executiveSummary(); as exec) {
+        @if (exec.status === 'Unavailable' || exec.status === 'Failed') {
+          <div class="ai-fallback-banner" [class.is-failed]="exec.status === 'Failed'" role="status">
+            <mat-icon aria-hidden="true">{{ exec.status === 'Failed' ? 'info_outline' : 'psychology_alt' }}</mat-icon>
+            <div class="ai-fallback-body">
+              <strong>
+                @if (exec.status === 'Unavailable') {
+                  AI narrative insights are currently unavailable
+                } @else {
+                  Unable to generate AI narrative insights
+                }
+              </strong>
+              <p>
+                {{ exec.failureReason || 'Configure Gemini AI credentials to enable narrative summaries. Deterministic campaign metrics remain available below.' }}
+              </p>
+            </div>
+            @if (exec.status === 'Failed') {
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="regenerateExecutiveSummary()"
+                [disabled]="isRegeneratingSummary()">
+                <mat-icon>refresh</mat-icon>
+                Retry
+              </button>
+            }
+          </div>
+        }
+
+        @if (regenerationError(); as regenErr) {
+          <div class="ai-fallback-banner is-failed" role="alert">
+            <mat-icon aria-hidden="true">info_outline</mat-icon>
+            <div class="ai-fallback-body">
+              <strong>Regeneration did not complete</strong>
+              <p>{{ regenErr }}</p>
+            </div>
+          </div>
+        }
+
+        @if (exec.status === 'Completed') {
+          <!-- 1. Executive Overview & Verdict -->
+          <section class="ai-section ai-overview-section">
+            <h3 class="ai-section-heading">1. Executive Overview &amp; Verdict</h3>
+            @if (exec.headline) {
+              <p class="ai-headline">{{ exec.headline }}</p>
+            }
+            @if (exec.overview) {
+              <p class="ai-overview-text">{{ exec.overview }}</p>
+            }
+          </section>
+        }
+
+        <!-- Deterministic Rate Strip (shown for Completed, Unavailable, and Failed) -->
+        @if (exec.metrics; as metrics) {
+          <div class="ai-rate-strip" aria-label="Deterministic campaign rate metrics">
+            <div class="ai-rate-item">
+              <span class="ai-rate-label">Delivery Rate</span>
+              <span class="ai-rate-value">{{ metrics.deliveryRatePercent | number:'1.1-1' }}%</span>
+            </div>
+            <div class="ai-rate-item">
+              <span class="ai-rate-label">Bounce / Failure</span>
+              <span class="ai-rate-value">{{ metrics.bounceFailureRatePercent | number:'1.1-1' }}%</span>
+            </div>
+            <div class="ai-rate-item">
+              <span class="ai-rate-label">Open Rate</span>
+              <span class="ai-rate-value">{{ metrics.openRatePercent | number:'1.1-1' }}%</span>
+            </div>
+            <div class="ai-rate-item">
+              <span class="ai-rate-label">Click-Through (CTR)</span>
+              <span class="ai-rate-value">{{ metrics.clickThroughRatePercent | number:'1.1-1' }}%</span>
+            </div>
+            <div class="ai-rate-item">
+              <span class="ai-rate-label">Click-to-Open (CTOR)</span>
+              <span class="ai-rate-value">{{ metrics.clickToOpenRatePercent | number:'1.1-1' }}%</span>
+            </div>
+          </div>
+        }
+
+        @if (exec.status === 'Completed' && exec.highlights.length > 0) {
+          <!-- 2. Key Engagement Highlights -->
+          <section class="ai-section">
+            <h3 class="ai-section-heading">2. Key Engagement Highlights</h3>
+            <div class="ai-highlights-grid">
+              @for (item of exec.highlights; track $index) {
+                <div class="ai-highlight-item" [ngClass]="getSentimentClass(item.sentiment)">
+                  <mat-icon class="ai-sentiment-icon" aria-hidden="true">{{ getSentimentIcon(item.sentiment) }}</mat-icon>
+                  <div class="ai-highlight-content">
+                    <h4>{{ item.title }}</h4>
+                    <p>{{ item.detail }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        @if ((exec.status === 'Completed' && exec.linkTakeaways.length > 0) || linkHeatmapDistribution().length > 0) {
+          <!-- 3. Link Heatmap Takeaways & Distribution -->
+          <section class="ai-section">
+            <h3 class="ai-section-heading">3. Link Heatmap Takeaways</h3>
+            @if (exec.status === 'Completed' && exec.linkTakeaways.length > 0) {
+              <ul class="ai-takeaways-list">
+                @for (takeaway of exec.linkTakeaways; track $index) {
+                  <li>{{ takeaway }}</li>
+                }
+              </ul>
+            }
+
+            @if (linkHeatmapDistribution().length > 0) {
+              <div class="ai-heatmap-bars" aria-label="Link click share distribution">
+                @for (link of linkHeatmapDistribution().slice(0, 5); track link.linkId) {
+                  <div class="ai-heatmap-row">
+                    <div class="ai-heatmap-meta">
+                      <a
+                        [href]="link.originalUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="ai-heatmap-url"
+                        [matTooltip]="link.originalUrl">
+                        {{ link.originalUrl }}
+                      </a>
+                      <span class="ai-heatmap-stats">
+                        {{ link.totalClicks | number }} clicks ({{ link.uniqueClicks | number }} unique) &middot; {{ link.clickSharePercent | number:'1.0-1' }}% share
+                      </span>
+                    </div>
+                    <div class="ai-heatmap-track" aria-hidden="true">
+                      <div
+                        class="ai-heatmap-fill"
+                        [style.width.%]="clampPercent(link.clickSharePercent)">
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        @if (exec.status === 'Completed' && exec.recommendations.length > 0) {
+          <!-- 4. Actionable Recommendations -->
+          <section class="ai-section">
+            <h3 class="ai-section-heading">4. Actionable Recommendations</h3>
+            <div class="ai-recommendations-list">
+              @for (rec of exec.recommendations; track $index) {
+                <div class="ai-recommendation-item">
+                  <div class="ai-rec-header">
+                    <span class="priority-pill" [ngClass]="getPriorityClass(rec.priority)">
+                      {{ rec.priority }}
+                    </span>
+                    <h4>{{ rec.title }}</h4>
+                  </div>
+                  <p class="ai-rec-action">{{ rec.action }}</p>
+                  @if (rec.expectedImpact) {
+                    <p class="ai-rec-impact">
+                      <strong>Expected impact:</strong> {{ rec.expectedImpact }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        }
+      }
+    </mat-card>
+
     <!-- Detailed Tabs: Contacts Reached, Template Used, Link Performance -->
     <mat-card class="details-tabs-card">
       <mat-tab-group

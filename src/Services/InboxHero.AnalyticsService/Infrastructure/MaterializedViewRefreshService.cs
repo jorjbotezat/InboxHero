@@ -2,10 +2,11 @@
 
 /// <summary>
 /// Periodically refreshes PostgreSQL materialized views so dashboard queries
-/// return near real-time aggregates. Uses CONCURRENTLY so reads are never blocked.
+/// return near real-time aggregates. Uses CONCURRENTLY via IMaterializedViewRefresher
+/// so reads are never blocked and overlapping replica ticks are skipped cleanly.
 /// </summary>
 public sealed class MaterializedViewRefreshService(
-    IServiceScopeFactory scopeFactory,
+    IMaterializedViewRefresher refresher,
     ILogger<MaterializedViewRefreshService> logger) : BackgroundService
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(30);
@@ -18,29 +19,7 @@ public sealed class MaterializedViewRefreshService(
         {
             try
             {
-                await using var scope = scopeFactory.CreateAsyncScope();
-                var db = scope.ServiceProvider.GetRequiredService<AnalyticsDbContext>();
-
-                var sw = System.Diagnostics.Stopwatch.StartNew();
-
-                await db.Database.ExecuteSqlRawAsync(
-                    """REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_campaign_summaries" """,
-                    stoppingToken);
-
-                await db.Database.ExecuteSqlRawAsync(
-                    """REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_campaign_link_summaries" """,
-                    stoppingToken);
-
-                sw.Stop();
-
-                if (sw.Elapsed.TotalSeconds > 5)
-                {
-                    logger.LogWarning("Materialized view refresh took {ElapsedMs}ms — consider tuning query or index coverage", sw.ElapsedMilliseconds);
-                }
-                else
-                {
-                    logger.LogDebug("Materialized views refreshed in {ElapsedMs}ms", sw.ElapsedMilliseconds);
-                }
+                await refresher.TryRefreshAsync(stoppingToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {

@@ -37,3 +37,14 @@ When creating or modifying endpoints and features in `src/Services/InboxHero.*` 
    - Consuming services register handled event types in `OutboxEventTypeResolver`.
 8. **Testing**:
    - Use **xUnit** + **FluentAssertions** + **NSubstitute** (`Substitute.For<IInterface>()`).
+
+---
+
+## 3. Pre-PR Local SonarQube CLI Gate & Code Review
+
+Before creating any GitHub Pull Request (`gh pr create`), the reviewer agent (or active agent) **MUST** run the local SonarQube checks (`$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe`, linked to `jorjbotezat_InboxHero` via `.sonar-config.json` and `sonar-project.properties`) and resolve all findings (see `.agents/skills/pre-pr-review/SKILL.md`):
+
+1. **Run Local SonarQube Checks on Changed Files**:
+   - Secrets scan: `& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" analyze secrets --base master`
+   - File quality analysis: Run `sonar-analyze` (`mcp__sonarqube__analyze_code_snippet` with `SONARQUBE_FORCE_LOCAL_ANALYSIS=true`) on each changed file (`git diff --name-only master...HEAD`), and check `& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" list issues -p jorjbotezat_InboxHero`.
+2. **Fix Before PR**: Resolve all reported SonarQube issues and convention checks, verify `dotnet test` and `npm --prefix src/Web/InboxHero.Web run build`, and only then create the PR.

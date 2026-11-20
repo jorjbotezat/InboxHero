@@ -85,4 +85,4 @@ if (app.Environment.IsDevelopment())
 // such as /api/images used by the email editor and rendered email content.
 app.MapReverseProxy();
 
-app.Run();
+await app.RunAsync();

@@ -21,4 +21,4 @@ builder.Services.AddGrpcClient<ListCampaignsService.ListCampaignsServiceClient>(
 
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
 
-builder.Build().Run();
+await builder.Build().RunAsync();

@@ -222,9 +222,14 @@ export class UnlayerEditorComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((url: string | undefined) => {
         if (!url) return;
-        navigator.clipboard.writeText(url).then(() => {
-          this.notifications.success('Image URL copied — paste it into an Image block URL field');
-        });
+        navigator.clipboard
+          .writeText(url)
+          .then(() => {
+            this.notifications.success('Image URL copied — paste it into an Image block URL field');
+          })
+          .catch(() => {
+            this.notifications.error('Failed to copy image URL');
+          });
       });
   }
 

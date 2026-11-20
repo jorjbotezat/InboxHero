@@ -7,7 +7,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci
+RUN npm ci --ignore-scripts
 
 # Copy source code
 COPY . .
@@ -15,8 +15,8 @@ COPY . .
 # Build the application
 RUN npm run build
 
-# Stage 2: Serve with nginx
-FROM nginx:alpine
+# Stage 2: Serve with non-root nginx
+FROM nginxinc/nginx-unprivileged:alpine
 
 # Copy custom nginx configuration
 COPY nginx.conf /etc/nginx/nginx.conf
@@ -24,8 +24,11 @@ COPY nginx.conf /etc/nginx/nginx.conf
 # Copy built application from build stage
 COPY --from=build /app/dist/inbox-hero-web/browser /usr/share/nginx/html
 
-# Expose port 80
-EXPOSE 80
+# Expose unprivileged port 8080
+EXPOSE 8080
+
+# Run as non-root nginx user
+USER nginx
 
 # Start nginx
 CMD ["nginx", "-g", "daemon off;"]

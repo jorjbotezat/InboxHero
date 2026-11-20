@@ -107,6 +107,8 @@ public sealed class SimulatedEngagementGeneratorTests
                 r.LinkId == linkId.ToString() &&
                 r.Signature == expectedClickSig),
             cancellationToken: Arg.Any<CancellationToken>());
+
+        _trackingClient.ReceivedCalls().Should().HaveCountGreaterThanOrEqualTo(2);
     }
 
     [Fact]
@@ -144,6 +146,8 @@ public sealed class SimulatedEngagementGeneratorTests
         _ = _trackingClient.DidNotReceive().TrackClickAsync(
             Arg.Any<TrackClickRequest>(),
             cancellationToken: Arg.Any<CancellationToken>());
+
+        _trackingClient.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact]

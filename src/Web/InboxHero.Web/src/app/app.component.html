@@ -2,7 +2,7 @@
   @if (!isAuthRoute()) {
     <app-sidebar 
       [isOpen]="isSidebarOpen" 
-      (toggle)="toggleSidebar()">
+      (sidebarToggle)="toggleSidebar()">
     </app-sidebar>
   }
   

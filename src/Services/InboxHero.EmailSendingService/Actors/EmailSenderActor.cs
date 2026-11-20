@@ -228,8 +228,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
         {
             var html = _templateReplacer.Render(msg.ParsedTemplate, msg.Contact, msg.CampaignId, msg.Links);
 
-            SmtpCommandException? commandRejection = null;
-            await _breaker.WithCircuitBreaker(
+            var commandRejection = await _breaker.WithCircuitBreaker(
                 _cts.Token,
                 async (actorToken, breakerToken) =>
                 {
@@ -237,12 +236,13 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
                     {
                         using var linked = CancellationTokenSource.CreateLinkedTokenSource(actorToken, breakerToken);
                         await _smtp!.SendAsync(BuildMimeMessage(msg, html), linked.Token);
+                        return (SmtpCommandException?)null;
                     }
                     catch (SmtpCommandException ex) when (ex.StatusCode != SmtpStatusCode.ServiceNotAvailable)
                     {
                         // Recipient or message rejections prove the SMTP server itself is responsive;
                         // do not trip the shared server-health circuit breaker.
-                        commandRejection = ex;
+                        return ex;
                     }
                 });
 
@@ -336,7 +336,8 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
         try
         {
             await _eventPublisher.PublishEmailFailedAsync(
-                new EmailFailedEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, reason, DateTime.UtcNow));
+                new EmailFailedEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, reason, DateTime.UtcNow),
+                _cts.Token);
         }
         catch (Exception kafkaEx)
         {

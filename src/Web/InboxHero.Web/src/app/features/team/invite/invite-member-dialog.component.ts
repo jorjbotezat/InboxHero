@@ -105,9 +105,14 @@ export class InviteMemberDialogComponent {
     const url = this.invitationUrl();
     if (!url) return;
 
-    navigator.clipboard.writeText(url).then(() => {
-      this.notifications.success('Invitation URL copied to clipboard');
-    });
+    navigator.clipboard
+      .writeText(url)
+      .then(() => {
+        this.notifications.success('Invitation URL copied to clipboard');
+      })
+      .catch(() => {
+        this.notifications.error('Failed to copy invitation URL');
+      });
   }
 
   cancel(): void {

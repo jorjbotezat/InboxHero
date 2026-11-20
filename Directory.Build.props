@@ -1,6 +1,6 @@
 <Project>
-  <!-- Common properties for all projects -->
-  <PropertyGroup>
+  <!-- Common properties for all .NET projects (exclude .esproj JS/Angular projects) -->
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' != '.esproj'">
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -35,7 +35,7 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' != '.esproj'">
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
   </ItemGroup>
 </Project>

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Elastic.Clients.Elasticsearch;
 using Grpc.Core;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using InboxHero.ContactManagement.Domain.ContactAggregate;
 using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
+using InboxHero.ContactManagementApi.Infrastructure;
 using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 using InboxHero.Shared.Aspire;
 using InboxHero.Shared.Contracts.Contacts;
@@ -24,7 +26,8 @@ public sealed class ContactSeedGrpcService(
     ILogger<ContactSeedGrpcService> logger,
     IHostEnvironment? environment = null,
     CosmosClient? bulkCosmosClient = null,
-    bool forceBulkCosmos = false) : ContactSeedGrpc.ContactSeedGrpcBase
+    bool forceBulkCosmos = false,
+    ContactSeedMetrics? metrics = null) : ContactSeedGrpc.ContactSeedGrpcBase
 {
     public override async Task<SeedCustomFieldsResponse> SeedCustomFields(
         SeedCustomFieldsRequest request,
@@ -101,6 +104,11 @@ public sealed class ContactSeedGrpcService(
 
         logger.LogInformation("Seeding {Count} contacts for tenant {TenantId}...", request.Contacts.Count, tenantId);
 
+        var totalStart = Stopwatch.GetTimestamp();
+        var mode = "ef_core";
+        var currentStage = "prepare";
+        metrics?.BatchStarted();
+
         try
         {
             var schema = await dbContext.ContactSchemas
@@ -108,6 +116,7 @@ public sealed class ContactSeedGrpcService(
                 .FirstOrDefaultAsync(s => s.TenantId == tenantId, context.CancellationToken);
 
             var useBulkCosmos = bulkCosmosClient is not null && (dbContext.Database.IsCosmos() || forceBulkCosmos);
+            mode = useBulkCosmos ? "cosmos_bulk" : "ef_core";
 
             HashSet<string> seenEmails;
             if (useBulkCosmos)
@@ -127,17 +136,21 @@ public sealed class ContactSeedGrpcService(
 
             List<Contact> contactsToInsert = [with(capacity: request.Contacts.Count)];
             List<ContactSearchDocument> searchDocs = [with(capacity: request.Contacts.Count)];
+            var emptyEmailCount = 0;
+            var duplicateEmailCount = 0;
 
             foreach (var item in request.Contacts)
             {
                 if (string.IsNullOrWhiteSpace(item.Email))
                 {
+                    emptyEmailCount++;
                     continue;
                 }
 
                 var email = new EmailAddress(item.Email);
                 if (!seenEmails.Add(email.Value))
                 {
+                    duplicateEmailCount++;
                     continue;
                 }
 
@@ -184,6 +197,8 @@ public sealed class ContactSeedGrpcService(
                 });
             }
 
+            metrics?.ContactsSkipped(emptyEmailCount, duplicateEmailCount);
+
             if (contactsToInsert.Count == 0)
             {
                 return new SeedContactsResponse
@@ -193,6 +208,9 @@ public sealed class ContactSeedGrpcService(
                     Message = "No new contacts to insert (all provided emails already exist for this tenant)."
                 };
             }
+
+            currentStage = "cosmos";
+            var cosmosStart = Stopwatch.GetTimestamp();
 
             if (useBulkCosmos)
             {
@@ -238,7 +256,11 @@ public sealed class ContactSeedGrpcService(
                 }
             }
 
+            var cosmosDuration = Stopwatch.GetElapsedTime(cosmosStart);
+
             // Bulk index into Elasticsearch in batches of 1000
+            currentStage = "elasticsearch";
+            var esStart = Stopwatch.GetTimestamp();
             var indexName = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(tenantId);
             const int esBatchSize = 1000;
             for (var i = 0; i < searchDocs.Count; i += esBatchSize)
@@ -251,6 +273,7 @@ public sealed class ContactSeedGrpcService(
 
                 if (!bulkResponse.IsValidResponse)
                 {
+                    metrics?.BatchFailed(mode, "elasticsearch", Stopwatch.GetElapsedTime(totalStart));
                     logger.LogWarning("Elasticsearch bulk index reported issues: {DebugInfo}", bulkResponse.DebugInformation);
                     return new SeedContactsResponse
                     {
@@ -264,6 +287,10 @@ public sealed class ContactSeedGrpcService(
             // Refresh index so subsequent queries find all contacts immediately
             await esClient.Indices.RefreshAsync(indexName, context.CancellationToken);
 
+            var esDuration = Stopwatch.GetElapsedTime(esStart);
+            var totalDuration = Stopwatch.GetElapsedTime(totalStart);
+            metrics?.BatchSucceeded(mode, contactsToInsert.Count, cosmosDuration, esDuration, totalDuration);
+
             logger.LogInformation("Successfully seeded and indexed {Count} contacts for tenant {TenantId}.", contactsToInsert.Count, tenantId);
 
             return new SeedContactsResponse
@@ -275,6 +302,7 @@ public sealed class ContactSeedGrpcService(
         }
         catch (Exception ex)
         {
+            metrics?.BatchFailed(mode, currentStage, Stopwatch.GetElapsedTime(totalStart));
             logger.LogError(ex, "Failed to seed contacts for tenant {TenantId}", tenantId);
             return new SeedContactsResponse
             {
@@ -282,6 +310,10 @@ public sealed class ContactSeedGrpcService(
                 ContactsCreated = 0,
                 Message = $"Error seeding contacts: {ex.Message}"
             };
+        }
+        finally
+        {
+            metrics?.BatchCompleted();
         }
     }
 

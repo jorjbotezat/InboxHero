@@ -16,6 +16,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 builder.Services.AddSingleton<PublishDomainEventInterceptor>();
+builder.Services.AddSingleton<InboxHero.ContactManagementApi.Infrastructure.ContactSeedMetrics>();
 
 builder.Services.AddDbContextPool<ContactManagementDbContext>((sp, options) =>
 {

@@ -8,10 +8,30 @@ builder.Services.AddHttpClient();
 
 builder.Services.AddSingleton<OpenApiAggregator>();
 
-// Add CORS for Angular development
+// Add CORS using browser-facing origins injected by Aspire (BrowserOrigins)
+var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? string.Empty)
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
+    {
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
+        else if (builder.Environment.IsDevelopment())
+        {
+            policy.WithOrigins("http://localhost:4200")
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
+    });
+
+    // Public image assets fetched cross-origin by editor.unlayer.com and rendered emails
+    options.AddPolicy("PublicImages", policy =>
     {
         policy.AllowAnyOrigin()
               .AllowAnyMethod()

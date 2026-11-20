@@ -355,7 +355,8 @@
         "acr",
         "profile",
         "roles",
-        "email"
+        "email",
+        "kc-admin-api"
       ],
       "enabled": true,
       "redirectUris": [],

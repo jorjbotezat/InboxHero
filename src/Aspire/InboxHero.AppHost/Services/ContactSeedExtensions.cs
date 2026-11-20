@@ -9,8 +9,9 @@ namespace InboxHero.AppHost.Services;
 
 public static class ContactSeedExtensions
 {
-    public static IResourceBuilder<ProjectResource> AddContactSeedCommands(
-        this IResourceBuilder<ProjectResource> contactResource)
+    public static IResourceBuilder<TResource> AddContactSeedCommands<TResource>(
+        this IResourceBuilder<TResource> contactResource)
+        where TResource : IResource
     {
         contactResource.WithCommand(
             name: "seed-tenant-contacts",
@@ -83,6 +84,7 @@ public static class ContactSeedExtensions
             {
                 IconName = "BookContacts",
                 IconVariant = IconVariant.Filled,
+                IsHighlighted = true,
                 Description = "Seeds 5 custom fields and contacts (customizable count up to 250,000) generated with Bogus into a selected tenant."
             });
 

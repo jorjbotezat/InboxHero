@@ -110,18 +110,35 @@ public sealed class RebuildEngagementDurable(
         FunctionContext executionContext)
     {
         var logger = executionContext.GetLogger(nameof(RebuildSingleCampaignEngagementActivity));
+        var ct = executionContext.CancellationToken;
+        var events = await FetchCampaignEventsAsync(campaignId, logger, ct);
+
+        if (events.Count == 0)
+        {
+            return 0;
+        }
+
+        await IndexContactCampaignInteractionsAsync(events, ct);
+        await UpdateCampaignEngagementLookupAsync(campaignId, events, ct);
+        await IndexDetailedClicksAsync(events, ct);
+
+        return events.Count;
+    }
+
+    private async Task<List<EngagementEventDto>> FetchCampaignEventsAsync(
+        string campaignId,
+        ILogger logger,
+        CancellationToken ct)
+    {
         var events = new List<EngagementEventDto>();
 
         try
         {
             var stream = engagementClient.StreamEngagement(
-                new StreamEngagementRequest
-                {
-                    CampaignId = campaignId
-                },
-                cancellationToken: executionContext.CancellationToken);
+                new StreamEngagementRequest { CampaignId = campaignId },
+                cancellationToken: ct);
 
-            await foreach (var e in stream.ResponseStream.ReadAllAsync(executionContext.CancellationToken))
+            await foreach (var e in stream.ResponseStream.ReadAllAsync(ct))
             {
                 if (e.TenantId.Length != 16 || e.ContactId.Length != 16 || e.CampaignId.Length != 16)
                 {
@@ -148,14 +165,11 @@ public sealed class RebuildEngagementDurable(
                 ex);
         }
 
-        if (events.Count == 0)
-        {
-            return 0;
-        }
+        return events;
+    }
 
-        // 2. Project to Elasticsearch
-
-        // A. Contact Campaign Interactions
+    private async Task IndexContactCampaignInteractionsAsync(List<EngagementEventDto> events, CancellationToken ct)
+    {
         var interactions = events
             .Where(e => e.EventType == "EmailOpened")
             .GroupBy(e => new { e.ContactId, e.CampaignId, e.TenantId })
@@ -168,23 +182,30 @@ public sealed class RebuildEngagementDurable(
                 LastOpenedAt = g.Max(e => e.Timestamp)
             }).ToList();
 
-        if (interactions.Count > 0)
+        if (interactions.Count == 0)
         {
-            var response = await elasticsearchClient.BulkAsync(b => b
-                .Index(ResourceNames.ElasticsearchIndex.ContactCampaignInteractions)
-                .UpdateMany(interactions, (u, doc) => u
-                    .Id($"{doc.TenantId}:{doc.ContactId}:{doc.CampaignId}")
-                    .Doc(doc)
-                    .DocAsUpsert(true)),
-                executionContext.CancellationToken);
-
-            if (!response.IsValidResponse)
-            {
-                throw new InvalidOperationException($"Bulk update interactions failed: {response.DebugInformation}");
-            }
+            return;
         }
 
-        // B. Campaign Engagement Lookup
+        var response = await elasticsearchClient.BulkAsync(b => b
+            .Index(ResourceNames.ElasticsearchIndex.ContactCampaignInteractions)
+            .UpdateMany(interactions, (u, doc) => u
+                .Id($"{doc.TenantId}:{doc.ContactId}:{doc.CampaignId}")
+                .Doc(doc)
+                .DocAsUpsert(true)),
+            ct);
+
+        if (!response.IsValidResponse)
+        {
+            throw new InvalidOperationException($"Bulk update interactions failed: {response.DebugInformation}");
+        }
+    }
+
+    private async Task UpdateCampaignEngagementLookupAsync(
+        string campaignId,
+        List<EngagementEventDto> events,
+        CancellationToken ct)
+    {
         var openerIds = events.Where(e => e.EventType == "EmailOpened").Select(e => e.ContactId).Distinct().ToArray();
         var clickerIds = events.Where(e => e.EventType == "LinkClicked").Select(e => e.ContactId).Distinct().ToArray();
 
@@ -192,14 +213,16 @@ public sealed class RebuildEngagementDurable(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
             campaignId,
             u => u.Doc(new { openerIds, clickerIds }).DocAsUpsert(true),
-            executionContext.CancellationToken);
+            ct);
 
         if (!updateResponse.IsValidResponse)
         {
             throw new InvalidOperationException($"Update campaign engagement list failed: {updateResponse.DebugInformation}");
         }
+    }
 
-        // C. Detailed Clicks
+    private async Task IndexDetailedClicksAsync(List<EngagementEventDto> events, CancellationToken ct)
+    {
         var clicks = events
             .Where(e => e.EventType == "LinkClicked")
             .Select(e => new
@@ -212,23 +235,23 @@ public sealed class RebuildEngagementDurable(
                 timestamp = e.Timestamp
             }).ToList();
 
-        if (clicks.Count > 0)
+        if (clicks.Count == 0)
         {
-            var bulkResponse = await elasticsearchClient.BulkAsync(b => b
-                .Index(ResourceNames.ElasticsearchIndex.ContactLinkClicks)
-                .IndexMany(clicks),
-                executionContext.CancellationToken);
-
-            if (!bulkResponse.IsValidResponse)
-            {
-                throw new InvalidOperationException($"Bulk index link clicks failed: {bulkResponse.DebugInformation}");
-            }
+            return;
         }
 
-        return events.Count;
+        var bulkResponse = await elasticsearchClient.BulkAsync(b => b
+            .Index(ResourceNames.ElasticsearchIndex.ContactLinkClicks)
+            .IndexMany(clicks),
+            ct);
+
+        if (!bulkResponse.IsValidResponse)
+        {
+            throw new InvalidOperationException($"Bulk index link clicks failed: {bulkResponse.DebugInformation}");
+        }
     }
 
-    public class EngagementEventDto
+    private sealed class EngagementEventDto
     {
         public required string TenantId { get; set; }
         public required string ContactId { get; set; }

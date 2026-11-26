@@ -23,72 +23,87 @@ public static class OutboxPublisher
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        var toPersist = new List<OutboxMessageDocument>();
         if (changes is null || changes.Count == 0)
         {
-            return toPersist;
+            return [];
         }
 
         var inflight = new List<OutboxMessageDocument>();
         var failed = new HashSet<string>();
 
-        foreach (var outbox in changes)
+        foreach (var outbox in changes.Where(IsPublishable))
         {
-            if (outbox is null || string.IsNullOrWhiteSpace(outbox.Type) || string.IsNullOrWhiteSpace(outbox.Payload))
-            {
-                continue;
-            }
-
-            if (outbox.Processed)
-            {
-                continue;
-            }
-
-            var envelope = new OutboxEnvelope
-            {
-                Id = outbox.Id,
-                Type = outbox.Type,
-                Payload = outbox.Payload,
-                TenantId = outbox.TenantId,
-                OccurredOn = outbox.OccurredOn,
-                CorrelationId = Activity.Current?.Id
-            };
-
-            var kafkaValue = JsonSerializer.Serialize(envelope);
-            var key = $"{outbox.TenantId}:{outbox.Id}";
-
-            try
-            {
-                producer.Produce(
-                    topicName,
-                    new Message<string, string> { Key = key, Value = kafkaValue },
-                    report =>
-                    {
-                        if (report.Error.IsError)
-                        {
-                            logger.LogError(
-                                "Kafka delivery failed for outbox (id={Id}): {Reason}",
-                                outbox.Id, report.Error.Reason);
-                            failed.Add(outbox.Id);
-                            outbox.Error = report.Error.Reason;
-                            outbox.RetryCount++;
-                        }
-                    });
-
-                inflight.Add(outbox);
-            }
-            catch (ProduceException<string, string> ex)
-            {
-                logger.LogError(ex, "Failed enqueuing outbox message (id={Id}).", outbox.Id);
-                outbox.Error = ex.Error.Reason;
-                outbox.RetryCount++;
-                failed.Add(outbox.Id);
-                inflight.Add(outbox);
-            }
+            ProduceOutboxMessage(outbox, topicName, producer, logger, failed);
+            inflight.Add(outbox);
         }
 
         producer.Flush(cancellationToken);
 
+        return FinalizeBatchResults(inflight, failed, logger);
+    }
+
+    private static bool IsPublishable(OutboxMessageDocument? outbox) =>
+        outbox is not null &&
+        !outbox.Processed &&
+        !string.IsNullOrWhiteSpace(outbox.Type) &&
+        !string.IsNullOrWhiteSpace(outbox.Payload);
+
+    private static void ProduceOutboxMessage(
+        OutboxMessageDocument outbox,
+        string topicName,
+        IProducer<string, string> producer,
+        ILogger logger,
+        HashSet<string> failed)
+    {
+        var envelope = new OutboxEnvelope
+        {
+            Id = outbox.Id,
+            Type = outbox.Type,
+            Payload = outbox.Payload,
+            TenantId = outbox.TenantId,
+            OccurredOn = outbox.OccurredOn,
+            CorrelationId = Activity.Current?.Id
+        };
+
+        var message = new Message<string, string>
+        {
+            Key = $"{outbox.TenantId}:{outbox.Id}",
+            Value = JsonSerializer.Serialize(envelope)
+        };
+
+        try
+        {
+            producer.Produce(topicName, message, report =>
+            {
+                if (report.Error.IsError)
+                {
+                    logger.LogError(
+                        "Kafka delivery failed for outbox (id={Id}): {Reason}",
+                        outbox.Id, report.Error.Reason);
+                    RecordFailure(outbox, report.Error.Reason, failed);
+                }
+            });
+        }
+        catch (ProduceException<string, string> ex)
+        {
+            logger.LogError(ex, "Failed enqueuing outbox message (id={Id}).", outbox.Id);
+            RecordFailure(outbox, ex.Error.Reason, failed);
+        }
+    }
+
+    private static void RecordFailure(OutboxMessageDocument outbox, string errorReason, HashSet<string> failed)
+    {
+        failed.Add(outbox.Id);
+        outbox.Error = errorReason;
+        outbox.RetryCount++;
+    }
+
+    private static List<OutboxMessageDocument> FinalizeBatchResults(
+        List<OutboxMessageDocument> inflight,
+        HashSet<string> failed,
+        ILogger logger)
+    {
+        var toPersist = new List<OutboxMessageDocument>(inflight.Count);
         var now = DateTime.UtcNow;
 
         foreach (var outbox in inflight)

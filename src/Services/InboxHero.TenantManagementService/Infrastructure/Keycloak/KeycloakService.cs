@@ -7,8 +7,6 @@ public sealed class KeycloakService(
 {
     private readonly KeycloakAdminOptions _options = options.Value;
 
-    private HttpClient CreateAdminClient() => httpClientFactory.CreateClient("keycloak-admin");
-
     public async Task<KeycloakUser> EnsureUserExistsByEmailAsync(string email, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
@@ -250,6 +248,8 @@ public sealed class KeycloakService(
             await EnsureSuccessWithDetailsAsync(response, $"remove-user-tenant-group-{group.Path}", ct);
         }
     }
+
+    private HttpClient CreateAdminClient() => httpClientFactory.CreateClient("keycloak-admin");
 
     private async Task<string> EnsureRootTenantsGroupAsync(HttpClient client, string realm, CancellationToken ct)
     {

@@ -19,6 +19,16 @@ public sealed class AppConfigurationBootstrapHostedService(
             return;
         }
 
+        await SeedDefaultSettingsAsync(connectionString, stoppingToken);
+
+        if (refresherProvider is not null)
+        {
+            await RunRefreshLoopAsync(refresherProvider, stoppingToken);
+        }
+    }
+
+    private async Task SeedDefaultSettingsAsync(string connectionString, CancellationToken stoppingToken)
+    {
         try
         {
             var clientOptions = new ConfigurationClientOptions();
@@ -31,56 +41,63 @@ public sealed class AppConfigurationBootstrapHostedService(
             }
 
             var client = new ConfigurationClient(connectionString, clientOptions);
-
-            ConfigurationSetting[] defaultSettings =
-            [
-                new FeatureFlagConfigurationSetting(FeatureFlags.SimulateEmailDelivery, isEnabled: false)
-                {
-                    Description = "When enabled, skips Mailpit SMTP sockets and simulates ultra-fast email delivery (100k+ scale) while still rendering Fluid HTML and publishing Kafka events."
-                },
-                new FeatureFlagConfigurationSetting(FeatureFlags.SimulateEngagement, isEnabled: false)
-                {
-                    Description = "When enabled alongside SimulateEmailDelivery, generates realistic simulated EmailOpened and LinkClicked analytics events."
-                },
-                new ConfigurationSetting("EmailSending:Simulation:SenderPoolSize", "250"),
-                new ConfigurationSetting("EmailSending:Simulation:BatchSize", "1000"),
-                new ConfigurationSetting("EmailSending:Simulation:LatencyMs", "0"),
-                new ConfigurationSetting("EmailSending:Simulation:FailureRate", "0.02"),
-                new ConfigurationSetting("EmailSending:Simulation:OpenRate", "0.35"),
-                new ConfigurationSetting("EmailSending:Simulation:ClickRate", "0.12"),
-                new ConfigurationSetting("EmailSending:SenderPoolSize", "50"),
-                new ConfigurationSetting("EmailSending:BatchSize", "250"),
-                new ConfigurationSetting("EmailSending:Sentinel", "1")
-            ];
-
-            foreach (var setting in defaultSettings)
+            foreach (var setting in BuildDefaultSettings())
             {
-                try
-                {
-                    await client.AddConfigurationSettingAsync(setting, stoppingToken);
-                    logger.LogInformation("Seeded App Configuration setting: {Key}", setting.Key);
-                }
-                catch (Azure.RequestFailedException ex) when (ex.Status == 412)
-                {
-                    // HTTP 412: Setting already exists; preserve persistent configuration
-                    logger.LogDebug(ex, "App Configuration setting {Key} already exists; preserving existing value", setting.Key);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, "Failed to seed App Configuration setting: {Key}", setting.Key);
-                }
+                await SeedSettingAsync(client, setting, stoppingToken);
             }
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Failed during App Configuration initial bootstrap seeding");
         }
+    }
 
-        if (refresherProvider is null)
+    private async Task SeedSettingAsync(
+        ConfigurationClient client,
+        ConfigurationSetting setting,
+        CancellationToken stoppingToken)
+    {
+        try
         {
-            return;
+            await client.AddConfigurationSettingAsync(setting, stoppingToken);
+            logger.LogInformation("Seeded App Configuration setting: {Key}", setting.Key);
         }
+        catch (Azure.RequestFailedException ex) when (ex.Status == 412)
+        {
+            // HTTP 412: Setting already exists; preserve persistent configuration
+            logger.LogDebug(ex, "App Configuration setting {Key} already exists; preserving existing value", setting.Key);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to seed App Configuration setting: {Key}", setting.Key);
+        }
+    }
 
+    private static ConfigurationSetting[] BuildDefaultSettings() =>
+    [
+        new FeatureFlagConfigurationSetting(FeatureFlags.SimulateEmailDelivery, isEnabled: false)
+        {
+            Description = "When enabled, skips Mailpit SMTP sockets and simulates ultra-fast email delivery (100k+ scale) while still rendering Fluid HTML and publishing Kafka events."
+        },
+        new FeatureFlagConfigurationSetting(FeatureFlags.SimulateEngagement, isEnabled: false)
+        {
+            Description = "When enabled alongside SimulateEmailDelivery, generates realistic simulated EmailOpened and LinkClicked analytics events."
+        },
+        new ConfigurationSetting("EmailSending:Simulation:SenderPoolSize", "250"),
+        new ConfigurationSetting("EmailSending:Simulation:BatchSize", "1000"),
+        new ConfigurationSetting("EmailSending:Simulation:LatencyMs", "0"),
+        new ConfigurationSetting("EmailSending:Simulation:FailureRate", "0.02"),
+        new ConfigurationSetting("EmailSending:Simulation:OpenRate", "0.35"),
+        new ConfigurationSetting("EmailSending:Simulation:ClickRate", "0.12"),
+        new ConfigurationSetting("EmailSending:SenderPoolSize", "50"),
+        new ConfigurationSetting("EmailSending:BatchSize", "250"),
+        new ConfigurationSetting("EmailSending:Sentinel", "1")
+    ];
+
+    private async Task RunRefreshLoopAsync(
+        IConfigurationRefresherProvider provider,
+        CancellationToken stoppingToken)
+    {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -88,7 +105,7 @@ public sealed class AppConfigurationBootstrapHostedService(
             {
                 await timer.WaitForNextTickAsync(stoppingToken);
 
-                foreach (var refresher in refresherProvider.Refreshers)
+                foreach (var refresher in provider.Refreshers)
                 {
                     await refresher.TryRefreshAsync(stoppingToken);
                 }

@@ -40,63 +40,73 @@ public sealed class TriggerScheduledCampaigns(
         {
             foreach (var campaign in batch.Campaigns)
             {
-                var envelopeId = Guid.NewGuid().ToString();
-
-                var envelope = new OutboxEnvelope
-                {
-                    Id = envelopeId,
-                    Type = "CampaignStartingDomainEvent",
-                    Payload = JsonSerializer.Serialize(new
-                    {
-                        campaign.CampaignId,
-                        campaign.TenantId
-                    }),
-                    TenantId = Guid.Parse(campaign.TenantId),
-                    OccurredOn = DateTime.UtcNow,
-                    CorrelationId = Activity.Current?.Id
-                };
-
-                try
-                {
-                    _producer.Produce(
-                        TopicName,
-                        new Message<string, string>
-                        {
-                            Key = $"{campaign.TenantId}:{campaign.CampaignId}",
-                            Value = JsonSerializer.Serialize(envelope)
-                        },
-                        report =>
-                        {
-                            if (report.Error.IsError)
-                            {
-                                _logger.LogError(
-                                    "Kafka delivery failed for campaign (id={CampaignId}): {Reason}",
-                                    campaign.CampaignId, report.Error.Reason);
-                                failed.Add(campaign.CampaignId);
-                            }
-                        });
-
-                    publishedCount++;
-                }
-                catch (ProduceException<string, string> ex)
-                {
-                    _logger.LogError(ex, "Failed enqueuing campaign event (id={CampaignId}).", campaign.CampaignId);
-                    failed.Add(campaign.CampaignId);
-                }
+                ProduceCampaignEvent(campaign, failed);
+                publishedCount++;
             }
         }
 
         _producer.Flush(TimeSpan.FromSeconds(10));
+        LogPublishSummary(publishedCount, failed.Count);
+    }
 
-        if (failed.Count > 0)
+    private void ProduceCampaignEvent(Campaign campaign, HashSet<string> failed)
+    {
+        var message = BuildCampaignStartingMessage(campaign);
+
+        try
         {
-            _logger.LogWarning("TriggerScheduledCampaigns: {FailedCount} campaign(s) failed Kafka delivery.", failed.Count);
+            _producer.Produce(TopicName, message, report =>
+            {
+                if (report.Error.IsError)
+                {
+                    _logger.LogError(
+                        "Kafka delivery failed for campaign (id={CampaignId}): {Reason}",
+                        campaign.CampaignId, report.Error.Reason);
+                    failed.Add(campaign.CampaignId);
+                }
+            });
+        }
+        catch (ProduceException<string, string> ex)
+        {
+            _logger.LogError(ex, "Failed enqueuing campaign event (id={CampaignId}).", campaign.CampaignId);
+            failed.Add(campaign.CampaignId);
+        }
+    }
+
+    private static Message<string, string> BuildCampaignStartingMessage(Campaign campaign)
+    {
+        var envelope = new OutboxEnvelope
+        {
+            Id = Guid.NewGuid().ToString(),
+            Type = "CampaignStartingDomainEvent",
+            Payload = JsonSerializer.Serialize(new
+            {
+                campaign.CampaignId,
+                campaign.TenantId
+            }),
+            TenantId = Guid.Parse(campaign.TenantId),
+            OccurredOn = DateTime.UtcNow,
+            CorrelationId = Activity.Current?.Id
+        };
+
+        return new Message<string, string>
+        {
+            Key = $"{campaign.TenantId}:{campaign.CampaignId}",
+            Value = JsonSerializer.Serialize(envelope)
+        };
+    }
+
+    private void LogPublishSummary(int publishedCount, int failedCount)
+    {
+        if (failedCount > 0)
+        {
+            _logger.LogWarning("TriggerScheduledCampaigns: {FailedCount} campaign(s) failed Kafka delivery.", failedCount);
         }
 
         if (publishedCount > 0)
         {
             _logger.LogInformation("TriggerScheduledCampaigns: enqueued {Count} campaign event(s) to {Topic}.",
-                publishedCount - failed.Count, TopicName);
+                publishedCount - failedCount, TopicName);
         }
     }
 }

@@ -26,6 +26,7 @@ global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.TenantContext;
+global using InboxHero.Shared.Validation;
 global using MediatR;
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.EntityFrameworkCore;

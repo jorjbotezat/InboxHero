@@ -43,52 +43,70 @@ public sealed class KafkaEventsHandler(
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                ConsumeResult<string, string>? cr = null;
-                try
-                {
-                    cr = consumer.Consume(stoppingToken);
-                    if (cr is null || cr.IsPartitionEOF)
-                    {
-                        continue;
-                    }
-
-                    await HandleMessageAsync(cr, stoppingToken);
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                if (!await ConsumeNextMessageAsync(stoppingToken))
                 {
                     break;
-                }
-                catch (ConsumeException ex)
-                {
-                    logger.LogError(ex, "Kafka consume error: {Reason}", ex.Error.Reason);
-                    await Task.Delay(500, stoppingToken);
-                }
-                catch (Exception ex)
-                {
-                    if (cr is not null)
-                    {
-                        logger.LogError(ex, "Unhandled error processing message Partition={Partition} Offset={Offset}", cr.Partition, cr.Offset);
-                    }
-                    else
-                    {
-                        logger.LogError(ex, "Unhandled error in consumer loop");
-                    }
-
-                    await Task.Delay(RandomJitter(1000, 2500), stoppingToken);
                 }
             }
         }
         finally
         {
-            try
+            CloseConsumerSafely();
+        }
+    }
+
+    private async Task<bool> ConsumeNextMessageAsync(CancellationToken stoppingToken)
+    {
+        ConsumeResult<string, string>? cr = null;
+        try
+        {
+            cr = consumer.Consume(stoppingToken);
+            if (cr is not null && !cr.IsPartitionEOF)
             {
-                consumer.Close();
-                consumer.Dispose();
+                await HandleMessageAsync(cr, stoppingToken);
             }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Error closing Kafka consumer.");
-            }
+
+            return true;
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (ConsumeException ex)
+        {
+            logger.LogError(ex, "Kafka consume error: {Reason}", ex.Error.Reason);
+            await Task.Delay(500, stoppingToken);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            LogUnhandledConsumeError(cr, ex);
+            await Task.Delay(RandomJitter(1000, 2500), stoppingToken);
+            return true;
+        }
+    }
+
+    private void LogUnhandledConsumeError(ConsumeResult<string, string>? cr, Exception ex)
+    {
+        if (cr is not null)
+        {
+            logger.LogError(ex, "Unhandled error processing message Partition={Partition} Offset={Offset}", cr.Partition, cr.Offset);
+            return;
+        }
+
+        logger.LogError(ex, "Unhandled error in consumer loop");
+    }
+
+    private void CloseConsumerSafely()
+    {
+        try
+        {
+            consumer.Close();
+            consumer.Dispose();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Error closing Kafka consumer.");
         }
     }
 
@@ -98,74 +116,103 @@ public sealed class KafkaEventsHandler(
         var messageKey = GetMessageKey(cr);
         if (string.IsNullOrWhiteSpace(raw))
         {
-            ClearAttempts(messageKey);
-            consumer.Commit(cr);
+            CommitAndClearAttempts(cr, messageKey);
             return;
         }
 
         try
         {
-            var envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonOptions)
-                ?? throw new InvalidOperationException("Envelope deserialized null.");
-
-            if (string.IsNullOrWhiteSpace(envelope.Type) || string.IsNullOrWhiteSpace(envelope.Payload))
-            {
-                logger.LogWarning("Discarding malformed envelope Partition={Partition} Offset={Offset}", cr.Partition, cr.Offset);
-                ClearAttempts(messageKey);
-                consumer.Commit(cr);
-                return;
-            }
-
-            if (!eventTypeResolver.TryResolve(envelope.Type, out var eventType) || eventType is null)
-            {
-                logger.LogDebug("Skipping unregistered event type {Type}. Partition={Partition} Offset={Offset}", envelope.Type, cr.Partition, cr.Offset);
-                ClearAttempts(messageKey);
-                consumer.Commit(cr);
-                return;
-            }
-
-            // Idempotency guard: skip messages already processed by this instance.
-            if (_idempotency.HasBeenProcessed(envelope.Id))
-            {
-                logger.LogDebug("Skipping duplicate message (id={Id}). Partition={Partition} Offset={Offset}", envelope.Id, cr.Partition, cr.Offset);
-                ClearAttempts(messageKey);
-                consumer.Commit(cr);
-                return;
-            }
-
-            var domainEvent = JsonSerializer.Deserialize(envelope.Payload, eventType, JsonOptions);
-            if (domainEvent is null)
-            {
-                logger.LogWarning("Payload deserialization returned null for {Type}. Partition={Partition} Offset={Offset}", envelope.Type, cr.Partition, cr.Offset);
-                ClearAttempts(messageKey);
-                consumer.Commit(cr);
-                return;
-            }
-
-            // Create a scope to resolve scoped services like IMediator and its handlers
-            await using var scope = serviceProvider.CreateAsyncScope();
-            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-            await mediator.Send(domainEvent, ct);
-
-            _idempotency.MarkProcessed(envelope.Id);
-            ClearAttempts(messageKey);
-            consumer.Commit(cr);
+            await ProcessEnvelopeAsync(cr, raw, messageKey, ct);
         }
         catch (Exception ex)
         {
-            var attempts = _attemptCounts.AddOrUpdate(messageKey, 1, static (_, current) => current + 1);
-            if (attempts >= MaxAttempts)
-            {
-                await PublishToDlqAsync(cr, ex);
-                ClearAttempts(messageKey);
-                consumer.Commit(cr);
-                return;
-            }
-
-            logger.LogWarning(ex, "Retryable failure (attempt {Attempt}/{Max}). Partition={Partition} Offset={Offset}", attempts, MaxAttempts, cr.Partition, cr.Offset);
-            // Let it re-deliver by NOT committing.
-            await Task.Delay(RandomJitter(200, 600), ct);
+            await HandleProcessingFailureAsync(cr, messageKey, ex, ct);
         }
+    }
+
+    private async Task ProcessEnvelopeAsync(
+        ConsumeResult<string, string> cr,
+        string raw,
+        string messageKey,
+        CancellationToken ct)
+    {
+        var envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonOptions)
+            ?? throw new InvalidOperationException("Envelope deserialized null.");
+
+        if (!TryResolveDomainEvent(cr, envelope, out var domainEvent))
+        {
+            CommitAndClearAttempts(cr, messageKey);
+            return;
+        }
+
+        // Create a scope to resolve scoped services like IMediator and its handlers
+        await using var scope = serviceProvider.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        await mediator.Send(domainEvent!, ct);
+
+        _idempotency.MarkProcessed(envelope.Id);
+        CommitAndClearAttempts(cr, messageKey);
+    }
+
+    private bool TryResolveDomainEvent(
+        ConsumeResult<string, string> cr,
+        OutboxEnvelope envelope,
+        out object? domainEvent)
+    {
+        domainEvent = null;
+
+        if (string.IsNullOrWhiteSpace(envelope.Type) || string.IsNullOrWhiteSpace(envelope.Payload))
+        {
+            logger.LogWarning("Discarding malformed envelope Partition={Partition} Offset={Offset}", cr.Partition, cr.Offset);
+            return false;
+        }
+
+        if (!eventTypeResolver.TryResolve(envelope.Type, out var eventType) || eventType is null)
+        {
+            logger.LogDebug("Skipping unregistered event type {Type}. Partition={Partition} Offset={Offset}", envelope.Type, cr.Partition, cr.Offset);
+            return false;
+        }
+
+        // Idempotency guard: skip messages already processed by this instance.
+        if (_idempotency.HasBeenProcessed(envelope.Id))
+        {
+            logger.LogDebug("Skipping duplicate message (id={Id}). Partition={Partition} Offset={Offset}", envelope.Id, cr.Partition, cr.Offset);
+            return false;
+        }
+
+        domainEvent = JsonSerializer.Deserialize(envelope.Payload, eventType, JsonOptions);
+        if (domainEvent is null)
+        {
+            logger.LogWarning("Payload deserialization returned null for {Type}. Partition={Partition} Offset={Offset}", envelope.Type, cr.Partition, cr.Offset);
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task HandleProcessingFailureAsync(
+        ConsumeResult<string, string> cr,
+        string messageKey,
+        Exception ex,
+        CancellationToken ct)
+    {
+        var attempts = _attemptCounts.AddOrUpdate(messageKey, 1, static (_, current) => current + 1);
+        if (attempts >= MaxAttempts)
+        {
+            await PublishToDlqAsync(cr, ex);
+            CommitAndClearAttempts(cr, messageKey);
+            return;
+        }
+
+        logger.LogWarning(ex, "Retryable failure (attempt {Attempt}/{Max}). Partition={Partition} Offset={Offset}", attempts, MaxAttempts, cr.Partition, cr.Offset);
+        // Let it re-deliver by NOT committing.
+        await Task.Delay(RandomJitter(200, 600), ct);
+    }
+
+    private void CommitAndClearAttempts(ConsumeResult<string, string> cr, string messageKey)
+    {
+        ClearAttempts(messageKey);
+        consumer.Commit(cr);
     }
 
     private async Task PublishToDlqAsync(ConsumeResult<string, string> cr, Exception ex)

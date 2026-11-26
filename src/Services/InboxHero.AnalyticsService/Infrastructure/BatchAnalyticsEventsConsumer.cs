@@ -1,6 +1,5 @@
 using System.Data;
 using System.Data.Common;
-using System.Diagnostics;
 using System.Text;
 using Confluent.Kafka;
 using InboxHero.AnalyticsService.Infrastructure.AI;
@@ -17,93 +16,16 @@ public sealed class BatchAnalyticsEventsConsumer(
     IProducer<string, string>? dlqProducer = null,
     IConsumer<string, string>? consumer = null,
     ICampaignMetricsBroadcaster? broadcaster = null,
-    ICampaignExecutiveSummaryQueue? summaryQueue = null) : BackgroundService
+    ICampaignExecutiveSummaryQueue? summaryQueue = null)
+    : BatchKafkaConsumerBase(bootstrapServers, groupId, topicName, logger, dlqProducer, consumer)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly string _bootstrapServers = bootstrapServers;
-    private readonly string _groupId = groupId;
-    private readonly string _topicName = topicName;
-    private readonly string _dlqTopicName = $"{topicName}-dlq";
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-    private readonly ILogger<BatchAnalyticsEventsConsumer> _logger = logger;
-    private readonly IProducer<string, string>? _dlqProducer = dlqProducer;
-    private readonly IConsumer<string, string>? _injectedConsumer = consumer;
     private readonly ICampaignMetricsBroadcaster? _broadcaster = broadcaster;
     private readonly ICampaignExecutiveSummaryQueue? _summaryQueue = summaryQueue;
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        await Task.Yield();
-
-        var kafkaConsumer = _injectedConsumer ?? new ConsumerBuilder<string, string>(new ConsumerConfig
-        {
-            BootstrapServers = _bootstrapServers,
-            GroupId = _groupId,
-            AutoOffsetReset = AutoOffsetReset.Earliest,
-            EnableAutoCommit = false,
-            FetchMinBytes = 1,
-            BrokerAddressFamily = BrokerAddressFamily.V4
-        }).Build();
-
-        kafkaConsumer.Subscribe(_topicName);
-        _logger.LogInformation("Batch Kafka consumer {GroupId} subscribed to topic {Topic}", _groupId, _topicName);
-
-        try
-        {
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                ConsumeResult<string, string>? first = null;
-                try
-                {
-                    first = kafkaConsumer.Consume(TimeSpan.FromMilliseconds(250));
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    break;
-                }
-                catch (ConsumeException ex)
-                {
-                    _logger.LogError(ex, "Kafka consume error in {GroupId}: {Reason}", _groupId, ex.Error.Reason);
-                    await Task.Delay(500, stoppingToken);
-                    continue;
-                }
-
-                if (first is null || first.IsPartitionEOF)
-                {
-                    continue;
-                }
-
-                List<ConsumeResult<string, string>> batch = [with(capacity: 500), first];
-                var deadline = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * 0.1); // 100ms window
-                while (batch.Count < 500 && Stopwatch.GetTimestamp() < deadline && !stoppingToken.IsCancellationRequested)
-                {
-                    var next = kafkaConsumer.Consume(TimeSpan.FromMilliseconds(5));
-                    if (next is null || next.IsPartitionEOF)
-                    {
-                        break;
-                    }
-                    batch.Add(next);
-                }
-
-                await ProcessBatchAsync(kafkaConsumer, batch, stoppingToken);
-            }
-        }
-        finally
-        {
-            try
-            {
-                kafkaConsumer.Close();
-                kafkaConsumer.Dispose();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Error closing batch Kafka consumer {GroupId}.", _groupId);
-            }
-        }
-    }
-
-    public async Task ProcessBatchAsync(
+    public override async Task ProcessBatchAsync(
         IConsumer<string, string> consumer,
         List<ConsumeResult<string, string>> batch,
         CancellationToken ct)
@@ -126,10 +48,16 @@ public sealed class BatchAnalyticsEventsConsumer(
         }
 
         CommitBatchOffsets(consumer, batch);
+        NotifyPostBatchSubscribers(rows.Values, completedCampaigns);
+    }
 
+    private void NotifyPostBatchSubscribers(
+        IEnumerable<AnalyticsRow> rows,
+        HashSet<(Guid TenantId, Guid CampaignId)> completedCampaigns)
+    {
         if (_broadcaster is not null)
         {
-            var updatedCampaigns = rows.Values
+            var updatedCampaigns = rows
                 .Select(r => (r.TenantId, r.CampaignId))
                 .Distinct();
 
@@ -172,84 +100,97 @@ public sealed class BatchAnalyticsEventsConsumer(
                 return null;
             }
 
-            switch (envelope.Type)
-            {
-                case nameof(EmailSentEvent):
-                {
-                    var sent = JsonSerializer.Deserialize<EmailSentEvent>(envelope.Payload, JsonOptions);
-                    if (sent is not null)
-                    {
-                        return new AnalyticsRow(
-                            $"{sent.CampaignId}-{sent.ContactId}-EmailSent",
-                            "EmailSent",
-                            sent.CampaignId,
-                            sent.ContactId,
-                            sent.TenantId,
-                            new DateTimeOffset(sent.SentAt, TimeSpan.Zero),
-                            null, null, null, null);
-                    }
-                    break;
-                }
-
-                case nameof(EmailFailedEvent):
-                {
-                    var failed = JsonSerializer.Deserialize<EmailFailedEvent>(envelope.Payload, JsonOptions);
-                    if (failed is not null)
-                    {
-                        return new AnalyticsRow(
-                            $"{failed.CampaignId}-{failed.ContactId}-EmailFailed",
-                            "EmailFailed",
-                            failed.CampaignId,
-                            failed.ContactId,
-                            failed.TenantId,
-                            new DateTimeOffset(failed.FailedAt, TimeSpan.Zero),
-                            null, null, null, null);
-                    }
-                    break;
-                }
-
-                case nameof(AnalyticsEventIngested):
-                {
-                    var ingested = JsonSerializer.Deserialize<AnalyticsEventIngested>(envelope.Payload, JsonOptions);
-                    if (ingested is not null && !string.IsNullOrWhiteSpace(ingested.Id))
-                    {
-                        return new AnalyticsRow(
-                            ingested.Id,
-                            ingested.EventType.ToString(),
-                            ingested.CampaignId,
-                            ingested.ContactId,
-                            ingested.TenantId,
-                            ingested.Timestamp,
-                            ingested.LinkId,
-                            ingested.Url,
-                            ingested.UserAgent,
-                            ingested.IpHash);
-                    }
-                    break;
-                }
-
-                case nameof(CampaignEmailsCompletedEvent):
-                {
-                    var completed = JsonSerializer.Deserialize<CampaignEmailsCompletedEvent>(envelope.Payload, JsonOptions);
-                    if (completed is not null && completedCampaigns is not null)
-                    {
-                        completedCampaigns.Add((completed.TenantId, completed.CampaignId));
-                    }
-                    break;
-                }
-
-                default:
-                    _logger.LogDebug("Ignoring event type {Type} in topic {Topic}", envelope.Type, _topicName);
-                    break;
-            }
+            return MapEnvelopeToRow(envelope, completedCampaigns);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to deserialize event at partition {Partition} offset {Offset}", cr.Partition, cr.Offset);
+            Logger.LogWarning(ex, "Failed to deserialize event at partition {Partition} offset {Offset}", cr.Partition, cr.Offset);
             return null;
         }
+    }
 
-        return null;
+    private AnalyticsRow? MapEnvelopeToRow(
+        OutboxEnvelope envelope,
+        HashSet<(Guid TenantId, Guid CampaignId)>? completedCampaigns)
+    {
+        switch (envelope.Type)
+        {
+            case nameof(EmailSentEvent):
+                return DeserializeSentRow(envelope.Payload);
+
+            case nameof(EmailFailedEvent):
+                return DeserializeFailedRow(envelope.Payload);
+
+            case nameof(AnalyticsEventIngested):
+                return DeserializeIngestedRow(envelope.Payload);
+
+            case nameof(CampaignEmailsCompletedEvent):
+                RecordCompletedCampaign(envelope.Payload, completedCampaigns);
+                return null;
+
+            default:
+                Logger.LogDebug("Ignoring event type {Type} in topic {Topic}", envelope.Type, TopicName);
+                return null;
+        }
+    }
+
+    private static AnalyticsRow? DeserializeSentRow(string payload)
+    {
+        var sent = JsonSerializer.Deserialize<EmailSentEvent>(payload, JsonOptions);
+        return sent is null
+            ? null
+            : new AnalyticsRow(
+                $"{sent.CampaignId}-{sent.ContactId}-EmailSent",
+                "EmailSent",
+                sent.CampaignId,
+                sent.ContactId,
+                sent.TenantId,
+                new DateTimeOffset(sent.SentAt, TimeSpan.Zero),
+                null, null, null, null);
+    }
+
+    private static AnalyticsRow? DeserializeFailedRow(string payload)
+    {
+        var failed = JsonSerializer.Deserialize<EmailFailedEvent>(payload, JsonOptions);
+        return failed is null
+            ? null
+            : new AnalyticsRow(
+                $"{failed.CampaignId}-{failed.ContactId}-EmailFailed",
+                "EmailFailed",
+                failed.CampaignId,
+                failed.ContactId,
+                failed.TenantId,
+                new DateTimeOffset(failed.FailedAt, TimeSpan.Zero),
+                null, null, null, null);
+    }
+
+    private static AnalyticsRow? DeserializeIngestedRow(string payload)
+    {
+        var ingested = JsonSerializer.Deserialize<AnalyticsEventIngested>(payload, JsonOptions);
+        return ingested is null || string.IsNullOrWhiteSpace(ingested.Id)
+            ? null
+            : new AnalyticsRow(
+                ingested.Id,
+                ingested.EventType.ToString(),
+                ingested.CampaignId,
+                ingested.ContactId,
+                ingested.TenantId,
+                ingested.Timestamp,
+                ingested.LinkId,
+                ingested.Url,
+                ingested.UserAgent,
+                ingested.IpHash);
+    }
+
+    private static void RecordCompletedCampaign(
+        string payload,
+        HashSet<(Guid TenantId, Guid CampaignId)>? completedCampaigns)
+    {
+        var completed = JsonSerializer.Deserialize<CampaignEmailsCompletedEvent>(payload, JsonOptions);
+        if (completed is not null && completedCampaigns is not null)
+        {
+            completedCampaigns.Add((completed.TenantId, completed.CampaignId));
+        }
     }
 
     private async Task ExecuteBatchInsertWithRetryAsync(
@@ -269,14 +210,14 @@ public sealed class BatchAnalyticsEventsConsumer(
             }
             catch (Exception ex) when (attempt < maxAttempts)
             {
-                _logger.LogWarning(ex, "Batch insert attempt {Attempt}/{Max} failed for topic {Topic}. Retrying...",
-                    attempt, maxAttempts, _topicName);
+                Logger.LogWarning(ex, "Batch insert attempt {Attempt}/{Max} failed for topic {Topic}. Retrying...",
+                    attempt, maxAttempts, TopicName);
                 await Task.Delay(Random.Shared.Next(200, 500), ct);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Batch insert failed after {Max} attempts for topic {Topic}. Falling back to single-row processing.",
-                    maxAttempts, _topicName);
+                Logger.LogError(ex, "Batch insert failed after {Max} attempts for topic {Topic}. Falling back to single-row processing.",
+                    maxAttempts, TopicName);
                 await ProcessRowsIndividuallyFallbackAsync(batch, ct);
                 return;
             }
@@ -301,7 +242,7 @@ public sealed class BatchAnalyticsEventsConsumer(
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Single-row fallback failed for message Partition={Partition} Offset={Offset}. Sending to DLQ.",
+                Logger.LogError(ex, "Single-row fallback failed for message Partition={Partition} Offset={Offset}. Sending to DLQ.",
                     cr.Partition, cr.Offset);
                 await PublishToDlqAsync(cr, ex);
             }
@@ -313,76 +254,111 @@ public sealed class BatchAnalyticsEventsConsumer(
         IReadOnlyCollection<AnalyticsRow> rows,
         CancellationToken ct)
     {
-        if (rows.Count == 0) return;
-
-        if (!dbContext.Database.IsRelational())
+        if (rows.Count == 0)
         {
-            foreach (var row in rows)
-            {
-                if (!await dbContext.AnalyticsEvents.AnyAsync(e => e.Id == row.Id, ct))
-                {
-                    dbContext.AnalyticsEvents.Add(new AnalyticsEvent
-                    {
-                        Id = row.Id,
-                        EventType = Enum.Parse<AnalyticsEventType>(row.EventType),
-                        CampaignId = row.CampaignId,
-                        ContactId = row.ContactId,
-                        TenantId = row.TenantId,
-                        Timestamp = row.Timestamp,
-                        LinkId = row.LinkId,
-                        Url = row.Url,
-                        UserAgent = row.UserAgent,
-                        IpHash = row.IpHash
-                    });
-                }
-            }
-            await dbContext.SaveChangesAsync(ct);
             return;
         }
 
+        if (!dbContext.Database.IsRelational())
+        {
+            await InsertRowsInMemoryAsync(dbContext, rows, ct);
+            return;
+        }
+
+        await InsertRowsRelationalAsync(dbContext, rows, ct);
+    }
+
+    private static async Task InsertRowsInMemoryAsync(
+        AnalyticsDbContext dbContext,
+        IReadOnlyCollection<AnalyticsRow> rows,
+        CancellationToken ct)
+    {
+        foreach (var row in rows)
+        {
+            if (await dbContext.AnalyticsEvents.AnyAsync(e => e.Id == row.Id, ct))
+            {
+                continue;
+            }
+
+            dbContext.AnalyticsEvents.Add(new AnalyticsEvent
+            {
+                Id = row.Id,
+                EventType = Enum.Parse<AnalyticsEventType>(row.EventType),
+                CampaignId = row.CampaignId,
+                ContactId = row.ContactId,
+                TenantId = row.TenantId,
+                Timestamp = row.Timestamp,
+                LinkId = row.LinkId,
+                Url = row.Url,
+                UserAgent = row.UserAgent,
+                IpHash = row.IpHash
+            });
+        }
+
+        await dbContext.SaveChangesAsync(ct);
+    }
+
+    private static async Task InsertRowsRelationalAsync(
+        AnalyticsDbContext dbContext,
+        IReadOnlyCollection<AnalyticsRow> rows,
+        CancellationToken ct)
+    {
         await dbContext.Database.OpenConnectionAsync(ct);
         try
         {
             var conn = dbContext.Database.GetDbConnection();
-            await using var cmd = conn.CreateCommand();
-            var sb = new StringBuilder();
-            sb.Append("""
-                INSERT INTO "AnalyticsEvents"
-                    ("Id", "EventType", "CampaignId", "ContactId", "TenantId", "Timestamp", "LinkId", "Url", "UserAgent", "IpHash")
-                VALUES 
-                """);
-
-            var paramIndex = 0;
-            var firstRow = true;
-            foreach (var row in rows)
-            {
-                if (!firstRow) sb.Append(", ");
-                firstRow = false;
-
-                sb.Append($"(@p{paramIndex}, @p{paramIndex + 1}, @p{paramIndex + 2}, @p{paramIndex + 3}, @p{paramIndex + 4}, @p{paramIndex + 5}, @p{paramIndex + 6}, @p{paramIndex + 7}, @p{paramIndex + 8}, @p{paramIndex + 9})");
-
-                AddParam(cmd, $"@p{paramIndex}", row.Id);
-                AddParam(cmd, $"@p{paramIndex + 1}", row.EventType);
-                AddParam(cmd, $"@p{paramIndex + 2}", row.CampaignId);
-                AddParam(cmd, $"@p{paramIndex + 3}", row.ContactId);
-                AddParam(cmd, $"@p{paramIndex + 4}", row.TenantId);
-                AddParam(cmd, $"@p{paramIndex + 5}", row.Timestamp);
-                AddParam(cmd, $"@p{paramIndex + 6}", (object?)row.LinkId ?? DBNull.Value);
-                AddParam(cmd, $"@p{paramIndex + 7}", (object?)row.Url ?? DBNull.Value);
-                AddParam(cmd, $"@p{paramIndex + 8}", (object?)row.UserAgent ?? DBNull.Value);
-                AddParam(cmd, $"@p{paramIndex + 9}", (object?)row.IpHash ?? DBNull.Value);
-
-                paramIndex += 10;
-            }
-
-            sb.Append(" ON CONFLICT (\"Id\") DO NOTHING;");
-            cmd.CommandText = sb.ToString();
+            await using var cmd = BuildBatchInsertCommand(conn, rows);
             await cmd.ExecuteNonQueryAsync(ct);
         }
         finally
         {
             await dbContext.Database.CloseConnectionAsync();
         }
+    }
+
+    private static DbCommand BuildBatchInsertCommand(DbConnection conn, IReadOnlyCollection<AnalyticsRow> rows)
+    {
+        var cmd = conn.CreateCommand();
+        var sb = new StringBuilder();
+        sb.Append("""
+            INSERT INTO "AnalyticsEvents"
+                ("Id", "EventType", "CampaignId", "ContactId", "TenantId", "Timestamp", "LinkId", "Url", "UserAgent", "IpHash")
+            VALUES 
+            """);
+
+        var paramIndex = 0;
+        var firstRow = true;
+        foreach (var row in rows)
+        {
+            if (!firstRow)
+            {
+                sb.Append(", ");
+            }
+
+            firstRow = false;
+            AppendRowParameters(cmd, sb, row, paramIndex);
+            paramIndex += 10;
+        }
+
+        sb.Append(" ON CONFLICT (\"Id\") DO NOTHING;");
+        cmd.CommandText = sb.ToString();
+        return cmd;
+    }
+
+    private static void AppendRowParameters(DbCommand cmd, StringBuilder sb, AnalyticsRow row, int paramIndex)
+    {
+        sb.Append($"(@p{paramIndex}, @p{paramIndex + 1}, @p{paramIndex + 2}, @p{paramIndex + 3}, @p{paramIndex + 4}, @p{paramIndex + 5}, @p{paramIndex + 6}, @p{paramIndex + 7}, @p{paramIndex + 8}, @p{paramIndex + 9})");
+
+        AddParam(cmd, $"@p{paramIndex}", row.Id);
+        AddParam(cmd, $"@p{paramIndex + 1}", row.EventType);
+        AddParam(cmd, $"@p{paramIndex + 2}", row.CampaignId);
+        AddParam(cmd, $"@p{paramIndex + 3}", row.ContactId);
+        AddParam(cmd, $"@p{paramIndex + 4}", row.TenantId);
+        AddParam(cmd, $"@p{paramIndex + 5}", row.Timestamp);
+        AddParam(cmd, $"@p{paramIndex + 6}", (object?)row.LinkId ?? DBNull.Value);
+        AddParam(cmd, $"@p{paramIndex + 7}", (object?)row.Url ?? DBNull.Value);
+        AddParam(cmd, $"@p{paramIndex + 8}", (object?)row.UserAgent ?? DBNull.Value);
+        AddParam(cmd, $"@p{paramIndex + 9}", (object?)row.IpHash ?? DBNull.Value);
     }
 
     private static void AddParam(DbCommand cmd, string name, object? value)
@@ -393,64 +369,7 @@ public sealed class BatchAnalyticsEventsConsumer(
         cmd.Parameters.Add(p);
     }
 
-    private void CommitBatchOffsets(IConsumer<string, string> consumer, List<ConsumeResult<string, string>> batch)
-    {
-        var latestOffsets = new Dictionary<TopicPartition, Offset>();
-        foreach (var cr in batch)
-        {
-            var nextOffset = cr.Offset + 1;
-            if (!latestOffsets.TryGetValue(cr.TopicPartition, out var current) || nextOffset > current)
-            {
-                latestOffsets[cr.TopicPartition] = nextOffset;
-            }
-        }
-
-        var tpos = latestOffsets.Select(kv => new TopicPartitionOffset(kv.Key, kv.Value)).ToList();
-        try
-        {
-            consumer.Commit(tpos);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to commit batch offsets for topic {Topic}", _topicName);
-        }
-    }
-
-    private async Task PublishToDlqAsync(ConsumeResult<string, string> cr, Exception ex)
-    {
-        if (_dlqProducer is null)
-        {
-            _logger.LogError(ex, "Dropping poison message (no DLQ producer). Partition={Partition} Offset={Offset}",
-                cr.Partition, cr.Offset);
-            return;
-        }
-
-        try
-        {
-            var dlqHeaders = new Headers
-            {
-                { "x-original-topic", Encoding.UTF8.GetBytes(_topicName) },
-                { "x-exception", Encoding.UTF8.GetBytes(ex.Message) }
-            };
-
-            await _dlqProducer.ProduceAsync(_dlqTopicName, new Message<string, string>
-            {
-                Key = cr.Message.Key,
-                Value = cr.Message.Value,
-                Headers = dlqHeaders
-            });
-
-            _logger.LogWarning(ex, "Published poison message to DLQ topic {DlqTopic}. Partition={Partition} Offset={Offset}",
-                _dlqTopicName, cr.Partition, cr.Offset);
-        }
-        catch (Exception dlqEx)
-        {
-            _logger.LogError(dlqEx, "Failed publishing to DLQ topic {DlqTopic}. Original message dropped. Partition={Partition} Offset={Offset}",
-                _dlqTopicName, cr.Partition, cr.Offset);
-        }
-    }
-
-    public sealed record AnalyticsRow(
+    private sealed record AnalyticsRow(
         string Id,
         string EventType,
         Guid CampaignId,

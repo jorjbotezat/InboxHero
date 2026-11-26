@@ -57,6 +57,84 @@ public sealed class CsvColumnAiMapper(
         return BuildOrderedMappings(headers, sampleRows, matchedByHeader);
     }
 
+    public async Task LearnUserMappingsAsync(
+        Guid tenantId,
+        IReadOnlyList<CsvColumnMappingItem> confirmedMappings,
+        CancellationToken cancellationToken = default)
+    {
+        if (tenantId == Guid.Empty || confirmedMappings.Count == 0)
+        {
+            return;
+        }
+
+        var learnable = confirmedMappings
+            .Where(m => m.TargetKind != CsvTargetFieldKind.Ignore && !string.IsNullOrWhiteSpace(m.TargetFieldName))
+            .ToList();
+
+        if (learnable.Count == 0)
+        {
+            return;
+        }
+
+        await UpsertLearnedMappingsAsync(tenantId, learnable, isUserConfirmed: true, cancellationToken);
+    }
+
+    public static ContactFieldType InferFieldTypeFromSamples(
+        string header,
+        IReadOnlyList<IReadOnlyDictionary<string, string>> sampleRows)
+    {
+        var values = sampleRows
+            .Select(r => r.TryGetValue(header, out var v) ? v?.Trim() : null)
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Cast<string>()
+            .ToList();
+
+        if (values.Count == 0)
+        {
+            return ContactFieldType.String;
+        }
+
+        if (values.All(v => bool.TryParse(v, out _)))
+        {
+            return ContactFieldType.Boolean;
+        }
+
+        if (values.All(v => double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
+                            && !double.IsNaN(d) && !double.IsInfinity(d)))
+        {
+            return ContactFieldType.Number;
+        }
+
+        if (values.All(v => DateTimeOffset.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _)))
+        {
+            return ContactFieldType.Date;
+        }
+
+        return ContactFieldType.String;
+    }
+
+    public static string ToSafeCustomFieldKey(string rawHeader)
+    {
+        var candidate = SanitizeToSnakeCase(rawHeader);
+        if (string.IsNullOrEmpty(candidate) || !char.IsAsciiLetterLower(candidate[0]))
+        {
+            candidate = $"field_{candidate}".TrimEnd('_');
+        }
+
+        if (candidate.Length > 64)
+        {
+            candidate = candidate[..64].TrimEnd('_');
+        }
+
+        if (ContactFieldPathResolver.IsReservedFieldName(candidate))
+        {
+            candidate = $"custom_{candidate}";
+            candidate = candidate.Length > 64 ? candidate[..64].TrimEnd('_') : candidate;
+        }
+
+        return ContactFieldPathResolver.IsValidCustomFieldKey(candidate) ? candidate : "custom_field";
+    }
+
     private async Task<(Dictionary<string, CsvColumnMappingItem> Matched, List<string> Unmatched)> MatchByVectorAsync(
         Guid tenantId,
         IReadOnlyList<string> headers,
@@ -127,28 +205,6 @@ public sealed class CsvColumnAiMapper(
                 ? item
                 : new CsvColumnMappingItem(
                     h, GetFirstSampleValue(h, sampleRows), CsvTargetFieldKind.Ignore, null, null, 0.0, "Unmapped column"))];
-
-    public async Task LearnUserMappingsAsync(
-        Guid tenantId,
-        IReadOnlyList<CsvColumnMappingItem> confirmedMappings,
-        CancellationToken cancellationToken = default)
-    {
-        if (tenantId == Guid.Empty || confirmedMappings.Count == 0)
-        {
-            return;
-        }
-
-        var learnable = confirmedMappings
-            .Where(m => m.TargetKind != CsvTargetFieldKind.Ignore && !string.IsNullOrWhiteSpace(m.TargetFieldName))
-            .ToList();
-
-        if (learnable.Count == 0)
-        {
-            return;
-        }
-
-        await UpsertLearnedMappingsAsync(tenantId, learnable, isUserConfirmed: true, cancellationToken);
-    }
 
     private async Task<CsvColumnMappingItem?> FindBestVectorMatchAsync(
         Guid tenantId,
@@ -555,62 +611,6 @@ public sealed class CsvColumnAiMapper(
             ? null
             : new CsvColumnMappingItem(
                 header, sampleValue, CsvTargetFieldKind.ExistingCustomField, byDisplayName.Name, byDisplayName.Type, 0.88, $"Matched existing custom field '{byDisplayName.DisplayName}'");
-    }
-
-    public static ContactFieldType InferFieldTypeFromSamples(
-        string header,
-        IReadOnlyList<IReadOnlyDictionary<string, string>> sampleRows)
-    {
-        var values = sampleRows
-            .Select(r => r.TryGetValue(header, out var v) ? v?.Trim() : null)
-            .Where(v => !string.IsNullOrWhiteSpace(v))
-            .Cast<string>()
-            .ToList();
-
-        if (values.Count == 0)
-        {
-            return ContactFieldType.String;
-        }
-
-        if (values.All(v => bool.TryParse(v, out _)))
-        {
-            return ContactFieldType.Boolean;
-        }
-
-        if (values.All(v => double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
-                            && !double.IsNaN(d) && !double.IsInfinity(d)))
-        {
-            return ContactFieldType.Number;
-        }
-
-        if (values.All(v => DateTimeOffset.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _)))
-        {
-            return ContactFieldType.Date;
-        }
-
-        return ContactFieldType.String;
-    }
-
-    public static string ToSafeCustomFieldKey(string rawHeader)
-    {
-        var candidate = SanitizeToSnakeCase(rawHeader);
-        if (string.IsNullOrEmpty(candidate) || !char.IsAsciiLetterLower(candidate[0]))
-        {
-            candidate = $"field_{candidate}".TrimEnd('_');
-        }
-
-        if (candidate.Length > 64)
-        {
-            candidate = candidate[..64].TrimEnd('_');
-        }
-
-        if (ContactFieldPathResolver.IsReservedFieldName(candidate))
-        {
-            candidate = $"custom_{candidate}";
-            candidate = candidate.Length > 64 ? candidate[..64].TrimEnd('_') : candidate;
-        }
-
-        return ContactFieldPathResolver.IsValidCustomFieldKey(candidate) ? candidate : "custom_field";
     }
 
     private static string SanitizeToSnakeCase(string rawHeader)

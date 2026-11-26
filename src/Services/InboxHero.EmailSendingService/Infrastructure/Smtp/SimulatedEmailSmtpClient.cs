@@ -62,9 +62,3 @@ public sealed class SimulatedEmailSmtpClient(EmailSimulationSettings settings) :
 
     public void Dispose() => _isConnected = false;
 }
-
-public sealed class SimulatedEmailSmtpClientFactory(EmailSimulationSettings settings) : IEmailSmtpClientFactory
-{
-    public IEmailSmtpClient Create(int connectTimeoutMs) =>
-        new SimulatedEmailSmtpClient(settings);
-}

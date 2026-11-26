@@ -104,205 +104,16 @@ public sealed class ContactSeedGrpcService(
 
         logger.LogInformation("Seeding {Count} contacts for tenant {TenantId}...", request.Contacts.Count, tenantId);
 
-        var totalStart = Stopwatch.GetTimestamp();
-        var mode = "ef_core";
-        var currentStage = "prepare";
+        var state = new SeedExecutionState();
         metrics?.BatchStarted();
 
         try
         {
-            var schema = await dbContext.ContactSchemas
-                .AsNoTracking()
-                .FirstOrDefaultAsync(s => s.TenantId == tenantId, context.CancellationToken);
-
-            var useBulkCosmos = bulkCosmosClient is not null && (dbContext.Database.IsCosmos() || forceBulkCosmos);
-            mode = useBulkCosmos ? "cosmos_bulk" : "ef_core";
-
-            HashSet<string> seenEmails;
-            if (useBulkCosmos)
-            {
-                seenEmails = [with(StringComparer.OrdinalIgnoreCase)];
-            }
-            else
-            {
-                var existingEmails = await dbContext.Contacts
-                    .AsNoTracking()
-                    .Where(c => c.TenantId == tenantId)
-                    .Select(c => c.Email)
-                    .ToListAsync(context.CancellationToken);
-
-                seenEmails = [with(StringComparer.OrdinalIgnoreCase), .. existingEmails.Select(e => e.Value)];
-            }
-
-            List<Contact> contactsToInsert = [with(capacity: request.Contacts.Count)];
-            List<ContactSearchDocument> searchDocs = [with(capacity: request.Contacts.Count)];
-            var emptyEmailCount = 0;
-            var duplicateEmailCount = 0;
-
-            foreach (var item in request.Contacts)
-            {
-                if (string.IsNullOrWhiteSpace(item.Email))
-                {
-                    emptyEmailCount++;
-                    continue;
-                }
-
-                var email = new EmailAddress(item.Email);
-                if (!seenEmails.Add(email.Value))
-                {
-                    duplicateEmailCount++;
-                    continue;
-                }
-
-                var customFieldsDict = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-                foreach (var kvp in item.CustomFields)
-                {
-                    customFieldsDict[kvp.Key] = kvp.Value;
-                }
-
-                ContactCustomFieldsDocument? searchFields = null;
-                if (schema is not null)
-                {
-                    var (_, sf) = schema.ValidateAndNormalize(customFieldsDict);
-                    searchFields = sf;
-                }
-
-                var contact = new Contact(
-                    tenantId: tenantId,
-                    email: email,
-                    firstName: item.FirstName,
-                    lastName: item.LastName,
-                    phoneNumber: item.PhoneNumber,
-                    company: item.Company,
-                    jobTitle: item.JobTitle,
-                    customFields: customFieldsDict,
-                    schema: schema);
-
-                contact.ClearDomainEvents();
-                contactsToInsert.Add(contact);
-
-                searchDocs.Add(new ContactSearchDocument
-                {
-                    TenantId = tenantId,
-                    Id = contact.Id,
-                    Email = email.Value,
-                    FirstName = contact.FirstName,
-                    LastName = contact.LastName,
-                    PhoneNumber = contact.PhoneNumber,
-                    Company = contact.Company,
-                    JobTitle = contact.JobTitle,
-                    CustomFields = searchFields ?? new ContactCustomFieldsDocument(),
-                    CreatedAt = contact.CreatedAt,
-                    LastModifiedAt = contact.LastModifiedAt
-                });
-            }
-
-            metrics?.ContactsSkipped(emptyEmailCount, duplicateEmailCount);
-
-            if (contactsToInsert.Count == 0)
-            {
-                return new SeedContactsResponse
-                {
-                    Success = true,
-                    ContactsCreated = 0,
-                    Message = "No new contacts to insert (all provided emails already exist for this tenant)."
-                };
-            }
-
-            currentStage = "cosmos";
-            var cosmosStart = Stopwatch.GetTimestamp();
-
-            if (useBulkCosmos)
-            {
-                var container = bulkCosmosClient!.GetContainer(
-                    ResourceNames.CosmosDatabase.Contacts,
-                    ResourceNames.CosmosContainer.Contacts);
-
-                var partitionKey = new PartitionKey(tenantId.ToString());
-                List<Task> cosmosTasks = [with(capacity: contactsToInsert.Count)];
-
-                foreach (var contact in contactsToInsert)
-                {
-                    var doc = new Dictionary<string, object?>
-                    {
-                        ["id"] = contact.Id.ToString(),
-                        ["tenantId"] = tenantId.ToString(),
-                        ["email"] = contact.Email.Value,
-                        ["firstName"] = contact.FirstName,
-                        ["lastName"] = contact.LastName,
-                        ["phoneNumber"] = contact.PhoneNumber,
-                        ["company"] = contact.Company,
-                        ["jobTitle"] = contact.JobTitle,
-                        ["customFields"] = JsonSerializer.Serialize(contact.CustomFields),
-                        ["createdAt"] = contact.CreatedAt,
-                        ["lastModifiedAt"] = contact.LastModifiedAt,
-                        ["$type"] = "Contact"
-                    };
-
-                    cosmosTasks.Add(container.UpsertItemAsync(doc, partitionKey, cancellationToken: context.CancellationToken));
-                }
-
-                await Task.WhenAll(cosmosTasks);
-            }
-            else
-            {
-                // Save in batches of 50 to avoid Cosmos DB batch limits
-                const int batchSize = 50;
-                for (var i = 0; i < contactsToInsert.Count; i += batchSize)
-                {
-                    var currentBatch = contactsToInsert.Skip(i).Take(batchSize).ToList();
-                    dbContext.Contacts.AddRange(currentBatch);
-                    await dbContext.SaveChangesAsync(context.CancellationToken);
-                }
-            }
-
-            var cosmosDuration = Stopwatch.GetElapsedTime(cosmosStart);
-
-            // Bulk index into Elasticsearch in batches of 1000
-            currentStage = "elasticsearch";
-            var esStart = Stopwatch.GetTimestamp();
-            var indexName = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(tenantId);
-            const int esBatchSize = 1000;
-            for (var i = 0; i < searchDocs.Count; i += esBatchSize)
-            {
-                var currentBatch = searchDocs.Skip(i).Take(esBatchSize).ToList();
-                var bulkResponse = await esClient.BulkAsync(b => b
-                    .Index(indexName)
-                    .IndexMany(currentBatch, (d, doc) => d.Id(ContactSearchDocument.ComposeEsId(doc.TenantId, doc.Id))),
-                    context.CancellationToken);
-
-                if (!bulkResponse.IsValidResponse)
-                {
-                    metrics?.BatchFailed(mode, "elasticsearch", Stopwatch.GetElapsedTime(totalStart));
-                    logger.LogWarning("Elasticsearch bulk index reported issues: {DebugInfo}", bulkResponse.DebugInformation);
-                    return new SeedContactsResponse
-                    {
-                        Success = false,
-                        ContactsCreated = contactsToInsert.Count,
-                        Message = $"Saved {contactsToInsert.Count} contacts in Cosmos DB, but Elasticsearch bulk indexing failed: {bulkResponse.DebugInformation}"
-                    };
-                }
-            }
-
-            // Refresh index so subsequent queries find all contacts immediately
-            await esClient.Indices.RefreshAsync(indexName, context.CancellationToken);
-
-            var esDuration = Stopwatch.GetElapsedTime(esStart);
-            var totalDuration = Stopwatch.GetElapsedTime(totalStart);
-            metrics?.BatchSucceeded(mode, contactsToInsert.Count, cosmosDuration, esDuration, totalDuration);
-
-            logger.LogInformation("Successfully seeded and indexed {Count} contacts for tenant {TenantId}.", contactsToInsert.Count, tenantId);
-
-            return new SeedContactsResponse
-            {
-                Success = true,
-                ContactsCreated = contactsToInsert.Count,
-                Message = $"Successfully seeded {contactsToInsert.Count} contacts in Cosmos DB and Elasticsearch."
-            };
+            return await RunSeedPipelineAsync(request, tenantId, state, context.CancellationToken);
         }
         catch (Exception ex)
         {
-            metrics?.BatchFailed(mode, currentStage, Stopwatch.GetElapsedTime(totalStart));
+            metrics?.BatchFailed(state.Mode, state.Stage, Stopwatch.GetElapsedTime(state.TotalStart));
             logger.LogError(ex, "Failed to seed contacts for tenant {TenantId}", tenantId);
             return new SeedContactsResponse
             {
@@ -315,6 +126,267 @@ public sealed class ContactSeedGrpcService(
         {
             metrics?.BatchCompleted();
         }
+    }
+
+    private async Task<SeedContactsResponse> RunSeedPipelineAsync(
+        SeedContactsRequest request,
+        Guid tenantId,
+        SeedExecutionState state,
+        CancellationToken cancellationToken)
+    {
+        var (schema, useBulkCosmos, seenEmails) = await LoadSeedingContextAsync(tenantId, cancellationToken);
+        state.Mode = useBulkCosmos ? "cosmos_bulk" : "ef_core";
+
+        var (contactsToInsert, searchDocs, emptyEmailCount, duplicateEmailCount) =
+            PrepareContacts(request, tenantId, schema, seenEmails);
+        metrics?.ContactsSkipped(emptyEmailCount, duplicateEmailCount);
+
+        if (contactsToInsert.Count == 0)
+        {
+            return CreateSuccessResponse(0, "No new contacts to insert (all provided emails already exist for this tenant).");
+        }
+
+        state.Stage = "cosmos";
+        var cosmosDuration = await PersistContactsAsync(contactsToInsert, tenantId, useBulkCosmos, cancellationToken);
+
+        state.Stage = "elasticsearch";
+        var (esDuration, failureResponse) = await IndexSearchDocumentsAsync(
+            tenantId, searchDocs, contactsToInsert.Count, state, cancellationToken);
+        if (failureResponse is not null)
+        {
+            return failureResponse;
+        }
+
+        metrics?.BatchSucceeded(state.Mode, contactsToInsert.Count, cosmosDuration, esDuration, Stopwatch.GetElapsedTime(state.TotalStart));
+        logger.LogInformation("Successfully seeded and indexed {Count} contacts for tenant {TenantId}.", contactsToInsert.Count, tenantId);
+
+        return CreateSuccessResponse(
+            contactsToInsert.Count,
+            $"Successfully seeded {contactsToInsert.Count} contacts in Cosmos DB and Elasticsearch.");
+    }
+
+    private async Task<(ContactSchema? Schema, bool UseBulkCosmos, HashSet<string> SeenEmails)> LoadSeedingContextAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        var schema = await dbContext.ContactSchemas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.TenantId == tenantId, cancellationToken);
+
+        var useBulkCosmos = bulkCosmosClient is not null && (dbContext.Database.IsCosmos() || forceBulkCosmos);
+        if (useBulkCosmos)
+        {
+            return (schema, true, [with(StringComparer.OrdinalIgnoreCase)]);
+        }
+
+        var existingEmails = await dbContext.Contacts
+            .AsNoTracking()
+            .Where(c => c.TenantId == tenantId)
+            .Select(c => c.Email)
+            .ToListAsync(cancellationToken);
+
+        HashSet<string> seenEmails = [with(StringComparer.OrdinalIgnoreCase), .. existingEmails.Select(e => e.Value)];
+        return (schema, false, seenEmails);
+    }
+
+    private static (List<Contact> Contacts, List<ContactSearchDocument> SearchDocs, int EmptyEmailCount, int DuplicateEmailCount)
+        PrepareContacts(
+            SeedContactsRequest request,
+            Guid tenantId,
+            ContactSchema? schema,
+            HashSet<string> seenEmails)
+    {
+        List<Contact> contactsToInsert = [with(capacity: request.Contacts.Count)];
+        List<ContactSearchDocument> searchDocs = [with(capacity: request.Contacts.Count)];
+        var emptyEmailCount = 0;
+        var duplicateEmailCount = 0;
+
+        foreach (var item in request.Contacts)
+        {
+            if (string.IsNullOrWhiteSpace(item.Email))
+            {
+                emptyEmailCount++;
+                continue;
+            }
+
+            var email = new EmailAddress(item.Email);
+            if (!seenEmails.Add(email.Value))
+            {
+                duplicateEmailCount++;
+                continue;
+            }
+
+            var customFieldsDict = BuildCustomFieldsDictionary(item.CustomFields);
+            var searchFields = schema?.ValidateAndNormalize(customFieldsDict).SearchFields;
+
+            var contact = new Contact(
+                tenantId: tenantId,
+                email: email,
+                firstName: item.FirstName,
+                lastName: item.LastName,
+                phoneNumber: item.PhoneNumber,
+                company: item.Company,
+                jobTitle: item.JobTitle,
+                customFields: customFieldsDict,
+                schema: schema);
+
+            contact.ClearDomainEvents();
+            contactsToInsert.Add(contact);
+            searchDocs.Add(CreateContactSearchDocument(tenantId, contact, email.Value, searchFields));
+        }
+
+        return (contactsToInsert, searchDocs, emptyEmailCount, duplicateEmailCount);
+    }
+
+    private static Dictionary<string, string?> BuildCustomFieldsDictionary(IDictionary<string, string> source)
+    {
+        var dict = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in source)
+        {
+            dict[kvp.Key] = kvp.Value;
+        }
+
+        return dict;
+    }
+
+    private static ContactSearchDocument CreateContactSearchDocument(
+        Guid tenantId,
+        Contact contact,
+        string email,
+        ContactCustomFieldsDocument? searchFields) =>
+        new()
+        {
+            TenantId = tenantId,
+            Id = contact.Id,
+            Email = email,
+            FirstName = contact.FirstName,
+            LastName = contact.LastName,
+            PhoneNumber = contact.PhoneNumber,
+            Company = contact.Company,
+            JobTitle = contact.JobTitle,
+            CustomFields = searchFields ?? new ContactCustomFieldsDocument(),
+            CreatedAt = contact.CreatedAt,
+            LastModifiedAt = contact.LastModifiedAt
+        };
+
+    private async Task<TimeSpan> PersistContactsAsync(
+        List<Contact> contactsToInsert,
+        Guid tenantId,
+        bool useBulkCosmos,
+        CancellationToken cancellationToken)
+    {
+        var cosmosStart = Stopwatch.GetTimestamp();
+
+        if (useBulkCosmos)
+        {
+            await UpsertBulkCosmosAsync(contactsToInsert, tenantId, cancellationToken);
+        }
+        else
+        {
+            await SaveEfCoreBatchesAsync(contactsToInsert, cancellationToken);
+        }
+
+        return Stopwatch.GetElapsedTime(cosmosStart);
+    }
+
+    private async Task UpsertBulkCosmosAsync(
+        List<Contact> contactsToInsert,
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        var container = bulkCosmosClient!.GetContainer(
+            ResourceNames.CosmosDatabase.Contacts,
+            ResourceNames.CosmosContainer.Contacts);
+
+        var partitionKey = new PartitionKey(tenantId.ToString());
+        List<Task> cosmosTasks = [with(capacity: contactsToInsert.Count)];
+
+        foreach (var contact in contactsToInsert)
+        {
+            var doc = new Dictionary<string, object?>
+            {
+                ["id"] = contact.Id.ToString(),
+                ["tenantId"] = tenantId.ToString(),
+                ["email"] = contact.Email.Value,
+                ["firstName"] = contact.FirstName,
+                ["lastName"] = contact.LastName,
+                ["phoneNumber"] = contact.PhoneNumber,
+                ["company"] = contact.Company,
+                ["jobTitle"] = contact.JobTitle,
+                ["customFields"] = JsonSerializer.Serialize(contact.CustomFields),
+                ["createdAt"] = contact.CreatedAt,
+                ["lastModifiedAt"] = contact.LastModifiedAt,
+                ["$type"] = "Contact"
+            };
+
+            cosmosTasks.Add(container.UpsertItemAsync(doc, partitionKey, cancellationToken: cancellationToken));
+        }
+
+        await Task.WhenAll(cosmosTasks);
+    }
+
+    private async Task SaveEfCoreBatchesAsync(List<Contact> contactsToInsert, CancellationToken cancellationToken)
+    {
+        // Save in batches of 50 to avoid Cosmos DB batch limits
+        const int batchSize = 50;
+        for (var i = 0; i < contactsToInsert.Count; i += batchSize)
+        {
+            var currentBatch = contactsToInsert.Skip(i).Take(batchSize).ToList();
+            dbContext.Contacts.AddRange(currentBatch);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private async Task<(TimeSpan Duration, SeedContactsResponse? FailureResponse)> IndexSearchDocumentsAsync(
+        Guid tenantId,
+        List<ContactSearchDocument> searchDocs,
+        int contactsCreated,
+        SeedExecutionState state,
+        CancellationToken cancellationToken)
+    {
+        var esStart = Stopwatch.GetTimestamp();
+        var indexName = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(tenantId);
+        const int esBatchSize = 1000;
+
+        for (var i = 0; i < searchDocs.Count; i += esBatchSize)
+        {
+            var currentBatch = searchDocs.Skip(i).Take(esBatchSize).ToList();
+            var bulkResponse = await esClient.BulkAsync(b => b
+                .Index(indexName)
+                .IndexMany(currentBatch, (d, doc) => d.Id(ContactSearchDocument.ComposeEsId(doc.TenantId, doc.Id))),
+                cancellationToken);
+
+            if (!bulkResponse.IsValidResponse)
+            {
+                metrics?.BatchFailed(state.Mode, "elasticsearch", Stopwatch.GetElapsedTime(state.TotalStart));
+                logger.LogWarning("Elasticsearch bulk index reported issues: {DebugInfo}", bulkResponse.DebugInformation);
+                return (TimeSpan.Zero, new SeedContactsResponse
+                {
+                    Success = false,
+                    ContactsCreated = contactsCreated,
+                    Message = $"Saved {contactsCreated} contacts in Cosmos DB, but Elasticsearch bulk indexing failed: {bulkResponse.DebugInformation}"
+                });
+            }
+        }
+
+        // Refresh index so subsequent queries find all contacts immediately
+        await esClient.Indices.RefreshAsync(indexName, cancellationToken);
+        return (Stopwatch.GetElapsedTime(esStart), null);
+    }
+
+    private static SeedContactsResponse CreateSuccessResponse(int contactsCreated, string message) =>
+        new()
+        {
+            Success = true,
+            ContactsCreated = contactsCreated,
+            Message = message
+        };
+
+    private sealed class SeedExecutionState
+    {
+        public long TotalStart { get; } = Stopwatch.GetTimestamp();
+        public string Mode { get; set; } = "ef_core";
+        public string Stage { get; set; } = "prepare";
     }
 
     private void EnsureDevelopmentEnvironment()

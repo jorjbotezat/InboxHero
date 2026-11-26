@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 namespace InboxHero.TenantManagementService.Infrastructure.DbContexts;
 
 public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementDbContext> options) : DbContext(options)
@@ -10,7 +12,13 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
     {
         base.OnModelCreating(modelBuilder);
 
-        // Tenant configuration
+        ConfigureTenant(modelBuilder);
+        ConfigureInvitation(modelBuilder);
+        ConfigureTenantMembership(modelBuilder);
+    }
+
+    private static void ConfigureTenant(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<Tenant>(t =>
         {
             t.ToTable("Tenants");
@@ -34,8 +42,10 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
             // Encapsulated collection — EF Core must use the backing field
             t.Navigation(x => x.Memberships).HasField("_memberships").UsePropertyAccessMode(PropertyAccessMode.Field);
         });
+    }
 
-        // Invitation configuration
+    private static void ConfigureInvitation(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<Invitation>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -54,16 +64,7 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
             entity.Property(e => e.PasswordSetupStartedAt);
             entity.Property(e => e.KeycloakCompletedAt);
 
-            // Store Roles as JSON
-            entity.Property(e => e.Roles)
-                .HasConversion(
-                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                    v => JsonSerializer.Deserialize<string[]>(v, (JsonSerializerOptions?)null) ?? Array.Empty<string>())
-                .HasColumnType("nvarchar(max)")
-                .Metadata.SetValueComparer(new ValueComparer<string[]>(
-                    (a, b) => a != null && b != null && a.SequenceEqual(b),
-                    a => a.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
-                    a => a.ToArray()));
+            ConfigureRolesProperty(entity.Property(e => e.Roles));
 
             entity.HasIndex(e => e.Token).IsUnique();
             entity.HasIndex(e => e.HostedSetupCompletionTokenHash)
@@ -71,8 +72,10 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
                 .HasFilter("[HostedSetupCompletionTokenHash] IS NOT NULL");
             entity.HasIndex(e => new { e.TenantId, e.InviteeEmail });
         });
+    }
 
-        // TenantMembership configuration
+    private static void ConfigureTenantMembership(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<TenantMembership>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -85,19 +88,23 @@ public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementD
                 .IsRequired()
                 .HasMaxLength(256);
 
-            // Store Roles as JSON
-            entity.Property(e => e.Roles)
-                .HasConversion(
-                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                    v => JsonSerializer.Deserialize<string[]>(v, (JsonSerializerOptions?)null) ?? Array.Empty<string>())
-                .HasColumnType("nvarchar(max)")
-                .Metadata.SetValueComparer(new ValueComparer<string[]>(
-                    (a, b) => a != null && b != null && a.SequenceEqual(b),
-                    a => a.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
-                    a => a.ToArray()));
+            ConfigureRolesProperty(entity.Property(e => e.Roles));
 
             entity.HasIndex(e => new { e.TenantId, e.UserId }).IsUnique();
             entity.HasIndex(e => e.UserEmail);
         });
+    }
+
+    private static void ConfigureRolesProperty(PropertyBuilder<string[]> property)
+    {
+        property
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<string[]>(v, (JsonSerializerOptions?)null) ?? Array.Empty<string>())
+            .HasColumnType("nvarchar(max)")
+            .Metadata.SetValueComparer(new ValueComparer<string[]>(
+                (a, b) => a != null && b != null && a.SequenceEqual(b),
+                a => a.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                a => a.ToArray()));
     }
 }

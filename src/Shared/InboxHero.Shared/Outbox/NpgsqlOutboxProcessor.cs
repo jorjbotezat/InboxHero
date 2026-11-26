@@ -1,12 +1,6 @@
-﻿using System.Diagnostics;
-using System.Text.Json;
-
-using Confluent.Kafka;
-
-using InboxHero.Shared.Contracts.Messaging;
+﻿using Confluent.Kafka;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -66,13 +60,25 @@ public sealed class NpgsqlOutboxProcessor<TContext>(
 
     private async Task<int> ProcessBatchAsync(CancellationToken ct)
     {
-        await using var scope = serviceProvider.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<TContext>();
+        var successCount = await OutboxProcessorHelpers.ProcessBatchAsync<TContext>(
+            serviceProvider,
+            FetchUnprocessedBatchAsync,
+            PublishBatchAsync,
+            ct);
 
+        if (successCount > 0)
+        {
+            logger.LogInformation(
+                "NpgsqlOutboxProcessor<{Context}> published {Count} messages to {Topic}",
+                typeof(TContext).Name, successCount, _topicName);
+        }
+
+        return successCount;
+    }
+
+    private Task<List<OutboxMessage>> FetchUnprocessedBatchAsync(TContext dbContext, CancellationToken ct) =>
         // FOR UPDATE SKIP LOCKED ensures concurrent instances skip rows already locked by another.
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
-
-        var messages = await Microsoft.EntityFrameworkCore.RelationalQueryableExtensions
+        Microsoft.EntityFrameworkCore.RelationalQueryableExtensions
             .FromSqlRaw(
                 dbContext.OutboxMessages,
                 """
@@ -86,68 +92,29 @@ public sealed class NpgsqlOutboxProcessor<TContext>(
             .AsTracking()
             .ToListAsync(ct);
 
-        if (messages.Count == 0)
-        {
-            await transaction.CommitAsync(ct);
-            return 0;
-        }
-
+    private async Task<HashSet<string>> PublishBatchAsync(
+        IReadOnlyList<OutboxMessage> messages,
+        CancellationToken ct)
+    {
         var failed = new HashSet<string>();
 
         foreach (var message in messages)
         {
-            var envelope = new OutboxEnvelope
-            {
-                Id = message.Id,
-                Type = message.Type,
-                Payload = message.Payload,
-                TenantId = message.TenantId,
-                OccurredOn = message.OccurredOn,
-                CorrelationId = Activity.Current?.Id
-            };
-
             try
             {
                 await producer.ProduceAsync(
                     _topicName,
-                    new Message<string, string>
-                    {
-                        Key = $"{message.TenantId}:{message.Id}",
-                        Value = JsonSerializer.Serialize(envelope)
-                    },
+                    OutboxProcessorHelpers.BuildKafkaMessage(message),
                     ct);
             }
             catch (ProduceException<string, string> ex)
             {
                 logger.LogError(ex, "Kafka delivery failed for outbox (id={Id}): {Reason}",
                     message.Id, ex.Error.Reason);
-                failed.Add(message.Id);
-                message.Error = ex.Error.Reason;
-                message.RetryCount++;
+                OutboxProcessorHelpers.RecordFailure(message, ex.Error.Reason, failed);
             }
         }
 
-        var now = DateTime.UtcNow;
-        foreach (var message in messages)
-        {
-            if (failed.Contains(message.Id))
-            {
-                continue;
-            }
-
-            message.Processed = true;
-            message.ProcessedOn = now;
-            message.Error = null;
-        }
-
-        await dbContext.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
-
-        var successCount = messages.Count - failed.Count;
-        logger.LogInformation(
-            "NpgsqlOutboxProcessor<{Context}> published {Count} messages to {Topic}",
-            typeof(TContext).Name, successCount, _topicName);
-
-        return successCount;
+        return failed;
     }
 }

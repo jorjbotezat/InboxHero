@@ -12,8 +12,3 @@ public interface IEmailSmtpClient : IDisposable
     Task SendAsync(MimeMessage message, CancellationToken ct = default);
     void Disconnect(bool quit);
 }
-
-public interface IEmailSmtpClientFactory
-{
-    IEmailSmtpClient Create(int connectTimeoutMs);
-}

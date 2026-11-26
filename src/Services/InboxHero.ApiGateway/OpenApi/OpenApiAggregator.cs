@@ -13,7 +13,7 @@ public class OpenApiAggregator(
 
     public async Task<JsonDocument> AggregateOpenApiDocumentsAsync(string baseUrl, CancellationToken cancellationToken = default)
     {
-        var cacheKey = "aggregated-openapi";
+        const string cacheKey = "aggregated-openapi";
 
         if (_cache.TryGetValue(cacheKey, out JsonDocument? cachedDoc) && cachedDoc != null)
         {
@@ -24,7 +24,6 @@ public class OpenApiAggregator(
         _logger.LogInformation("Building aggregated OpenAPI document...");
 
         var services = await DiscoverServicesAsync();
-
         if (services.Count == 0)
         {
             _logger.LogWarning("No services discovered from YARP configuration. Returning empty document.");
@@ -33,6 +32,21 @@ public class OpenApiAggregator(
 
         _logger.LogInformation("Discovered {ServiceCount} services, fetching OpenAPI documents...", services.Count);
 
+        var (aggregatedPaths, aggregatedSchemas, aggregatedTags) = await FetchAndAggregateServicesAsync(services, cancellationToken);
+
+        _logger.LogInformation("Aggregated {PathCount} paths and {SchemaCount} schemas from {ServiceCount} services",
+            aggregatedPaths.Count, aggregatedSchemas.Count, services.Count);
+
+        var aggregatedDoc = BuildAggregatedDocument(baseUrl, aggregatedPaths, aggregatedSchemas, aggregatedTags);
+        _cache.Set(cacheKey, aggregatedDoc, TimeSpan.FromMinutes(5));
+
+        return aggregatedDoc;
+    }
+
+    private async Task<(Dictionary<string, JsonElement> Paths, Dictionary<string, JsonElement> Schemas, List<JsonElement> Tags)> FetchAndAggregateServicesAsync(
+        List<ServiceInfo> services,
+        CancellationToken cancellationToken)
+    {
         var aggregatedPaths = new Dictionary<string, JsonElement>();
         var aggregatedSchemas = new Dictionary<string, JsonElement>();
         var aggregatedTags = new List<JsonElement>();
@@ -42,91 +56,114 @@ public class OpenApiAggregator(
 
         foreach (var service in services)
         {
-            try
-            {
-                _logger.LogInformation("Fetching OpenAPI from {ServiceName} at {Url}", service.Name, service.OpenApiUrl);
-
-                var response = await httpClient.GetAsync(service.OpenApiUrl, cancellationToken);
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    _logger.LogWarning("Failed to fetch OpenAPI document from {ServiceName}: {StatusCode}",
-                        service.Name, response.StatusCode);
-                    continue;
-                }
-
-                var content = await response.Content.ReadAsStringAsync(cancellationToken);
-
-                if (string.IsNullOrWhiteSpace(content))
-                {
-                    _logger.LogWarning("Empty OpenAPI document received from {ServiceName}", service.Name);
-                    continue;
-                }
-
-                using var doc = JsonDocument.Parse(content);
-                var root = doc.RootElement;
-
-                _logger.LogDebug("Successfully fetched OpenAPI from {ServiceName}", service.Name);
-
-                if (root.TryGetProperty("paths", out var paths))
-                {
-                    var pathCount = 0;
-                    foreach (var path in paths.EnumerateObject())
-                    {
-                        aggregatedPaths[path.Name] = path.Value.Clone();
-                        pathCount++;
-                    }
-                    _logger.LogDebug("Extracted {PathCount} paths from {ServiceName}", pathCount, service.Name);
-                }
-
-                if (root.TryGetProperty("components", out var components) &&
-                    components.TryGetProperty("schemas", out var schemas))
-                {
-                    var schemaCount = 0;
-                    foreach (var schema in schemas.EnumerateObject())
-                    {
-                        var prefixedName = $"{service.Name}{schema.Name}";
-                        aggregatedSchemas[prefixedName] = schema.Value.Clone();
-                        schemaCount++;
-                    }
-                    _logger.LogDebug("Extracted {SchemaCount} schemas from {ServiceName}", schemaCount, service.Name);
-                }
-
-                if (root.TryGetProperty("tags", out var tags))
-                {
-                    foreach (var tag in tags.EnumerateArray())
-                    {
-                        aggregatedTags.Add(tag.Clone());
-                    }
-                }
-            }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogError(ex, "HTTP error fetching OpenAPI document from {ServiceName} at {Url}. Service may not be running.",
-                    service.Name, service.OpenApiUrl);
-            }
-            catch (TaskCanceledException ex)
-            {
-                _logger.LogError(ex, "Timeout fetching OpenAPI document from {ServiceName}", service.Name);
-            }
-            catch (JsonException ex)
-            {
-                _logger.LogError(ex, "Invalid JSON in OpenAPI document from {ServiceName}", service.Name);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Unexpected error fetching OpenAPI document from {ServiceName}", service.Name);
-            }
+            await FetchAndMergeServiceAsync(
+                httpClient, service, aggregatedPaths, aggregatedSchemas, aggregatedTags, cancellationToken);
         }
 
-        _logger.LogInformation("Aggregated {PathCount} paths and {SchemaCount} schemas from {ServiceCount} services",
-            aggregatedPaths.Count, aggregatedSchemas.Count, services.Count);
+        return (aggregatedPaths, aggregatedSchemas, aggregatedTags);
+    }
 
-        var aggregatedDoc = BuildAggregatedDocument(baseUrl, aggregatedPaths, aggregatedSchemas, aggregatedTags);
+    private async Task FetchAndMergeServiceAsync(
+        HttpClient httpClient,
+        ServiceInfo service,
+        Dictionary<string, JsonElement> aggregatedPaths,
+        Dictionary<string, JsonElement> aggregatedSchemas,
+        List<JsonElement> aggregatedTags,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            _logger.LogInformation("Fetching OpenAPI from {ServiceName} at {Url}", service.Name, service.OpenApiUrl);
+            var response = await httpClient.GetAsync(service.OpenApiUrl, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Failed to fetch OpenAPI document from {ServiceName}: {StatusCode}",
+                    service.Name, response.StatusCode);
+                return;
+            }
 
-        _cache.Set(cacheKey, aggregatedDoc, TimeSpan.FromMinutes(5));
+            var content = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                _logger.LogWarning("Empty OpenAPI document received from {ServiceName}", service.Name);
+                return;
+            }
 
-        return aggregatedDoc;
+            MergeServiceOpenApiDocument(service.Name, content, aggregatedPaths, aggregatedSchemas, aggregatedTags);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "HTTP error fetching OpenAPI document from {ServiceName} at {Url}. Service may not be running.",
+                service.Name, service.OpenApiUrl);
+        }
+        catch (TaskCanceledException ex)
+        {
+            _logger.LogError(ex, "Timeout fetching OpenAPI document from {ServiceName}", service.Name);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogError(ex, "Invalid JSON in OpenAPI document from {ServiceName}", service.Name);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error fetching OpenAPI document from {ServiceName}", service.Name);
+        }
+    }
+
+    private void MergeServiceOpenApiDocument(
+        string serviceName,
+        string content,
+        Dictionary<string, JsonElement> aggregatedPaths,
+        Dictionary<string, JsonElement> aggregatedSchemas,
+        List<JsonElement> aggregatedTags)
+    {
+        using var doc = JsonDocument.Parse(content);
+        var root = doc.RootElement;
+
+        _logger.LogDebug("Successfully fetched OpenAPI from {ServiceName}", serviceName);
+
+        if (root.TryGetProperty("paths", out var paths))
+        {
+            MergePaths(serviceName, paths, aggregatedPaths);
+        }
+
+        if (root.TryGetProperty("components", out var components) &&
+            components.TryGetProperty("schemas", out var schemas))
+        {
+            MergeSchemas(serviceName, schemas, aggregatedSchemas);
+        }
+
+        if (root.TryGetProperty("tags", out var tags))
+        {
+            foreach (var tag in tags.EnumerateArray())
+            {
+                aggregatedTags.Add(tag.Clone());
+            }
+        }
+    }
+
+    private void MergePaths(string serviceName, JsonElement paths, Dictionary<string, JsonElement> aggregatedPaths)
+    {
+        var pathCount = 0;
+        foreach (var path in paths.EnumerateObject())
+        {
+            aggregatedPaths[path.Name] = path.Value.Clone();
+            pathCount++;
+        }
+
+        _logger.LogDebug("Extracted {PathCount} paths from {ServiceName}", pathCount, serviceName);
+    }
+
+    private void MergeSchemas(string serviceName, JsonElement schemas, Dictionary<string, JsonElement> aggregatedSchemas)
+    {
+        var schemaCount = 0;
+        foreach (var schema in schemas.EnumerateObject())
+        {
+            aggregatedSchemas[$"{serviceName}{schema.Name}"] = schema.Value.Clone();
+            schemaCount++;
+        }
+
+        _logger.LogDebug("Extracted {SchemaCount} schemas from {ServiceName}", schemaCount, serviceName);
     }
 
     private static JsonDocument CreateEmptyDocument(string baseUrl)

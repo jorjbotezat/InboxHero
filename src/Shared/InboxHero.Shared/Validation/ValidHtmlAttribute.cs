@@ -1,6 +1,7 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Validation;
+namespace InboxHero.Shared.Validation;
 
 /// <summary>
 /// Validates that the content is valid HTML without script tags

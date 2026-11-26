@@ -7,34 +7,22 @@ public sealed class ContactUpdatedDomainEventHandler(
 {
     public async Task Handle(ContactUpdatedDomainEvent request, CancellationToken cancellationToken)
     {
-        var doc = new ContactSearchDocument
-        {
-            TenantId = request.TenantId,
-            Id = request.Id,
-            Email = request.Email,
-            FirstName = request.FirstName,
-            LastName = request.LastName,
-            PhoneNumber = request.PhoneNumber,
-            Company = request.Company,
-            JobTitle = request.JobTitle,
-            CustomFields = request.CustomFields ?? new ContactCustomFieldsDocument(),
-            CreatedAt = request.CreatedAt,
-            LastModifiedAt = request.LastModifiedAt
-        };
+        var doc = ContactSearchIndexer.CreateDocument(
+            request.TenantId,
+            request.Id,
+            request.Email,
+            request.FirstName,
+            request.LastName,
+            request.PhoneNumber,
+            request.Company,
+            request.JobTitle,
+            request.CustomFields,
+            request.CreatedAt,
+            request.LastModifiedAt);
 
-        var indexName = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(request.TenantId);
+        await ContactSearchIndexer.IndexAsync(esClient, doc, cancellationToken);
 
-        var response = await esClient.IndexAsync(
-            doc,
-            i => i.Index(indexName)
-                  .Id(ContactSearchDocument.ComposeEsId(doc.TenantId, doc.Id)),
-            cancellationToken);
-
-        if (!response.IsValidResponse)
-        {
-            throw new InvalidOperationException(response.DebugInformation);
-        }
-
+        var indexName = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(doc.TenantId);
         logger.LogInformation("Upserted contact into {IndexName}. ContactId={ContactId} TenantId={TenantId}", indexName, doc.Id, doc.TenantId);
     }
 }

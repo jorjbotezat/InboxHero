@@ -58,81 +58,106 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
                 continue;
             }
 
-            var response = new ContactResponse
-            {
-                Email = emailValue
-            };
-
-            if (contact.FirstName is not null)
-            {
-                response.FirstName = contact.FirstName;
-            }
-
-            if (contact.LastName is not null)
-            {
-                response.LastName = contact.LastName;
-            }
-
-            if (contact.PhoneNumber is not null)
-            {
-                response.PhoneNumber = contact.PhoneNumber;
-            }
-
-            if (contact.Company is not null)
-            {
-                response.Company = contact.Company;
-            }
-
-            if (contact.JobTitle is not null)
-            {
-                response.JobTitle = contact.JobTitle;
-            }
-
-            response.CreatedAt = contact.CreatedAt.ToString("O", CultureInfo.InvariantCulture);
-            if (contact.LastModifiedAt.HasValue)
-            {
-                response.LastModifiedAt = contact.LastModifiedAt.Value.ToString("O", CultureInfo.InvariantCulture);
-            }
-
-            if (schema is not null && contact.CustomFields is { Count: > 0 })
-            {
-                var projected = schema.ProjectToSearchFields(contact.CustomFields);
-                foreach (var (k, v) in projected.Strings)
-                {
-                    response.CustomStringFields[k] = v;
-                }
-
-                foreach (var (k, v) in projected.Numbers)
-                {
-                    response.CustomNumberFields[k] = v;
-                }
-
-                foreach (var (k, v) in projected.Dates)
-                {
-                    response.CustomDateFields[k] = v.ToString("O", CultureInfo.InvariantCulture);
-                }
-
-                foreach (var (k, v) in projected.Booleans)
-                {
-                    response.CustomBooleanFields[k] = v;
-                }
-            }
-
-            if (!contact.Id.TryWriteBytes(idBuffer))
-            {
-                throw new InvalidOperationException($"Failed to serialize contact ID {contact.Id}");
-            }
-
-            response.Id = ByteString.CopyFrom(idBuffer);
-
-            if (!contact.TenantId.TryWriteBytes(idBuffer))
-            {
-                throw new InvalidOperationException($"Failed to serialize tenant ID {contact.TenantId} for contact {contact.Id}");
-            }
-
-            response.TenantId = ByteString.CopyFrom(idBuffer);
-
+            var response = MapToContactResponse(contact, emailValue, schema, idBuffer);
             await responseStream.WriteAsync(response, context.CancellationToken);
+        }
+    }
+
+    private static ContactResponse MapToContactResponse(
+        Contact contact,
+        string emailValue,
+        ContactSchema? schema,
+        byte[] idBuffer)
+    {
+        var response = new ContactResponse
+        {
+            Email = emailValue,
+            CreatedAt = contact.CreatedAt.ToString("O", CultureInfo.InvariantCulture)
+        };
+
+        PopulateScalarFields(response, contact);
+        PopulateCustomFields(response, contact, schema);
+
+        if (!contact.Id.TryWriteBytes(idBuffer))
+        {
+            throw new InvalidOperationException($"Failed to serialize contact ID {contact.Id}");
+        }
+
+        response.Id = ByteString.CopyFrom(idBuffer);
+
+        if (!contact.TenantId.TryWriteBytes(idBuffer))
+        {
+            throw new InvalidOperationException($"Failed to serialize tenant ID {contact.TenantId} for contact {contact.Id}");
+        }
+
+        response.TenantId = ByteString.CopyFrom(idBuffer);
+        return response;
+    }
+
+    private static void PopulateScalarFields(
+        ContactResponse response,
+        Contact contact)
+    {
+        if (contact.FirstName is not null)
+        {
+            response.FirstName = contact.FirstName;
+        }
+
+        if (contact.LastName is not null)
+        {
+            response.LastName = contact.LastName;
+        }
+
+        if (contact.PhoneNumber is not null)
+        {
+            response.PhoneNumber = contact.PhoneNumber;
+        }
+
+        if (contact.Company is not null)
+        {
+            response.Company = contact.Company;
+        }
+
+        if (contact.JobTitle is not null)
+        {
+            response.JobTitle = contact.JobTitle;
+        }
+
+        if (contact.LastModifiedAt.HasValue)
+        {
+            response.LastModifiedAt = contact.LastModifiedAt.Value.ToString("O", CultureInfo.InvariantCulture);
+        }
+    }
+
+    private static void PopulateCustomFields(
+        ContactResponse response,
+        Contact contact,
+        ContactSchema? schema)
+    {
+        if (schema is null || contact.CustomFields is not { Count: > 0 })
+        {
+            return;
+        }
+
+        var projected = schema.ProjectToSearchFields(contact.CustomFields);
+        foreach (var (k, v) in projected.Strings)
+        {
+            response.CustomStringFields[k] = v;
+        }
+
+        foreach (var (k, v) in projected.Numbers)
+        {
+            response.CustomNumberFields[k] = v;
+        }
+
+        foreach (var (k, v) in projected.Dates)
+        {
+            response.CustomDateFields[k] = v.ToString("O", CultureInfo.InvariantCulture);
+        }
+
+        foreach (var (k, v) in projected.Booleans)
+        {
+            response.CustomBooleanFields[k] = v;
         }
     }
 }

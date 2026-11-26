@@ -88,79 +88,17 @@ public sealed class SyncContactsDurable(
     {
         var parsedTenantId = Guid.Parse(tenantId);
         var contacts = new List<ContactSearchDocument>();
-        int totalSynced = 0;
+        var totalSynced = 0;
 
         try
         {
             var stream = contactClient.StreamContacts(
-                new StreamContactsRequest
-                {
-                    TenantId = ByteString.CopyFrom(parsedTenantId.ToByteArray())
-                },
+                new StreamContactsRequest { TenantId = ByteString.CopyFrom(parsedTenantId.ToByteArray()) },
                 cancellationToken: executionContext.CancellationToken);
 
-            await foreach (var c in stream.ResponseStream.ReadAllAsync(executionContext.CancellationToken))
+            await foreach (var contact in stream.ResponseStream.ReadAllAsync(executionContext.CancellationToken))
             {
-                var customFields = new ContactCustomFieldsDocument();
-                foreach (var (k, v) in c.CustomStringFields)
-                {
-                    customFields.Strings[k] = v;
-                }
-
-                foreach (var (k, v) in c.CustomNumberFields)
-                {
-                    customFields.Numbers[k] = v;
-                }
-
-                foreach (var (k, v) in c.CustomDateFields)
-                {
-                    if (DateTimeOffset.TryParse(
-                            v,
-                            CultureInfo.InvariantCulture,
-                            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
-                            out var dto))
-                    {
-                        customFields.Dates[k] = dto;
-                    }
-                }
-
-                foreach (var (k, v) in c.CustomBooleanFields)
-                {
-                    customFields.Booleans[k] = v;
-                }
-
-                var createdAt = c.HasCreatedAt &&
-                                DateTime.TryParse(
-                                    c.CreatedAt,
-                                    CultureInfo.InvariantCulture,
-                                    DateTimeStyles.RoundtripKind,
-                                    out var parsedCreatedAt)
-                    ? parsedCreatedAt
-                    : DateTime.UtcNow;
-
-                DateTime? lastModifiedAt = c.HasLastModifiedAt &&
-                                           DateTime.TryParse(
-                                               c.LastModifiedAt,
-                                               CultureInfo.InvariantCulture,
-                                               DateTimeStyles.RoundtripKind,
-                                               out var parsedModifiedAt)
-                    ? parsedModifiedAt
-                    : null;
-
-                contacts.Add(new ContactSearchDocument
-                {
-                    Id = new Guid(c.Id.Span),
-                    TenantId = new Guid(c.TenantId.Span),
-                    Email = c.Email,
-                    FirstName = c.HasFirstName ? c.FirstName : null,
-                    LastName = c.HasLastName ? c.LastName : null,
-                    PhoneNumber = c.HasPhoneNumber ? c.PhoneNumber : null,
-                    Company = c.HasCompany ? c.Company : null,
-                    JobTitle = c.HasJobTitle ? c.JobTitle : null,
-                    CustomFields = customFields,
-                    CreatedAt = createdAt,
-                    LastModifiedAt = lastModifiedAt
-                });
+                contacts.Add(MapToContactSearchDocument(contact));
 
                 if (contacts.Count >= 1000)
                 {
@@ -185,6 +123,61 @@ public sealed class SyncContactsDurable(
 
         return totalSynced;
     }
+
+    private static ContactSearchDocument MapToContactSearchDocument(ContactResponse contact) =>
+        new()
+        {
+            Id = new Guid(contact.Id.Span),
+            TenantId = new Guid(contact.TenantId.Span),
+            Email = contact.Email,
+            FirstName = contact.HasFirstName ? contact.FirstName : null,
+            LastName = contact.HasLastName ? contact.LastName : null,
+            PhoneNumber = contact.HasPhoneNumber ? contact.PhoneNumber : null,
+            Company = contact.HasCompany ? contact.Company : null,
+            JobTitle = contact.HasJobTitle ? contact.JobTitle : null,
+            CustomFields = BuildCustomFields(contact),
+            CreatedAt = ParseTimestamp(contact.HasCreatedAt, contact.CreatedAt) ?? DateTime.UtcNow,
+            LastModifiedAt = ParseTimestamp(contact.HasLastModifiedAt, contact.LastModifiedAt)
+        };
+
+    private static ContactCustomFieldsDocument BuildCustomFields(ContactResponse contact)
+    {
+        var customFields = new ContactCustomFieldsDocument();
+
+        foreach (var (k, v) in contact.CustomStringFields)
+        {
+            customFields.Strings[k] = v;
+        }
+
+        foreach (var (k, v) in contact.CustomNumberFields)
+        {
+            customFields.Numbers[k] = v;
+        }
+
+        foreach (var (k, v) in contact.CustomDateFields)
+        {
+            if (DateTimeOffset.TryParse(
+                    v,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out var dto))
+            {
+                customFields.Dates[k] = dto;
+            }
+        }
+
+        foreach (var (k, v) in contact.CustomBooleanFields)
+        {
+            customFields.Booleans[k] = v;
+        }
+
+        return customFields;
+    }
+
+    private static DateTime? ParseTimestamp(bool hasValue, string value) =>
+        hasValue && DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)
+            ? parsed
+            : null;
 
     private async Task BulkIndexBatchAsync(Guid tenantId, List<ContactSearchDocument> contacts)
     {

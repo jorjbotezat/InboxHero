@@ -1,7 +1,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using InboxHero.TemplateCatalogService.Features.Catalog.Models;
-using InboxHero.TemplateCatalogService.Features.Catalog.Validation;
+using InboxHero.Shared.Validation;
 using InboxHero.TemplateCatalogService.Serialization;
 using Xunit;
 

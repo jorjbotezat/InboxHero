@@ -20,6 +20,13 @@ public sealed class EmailAddress : ValueObject
         Value = value.ToLowerInvariant();
     }
 
+    public override string ToString() => Value;
+
+    protected override IEnumerable<object> GetEqualityComponents()
+    {
+        yield return Value;
+    }
+
     private static bool IsValidEmail(string email)
     {
         try
@@ -32,11 +39,4 @@ public sealed class EmailAddress : ValueObject
             return false;
         }
     }
-
-    protected override IEnumerable<object> GetEqualityComponents()
-    {
-        yield return Value;
-    }
-
-    public override string ToString() => Value;
 }

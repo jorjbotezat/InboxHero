@@ -19,38 +19,48 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
             return;
         }
 
-        // PlatformAdmin bypasses membership requirement but still needs tenant ID
-        if (context.User.IsInRole(InboxHeroRoles.PlatformAdmin))
+        var resolved = context.User.IsInRole(InboxHeroRoles.PlatformAdmin)
+            ? await TryHandlePlatformAdminAsync(context, tenantContext)
+            : await TryHandleRegularUserAsync(context, tenantContext);
+
+        if (resolved)
         {
-            // Still resolve tenant ID from header if provided
-            if (!context.Request.Headers.TryGetValue(TenantIdHeader, out StringValues headerValue) ||
-                !Guid.TryParse(headerValue.ToString(), out var adminTenantId) || adminTenantId == Guid.Empty)
-            {
-                _logger.LogWarning("PlatformAdmin user {UserId} missing valid {HeaderName} header",
-                    context.User.Identity!.Name, TenantIdHeader);
-                await WriteBadRequestAsync(context, $"Missing or invalid {TenantIdHeader} header");
-                return;
-            }
-
-            tenantContext.SetTenantId(adminTenantId);
-            tenantContext.SetRoles([InboxHeroRoles.PlatformAdmin]);
-
-            _logger.LogDebug("PlatformAdmin user {UserId} granted implicit access to tenant {TenantId}",
-                context.User.Identity!.Name, adminTenantId);
             await _next(context);
-            return;
+        }
+    }
+
+    private async Task<bool> TryHandlePlatformAdminAsync(HttpContext context, CurrentTenantContext tenantContext)
+    {
+        // PlatformAdmin bypasses membership requirement but still needs tenant ID from header
+        if (!context.Request.Headers.TryGetValue(TenantIdHeader, out StringValues headerValue) ||
+            !Guid.TryParse(headerValue.ToString(), out var adminTenantId) || adminTenantId == Guid.Empty)
+        {
+            _logger.LogWarning("PlatformAdmin user {UserId} missing valid {HeaderName} header",
+                context.User.Identity!.Name, TenantIdHeader);
+            await WriteBadRequestAsync(context, $"Missing or invalid {TenantIdHeader} header");
+            return false;
         }
 
+        tenantContext.SetTenantId(adminTenantId);
+        tenantContext.SetRoles([InboxHeroRoles.PlatformAdmin]);
+
+        _logger.LogDebug("PlatformAdmin user {UserId} granted implicit access to tenant {TenantId}",
+            context.User.Identity!.Name, adminTenantId);
+        return true;
+    }
+
+    private async Task<bool> TryHandleRegularUserAsync(HttpContext context, CurrentTenantContext tenantContext)
+    {
         var (membershipsSuccess, memberships, usesGroupClaims) = await TryGetMembershipsAsync(context);
         if (!membershipsSuccess)
         {
-            return;
+            return false;
         }
 
         var (tenantIdSuccess, tenantId) = await TryResolveTenantIdAsync(context, memberships!.Keys.ToArray());
         if (!tenantIdSuccess)
         {
-            return;
+            return false;
         }
 
         var roles = usesGroupClaims
@@ -61,7 +71,7 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
             _logger.LogWarning("User {UserId} attempted to access tenant {TenantId} without an assignable tenant role",
                 context.User.Identity!.Name, tenantId);
             await WriteForbiddenAsync(context, $"User does not have access to tenant {tenantId}");
-            return;
+            return false;
         }
 
         tenantContext.SetTenantId(tenantId);
@@ -76,10 +86,10 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
             _logger.LogError("Tenant context resolution failed - TenantId is empty after resolution for user {UserId}",
                 context.User.Identity.Name);
             await WriteForbiddenAsync(context, "Unable to resolve tenant context");
-            return;
+            return false;
         }
 
-        await _next(context);
+        return true;
     }
 
     private static bool ShouldSkip(HttpContext context)

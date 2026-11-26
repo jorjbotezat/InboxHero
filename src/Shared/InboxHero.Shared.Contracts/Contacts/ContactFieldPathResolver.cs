@@ -45,9 +45,6 @@ public static partial class ContactFieldPathResolver
         "tenant_id"
     };
 
-    [GeneratedRegex("^[a-z][a-z0-9_]{0,63}$", RegexOptions.CultureInvariant)]
-    private static partial Regex CustomFieldKeyRegex();
-
     public static bool IsValidCustomFieldKey(string? key) =>
         !string.IsNullOrWhiteSpace(key) && CustomFieldKeyRegex().IsMatch(key);
 
@@ -103,4 +100,7 @@ public static partial class ContactFieldPathResolver
 
         return false;
     }
+
+    [GeneratedRegex("^[a-z][a-z0-9_]{0,63}$", RegexOptions.CultureInvariant)]
+    private static partial Regex CustomFieldKeyRegex();
 }

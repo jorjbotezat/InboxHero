@@ -8,10 +8,3 @@ public interface IEventIndex
 
     Action<CreateIndexRequestDescriptor> Selector { get; }
 }
-
-public interface IEventIndexTemplate
-{
-    string TemplateName { get; }
-
-    Action<PutIndexTemplateRequestDescriptor> Selector { get; }
-}

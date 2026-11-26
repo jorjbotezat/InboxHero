@@ -28,7 +28,7 @@ public sealed class UpdateMemberRolesHandler(
         InboxHeroRoles.Analyst
     };
 
-    public async Task<UpdateMemberRolesResponse> Handle(UpdateMemberRolesCommand request, CancellationToken ct)
+    public async Task<UpdateMemberRolesResponse> Handle(UpdateMemberRolesCommand request, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.UserId);
 
@@ -37,26 +37,23 @@ public sealed class UpdateMemberRolesHandler(
             throw new BadRequestException("At least one role is required.");
         }
 
-        foreach (var role in request.Roles)
+        if (Array.FindIndex(request.Roles, role => !AllowedRoles.Contains(role)) is var invalidIndex and >= 0)
         {
-            if (!AllowedRoles.Contains(role))
-            {
-                throw new BadRequestException($"Invalid role '{role}'. Allowed roles are: {string.Join(", ", AllowedRoles)}.");
-            }
+            throw new BadRequestException($"Invalid role '{request.Roles[invalidIndex]}'. Allowed roles are: {string.Join(", ", AllowedRoles)}.");
         }
 
         var tenant = await db.Tenants
             .Include(t => t.Memberships)
-            .FirstOrDefaultAsync(t => t.Id == request.TenantId, ct)
+            .FirstOrDefaultAsync(t => t.Id == request.TenantId, cancellationToken)
             ?? throw new NotFoundException($"Tenant {request.TenantId} not found.");
 
         // Domain method validates user membership exists and updates roles
         tenant.UpdateMembershipRoles(request.UserId, request.Roles);
 
         // Sync with Keycloak group memberships
-        await keycloakService.SetUserTenantRolesAsync(request.UserId, request.TenantId, request.Roles, ct);
+        await keycloakService.SetUserTenantRolesAsync(request.UserId, request.TenantId, request.Roles, cancellationToken);
 
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Updated roles for user {UserId} in tenant {TenantId}. New roles: {Roles}",
             request.UserId, request.TenantId, string.Join(", ", request.Roles));

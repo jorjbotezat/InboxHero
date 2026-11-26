@@ -316,7 +316,7 @@ public class OpenApiAggregator(
         return JsonDocument.Parse(stream);
     }
 
-    private record ServiceInfo
+    private sealed record ServiceInfo
     {
         public required string Name { get; init; }
         public required string ClusterId { get; init; }

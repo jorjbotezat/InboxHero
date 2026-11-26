@@ -26,7 +26,7 @@ public sealed class GetMembersHandler(
     IInvitationLookup invitationLookup,
     ILogger<GetMembersHandler> logger) : IRequestHandler<GetMembersQuery, GetMembersResponse>
 {
-    public async Task<GetMembersResponse> Handle(GetMembersQuery request, CancellationToken ct)
+    public async Task<GetMembersResponse> Handle(GetMembersQuery request, CancellationToken cancellationToken)
     {
         var members = await db.TenantMemberships
             .Where(m => m.TenantId == request.TenantId)
@@ -36,9 +36,9 @@ public sealed class GetMembersHandler(
                 m.UserId,
                 m.UserEmail,
                 m.Roles))
-            .ToListAsync(ct);
+            .ToListAsync(cancellationToken);
 
-        var rawInvitations = await invitationLookup.GetPendingAndExpiredByTenantIdAsync(request.TenantId, ct);
+        var rawInvitations = await invitationLookup.GetPendingAndExpiredByTenantIdAsync(request.TenantId, cancellationToken);
         var invitations = rawInvitations
             .Select(i => new TenantInvitationResponse(
                 i.Id,

@@ -25,55 +25,44 @@ internal sealed class UploadTemplateContentHandler(
             throw new NotFoundException($"Template with ID {request.TemplateId} not found");
         }
 
-        try
+        // 2. Upload HTML to blob storage
+        await storageService.SaveHtmlAsync(
+            template.TenantId,
+            template.Id,
+            request.Html,
+            cancellationToken);
+
+        // 3. Handle design JSON
+        if (!string.IsNullOrWhiteSpace(request.DesignJson))
         {
-            // 2. Upload HTML to blob storage
-            await storageService.SaveHtmlAsync(
+            // Upload design JSON
+            await storageService.SaveDesignJsonAsync(
                 template.TenantId,
                 template.Id,
-                request.Html,
+                request.DesignJson,
                 cancellationToken);
 
-            // 3. Handle design JSON
-            if (!string.IsNullOrWhiteSpace(request.DesignJson))
-            {
-                // Upload design JSON
-                await storageService.SaveDesignJsonAsync(
-                    template.TenantId,
-                    template.Id,
-                    request.DesignJson,
-                    cancellationToken);
-
-                // Ensure template is marked as a visual template
-                template.EnableVisualTemplate();
-            }
-            else if (template.DesignJsonBlobPath is not null)
-            {
-                // User cleared design content, delete blob
-                await storageService.DeleteDesignJsonAsync(
-                    template.TenantId,
-                    template.Id,
-                    cancellationToken);
-
-                template.MarkAsHtmlOnlyTemplate();
-            }
-
-            // 4. Update LastModifiedAt
-            template.MarkContentUpdated();
-            await dbContext.SaveChangesAsync(cancellationToken);
-
-            logger.LogInformation(
-                "Uploaded template content. TenantId={TenantId}, TemplateId={TemplateId}",
-                template.TenantId,
-                template.Id);
+            // Ensure template is marked as a visual template
+            template.EnableVisualTemplate();
         }
-        catch (Exception ex)
+        else if (template.DesignJsonBlobPath is not null)
         {
-            logger.LogError(ex,
-                "Failed to upload template content. TenantId={TenantId}, TemplateId={TemplateId}",
+            // User cleared design content, delete blob
+            await storageService.DeleteDesignJsonAsync(
                 template.TenantId,
-                template.Id);
-            throw;
+                template.Id,
+                cancellationToken);
+
+            template.MarkAsHtmlOnlyTemplate();
         }
+
+        // 4. Update LastModifiedAt
+        template.MarkContentUpdated();
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation(
+            "Uploaded template content. TenantId={TenantId}, TemplateId={TemplateId}",
+            template.TenantId,
+            template.Id);
     }
 }

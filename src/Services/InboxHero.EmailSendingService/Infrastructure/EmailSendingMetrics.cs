@@ -12,14 +12,13 @@ public sealed class EmailSendingMetrics : IDisposable
     private readonly Counter<long> _emailsFailed;
     private readonly Histogram<double> _sendDuration;
     private readonly UpDownCounter<int> _inFlightEmails;
-    private readonly ObservableGauge<double> _emailsPerSecond;
 
     private long _smtpWindowSent;
     private long _simulatedWindowSent;
     private long _lastObservationTicks = Stopwatch.GetTimestamp();
     private double _lastSmtpRate;
     private double _lastSimulatedRate;
-    private readonly object _rateLock = new();
+    private readonly Lock _rateLock = new();
 
     public EmailSendingMetrics(IMeterFactory meterFactory)
     {
@@ -45,7 +44,7 @@ public sealed class EmailSendingMetrics : IDisposable
             "{emails}",
             "Current number of in-flight emails across active campaign pools");
 
-        _emailsPerSecond = _meter.CreateObservableGauge(
+        _meter.CreateObservableGauge(
             "inboxhero.emails.per_second",
             ObserveRates,
             "{emails}/s",

@@ -32,7 +32,7 @@ public sealed class TenantTests
         membership.TenantId.Should().Be(tenant.Id);
         membership.UserId.Should().Be(userId);
         membership.UserEmail.Should().Be(email);
-        membership.Roles.Should().BeEquivalentTo(["TenantOwner"]);
+        membership.Roles.Should().BeEquivalentTo("TenantOwner");
         tenant.Memberships.Should().Contain(membership);
     }
 
@@ -45,8 +45,8 @@ public sealed class TenantTests
 
         var updated = tenant.UpdateMembershipRoles(userId, ["TenantOwner", "CampaignManager"]);
 
-        updated.Roles.Should().BeEquivalentTo(["TenantOwner", "CampaignManager"]);
-        tenant.Memberships.Single(m => m.UserId == userId).Roles.Should().BeEquivalentTo(["TenantOwner", "CampaignManager"]);
+        updated.Roles.Should().BeEquivalentTo("TenantOwner", "CampaignManager");
+        tenant.Memberships.Single(m => m.UserId == userId).Roles.Should().BeEquivalentTo("TenantOwner", "CampaignManager");
     }
 
     [Fact]

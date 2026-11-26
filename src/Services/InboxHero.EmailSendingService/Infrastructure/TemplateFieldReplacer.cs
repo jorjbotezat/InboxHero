@@ -17,7 +17,10 @@ public sealed partial class TemplateFieldReplacer(IConfiguration configuration, 
     /// Call ONCE per campaign — the returned <see cref="IFluidTemplate"/> is immutable and
     /// thread-safe; pass it to every <c>SendEmail</c> message for this campaign.
     /// </summary>
+    // Kept as an instance method for compatibility with existing callers and tests (EmailSenderActorTests).
+#pragma warning disable S2325
     public IFluidTemplate ParseTemplate(string html)
+#pragma warning restore S2325
     {
         // Reject templates containing executable HTML before Fluid parsing.
         // The template originates from CampaignService/Redis, but defence-in-depth ensures

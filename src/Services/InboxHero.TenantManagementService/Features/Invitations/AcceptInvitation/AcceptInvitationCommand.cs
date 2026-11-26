@@ -15,7 +15,7 @@ public sealed class AcceptInvitationHandler(
     IKeycloakService keycloakService,
     ILogger<AcceptInvitationHandler> logger) : IRequestHandler<AcceptInvitationCommand, AcceptInvitationResponse>
 {
-    public async Task<AcceptInvitationResponse> Handle(AcceptInvitationCommand request, CancellationToken ct)
+    public async Task<AcceptInvitationResponse> Handle(AcceptInvitationCommand request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Token) && string.IsNullOrWhiteSpace(request.CompletionToken))
         {
@@ -27,39 +27,37 @@ public sealed class AcceptInvitationHandler(
         if (!string.IsNullOrWhiteSpace(request.CompletionToken))
         {
             var completionTokenHash = InvitationTokenHasher.HashToken(request.CompletionToken);
-            invitation = await invitationLookup.GetByCompletionTokenHashAsync(completionTokenHash, ct)
+            invitation = await invitationLookup.GetByCompletionTokenHashAsync(completionTokenHash, cancellationToken)
                 ?? throw new NotFoundException("Invitation not found.");
 
             invitation.EnsureCanBeAccepted();
 
-            var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, ct)
+            var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, cancellationToken)
                 ?? throw new NotFoundException($"Keycloak user for {invitation.InviteeEmail} not found.");
 
-            if (!string.IsNullOrWhiteSpace(request.AuthenticatedUserId))
+            if (!string.IsNullOrWhiteSpace(request.AuthenticatedUserId) &&
+                !string.Equals(request.AuthenticatedUserId, keycloakUser.Id, StringComparison.OrdinalIgnoreCase))
             {
-                if (!string.Equals(request.AuthenticatedUserId, keycloakUser.Id, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new BadRequestException("Authenticated user does not match the invitation email.");
-                }
+                throw new BadRequestException("Authenticated user does not match the invitation email.");
             }
 
-            var requiresPassword = await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, ct);
+            var requiresPassword = await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, cancellationToken);
             if (requiresPassword)
             {
                 throw new BadRequestException("Password setup must be completed before accepting invitation.");
             }
 
-            return await CompleteAcceptanceAsync(invitation, keycloakUser.Id, ct);
+            return await CompleteAcceptanceAsync(invitation, keycloakUser.Id, cancellationToken);
         }
         else
         {
             var tokenHash = InvitationTokenHasher.HashToken(request.Token!);
-            invitation = await invitationLookup.GetByTokenHashAsync(tokenHash, ct)
+            invitation = await invitationLookup.GetByTokenHashAsync(tokenHash, cancellationToken)
                 ?? throw new NotFoundException("Invitation not found.");
 
             invitation.EnsureCanBeAccepted();
 
-            var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, ct)
+            var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, cancellationToken)
                 ?? throw new NotFoundException($"Keycloak user for {invitation.InviteeEmail} not found.");
 
             if (!string.IsNullOrWhiteSpace(request.AuthenticatedUserId))
@@ -71,14 +69,14 @@ public sealed class AcceptInvitationHandler(
             }
             else
             {
-                var requiresPassword = await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, ct);
+                var requiresPassword = await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, cancellationToken);
                 if (requiresPassword)
                 {
                     throw new BadRequestException("Password setup is required before accepting invitation.");
                 }
             }
 
-            return await CompleteAcceptanceAsync(invitation, keycloakUser.Id, ct);
+            return await CompleteAcceptanceAsync(invitation, keycloakUser.Id, cancellationToken);
         }
     }
 

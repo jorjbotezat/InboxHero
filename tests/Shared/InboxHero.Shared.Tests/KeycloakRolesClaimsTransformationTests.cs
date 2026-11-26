@@ -124,7 +124,7 @@ public class KeycloakRolesClaimsTransformationTests
         result.IsInRole("PlatformAdmin").Should().BeTrue();
         result.IsInRole("CustomRole").Should().BeTrue();
         result.FindAll(ClaimTypes.Role).Select(c => c.Value)
-            .Should().BeEquivalentTo(["ExistingRole", "PlatformAdmin", "CustomRole"]);
+            .Should().BeEquivalentTo("ExistingRole", "PlatformAdmin", "CustomRole");
     }
 
     [Fact]

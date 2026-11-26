@@ -68,10 +68,7 @@ public sealed class CsvImportCleanupWorker(
                 keysToDelete.Add((staged.PartitionKey, staged.RowKey, ETag.All));
             }
 
-            if (keysToDelete.Count > 0)
-            {
-                await AzureTableBatchHelper.SubmitDeleteBatchAsync(stagingTable, keysToDelete, cancellationToken);
-            }
+            await AzureTableBatchHelper.SubmitDeleteBatchAsync(stagingTable, keysToDelete, cancellationToken);
 
             job.Status = CsvImportJobStatus.Completed;
             job.CompletedAt = now;

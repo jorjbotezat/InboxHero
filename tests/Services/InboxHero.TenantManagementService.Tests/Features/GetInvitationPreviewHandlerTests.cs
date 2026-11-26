@@ -59,7 +59,7 @@ public sealed class GetInvitationPreviewHandlerTests
         response.Should().NotBeNull();
         response.TenantName.Should().Be("Acme Corp");
         response.InviteeEmail.Should().Be("invitee@acme.com");
-        response.Roles.Should().BeEquivalentTo(["TenantOwner", "CampaignManager"]);
+        response.Roles.Should().BeEquivalentTo("TenantOwner", "CampaignManager");
         response.RequiresPasswordSetup.Should().BeTrue();
     }
 

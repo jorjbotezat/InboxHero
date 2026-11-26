@@ -63,7 +63,7 @@ public sealed class AppConfigurationBootstrapHostedService(
                 catch (Azure.RequestFailedException ex) when (ex.Status == 412)
                 {
                     // HTTP 412: Setting already exists; preserve persistent configuration
-                    logger.LogDebug("App Configuration setting {Key} already exists; preserving existing value", setting.Key);
+                    logger.LogDebug(ex, "App Configuration setting {Key} already exists; preserving existing value", setting.Key);
                 }
                 catch (Exception ex)
                 {

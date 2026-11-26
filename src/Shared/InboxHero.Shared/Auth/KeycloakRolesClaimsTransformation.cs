@@ -56,8 +56,5 @@ public sealed class KeycloakRolesClaimsTransformation : IClaimsTransformation
         return Task.FromResult(new ClaimsPrincipal(clonedIdentity));
     }
 
-    private sealed class RealmAccess
-    {
-        public string[]? Roles { get; set; }
-    }
+    private sealed record RealmAccess(string[]? Roles);
 }

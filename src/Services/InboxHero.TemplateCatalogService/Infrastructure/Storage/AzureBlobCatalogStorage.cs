@@ -56,10 +56,12 @@ public sealed class AzureBlobCatalogStorage(
     {
         var prefix = $"catalog/{templateId}/";
 
-        await foreach (var blob in _containerClient.GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: cancellationToken))
+        await foreach (var blobName in _containerClient
+            .GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: cancellationToken)
+            .Select(blob => blob.Name))
         {
-            await _containerClient.DeleteBlobIfExistsAsync(blob.Name, cancellationToken: cancellationToken);
-            logger.LogInformation("Deleted catalog blob: {BlobName}", blob.Name);
+            await _containerClient.DeleteBlobIfExistsAsync(blobName, cancellationToken: cancellationToken);
+            logger.LogInformation("Deleted catalog blob: {BlobName}", blobName);
         }
     }
 

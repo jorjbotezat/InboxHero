@@ -86,7 +86,7 @@ public sealed class CampaignMetricsSnapshotReaderTests
         var result = await reader.ReadAsync(tenantId, campaignId, CancellationToken.None);
 
         result.Should().NotBeNull();
-        result!.CampaignName.Should().Be("Spring Promo");
+        result.CampaignName.Should().Be("Spring Promo");
         result.Subject.Should().Be("25% Off Today");
         result.SegmentName.Should().Be("Active Subscribers");
 
@@ -142,7 +142,7 @@ public sealed class CampaignMetricsSnapshotReaderTests
         var result = await reader.ReadAsync(tenantId, campaignId, CancellationToken.None);
 
         result.Should().NotBeNull();
-        result!.CampaignName.Should().BeNull();
+        result.CampaignName.Should().BeNull();
         result.Metrics.TotalRecipients.Should().Be(1);
         result.Metrics.EmailsSent.Should().Be(1);
         result.Metrics.DeliveryRatePercent.Should().Be(100d);

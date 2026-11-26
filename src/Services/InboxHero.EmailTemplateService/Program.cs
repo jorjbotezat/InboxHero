@@ -4,10 +4,19 @@ builder.AddServiceDefaults();
 
 // CORS policy for public image serving — Unlayer editor iframe (unlayer.com) fetches
 // images cross-origin when rendering the email preview.
+var configuredOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? string.Empty)
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+string[] defaultOrigins = builder.Environment.IsDevelopment()
+    ? ["https://editor.unlayer.com", "https://unlayer.com", "http://localhost:4200", "https://localhost:4200"]
+    : ["https://editor.unlayer.com", "https://unlayer.com"];
+
+string[] allowedOrigins = [.. configuredOrigins, .. defaultOrigins];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("PublicImages", policy =>
-        policy.AllowAnyOrigin()
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyMethod()
               .AllowAnyHeader());
 });

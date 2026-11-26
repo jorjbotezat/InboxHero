@@ -63,7 +63,7 @@ public sealed class ContactSeedGrpcServiceTests
 
         var schema = await dbContext.ContactSchemas.FirstOrDefaultAsync(s => s.TenantId == tenantId);
         schema.Should().NotBeNull();
-        schema!.Fields.Should().HaveCount(5);
+        schema.Fields.Should().HaveCount(5);
         schema.Fields.Select(f => f.Name).Should().Contain([
             "subscription_tier",
             "country",
@@ -133,7 +133,7 @@ public sealed class ContactSeedGrpcServiceTests
 
         var savedContact = await dbContext.Contacts.FirstOrDefaultAsync(c => c.TenantId == tenantId);
         savedContact.Should().NotBeNull();
-        savedContact!.Email.Value.Should().Be("john.doe@test.com");
+        savedContact.Email.Value.Should().Be("john.doe@test.com");
         savedContact.CustomFields["subscription_tier"].Should().Be("Enterprise");
     }
 
@@ -295,7 +295,7 @@ public sealed class ContactSeedGrpcServiceTests
         var customFieldsJson = (string)aliceDoc["customFields"]!;
         var deserializedFields = JsonSerializer.Deserialize<Dictionary<string, string>>(customFieldsJson);
         deserializedFields.Should().ContainKey("subscription_tier");
-        deserializedFields!["subscription_tier"].Should().Be("Pro");
+        deserializedFields["subscription_tier"].Should().Be("Pro");
     }
 
     private static ServerCallContext CreateTestCallContext() => new TestServerCallContext();

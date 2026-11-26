@@ -88,8 +88,7 @@ if (app.Environment.IsDevelopment())
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "Error running database migrations for TenantManagementService.");
-        throw;
+        throw new InvalidOperationException("Error running database migrations for TenantManagementService.", ex);
     }
 }
 

@@ -93,7 +93,7 @@ public sealed class CampaignMetricsBroadcasterTests
         var snapshot = await broadcaster.GetSnapshotAsync(tenantId, campaignId, CancellationToken.None);
 
         snapshot.Should().NotBeNull();
-        snapshot!.CampaignId.Should().Be(campaignId);
+        snapshot.CampaignId.Should().Be(campaignId);
         snapshot.TenantId.Should().Be(tenantId);
         snapshot.EmailsSent.Should().Be(1);
         snapshot.EmailsFailed.Should().Be(1);
@@ -195,7 +195,7 @@ public sealed class CampaignMetricsBroadcasterTests
     [Fact]
     public async Task BatchAnalyticsEventsConsumer_ShouldMarkCampaignDirty_WhenEventsOrCompletedProcessed()
     {
-        var (scopeFactory, db) = CreateScopeFactory();
+        var (scopeFactory, _) = CreateScopeFactory();
         var mockBroadcaster = Substitute.For<ICampaignMetricsBroadcaster>();
         var mockQueue = Substitute.For<ICampaignExecutiveSummaryQueue>();
         var mockConsumer = Substitute.For<IConsumer<string, string>>();
@@ -273,9 +273,9 @@ public sealed class CampaignMetricsBroadcasterTests
         var snapshot = await broadcaster.GetSnapshotAsync(tenantId, campaignId, CancellationToken.None);
 
         snapshot.Should().NotBeNull();
-        snapshot!.IsCompleted.Should().BeTrue();
+        snapshot.IsCompleted.Should().BeTrue();
         snapshot.ExecutiveSummary.Should().NotBeNull();
-        snapshot.ExecutiveSummary!.Status.Should().Be(ExecutiveSummaryStatus.Completed);
+        snapshot.ExecutiveSummary.Status.Should().Be(ExecutiveSummaryStatus.Completed);
         snapshot.ExecutiveSummary.Headline.Should().Be("Great campaign");
     }
 

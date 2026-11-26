@@ -74,7 +74,7 @@ public sealed class KeycloakServiceTests
         var user = await service.GetUserByEmailAsync("test@example.com");
 
         user.Should().NotBeNull();
-        user!.Id.Should().Be("kc-user-123");
+        user.Id.Should().Be("kc-user-123");
         user.Email.Should().Be("test@example.com");
         user.Enabled.Should().BeTrue();
         user.EmailVerified.Should().BeTrue();
@@ -187,7 +187,7 @@ public sealed class KeycloakServiceTests
                     Content = new StringContent("[]", System.Text.Encoding.UTF8, "application/json")
                 };
             }
-            if (req.RequestUri!.PathAndQuery.Contains("/users/user-2"))
+            if (req.RequestUri.PathAndQuery.Contains("/users/user-2"))
             {
                 var json = """
                 {
@@ -233,7 +233,7 @@ public sealed class KeycloakServiceTests
                     Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
                 };
             }
-            if (req.RequestUri!.PathAndQuery.Contains("/users/user-3"))
+            if (req.RequestUri.PathAndQuery.Contains("/users/user-3"))
             {
                 var json = """
                 {
@@ -279,7 +279,7 @@ public sealed class KeycloakServiceTests
             ["UPDATE_PASSWORD"]);
 
         capturedRequest.Should().NotBeNull();
-        capturedRequest!.Method.Should().Be(HttpMethod.Put);
+        capturedRequest.Method.Should().Be(HttpMethod.Put);
         capturedRequest.RequestUri!.PathAndQuery.Should().Contain("client_id=inboxhero-api");
         capturedRequest.RequestUri.PathAndQuery.Should().Contain("redirect_uri=https%3A%2F%2Fapp.local%2Fcallback");
     }
@@ -389,13 +389,13 @@ public sealed class KeycloakServiceTests
 
             if (req.Method == HttpMethod.Delete && path.Contains("/users/u1/groups/"))
             {
-                deletedGroups.Add(path.Split('/').Last());
+                deletedGroups.Add(path.Split('/')[^1]);
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
             if (req.Method == HttpMethod.Put && path.Contains("/users/u1/groups/"))
             {
-                addedGroups.Add(path.Split('/').Last());
+                addedGroups.Add(path.Split('/')[^1]);
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
@@ -434,7 +434,7 @@ public sealed class KeycloakServiceTests
 
             if (req.Method == HttpMethod.Delete && path.Contains("/users/u1/groups/"))
             {
-                deletedGroups.Add(path.Split('/').Last());
+                deletedGroups.Add(path.Split('/')[^1]);
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
@@ -594,13 +594,13 @@ public sealed class KeycloakServiceTests
 
             if (req.Method == HttpMethod.Delete && path.Contains("/users/u1/groups/"))
             {
-                deletedGroups.Add(path.Split('/').Last());
+                deletedGroups.Add(path.Split('/')[^1]);
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
             if (req.Method == HttpMethod.Put && path.Contains("/users/u1/groups/"))
             {
-                addedGroups.Add(path.Split('/').Last());
+                addedGroups.Add(path.Split('/')[^1]);
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
@@ -743,7 +743,7 @@ public sealed class KeycloakServiceTests
                     Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
                 };
             }
-            if (req.RequestUri!.PathAndQuery.Contains("/users/user-otp"))
+            if (req.RequestUri.PathAndQuery.Contains("/users/user-otp"))
             {
                 var json = """
                 {
@@ -777,7 +777,7 @@ public sealed class KeycloakServiceTests
             {
                 return new HttpResponseMessage(HttpStatusCode.InternalServerError);
             }
-            if (req.RequestUri!.PathAndQuery.Contains("/users/user-err"))
+            if (req.RequestUri.PathAndQuery.Contains("/users/user-err"))
             {
                 var json = """
                 {

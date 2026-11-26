@@ -18,7 +18,7 @@ public sealed record SegmentCreatedDomainEvent(
     { }
 
     [JsonConstructor]
-    public SegmentCreatedDomainEvent() : this(default, default, string.Empty, default, default) { }
+    public SegmentCreatedDomainEvent() : this(Guid.Empty, Guid.Empty, string.Empty, default, default) { }
 }
 
 public sealed record SegmentUpdatedDomainEvent(
@@ -39,7 +39,7 @@ public sealed record SegmentUpdatedDomainEvent(
     { }
 
     [JsonConstructor]
-    public SegmentUpdatedDomainEvent() : this(default, default, string.Empty, null, default) { }
+    public SegmentUpdatedDomainEvent() : this(Guid.Empty, Guid.Empty, string.Empty, null, default) { }
 }
 
 public sealed record SegmentDeletedDomainEvent(
@@ -62,5 +62,5 @@ public sealed record SegmentDeletedDomainEvent(
     { }
 
     [JsonConstructor]
-    public SegmentDeletedDomainEvent() : this(default, default, string.Empty, default, null, default) { }
+    public SegmentDeletedDomainEvent() : this(Guid.Empty, Guid.Empty, string.Empty, default, null, default) { }
 }

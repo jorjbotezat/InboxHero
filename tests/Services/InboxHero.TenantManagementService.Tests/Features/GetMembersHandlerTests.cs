@@ -60,7 +60,7 @@ public sealed class GetMembersHandlerTests
 
         response.Should().NotBeNull();
         response.Members.Should().HaveCount(2);
-        response.Members.Select(m => m.UserEmail).Should().BeEquivalentTo(["user1@acme.com", "user2@acme.com"]);
+        response.Members.Select(m => m.UserEmail).Should().BeEquivalentTo("user1@acme.com", "user2@acme.com");
 
         response.Invitations.Should().HaveCount(2);
         var pendingInvite = response.Invitations.Single(i => i.InviteeEmail == "pending@acme.com");

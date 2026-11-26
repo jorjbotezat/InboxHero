@@ -67,7 +67,7 @@ var elasticsearch = builder.AddElasticsearch(ResourceNames.Elasticsearch)
      .WithLifetime(ContainerLifetime.Persistent);
 
 // Kibana (Elasticsearch UI)
-var kibana = builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "8.14.1")
+builder.AddContainer("kibana", "docker.elastic.co/kibana/kibana", "8.14.1")
     .WithReference(elasticsearch)
     .WithEnvironment("ELASTICSEARCH_HOSTS", elasticsearch.GetEndpoint("http"))
     .WithHttpEndpoint(port: 5601, targetPort: 5601, name: "http")
@@ -352,4 +352,4 @@ campaingAzureFunctions
     .EnsureTopicExists(kafka, TopicNames.CampaignEventsDlq)
     .WithEndpoint("http", e => { e.Port = 7072; e.TargetPort = 7072; });
 
-builder.Build().Run();
+await builder.Build().RunAsync();

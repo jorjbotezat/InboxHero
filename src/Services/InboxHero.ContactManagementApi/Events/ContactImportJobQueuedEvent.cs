@@ -8,5 +8,5 @@ public sealed record ContactImportJobQueuedEvent(
 {
     [JsonConstructor]
     public ContactImportJobQueuedEvent()
-        : this(default, default, default) { }
+        : this(Guid.Empty, Guid.Empty, default) { }
 }

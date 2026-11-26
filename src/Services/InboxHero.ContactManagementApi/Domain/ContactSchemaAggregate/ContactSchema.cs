@@ -42,12 +42,10 @@ public sealed class ContactSchema : AuditableEntity, IAggregateRoot
         }
 
         HashSet<string> seenNames = [with(StringComparer.OrdinalIgnoreCase)];
-        foreach (var field in list)
+        var duplicateField = list.FirstOrDefault(field => !seenNames.Add(field.Name));
+        if (duplicateField is not null)
         {
-            if (!seenNames.Add(field.Name))
-            {
-                throw new BadRequestException($"Duplicate custom field name '{field.Name}' is not allowed.");
-            }
+            throw new BadRequestException($"Duplicate custom field name '{duplicateField.Name}' is not allowed.");
         }
 
         _fields.Clear();

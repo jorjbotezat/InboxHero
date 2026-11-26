@@ -41,10 +41,10 @@ public sealed class UpdateMemberRolesHandlerTests
 
         response.Should().NotBeNull();
         response.UserId.Should().Be("u-1");
-        response.Roles.Should().BeEquivalentTo(["TenantOwner", "CampaignManager"]);
+        response.Roles.Should().BeEquivalentTo("TenantOwner", "CampaignManager");
 
         var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId);
-        updatedTenant.Memberships.Single(m => m.UserId == "u-1").Roles.Should().BeEquivalentTo(["TenantOwner", "CampaignManager"]);
+        updatedTenant.Memberships.Single(m => m.UserId == "u-1").Roles.Should().BeEquivalentTo("TenantOwner", "CampaignManager");
 
         await keycloakService.Received(1).SetUserTenantRolesAsync(
             "u-1",

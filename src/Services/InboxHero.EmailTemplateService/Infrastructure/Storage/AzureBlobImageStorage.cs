@@ -74,7 +74,6 @@ public sealed class AzureBlobImageStorage(
                 continue;
             }
 
-            var blobClient = _containerClient.GetBlobClient(blobItem.Name);
             results.Add(new ImageInfo(
                 Id: imageId,
                 Url: $"/images/{tenantId}/{imageId}",
@@ -123,11 +122,13 @@ public sealed class AzureBlobImageStorage(
     {
         var prefix = $"{tenantId}/images/{imageId}";
 
-        await foreach (var blobItem in _containerClient.GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: ct))
+        await foreach (var blobName in _containerClient
+            .GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: ct)
+            .Select(blobItem => blobItem.Name))
         {
-            var blobClient = _containerClient.GetBlobClient(blobItem.Name);
+            var blobClient = _containerClient.GetBlobClient(blobName);
             await blobClient.DeleteIfExistsAsync(cancellationToken: ct);
-            logger.LogInformation("Deleted image blob: {BlobName}", blobItem.Name);
+            logger.LogInformation("Deleted image blob: {BlobName}", blobName);
         }
     }
 }

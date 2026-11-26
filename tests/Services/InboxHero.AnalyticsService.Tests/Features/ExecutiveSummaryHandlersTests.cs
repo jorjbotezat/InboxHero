@@ -72,14 +72,14 @@ public sealed class ExecutiveSummaryHandlersTests
         var result = await handler.Handle(new GetExecutiveSummaryQuery(campaignId, tenantId), CancellationToken.None);
 
         result.Should().NotBeNull();
-        result!.Status.Should().Be(ExecutiveSummaryStatus.Completed);
+        result.Status.Should().Be(ExecutiveSummaryStatus.Completed);
         result.Verdict.Should().Be(ExecutiveVerdict.Healthy);
         result.Headline.Should().Be("Healthy results");
         result.Highlights.Should().ContainSingle();
         result.LinkTakeaways.Should().ContainSingle();
         result.Recommendations.Should().ContainSingle();
         result.Metrics.EmailsSent.Should().Be(48);
-        await reader.DidNotReceiveWithAnyArgs().ReadAsync(default, default, default);
+        await reader.DidNotReceiveWithAnyArgs().ReadAsync(Guid.Empty, Guid.Empty, default);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class ExecutiveSummaryHandlersTests
         var result = await handler.Handle(new GetExecutiveSummaryQuery(campaignId, tenantId), CancellationToken.None);
 
         result.Should().NotBeNull();
-        result!.Status.Should().Be(ExecutiveSummaryStatus.NotGenerated);
+        result.Status.Should().Be(ExecutiveSummaryStatus.NotGenerated);
         result.Metrics.EmailsSent.Should().Be(48);
     }
 
@@ -139,7 +139,7 @@ public sealed class ExecutiveSummaryHandlersTests
             CancellationToken.None);
 
         result.Should().NotBeNull();
-        result!.Status.Should().Be(ExecutiveSummaryStatus.Completed);
+        result.Status.Should().Be(ExecutiveSummaryStatus.Completed);
         result.Verdict.Should().Be(ExecutiveVerdict.Strong);
 
         var persisted = await db.CampaignExecutiveSummaries.SingleAsync();
@@ -183,9 +183,9 @@ public sealed class ExecutiveSummaryHandlersTests
             CancellationToken.None);
 
         result.Should().NotBeNull();
-        result!.Headline.Should().Be("Original headline");
+        result.Headline.Should().Be("Original headline");
         await generator.DidNotReceiveWithAnyArgs().GenerateAsync(default!, default);
-        broadcaster.DidNotReceiveWithAnyArgs().NotifyExecutiveSummaryUpdated(default, default, default);
+        broadcaster.DidNotReceiveWithAnyArgs().NotifyExecutiveSummaryUpdated(Guid.Empty, Guid.Empty, default);
     }
 
     [Fact]
@@ -225,7 +225,7 @@ public sealed class ExecutiveSummaryHandlersTests
             CancellationToken.None);
 
         result.Should().NotBeNull();
-        result!.Status.Should().Be(ExecutiveSummaryStatus.Failed);
+        result.Status.Should().Be(ExecutiveSummaryStatus.Failed);
         result.FailureReason.Should().Contain("quota exceeded");
 
         var persisted = await db.CampaignExecutiveSummaries.SingleAsync();

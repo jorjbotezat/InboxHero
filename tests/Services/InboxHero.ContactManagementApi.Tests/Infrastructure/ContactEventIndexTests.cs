@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using FluentAssertions;
 using InboxHero.ContactManagement.Domain.ContactAggregate;
@@ -47,7 +48,7 @@ public sealed class ContactEventIndexTests
             {
                 Strings = { ["industry"] = "SaaS" },
                 Numbers = { ["lead_score"] = 95.5 },
-                Dates = { ["renewal_date"] = DateTimeOffset.Parse("2026-12-31T00:00:00Z") },
+                Dates = { ["renewal_date"] = DateTimeOffset.Parse("2026-12-31T00:00:00Z", CultureInfo.InvariantCulture) },
                 Booleans = { ["is_vip"] = true }
             },
             CreatedAt = DateTime.UtcNow
@@ -60,7 +61,7 @@ public sealed class ContactEventIndexTests
 
         var roundTripped = JsonSerializer.Deserialize(json, ContactManagementJsonContext.Default.ContactSearchDocument);
         roundTripped.Should().NotBeNull();
-        roundTripped!.PhoneNumber.Should().Be("+1-555-0100");
+        roundTripped.PhoneNumber.Should().Be("+1-555-0100");
         roundTripped.Company.Should().Be("Acme");
         roundTripped.JobTitle.Should().Be("CTO");
         roundTripped.CustomFields.Strings["industry"].Should().Be("SaaS");
@@ -92,7 +93,7 @@ public sealed class ContactEventIndexTests
         var deserialized = JsonSerializer.Deserialize(json, ContactManagementJsonContext.Default.ContactCreatedDomainEvent);
 
         deserialized.Should().NotBeNull();
-        deserialized!.Company.Should().Be("Globex");
+        deserialized.Company.Should().Be("Globex");
         deserialized.CustomFields!.Strings["tier"].Should().Be("gold");
     }
 

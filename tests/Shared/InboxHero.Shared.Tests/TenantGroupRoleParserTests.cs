@@ -133,13 +133,12 @@ public class TenantGroupRoleParserTests
         var roles = TenantGroupRoleParser.ExtractRolesForTenant(groups, Tenant1);
 
         // Assert
-        roles.Should().BeEquivalentTo([
+        roles.Should().BeEquivalentTo(
             InboxHeroRoles.TenantOwner,
             InboxHeroRoles.CampaignManager,
             InboxHeroRoles.TemplateDesigner,
             InboxHeroRoles.ContactManager,
-            InboxHeroRoles.Analyst
-        ]);
+            InboxHeroRoles.Analyst);
     }
 
     [Fact]
@@ -159,8 +158,8 @@ public class TenantGroupRoleParserTests
         var rolesForTenant2 = TenantGroupRoleParser.ExtractRolesForTenant(groups, Tenant2);
 
         // Assert
-        rolesForTenant1.Should().BeEquivalentTo([InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager]);
-        rolesForTenant2.Should().BeEquivalentTo([InboxHeroRoles.TemplateDesigner, InboxHeroRoles.Analyst]);
+        rolesForTenant1.Should().BeEquivalentTo(InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager);
+        rolesForTenant2.Should().BeEquivalentTo(InboxHeroRoles.TemplateDesigner, InboxHeroRoles.Analyst);
     }
 
     [Fact]

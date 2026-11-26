@@ -12,6 +12,11 @@ builder.Services.AddSingleton<OpenApiAggregator>();
 var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? string.Empty)
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+if (allowedOrigins.Length == 0 && builder.Environment.IsDevelopment())
+{
+    allowedOrigins = ["http://localhost:4200", "https://localhost:4200"];
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
@@ -22,20 +27,17 @@ builder.Services.AddCors(options =>
                   .AllowAnyMethod()
                   .AllowAnyHeader();
         }
-        else if (builder.Environment.IsDevelopment())
+    });
+
+    // Public image assets fetched cross-origin by configured origins
+    options.AddPolicy("PublicImages", policy =>
+    {
+        if (allowedOrigins.Length > 0)
         {
-            policy.WithOrigins("http://localhost:4200")
+            policy.WithOrigins(allowedOrigins)
                   .AllowAnyMethod()
                   .AllowAnyHeader();
         }
-    });
-
-    // Public image assets fetched cross-origin by editor.unlayer.com and rendered emails
-    options.AddPolicy("PublicImages", policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
     });
 });
 

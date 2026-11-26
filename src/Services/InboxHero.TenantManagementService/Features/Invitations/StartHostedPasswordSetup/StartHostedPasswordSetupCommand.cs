@@ -17,7 +17,7 @@ public sealed class StartHostedPasswordSetupHandler(
     IOptions<TenantManagementOptions> serviceOptions,
     ILogger<StartHostedPasswordSetupHandler> logger) : IRequestHandler<StartHostedPasswordSetupCommand, StartHostedPasswordSetupResponse>
 {
-    public async Task<StartHostedPasswordSetupResponse> Handle(StartHostedPasswordSetupCommand request, CancellationToken ct)
+    public async Task<StartHostedPasswordSetupResponse> Handle(StartHostedPasswordSetupCommand request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Token))
         {
@@ -25,15 +25,15 @@ public sealed class StartHostedPasswordSetupHandler(
         }
 
         var tokenHash = InvitationTokenHasher.HashToken(request.Token);
-        var invitation = await invitationLookup.GetByTokenHashAsync(tokenHash, ct)
+        var invitation = await invitationLookup.GetByTokenHashAsync(tokenHash, cancellationToken)
             ?? throw new NotFoundException("Invitation not found.");
 
         invitation.EnsureCanBeAccepted();
 
-        var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, ct)
+        var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, cancellationToken)
             ?? throw new NotFoundException($"Keycloak user for {invitation.InviteeEmail} not found.");
 
-        var requiresPassword = await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, ct);
+        var requiresPassword = await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, cancellationToken);
         if (!requiresPassword)
         {
             throw new BadRequestException("User has already configured their password.");
@@ -44,7 +44,7 @@ public sealed class StartHostedPasswordSetupHandler(
         var completionTokenHash = InvitationTokenHasher.HashToken(rawCompletionToken);
 
         invitation.MarkPasswordSetupStarted(completionTokenHash);
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(cancellationToken);
 
         var frontendBaseUrl = serviceOptions.Value.FrontendBaseUrl.TrimEnd('/');
         var redirectUri = $"{frontendBaseUrl}/auth/accept-invitation?completionToken={rawCompletionToken}&complete=true";
@@ -61,7 +61,7 @@ public sealed class StartHostedPasswordSetupHandler(
             frontendClientId,
             redirectUri,
             ["UPDATE_PASSWORD"],
-            ct);
+            cancellationToken);
 
         return new StartHostedPasswordSetupResponse(
             Message: "Password setup instructions have been sent to your email.",

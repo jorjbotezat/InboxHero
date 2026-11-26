@@ -34,5 +34,5 @@ public sealed record ContactCreatedDomainEvent(
     // For deserialization
     [JsonConstructor]
     public ContactCreatedDomainEvent()
-        : this(default, default, string.Empty, null, null, null, null, null, null, default, null, default) { }
+        : this(Guid.Empty, Guid.Empty, string.Empty, null, null, null, null, null, null, default, null, default) { }
 }

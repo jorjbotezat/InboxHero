@@ -263,7 +263,7 @@ public sealed class CsvContactImportTests
 
         var savedSchema = await db.ContactSchemas.FirstOrDefaultAsync(s => s.TenantId == tenantId);
         savedSchema.Should().NotBeNull();
-        savedSchema!.Fields.Should().ContainSingle(f => f.Name == "lead_score" && f.Type == ContactFieldType.Number);
+        savedSchema.Fields.Should().ContainSingle(f => f.Name == "lead_score" && f.Type == ContactFieldType.Number);
 
         staging.Should().HaveCount(150);
         batchSizes.Should().Equal(100, 50);
@@ -312,7 +312,7 @@ public sealed class CsvContactImportTests
 
         var contact = await db.Contacts.FirstOrDefaultAsync(c => c.TenantId == tenantId);
         contact.Should().NotBeNull();
-        contact!.Email.Value.Should().Be("ada@example.com");
+        contact.Email.Value.Should().Be("ada@example.com");
         contact.FirstName.Should().Be("Ada");
         contact.CustomFields["tier"].Should().Be("VIP");
 
@@ -563,7 +563,7 @@ public sealed class CsvContactImportTests
                 received.Add(item);
                 if (received.Count == 2)
                 {
-                    cts.Cancel();
+                    await cts.CancelAsync();
                 }
             }
         });
@@ -683,7 +683,7 @@ public sealed class CsvContactImportTests
         await using var verifyScope = sp.CreateAsyncScope();
         var verifyDb = verifyScope.ServiceProvider.GetRequiredService<ContactManagementDbContext>();
         var createdContacts = await verifyDb.Contacts.Where(c => c.TenantId == tenantId).ToListAsync();
-        createdContacts.Select(c => c.Email.Value).Should().BeEquivalentTo(["linus@example.com", "margaret@example.com"]);
+        createdContacts.Select(c => c.Email.Value).Should().BeEquivalentTo("linus@example.com", "margaret@example.com");
 
         await actorSystem.Terminate();
     }

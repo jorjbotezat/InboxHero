@@ -74,7 +74,7 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         if (tenantContext.TenantId == Guid.Empty)
         {
             _logger.LogError("Tenant context resolution failed - TenantId is empty after resolution for user {UserId}",
-                context.User.Identity!.Name);
+                context.User.Identity.Name);
             await WriteForbiddenAsync(context, "Unable to resolve tenant context");
             return;
         }
@@ -119,11 +119,11 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         if (legacyMemberships.Count > 0)
         {
             _logger.LogWarning("User {UserId} is using the legacy memberships claim. Migrate this user to tenant role groups.",
-                context.User.Identity!.Name);
+                context.User.Identity.Name);
             return (true, legacyMemberships, false);
         }
 
-        _logger.LogWarning("User {UserId} has no valid tenant role groups or legacy memberships", context.User.Identity!.Name);
+        _logger.LogWarning("User {UserId} has no valid tenant role groups or legacy memberships", context.User.Identity.Name);
         await WriteForbiddenAsync(context, "User has no tenant memberships");
         return (false, null, false);
     }

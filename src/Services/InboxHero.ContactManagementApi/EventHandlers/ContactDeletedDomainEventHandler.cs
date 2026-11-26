@@ -23,7 +23,7 @@ public sealed class ContactDeletedDomainEventHandler(
 
         if (!deleteResponse.IsValidResponse)
         {
-            throw new Exception(deleteResponse.DebugInformation);
+            throw new InvalidOperationException(deleteResponse.DebugInformation);
         }
 
         logger.LogInformation("Deleted contact from {IndexName}. ContactId={ContactId} TenantId={TenantId}", indexName, request.Id, request.TenantId);

@@ -15,7 +15,7 @@ public sealed class GetInvitationPreviewHandler(
     IKeycloakService keycloakService,
     ILogger<GetInvitationPreviewHandler> logger) : IRequestHandler<GetInvitationPreviewQuery, InvitationPreviewResponse>
 {
-    public async Task<InvitationPreviewResponse> Handle(GetInvitationPreviewQuery request, CancellationToken ct)
+    public async Task<InvitationPreviewResponse> Handle(GetInvitationPreviewQuery request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Token))
         {
@@ -23,16 +23,16 @@ public sealed class GetInvitationPreviewHandler(
         }
 
         var tokenHash = InvitationTokenHasher.HashToken(request.Token);
-        var invitation = await invitationLookup.GetByTokenHashAsync(tokenHash, ct)
+        var invitation = await invitationLookup.GetByTokenHashAsync(tokenHash, cancellationToken)
             ?? throw new NotFoundException("Invitation not found.");
 
         invitation.EnsureCanBeAccepted();
 
-        var tenant = await db.Tenants.FirstOrDefaultAsync(t => t.Id == invitation.TenantId, ct)
+        var tenant = await db.Tenants.FirstOrDefaultAsync(t => t.Id == invitation.TenantId, cancellationToken)
             ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found.");
 
-        var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, ct);
-        var requiresPassword = keycloakUser is null || await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, ct);
+        var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, cancellationToken);
+        var requiresPassword = keycloakUser is null || await keycloakService.RequiresPasswordSetupAsync(keycloakUser.Id, cancellationToken);
 
         logger.LogInformation("Retrieved invitation preview. InvitationId={InvitationId}, TenantName={TenantName}, RequiresPassword={RequiresPassword}",
             invitation.Id, tenant.Name, requiresPassword);

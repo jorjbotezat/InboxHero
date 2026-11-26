@@ -10,13 +10,13 @@ internal sealed class UploadTemplateImageCommandHandler(
     IImageStorageService storage,
     ITenantContext tenantContext) : IRequestHandler<UploadTemplateImageCommand, ImageInfo>
 {
-    public async Task<ImageInfo> Handle(UploadTemplateImageCommand request, CancellationToken ct)
+    public async Task<ImageInfo> Handle(UploadTemplateImageCommand request, CancellationToken cancellationToken)
     {
         return await storage.UploadImageAsync(
             tenantContext.TenantId,
             request.ImageStream,
             request.OriginalFileName,
             request.ContentType,
-            ct);
+            cancellationToken);
     }
 }

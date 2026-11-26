@@ -11,7 +11,9 @@ public sealed class GeminiEmbeddingGenerator(
     IOptions<GeminiOptions> options,
     ILogger<GeminiEmbeddingGenerator> logger) : IEmbeddingGenerator<string, Embedding<float>>
 {
+#pragma warning disable S1075 // External Google Gemini API base endpoint URL
     private const string GeminiBaseUrl = "https://generativelanguage.googleapis.com/v1beta/models";
+#pragma warning restore S1075
 
     private readonly GeminiOptions _options = options.Value;
     private readonly EmbeddingGeneratorMetadata _metadata = new(

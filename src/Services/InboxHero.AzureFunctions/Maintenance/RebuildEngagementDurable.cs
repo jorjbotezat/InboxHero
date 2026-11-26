@@ -32,7 +32,7 @@ public sealed class RebuildEngagementDurable(
 
         string instanceId = await client.ScheduleNewOrchestrationInstanceAsync(
             nameof(RebuildEngagementOrchestrator), tenantId, executionContext.CancellationToken);
-        logger.LogInformation("Started engagement rebuild orchestration with ID = '{instanceId}'.", instanceId);
+        logger.LogInformation("Started engagement rebuild orchestration with ID = '{InstanceId}'.", instanceId);
 
         return await client.CreateCheckStatusResponseAsync(req, instanceId, executionContext.CancellationToken);
     }
@@ -71,7 +71,6 @@ public sealed class RebuildEngagementDurable(
         [ActivityTrigger] string? tenantId,
         FunctionContext executionContext)
     {
-        var logger = executionContext.GetLogger(nameof(GetAllCampaignsWithEngagementActivity));
         var campaignIds = new HashSet<string>();
 
         var grpcRequest = new StreamEngagementRequest();
@@ -82,19 +81,24 @@ public sealed class RebuildEngagementDurable(
 
         try
         {
-            var stream = engagementClient.StreamEngagement(grpcRequest);
-            await foreach (var e in stream.ResponseStream.ReadAllAsync())
+            var stream = engagementClient.StreamEngagement(
+                grpcRequest,
+                cancellationToken: executionContext.CancellationToken);
+            await foreach (var campaignId in stream.ResponseStream
+                .ReadAllAsync(executionContext.CancellationToken)
+                .Select(e => e.CampaignId))
             {
-                if (e.CampaignId.Length == 16)
+                if (campaignId.Length == 16)
                 {
-                    campaignIds.Add(new Guid(e.CampaignId.Span).ToString("N"));
+                    campaignIds.Add(new Guid(campaignId.Span).ToString("N"));
                 }
             }
         }
         catch (RpcException ex)
         {
-            logger.LogError(ex, "gRPC error while discovering campaigns for rebuild (tenant: {TenantId}).", tenantId ?? "all");
-            throw;
+            throw new InvalidOperationException(
+                $"gRPC error while discovering campaigns for rebuild (tenant: {tenantId ?? "all"}).",
+                ex);
         }
 
         return campaignIds.ToList();
@@ -110,12 +114,14 @@ public sealed class RebuildEngagementDurable(
 
         try
         {
-            var stream = engagementClient.StreamEngagement(new StreamEngagementRequest 
-            { 
-                CampaignId = campaignId 
-            });
+            var stream = engagementClient.StreamEngagement(
+                new StreamEngagementRequest
+                {
+                    CampaignId = campaignId
+                },
+                cancellationToken: executionContext.CancellationToken);
 
-            await foreach (var e in stream.ResponseStream.ReadAllAsync())
+            await foreach (var e in stream.ResponseStream.ReadAllAsync(executionContext.CancellationToken))
             {
                 if (e.TenantId.Length != 16 || e.ContactId.Length != 16 || e.CampaignId.Length != 16)
                 {
@@ -137,8 +143,9 @@ public sealed class RebuildEngagementDurable(
         }
         catch (RpcException ex)
         {
-            logger.LogError(ex, "gRPC error while fetching engagement events for campaign {CampaignId}", campaignId);
-            throw;
+            throw new InvalidOperationException(
+                $"gRPC error while fetching engagement events for campaign {campaignId}.",
+                ex);
         }
 
         if (events.Count == 0)
@@ -173,7 +180,7 @@ public sealed class RebuildEngagementDurable(
 
             if (!response.IsValidResponse)
             {
-                throw new Exception($"Bulk update interactions failed: {response.DebugInformation}");
+                throw new InvalidOperationException($"Bulk update interactions failed: {response.DebugInformation}");
             }
         }
 
@@ -189,7 +196,7 @@ public sealed class RebuildEngagementDurable(
 
         if (!updateResponse.IsValidResponse)
         {
-            throw new Exception($"Update campaign engagement list failed: {updateResponse.DebugInformation}");
+            throw new InvalidOperationException($"Update campaign engagement list failed: {updateResponse.DebugInformation}");
         }
 
         // C. Detailed Clicks
@@ -214,7 +221,7 @@ public sealed class RebuildEngagementDurable(
 
             if (!bulkResponse.IsValidResponse)
             {
-                throw new Exception($"Bulk index link clicks failed: {bulkResponse.DebugInformation}");
+                throw new InvalidOperationException($"Bulk index link clicks failed: {bulkResponse.DebugInformation}");
             }
         }
 

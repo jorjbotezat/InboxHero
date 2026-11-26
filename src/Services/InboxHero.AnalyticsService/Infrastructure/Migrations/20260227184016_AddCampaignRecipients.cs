@@ -106,7 +106,7 @@ namespace InboxHero.AnalyticsService.Infrastructure.Migrations
                 table: "CampaignLinks",
                 type: "uuid",
                 nullable: false,
-                defaultValue: new Guid("00000000-0000-0000-0000-000000000000"));
+                defaultValue: Guid.Empty);
 
             migrationBuilder.AddPrimaryKey(
                 name: "PK_CampaignSnapshot",

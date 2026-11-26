@@ -7,22 +7,22 @@ public sealed class RemoveMemberHandler(
     IKeycloakService keycloakService,
     ILogger<RemoveMemberHandler> logger) : IRequestHandler<RemoveMemberCommand>
 {
-    public async Task Handle(RemoveMemberCommand request, CancellationToken ct)
+    public async Task Handle(RemoveMemberCommand request, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.UserId);
 
         var tenant = await db.Tenants
             .Include(t => t.Memberships)
-            .FirstOrDefaultAsync(t => t.Id == request.TenantId, ct)
+            .FirstOrDefaultAsync(t => t.Id == request.TenantId, cancellationToken)
             ?? throw new NotFoundException($"Tenant {request.TenantId} not found.");
 
         // Domain method removes membership from aggregate boundary
         tenant.RemoveMembership(request.UserId);
 
         // Remove user from all Keycloak tenant groups
-        await keycloakService.RemoveUserFromTenantAsync(request.UserId, request.TenantId, ct);
+        await keycloakService.RemoveUserFromTenantAsync(request.UserId, request.TenantId, cancellationToken);
 
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Member {UserId} removed from tenant {TenantId}", request.UserId, request.TenantId);
     }

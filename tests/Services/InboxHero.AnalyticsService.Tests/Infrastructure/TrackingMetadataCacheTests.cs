@@ -138,7 +138,7 @@ public sealed class TrackingMetadataCacheTests : IDisposable
         // Assert
         var result = await _cache.GetLinkInfoAsync(linkId);
         result.Should().NotBeNull();
-        result!.LinkId.Should().Be(linkId);
+        result.LinkId.Should().Be(linkId);
         result.CampaignId.Should().Be(campaignId);
         result.TenantId.Should().Be(tenantId);
         result.OriginalUrl.Should().Be(originalUrl);
@@ -161,7 +161,7 @@ public sealed class TrackingMetadataCacheTests : IDisposable
 
         // Assert
         result.Should().NotBeNull();
-        result!.LinkId.Should().Be(linkId);
+        result.LinkId.Should().Be(linkId);
         result.CampaignId.Should().Be(campaignId);
         result.TenantId.Should().Be(tenantId);
         result.OriginalUrl.Should().Be(originalUrl);

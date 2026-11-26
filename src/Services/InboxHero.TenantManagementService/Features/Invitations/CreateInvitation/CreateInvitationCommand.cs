@@ -27,7 +27,7 @@ public sealed class CreateInvitationHandler(
         InboxHeroRoles.Analyst
     };
 
-    public async Task<CreateInvitationResponse> Handle(CreateInvitationCommand request, CancellationToken ct)
+    public async Task<CreateInvitationResponse> Handle(CreateInvitationCommand request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.InviteeEmail))
         {
@@ -41,15 +41,12 @@ public sealed class CreateInvitationHandler(
             throw new BadRequestException("At least one role is required.");
         }
 
-        foreach (var role in request.Roles)
+        if (Array.FindIndex(request.Roles, role => !AllowedRoles.Contains(role)) is var invalidIndex and >= 0)
         {
-            if (!AllowedRoles.Contains(role))
-            {
-                throw new BadRequestException($"Invalid role '{role}'. Allowed roles are: {string.Join(", ", AllowedRoles)}.");
-            }
+            throw new BadRequestException($"Invalid role '{request.Roles[invalidIndex]}'. Allowed roles are: {string.Join(", ", AllowedRoles)}.");
         }
 
-        var tenantExists = await db.Tenants.AnyAsync(t => t.Id == request.TenantId, ct);
+        var tenantExists = await db.Tenants.AnyAsync(t => t.Id == request.TenantId, cancellationToken);
         if (!tenantExists)
         {
             throw new NotFoundException($"Tenant {request.TenantId} not found.");
@@ -57,21 +54,21 @@ public sealed class CreateInvitationHandler(
 
         // Check if user is already a member of this tenant
         var isAlreadyMember = await db.TenantMemberships.AnyAsync(
-            m => m.TenantId == request.TenantId && m.UserEmail == email, ct);
+            m => m.TenantId == request.TenantId && m.UserEmail == email, cancellationToken);
         if (isAlreadyMember)
         {
             throw new ConflictException("User is already a member of this tenant.");
         }
 
         // Check if there is an active pending invitation
-        var hasActiveInvite = await invitationLookup.HasActiveInvitationAsync(request.TenantId, email, ct);
+        var hasActiveInvite = await invitationLookup.HasActiveInvitationAsync(request.TenantId, email, cancellationToken);
         if (hasActiveInvite)
         {
             throw new ConflictException("An active invitation already exists for this email address.");
         }
 
         // Ensure shadow user in Keycloak
-        await keycloakService.EnsureUserExistsByEmailAsync(email, ct);
+        await keycloakService.EnsureUserExistsByEmailAsync(email, cancellationToken);
 
         // Generate 32-byte secure token and hash
         var rawToken = InvitationTokenHasher.GenerateToken();
@@ -87,7 +84,7 @@ public sealed class CreateInvitationHandler(
         };
 
         db.Invitations.Add(invitation);
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Invitation created. InvitationId={InvitationId}, TenantId={TenantId}, Email={Email}",
             invitation.Id, invitation.TenantId, invitation.InviteeEmail);

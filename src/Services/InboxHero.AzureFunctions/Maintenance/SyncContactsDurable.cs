@@ -35,7 +35,7 @@ public sealed class SyncContactsDurable(
 
         string instanceId = await client.ScheduleNewOrchestrationInstanceAsync(
             nameof(SyncContactsOrchestrator), tenantId, executionContext.CancellationToken);
-        logger.LogInformation("Started contact sync orchestration with ID = '{instanceId}'.", instanceId);
+        logger.LogInformation("Started contact sync orchestration with ID = '{InstanceId}'.", instanceId);
 
         return await client.CreateCheckStatusResponseAsync(req, instanceId, executionContext.CancellationToken);
     }
@@ -75,7 +75,9 @@ public sealed class SyncContactsDurable(
         [ActivityTrigger] object? input,
         FunctionContext executionContext)
     {
-        var response = await contactClient.GetTenantsAsync(new GetTenantsRequest());
+        var response = await contactClient.GetTenantsAsync(
+            new GetTenantsRequest(),
+            cancellationToken: executionContext.CancellationToken);
         return response.TenantIds.Select(id => new Guid(id.ToByteArray()).ToString()).ToList();
     }
 
@@ -84,19 +86,20 @@ public sealed class SyncContactsDurable(
         [ActivityTrigger] string tenantId,
         FunctionContext executionContext)
     {
-        var logger = executionContext.GetLogger(nameof(SyncSingleTenantContactsGrpcActivity));
         var parsedTenantId = Guid.Parse(tenantId);
         var contacts = new List<ContactSearchDocument>();
         int totalSynced = 0;
 
         try
         {
-            var stream = contactClient.StreamContacts(new StreamContactsRequest
-            {
-                TenantId = ByteString.CopyFrom(parsedTenantId.ToByteArray())
-            });
+            var stream = contactClient.StreamContacts(
+                new StreamContactsRequest
+                {
+                    TenantId = ByteString.CopyFrom(parsedTenantId.ToByteArray())
+                },
+                cancellationToken: executionContext.CancellationToken);
 
-            await foreach (var c in stream.ResponseStream.ReadAllAsync())
+            await foreach (var c in stream.ResponseStream.ReadAllAsync(executionContext.CancellationToken))
             {
                 var customFields = new ContactCustomFieldsDocument();
                 foreach (var (k, v) in c.CustomStringFields)
@@ -175,8 +178,9 @@ public sealed class SyncContactsDurable(
         }
         catch (RpcException ex)
         {
-            logger.LogError(ex, "gRPC error while syncing contacts for tenant {TenantId}", tenantId);
-            throw;
+            throw new InvalidOperationException(
+                $"gRPC error while syncing contacts for tenant {tenantId}.",
+                ex);
         }
 
         return totalSynced;
@@ -192,7 +196,7 @@ public sealed class SyncContactsDurable(
 
         if (!response.IsValidResponse)
         {
-            throw new Exception($"Failed to bulk index contacts into '{tenantIndex}': {response.DebugInformation}");
+            throw new InvalidOperationException($"Failed to bulk index contacts into '{tenantIndex}': {response.DebugInformation}");
         }
     }
 }

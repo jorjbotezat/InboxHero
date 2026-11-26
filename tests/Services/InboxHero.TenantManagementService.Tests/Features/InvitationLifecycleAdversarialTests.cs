@@ -344,7 +344,7 @@ public sealed class InvitationLifecycleAdversarialTests
 
         var newInvite = await db.Invitations.FindAsync(response.Id);
         newInvite.Should().NotBeNull();
-        newInvite!.IsValid.Should().BeTrue();
+        newInvite.IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -382,11 +382,11 @@ public sealed class InvitationLifecycleAdversarialTests
             new AcceptInvitationCommand(rawToken, null, "u-existing"),
             CancellationToken.None);
 
-        response.Roles.Should().BeEquivalentTo([InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager]);
+        response.Roles.Should().BeEquivalentTo(InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager);
 
         var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId);
         var member = updatedTenant.Memberships.Single(m => m.UserId == "u-existing");
-        member.Roles.Should().BeEquivalentTo([InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager]);
+        member.Roles.Should().BeEquivalentTo(InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager);
 
         await keycloakService.Received(1).SetUserTenantRolesAsync(
             "u-existing",

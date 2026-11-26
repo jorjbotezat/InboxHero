@@ -60,9 +60,9 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         for (var i = 0; i < rawValues.Length; i++)
         {
             var value = rawValues[i];
-            if (!value.IsNullOrEmpty)
+            if (!value.IsNullOrEmpty && (string?)value is { } json)
             {
-                var doc = JsonSerializer.Deserialize<ContactSearchDocument>((string)value!, JsonOptions);
+                var doc = JsonSerializer.Deserialize<ContactSearchDocument>(json, JsonOptions);
                 if (doc is not null)
                 {
                     contacts.Add(doc);
@@ -109,12 +109,12 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
     {
         ct.ThrowIfCancellationRequested();
         var raw = await _db.StringGetAsync(htmlTemplateKey);
-        if (raw.IsNullOrEmpty)
+        if (raw.IsNullOrEmpty || (string?)raw is not { } json)
         {
             return null;
         }
 
-        var template = JsonSerializer.Deserialize<CachedCampaignTemplate>((string)raw!, JsonOptions);
+        var template = JsonSerializer.Deserialize<CachedCampaignTemplate>(json, JsonOptions);
         return template?.HtmlTemplate;
     }
 
@@ -123,12 +123,12 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
     {
         ct.ThrowIfCancellationRequested();
         var raw = await _db.StringGetAsync(metadataKey);
-        if (raw.IsNullOrEmpty)
+        if (raw.IsNullOrEmpty || (string?)raw is not { } json)
         {
             return null;
         }
 
-        return JsonSerializer.Deserialize<CachedCampaignMetadata>((string)raw!, JsonOptions);
+        return JsonSerializer.Deserialize<CachedCampaignMetadata>(json, JsonOptions);
     }
 
     public async Task<IReadOnlyList<ExtractedLink>?> GetExtractedLinksAsync(
@@ -136,12 +136,12 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
     {
         ct.ThrowIfCancellationRequested();
         var raw = await _db.StringGetAsync(linksKey);
-        if (raw.IsNullOrEmpty)
+        if (raw.IsNullOrEmpty || (string?)raw is not { } json)
         {
             return null;
         }
 
-        return JsonSerializer.Deserialize<List<ExtractedLink>>((string)raw!, JsonOptions);
+        return JsonSerializer.Deserialize<List<ExtractedLink>>(json, JsonOptions);
     }
 
     public async Task DeleteCampaignCacheAsync(

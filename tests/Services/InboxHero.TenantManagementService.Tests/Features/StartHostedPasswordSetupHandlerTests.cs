@@ -60,7 +60,7 @@ public sealed class StartHostedPasswordSetupHandlerTests
 
         var updated = await db.Invitations.FindAsync(invite.Id);
         updated.Should().NotBeNull();
-        updated!.HostedSetupCompletionTokenHash.Should().NotBeNullOrWhiteSpace();
+        updated.HostedSetupCompletionTokenHash.Should().NotBeNullOrWhiteSpace();
         updated.PasswordSetupStartedAt.Should().NotBeNull();
 
         await keycloakService.Received(1).SendExecuteActionsEmailAsync(

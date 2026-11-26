@@ -19,16 +19,14 @@ public sealed class SqlOutboxCleaner<TContext>(
     TimeSpan? cleanupInterval = null) : BackgroundService
     where TContext : DbContext, IOutboxDbContext
 {
-    private static readonly TimeSpan DefaultCleanupInterval = TimeSpan.FromHours(1);
-    private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(OutboxMessage.DefaultTtlSeconds);
-
-    private readonly TimeSpan _cleanupInterval = cleanupInterval ?? DefaultCleanupInterval;
+    private readonly TimeSpan _ttl = TimeSpan.FromSeconds(OutboxMessage.DefaultTtlSeconds);
+    private readonly TimeSpan _cleanupInterval = cleanupInterval ?? TimeSpan.FromHours(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation(
             "SqlOutboxCleaner<{Context}> started (ttl={TtlDays}d, interval={Interval})",
-            typeof(TContext).Name, Ttl.TotalDays, _cleanupInterval);
+            typeof(TContext).Name, _ttl.TotalDays, _cleanupInterval);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -61,7 +59,7 @@ public sealed class SqlOutboxCleaner<TContext>(
         await using var scope = serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<TContext>();
 
-        var cutoff = DateTime.UtcNow - Ttl;
+        var cutoff = DateTime.UtcNow - _ttl;
 
         return await dbContext.OutboxMessages
             .Where(m => m.Processed && m.ProcessedOn != null && m.ProcessedOn < cutoff)

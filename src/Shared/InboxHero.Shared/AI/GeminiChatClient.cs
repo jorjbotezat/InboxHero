@@ -15,14 +15,16 @@ public sealed class GeminiChatClient(
     IOptions<GeminiOptions> geminiOptions,
     ILogger<GeminiChatClient> logger) : IChatClient
 {
+#pragma warning disable S1075 // External Google Gemini API base endpoint URL
     private const string GeminiBaseUrl = "https://generativelanguage.googleapis.com/v1beta/models";
+#pragma warning restore S1075
 
     private readonly GeminiOptions _options = geminiOptions.Value;
     private readonly ChatClientMetadata _metadata = new("GoogleGemini", new Uri(GeminiBaseUrl), geminiOptions.Value.Model);
 
     public async Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages,
-        ChatOptions? chatOptions = null,
+        ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(_options.ApiKey))
@@ -37,7 +39,7 @@ public sealed class GeminiChatClient(
         {
             var model = modelsToTry[i];
             var isLast = i == modelsToTry.Count - 1;
-            var result = await TryGenerateWithModelAsync(model, messageList, chatOptions, isLast, cancellationToken);
+            var result = await TryGenerateWithModelAsync(model, messageList, options, isLast, cancellationToken);
             if (result is not null)
             {
                 return result;
@@ -51,10 +53,10 @@ public sealed class GeminiChatClient(
 
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
         IEnumerable<ChatMessage> messages,
-        ChatOptions? chatOptions = null,
+        ChatOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var response = await GetResponseAsync(messages, chatOptions, cancellationToken);
+        var response = await GetResponseAsync(messages, options, cancellationToken);
         yield return new ChatResponseUpdate(ChatRole.Assistant, response.Text);
     }
 
@@ -121,14 +123,11 @@ public sealed class GeminiChatClient(
 
         if (_options.FallbackModels is not null)
         {
-            foreach (var fallback in _options.FallbackModels)
-            {
-                if (!string.IsNullOrWhiteSpace(fallback) &&
-                    !models.Contains(fallback.Trim(), StringComparer.OrdinalIgnoreCase))
-                {
-                    models.Add(fallback.Trim());
-                }
-            }
+            var seen = new HashSet<string>(models, StringComparer.OrdinalIgnoreCase);
+            models.AddRange(_options.FallbackModels
+                .Where(f => !string.IsNullOrWhiteSpace(f))
+                .Select(f => f.Trim())
+                .Where(seen.Add));
         }
 
         return models;

@@ -168,12 +168,9 @@ public sealed class SegmentSearchService(
                     break;
                 }
 
-                foreach (var hit in searchResponse.Hits)
+                foreach (var source in searchResponse.Hits.Select(hit => hit.Source).OfType<ContactSearchDocument>())
                 {
-                    if (hit.Source is not null)
-                    {
-                        yield return hit.Source;
-                    }
+                    yield return source;
                 }
 
                 if (searchResponse.Hits.Count < clampedBatchSize)

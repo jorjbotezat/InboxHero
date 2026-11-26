@@ -1,6 +1,8 @@
 ﻿namespace InboxHero.Shared.Kernel.SeedWork;
 
+#pragma warning disable S4035 // Abstract DDD base class; equality compares GetType() and GetEqualityComponents() across subclasses.
 public abstract class ValueObject : IEquatable<ValueObject>
+#pragma warning restore S4035
 {
     protected abstract IEnumerable<object> GetEqualityComponents();
 

@@ -69,7 +69,7 @@ public class SeedAssetsIntegrityTests
         var metadata = JsonSerializer.Deserialize(json, TemplateCatalogServiceJsonContext.Default.TemplateSeedMetadata);
 
         metadata.Should().NotBeNull();
-        metadata!.Slug.Should().Be(slug);
+        metadata.Slug.Should().Be(slug);
         metadata.Name.Should().NotBeNullOrWhiteSpace();
         metadata.Category.Should().NotBeNullOrWhiteSpace();
         metadata.Id.Should().NotBeNull();
@@ -92,7 +92,7 @@ public class SeedAssetsIntegrityTests
         using var doc = JsonDocument.Parse(json);
 
         doc.RootElement.ValueKind.Should().Be(JsonValueKind.Object);
-        doc.RootElement.TryGetProperty("counters", out var counters).Should().BeTrue("Unlayer design must have counters");
+        doc.RootElement.TryGetProperty("counters", out _).Should().BeTrue("Unlayer design must have counters");
         doc.RootElement.TryGetProperty("body", out var body).Should().BeTrue("Unlayer design must have body");
         body.TryGetProperty("rows", out var rows).Should().BeTrue("Unlayer body must have rows");
         rows.ValueKind.Should().Be(JsonValueKind.Array);

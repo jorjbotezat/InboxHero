@@ -53,17 +53,17 @@ public sealed class SimulatedEngagementGenerator(
                 .Take(distinctCount)
                 .ToList();
 
-            foreach (var link in selectedLinks)
+            foreach (var linkId in selectedLinks.Select(link => link.LinkId))
             {
                 ct.ThrowIfCancellationRequested();
                 var clickTimestamp = baseOpenTimestamp.AddSeconds(Random.Shared.Next(1, 300));
-                var clickSig = signer.ComputeClickSignature(link.LinkId, msg.CampaignId, msg.Contact.Id);
+                var clickSig = signer.ComputeClickSignature(linkId, msg.CampaignId, msg.Contact.Id);
 
                 var request = new TrackClickRequest
                 {
                     CampaignId = msg.CampaignId.ToString(),
                     ContactId = msg.Contact.Id.ToString(),
-                    LinkId = link.LinkId.ToString(),
+                    LinkId = linkId.ToString(),
                     Signature = clickSig,
                     Timestamp = Timestamp.FromDateTimeOffset(clickTimestamp),
                     UserAgent = "Simulated/InboxHeroLoadTest"

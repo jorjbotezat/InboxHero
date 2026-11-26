@@ -69,11 +69,15 @@ public sealed class GetContactCampaignsQueryHandler(
                 .OrderBy(e => e.Timestamp)
                 .ToList();
 
-            var deliveryStatus = sentEvent is not null
-                ? "Sent"
-                : failedEvent is not null
-                    ? "Failed"
-                    : "Pending";
+            var deliveryStatus = "Pending";
+            if (sentEvent is not null)
+            {
+                deliveryStatus = "Sent";
+            }
+            else if (failedEvent is not null)
+            {
+                deliveryStatus = "Failed";
+            }
 
             recipientCreatedByCampaign.TryGetValue(campaignId, out var recipientCreatedAt);
             var campaignDate = sentEvent?.Timestamp

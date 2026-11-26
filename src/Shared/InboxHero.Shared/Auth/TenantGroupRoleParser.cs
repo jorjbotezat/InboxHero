@@ -95,7 +95,7 @@ public static class TenantGroupRoleParser
             return false;
         }
 
-        role = canonicalRole!;
+        role = canonicalRole;
         return true;
     }
 }

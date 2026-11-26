@@ -20,7 +20,6 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
     private readonly IServiceProvider _serviceProvider;
     private readonly ILoggingAdapter _log;
 
-    private EmailSendingSettings _settings;
     private int _activePoolSize = 50;
     private int _activeBatchSize = 250;
 
@@ -71,7 +70,12 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
     private sealed record BatchClaimed(IReadOnlyList<ContactSearchDocument> Contacts);
     private sealed record RequeueFailedAcks(Guid[] ContactIds);
-    private sealed record RetryFinish;
+
+    private sealed class RetryFinish
+    {
+        public static readonly RetryFinish Instance = new();
+        private RetryFinish() { }
+    }
 
     public CampaignCoordinatorActor(
         IRedisContactRepository repository,
@@ -97,7 +101,6 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         _defaultSmtpClientFactory = defaultSmtpClientFactory;
         _serviceProvider = serviceProvider;
         _refresherProvider = serviceProvider.GetService<IConfigurationRefresherProvider>();
-        _settings = optionsMonitor.CurrentValue;
 
         Receive<StartCampaignProcessing>(HandleStart);
         Receive<CampaignDataLoaded>(HandleDataLoaded);
@@ -197,9 +200,9 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
             return;
         }
 
-        _settings = data.Settings;
-        _activePoolSize = Math.Max(1, data.SimulateDelivery ? _settings.Simulation.SenderPoolSize : _settings.SenderPoolSize);
-        _activeBatchSize = Math.Max(1, data.SimulateDelivery ? _settings.Simulation.BatchSize : _settings.BatchSize);
+        var settings = data.Settings;
+        _activePoolSize = Math.Max(1, data.SimulateDelivery ? settings.Simulation.SenderPoolSize : settings.SenderPoolSize);
+        _activeBatchSize = Math.Max(1, data.SimulateDelivery ? settings.Simulation.BatchSize : settings.BatchSize);
 
         _parsedTemplate = _templateReplacer.ParseTemplate(data.HtmlTemplate);
         _links = data.Links ?? [];
@@ -212,8 +215,8 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
                 _campaignId,
                 _activePoolSize,
                 _activeBatchSize,
-                _settings.Simulation.LatencyMs,
-                _settings.Simulation.FailureRate,
+                settings.Simulation.LatencyMs,
+                settings.Simulation.FailureRate,
                 data.SimulateEngagement);
         }
         else
@@ -226,14 +229,14 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         }
 
         IEmailSmtpClientFactory smtpFactory = data.SimulateDelivery
-            ? new SimulatedEmailSmtpClientFactory(_settings.Simulation)
+            ? new SimulatedEmailSmtpClientFactory(settings.Simulation)
             : _defaultSmtpClientFactory;
 
         var trackingClient = _serviceProvider.GetService<TrackingSimulation.TrackingSimulationClient>();
         var signer = _serviceProvider.GetService<TrackingUrlSigner>();
 
         IEngagementSimulator? engagementSimulator = data.SimulateEngagement && trackingClient is not null && signer is not null
-            ? new SimulatedEngagementGenerator(trackingClient, signer, _settings.Simulation)
+            ? new SimulatedEngagementGenerator(trackingClient, signer, settings.Simulation)
             : null;
 
         _emailSenderPool = Context.ActorOf(
@@ -425,7 +428,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         {
             _log.Warning(f.Cause, "FinishCampaignAsync failed for campaign {CampaignId} — retry {Retry}/{Max} in {Delay}s",
                 _campaignId, _failureCount, MaxFailureRetries, delay.TotalSeconds);
-            Timers.StartSingleTimer("retry-finish", new RetryFinish(), delay);
+            Timers.StartSingleTimer("retry-finish", RetryFinish.Instance, delay);
         }
         else
         {

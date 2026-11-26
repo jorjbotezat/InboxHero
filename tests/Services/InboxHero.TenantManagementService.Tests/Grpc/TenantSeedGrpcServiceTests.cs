@@ -54,7 +54,7 @@ public sealed class TenantSeedGrpcServiceTests
         var tenantGuid = Guid.Parse(response.TenantId);
         var savedTenant = await dbContext.Tenants.Include(t => t.Memberships).FirstOrDefaultAsync(t => t.Id == tenantGuid);
         savedTenant.Should().NotBeNull();
-        savedTenant!.Name.Should().Be("Test Demo Tenant");
+        savedTenant.Name.Should().Be("Test Demo Tenant");
         savedTenant.Memberships.Should().HaveCount(1);
         savedTenant.Memberships[0].UserEmail.Should().Be("owner@inboxhero.local");
         savedTenant.Memberships[0].Roles.Should().Contain(InboxHeroRoles.TenantOwner);

@@ -10,7 +10,7 @@ public sealed class CampaignStartedDomainEventHandler(IRequiredActor<TenantCoord
     private const string MetadataPrefix     = "campaign:metadata";
     private const string LinksPrefix        = "campaign:links";
 
-    public Task Handle(CampaignStartedDomainEvent notification, CancellationToken ct)
+    public Task Handle(CampaignStartedDomainEvent notification, CancellationToken cancellationToken)
     {
         // Defence-in-depth: verify every cache key embeds the declared tenant and campaign.
         // A crafted event with a mismatched key would otherwise read another tenant's data.

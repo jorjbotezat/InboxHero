@@ -1,3 +1,4 @@
+using System.Globalization;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.Core.Search;
 using FluentAssertions;
@@ -53,7 +54,7 @@ public sealed class ListContactsQueryHandlerTests : IDisposable
             {
                 Strings = new() { ["tier"] = "Premium" },
                 Numbers = new() { ["score"] = 99.5 },
-                Dates = new() { ["renewed"] = DateTimeOffset.Parse("2026-01-01T00:00:00Z") },
+                Dates = new() { ["renewed"] = DateTimeOffset.Parse("2026-01-01T00:00:00Z", CultureInfo.InvariantCulture) },
                 Booleans = new() { ["active"] = true }
             }
         };

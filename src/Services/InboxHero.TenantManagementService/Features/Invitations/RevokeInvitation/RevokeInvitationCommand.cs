@@ -6,10 +6,10 @@ public sealed class RevokeInvitationHandler(
     TenantManagementDbContext db,
     ILogger<RevokeInvitationHandler> logger) : IRequestHandler<RevokeInvitationCommand>
 {
-    public async Task Handle(RevokeInvitationCommand request, CancellationToken ct)
+    public async Task Handle(RevokeInvitationCommand request, CancellationToken cancellationToken)
     {
         var invitation = await db.Invitations
-            .FirstOrDefaultAsync(i => i.Id == request.InvitationId, ct)
+            .FirstOrDefaultAsync(i => i.Id == request.InvitationId, cancellationToken)
             ?? throw new NotFoundException("Invitation not found.");
 
         if (!request.IsPlatformAdmin && invitation.TenantId != request.TenantId)
@@ -18,7 +18,7 @@ public sealed class RevokeInvitationHandler(
         }
 
         invitation.Revoke();
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Invitation revoked successfully. InvitationId={InvitationId}, TenantId={TenantId}",
             invitation.Id, invitation.TenantId);

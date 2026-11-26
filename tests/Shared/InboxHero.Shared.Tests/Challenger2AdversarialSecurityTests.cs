@@ -25,7 +25,6 @@ public class Challenger2AdversarialSecurityTests
     private static readonly Guid TenantA = Guid.Parse("08fa3a83-ceec-411c-90f8-fff7b98f27af");
     private static readonly Guid TenantB = Guid.Parse("22222222-3333-4444-5555-666666666666");
     private static readonly Guid TenantC = Guid.Parse("33333333-4444-5555-6666-777777777777");
-    private static readonly Guid AdversaryTenant = Guid.Parse("deadbeef-dead-beef-dead-beefdeadbeef");
 
     private readonly CurrentTenantContext _tenantContext = new();
     private bool _pipelineNextInvoked;
@@ -444,7 +443,7 @@ public class Challenger2AdversarialSecurityTests
     {
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         using var reader = new StreamReader(context.Response.Body);
-        var json = await reader.ReadToEndAsync();
+        var json = await reader.ReadToEndAsync(context.RequestAborted);
         return JsonSerializer.Deserialize<ProblemDetailsDto>(json, new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true

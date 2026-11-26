@@ -63,7 +63,7 @@ public sealed class AnalyticsQueryHandlersTests
         var wrongTenant = await handler.Handle(new GetCampaignSnapshotQuery(campaignId, otherTenantId), CancellationToken.None);
 
         found.Should().NotBeNull();
-        found!.CampaignId.Should().Be(campaignId);
+        found.CampaignId.Should().Be(campaignId);
         found.CampaignName.Should().Be("March Product Launch");
         found.Subject.Should().Be("Introducing v2.0");
         found.HtmlTemplate.Should().Contain("<h1>Hello!</h1>");
@@ -137,7 +137,7 @@ public sealed class AnalyticsQueryHandlersTests
         var summary = await handler.Handle(new GetCampaignSummaryQuery(campaignId, tenantId), CancellationToken.None);
 
         summary.Should().NotBeNull();
-        summary!.EmailsSent.Should().Be(2);
+        summary.EmailsSent.Should().Be(2);
         summary.EmailsOpened.Should().Be(2);
         summary.UniqueOpens.Should().Be(1);
         summary.TotalClicks.Should().Be(1);

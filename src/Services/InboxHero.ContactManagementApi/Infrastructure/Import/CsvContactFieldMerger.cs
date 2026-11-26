@@ -132,7 +132,13 @@ public static class CsvContactFieldMerger
             entity.ErrorMessage);
     }
 
-    private static string? FirstNonEmpty(string? primary, string? fallback) =>
-        !string.IsNullOrWhiteSpace(primary) ? primary.Trim() :
-        !string.IsNullOrWhiteSpace(fallback) ? fallback.Trim() : null;
+    private static string? FirstNonEmpty(string? primary, string? fallback)
+    {
+        if (!string.IsNullOrWhiteSpace(primary))
+        {
+            return primary.Trim();
+        }
+
+        return !string.IsNullOrWhiteSpace(fallback) ? fallback.Trim() : null;
+    }
 }

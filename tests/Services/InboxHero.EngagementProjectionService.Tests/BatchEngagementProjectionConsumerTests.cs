@@ -94,7 +94,7 @@ public sealed class BatchEngagementProjectionConsumerTests
         var expectedCampaignDocId = campaignId.ToString("N");
         var expectedLinkDocId = $"{campaignId:N}:{linkId:N}";
 
-        capturedUpdates.Keys.Should().BeEquivalentTo([expectedCampaignDocId, expectedLinkDocId]);
+        capturedUpdates.Keys.Should().BeEquivalentTo(expectedCampaignDocId, expectedLinkDocId);
 
         using var campaignDoc = capturedUpdates[expectedCampaignDocId];
         var campaignUpsert = campaignDoc.RootElement.GetProperty("upsert");
@@ -180,7 +180,7 @@ public sealed class BatchEngagementProjectionConsumerTests
                 Arg.Any<CancellationToken>()))
             .Do(call =>
             {
-                var docId = call.ArgAt<Id>(1).ToString()!;
+                var docId = call.ArgAt<Id>(1).ToString();
                 var configure = call.ArgAt<Action<UpdateRequestDescriptor<object, object>>>(2);
                 var descriptor = new UpdateRequestDescriptor<object, object>(
                     ResourceNames.ElasticsearchIndex.CampaignEngagements,

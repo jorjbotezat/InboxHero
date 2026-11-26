@@ -60,7 +60,7 @@ public sealed class AcceptInvitationHandlerTests
 
         response.Should().NotBeNull();
         response.TenantId.Should().Be(tenantId);
-        response.Roles.Should().BeEquivalentTo(["TenantOwner", "Analyst"]);
+        response.Roles.Should().BeEquivalentTo("TenantOwner", "Analyst");
 
         var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId);
         updatedTenant.Memberships.Should().ContainSingle(m => m.UserId == "u-123" && m.UserEmail == "invitee@acme.com");
@@ -111,7 +111,7 @@ public sealed class AcceptInvitationHandlerTests
 
         response.Should().NotBeNull();
         response.TenantId.Should().Be(tenantId);
-        response.Roles.Should().BeEquivalentTo(["CampaignManager"]);
+        response.Roles.Should().BeEquivalentTo("CampaignManager");
 
         var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId);
         updatedTenant.Memberships.Should().ContainSingle(m => m.UserId == "u-auth");

@@ -6,8 +6,8 @@ internal sealed class DeleteImageHandler(
     IImageStorageService storage,
     ITenantContext tenantContext) : IRequestHandler<DeleteImageCommand>
 {
-    public async Task Handle(DeleteImageCommand request, CancellationToken ct)
+    public async Task Handle(DeleteImageCommand request, CancellationToken cancellationToken)
     {
-        await storage.DeleteImageAsync(tenantContext.TenantId, request.ImageId, ct);
+        await storage.DeleteImageAsync(tenantContext.TenantId, request.ImageId, cancellationToken);
     }
 }

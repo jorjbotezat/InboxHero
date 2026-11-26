@@ -330,7 +330,7 @@ public class TenantMiddlewareTests
         // Assert
         _nextCalled.Should().BeTrue();
         _tenantContext.TenantId.Should().Be(Tenant1);
-        _tenantContext.Roles.Should().BeEquivalentTo([InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager]);
+        _tenantContext.Roles.Should().BeEquivalentTo(InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager);
     }
 
     [Fact]
@@ -438,7 +438,7 @@ public class TenantMiddlewareTests
     {
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         using var reader = new StreamReader(context.Response.Body);
-        var json = await reader.ReadToEndAsync();
+        var json = await reader.ReadToEndAsync(context.RequestAborted);
         return JsonSerializer.Deserialize<ProblemResponseDto>(json, new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true

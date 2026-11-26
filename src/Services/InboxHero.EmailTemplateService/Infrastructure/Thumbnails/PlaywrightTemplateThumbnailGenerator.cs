@@ -65,16 +65,16 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
         }
 
         var replacements = new Dictionary<string, string>();
-        foreach (Match match in matches)
+        foreach (var groups in matches.Select(match => match.Groups))
         {
-            var rawUrl = match.Groups["url"].Value;
+            var rawUrl = groups["url"].Value;
             if (replacements.ContainsKey(rawUrl))
             {
                 continue;
             }
 
-            if (Guid.TryParse(match.Groups["tenantId"].Value, out var parsedTenantId) &&
-                Guid.TryParse(match.Groups["imageId"].Value, out var parsedImageId) &&
+            if (Guid.TryParse(groups["tenantId"].Value, out var parsedTenantId) &&
+                Guid.TryParse(groups["imageId"].Value, out var parsedImageId) &&
                 parsedTenantId == tenantId)
             {
                 try

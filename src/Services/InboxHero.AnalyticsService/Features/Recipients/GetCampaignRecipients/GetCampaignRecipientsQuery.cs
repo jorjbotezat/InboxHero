@@ -122,11 +122,15 @@ public sealed class GetCampaignRecipientsQueryHandler(
                 .OrderBy(e => e.Timestamp)
                 .ToList();
 
-            var deliveryStatus = sentEvent is not null
-                ? "Sent"
-                : failedEvent is not null
-                    ? "Failed"
-                    : "Pending";
+            var deliveryStatus = "Pending";
+            if (sentEvent is not null)
+            {
+                deliveryStatus = "Sent";
+            }
+            else if (failedEvent is not null)
+            {
+                deliveryStatus = "Failed";
+            }
 
             var sentAt = sentEvent?.Timestamp ?? failedEvent?.Timestamp;
             var firstOpenedAt = openEvents.Count > 0 ? openEvents[0].Timestamp : (DateTimeOffset?)null;

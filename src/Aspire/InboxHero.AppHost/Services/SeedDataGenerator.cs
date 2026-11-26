@@ -43,9 +43,8 @@ public static class SeedDataGenerator
             var tier = faker.PickRandom(tiers);
             var country = faker.PickRandom(countries);
             var ltv = Math.Round(faker.Random.Double(20, 4500), 2).ToString(CultureInfo.InvariantCulture);
-            var isVip = (tier == "Enterprise" && faker.Random.Bool(0.6f))
-                ? "true"
-                : (faker.Random.Bool(0.1f) ? "true" : "false");
+            var isVipFlag = (tier == "Enterprise" && faker.Random.Bool(0.6f)) || faker.Random.Bool(0.1f);
+            var isVip = isVipFlag ? "true" : "false";
             var signupDate = faker.Date.Past(2).ToString("O");
 
             var item = new SeedContactItem

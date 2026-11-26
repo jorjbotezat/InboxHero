@@ -40,7 +40,7 @@ public class AnalyticsEventIngestedHandlerTests
         Action<UpdateRequestDescriptor<object, object>>? capturedConfigure = null;
         await _esWriter.UpdateAsync(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
-            Arg.Is<Id>(id => id!.ToString() == @event.CampaignId.ToString("N")),
+            Arg.Is<Id>(id => id.ToString() == @event.CampaignId.ToString("N")),
             Arg.Do<Action<UpdateRequestDescriptor<object, object>>>(c => capturedConfigure = c),
             Arg.Any<CancellationToken>());
 
@@ -56,12 +56,12 @@ public class AnalyticsEventIngestedHandlerTests
 
         await _esWriter.Received(1).UpdateAsync(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
-            Arg.Is<Id>(id => id!.ToString() == @event.CampaignId.ToString("N")),
+            Arg.Is<Id>(id => id.ToString() == @event.CampaignId.ToString("N")),
             Arg.Any<Action<UpdateRequestDescriptor<object, object>>>(),
             Arg.Any<CancellationToken>());
 
         capturedConfigure.Should().NotBeNull();
-        using var json = SerializeDescriptor(@event.CampaignId.ToString("N"), capturedConfigure!);
+        using var json = SerializeDescriptor(@event.CampaignId.ToString("N"), capturedConfigure);
         var upsert = json.RootElement.GetProperty("upsert");
         upsert.GetProperty("sentIds").EnumerateArray().Should().BeEmpty();
         upsert.GetProperty("failedIds").EnumerateArray().Should().BeEmpty();
@@ -97,7 +97,7 @@ public class AnalyticsEventIngestedHandlerTests
                 Arg.Any<CancellationToken>()))
             .Do(call =>
             {
-                var id = call.ArgAt<Id>(1).ToString()!;
+                var id = call.ArgAt<Id>(1).ToString();
                 var configure = call.ArgAt<Action<UpdateRequestDescriptor<object, object>>>(2);
                 capturedDocs[id] = SerializeDescriptor(id, configure);
             });
@@ -111,7 +111,7 @@ public class AnalyticsEventIngestedHandlerTests
             Arg.Any<Action<IndexRequestDescriptor<object>>>(),
             Arg.Any<CancellationToken>());
 
-        capturedDocs.Keys.Should().BeEquivalentTo([expectedCampaignDocId, expectedLinkDocId]);
+        capturedDocs.Keys.Should().BeEquivalentTo(expectedCampaignDocId, expectedLinkDocId);
         foreach (var doc in capturedDocs.Values)
         {
             using (doc)
@@ -147,7 +147,7 @@ public class AnalyticsEventIngestedHandlerTests
         // Assert
         await _esWriter.Received(1).UpdateAsync(
             ResourceNames.ElasticsearchIndex.CampaignEngagements,
-            Arg.Is<Id>(id => id!.ToString() == @event.CampaignId.ToString("N")),
+            Arg.Is<Id>(id => id.ToString() == @event.CampaignId.ToString("N")),
             Arg.Any<Action<UpdateRequestDescriptor<object, object>>>(),
             Arg.Any<CancellationToken>());
     }

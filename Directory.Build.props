@@ -25,8 +25,6 @@
   <PropertyGroup>
     <AnalysisLevel>latest</AnalysisLevel>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
-    <!-- Keep pre-existing SonarAnalyzer.CSharp findings visible as warnings without breaking TreatWarningsAsErrors -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);S1066;S1075;S112;S1144;S125;S1450;S1481;S2094;S2139;S2325;S2743;S2925;S3241;S3260;S3267;S3358;S3604;S3878;S4035;S4487;S4581;S5122;S6580;S6608;S6667;S6678;S6966;S8949;S8969;S927;S9422</WarningsNotAsErrors>
   </PropertyGroup>
 
   <!-- SourceLink Configuration -->

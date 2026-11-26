@@ -18,7 +18,7 @@ public class TenantRoleHandlerTests
     {
         // Arrange
         _tenantContext.Roles.Returns([InboxHeroRoles.TenantOwner]);
-        var requirement = new TenantRoleRequirement([InboxHeroRoles.TenantOwner]);
+        var requirement = new TenantRoleRequirement(InboxHeroRoles.TenantOwner);
         var authContext = new AuthorizationHandlerContext([requirement], _user, null);
         var handler = new TenantRoleHandler(_tenantContext);
 
@@ -34,7 +34,7 @@ public class TenantRoleHandlerTests
     {
         // Arrange
         _tenantContext.Roles.Returns(["tenantowner"]);
-        var requirement = new TenantRoleRequirement([InboxHeroRoles.TenantOwner]);
+        var requirement = new TenantRoleRequirement(InboxHeroRoles.TenantOwner);
         var authContext = new AuthorizationHandlerContext([requirement], _user, null);
         var handler = new TenantRoleHandler(_tenantContext);
 
@@ -50,7 +50,7 @@ public class TenantRoleHandlerTests
     {
         // Arrange
         _tenantContext.Roles.Returns([InboxHeroRoles.CampaignManager]);
-        var requirement = new TenantRoleRequirement([InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager]);
+        var requirement = new TenantRoleRequirement(InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager);
         var authContext = new AuthorizationHandlerContext([requirement], _user, null);
         var handler = new TenantRoleHandler(_tenantContext);
 
@@ -66,7 +66,7 @@ public class TenantRoleHandlerTests
     {
         // Arrange
         _tenantContext.Roles.Returns([InboxHeroRoles.Analyst]);
-        var requirement = new TenantRoleRequirement([InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager]);
+        var requirement = new TenantRoleRequirement(InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager);
         var authContext = new AuthorizationHandlerContext([requirement], _user, null);
         var handler = new TenantRoleHandler(_tenantContext);
 
@@ -82,7 +82,7 @@ public class TenantRoleHandlerTests
     {
         // Arrange
         _tenantContext.Roles.Returns([InboxHeroRoles.PlatformAdmin]);
-        var requirement = new TenantRoleRequirement([InboxHeroRoles.TenantOwner]);
+        var requirement = new TenantRoleRequirement(InboxHeroRoles.TenantOwner);
         var authContext = new AuthorizationHandlerContext([requirement], _user, null);
         var handler = new TenantRoleHandler(_tenantContext);
 
@@ -98,7 +98,7 @@ public class TenantRoleHandlerTests
     {
         // Arrange
         _tenantContext.Roles.Returns([]);
-        var requirement = new TenantRoleRequirement([InboxHeroRoles.TenantOwner]);
+        var requirement = new TenantRoleRequirement(InboxHeroRoles.TenantOwner);
         var authContext = new AuthorizationHandlerContext([requirement], _user, null);
         var handler = new TenantRoleHandler(_tenantContext);
 

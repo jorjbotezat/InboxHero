@@ -48,7 +48,7 @@ public sealed class CampaignStartingDomainEventHandler(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error in campaign {campaignId} processing", campaign.Id);
+            logger.LogError(ex, "Error in campaign {CampaignId} processing", campaign.Id);
             campaign.Failed();
             await dbContext.SaveChangesAsync(cancellationToken);
         }

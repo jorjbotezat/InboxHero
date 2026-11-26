@@ -20,11 +20,9 @@ public sealed class PublishDomainEventInterceptor() : SaveChangesInterceptor
                 .Where(e => e.Entity.DomainEvents.Count != 0)
                 .ToImmutableList();
 
-            foreach (var domainEntity in domainEntites)
+            foreach (var entity in domainEntites.Select(domainEntity => domainEntity.Entity))
             {
-                var domainEvents = domainEntity.Entity.DomainEvents;
-
-                foreach (var domainEvent in domainEvents)
+                foreach (var domainEvent in entity.DomainEvents)
                 {
                     var outboxMessage = new OutboxMessage()
                     {
@@ -33,7 +31,7 @@ public sealed class PublishDomainEventInterceptor() : SaveChangesInterceptor
                         Payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), jsonSerializerOptions),
                         OccurredOn = DateTime.UtcNow,
                         Processed = false,
-                        TenantId = domainEntity.Entity.TenantId,
+                        TenantId = entity.TenantId,
 
                     };
 

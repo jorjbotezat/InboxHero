@@ -138,9 +138,9 @@ public class TenantGroupAuthAdversarialTests
         var roles3 = TenantGroupRoleParser.ExtractRolesForTenant(groups, Tenant3);
         var rolesUnknown = TenantGroupRoleParser.ExtractRolesForTenant(groups, Guid.NewGuid());
 
-        roles1.Should().BeEquivalentTo([InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager]);
-        roles2.Should().BeEquivalentTo([InboxHeroRoles.TemplateDesigner]);
-        roles3.Should().BeEquivalentTo([InboxHeroRoles.Analyst]);
+        roles1.Should().BeEquivalentTo(InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager);
+        roles2.Should().BeEquivalentTo(InboxHeroRoles.TemplateDesigner);
+        roles3.Should().BeEquivalentTo(InboxHeroRoles.Analyst);
         rolesUnknown.Should().BeEmpty();
     }
 
@@ -334,11 +334,10 @@ public class TenantGroupAuthAdversarialTests
     [Fact]
     public async Task TenantMiddleware_ConcurrentRequests_MaintainsTenantContextIsolation()
     {
-        var middleware = new TenantMiddleware(ctx =>
+        var middleware = new TenantMiddleware(async _ =>
         {
-            // Emulate request processing
-            Thread.Sleep(5);
-            return Task.CompletedTask;
+            // Emulate async request processing
+            await Task.Yield();
         }, NullLogger<TenantMiddleware>.Instance);
 
         var tenants = new[] { Tenant1, Tenant2, Tenant3 };
@@ -406,7 +405,7 @@ public class TenantGroupAuthAdversarialTests
         var pass3 = await transform.TransformAsync(pass2);
 
         pass3.FindAll(ClaimTypes.Role).Select(c => c.Value)
-            .Should().BeEquivalentTo(["PlatformAdmin", "default-roles-inboxhero"]);
+            .Should().BeEquivalentTo("PlatformAdmin", "default-roles-inboxhero");
         pass3.IsInRole(InboxHeroRoles.PlatformAdmin).Should().BeTrue();
     }
 

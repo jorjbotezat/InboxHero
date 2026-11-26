@@ -71,6 +71,7 @@ public sealed class SegmentContactsGrpcService(
         catch (Exception ex) when (ex is InvalidOperationException or OperationCanceledException && context.CancellationToken.IsCancellationRequested)
         {
             logger.LogInformation(
+                ex,
                 "Streaming segment contacts cancelled or connection closed by client after {Count} contacts",
                 contactCount);
             return;

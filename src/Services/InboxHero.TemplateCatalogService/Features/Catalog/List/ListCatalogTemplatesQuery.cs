@@ -11,7 +11,7 @@ internal sealed class ListCatalogTemplatesQueryHandler(TemplateCatalogDbContext 
     public async Task<PaginatedResult<CatalogTemplateResponse>> Handle(ListCatalogTemplatesQuery request, CancellationToken cancellationToken)
     {
         var page = request.Page < 1 ? 1 : request.Page;
-        var pageSize = request.PageSize < 1 ? 10 : (request.PageSize > 100 ? 100 : request.PageSize);
+        var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 100);
 
         var query = dbContext.CatalogTemplates
             .AsNoTracking()

@@ -37,7 +37,7 @@ public sealed class InvitationLookupTests
         var result = await lookup.GetByTokenHashAsync(tokenHash);
 
         result.Should().NotBeNull();
-        result!.Id.Should().Be(invitation.Id);
+        result.Id.Should().Be(invitation.Id);
         result.InviteeEmail.Should().Be("user@example.com");
     }
 
@@ -73,7 +73,7 @@ public sealed class InvitationLookupTests
         var result = await lookup.GetByCompletionTokenHashAsync(completionHash);
 
         result.Should().NotBeNull();
-        result!.Id.Should().Be(invitation.Id);
+        result.Id.Should().Be(invitation.Id);
         result.HostedSetupCompletionTokenHash.Should().Be(completionHash);
     }
 
@@ -193,6 +193,6 @@ public sealed class InvitationLookupTests
         var results = await lookup.GetPendingAndExpiredByTenantIdAsync(tenantId);
 
         results.Should().HaveCount(2);
-        results.Select(r => r.InviteeEmail).Should().BeEquivalentTo(["pending@example.com", "expired@example.com"]);
+        results.Select(r => r.InviteeEmail).Should().BeEquivalentTo("pending@example.com", "expired@example.com");
     }
 }

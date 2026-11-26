@@ -31,7 +31,7 @@ public sealed record EmailTemplateCreatedDomainEvent(
     { }
 
     [JsonConstructor]
-    public EmailTemplateCreatedDomainEvent() : this(default, default, string.Empty, null, null, true, default, default) { }
+    public EmailTemplateCreatedDomainEvent() : this(Guid.Empty, Guid.Empty, string.Empty, null, null, true, default, default) { }
 }
 
 public sealed record EmailTemplateUpdatedDomainEvent(
@@ -56,7 +56,7 @@ public sealed record EmailTemplateUpdatedDomainEvent(
     { }
 
     [JsonConstructor]
-    public EmailTemplateUpdatedDomainEvent() : this(default, default, string.Empty, null, null, null, default) { }
+    public EmailTemplateUpdatedDomainEvent() : this(Guid.Empty, Guid.Empty, string.Empty, null, null, null, default) { }
 }
 
 public sealed record EmailTemplateContentUpdatedDomainEvent(
@@ -75,7 +75,7 @@ public sealed record EmailTemplateContentUpdatedDomainEvent(
     { }
 
     [JsonConstructor]
-    public EmailTemplateContentUpdatedDomainEvent() : this(default, default, null, default) { }
+    public EmailTemplateContentUpdatedDomainEvent() : this(Guid.Empty, Guid.Empty, null, default) { }
 }
 
 public sealed record EmailTemplatePublishedDomainEvent(
@@ -94,7 +94,7 @@ public sealed record EmailTemplatePublishedDomainEvent(
     { }
 
     [JsonConstructor]
-    public EmailTemplatePublishedDomainEvent() : this(default, default, null, default) { }
+    public EmailTemplatePublishedDomainEvent() : this(Guid.Empty, Guid.Empty, null, default) { }
 }
 
 public sealed record EmailTemplateDeletedDomainEvent(
@@ -113,5 +113,5 @@ public sealed record EmailTemplateDeletedDomainEvent(
     { }
 
     [JsonConstructor]
-    public EmailTemplateDeletedDomainEvent() : this(default, default, null, default) { }
+    public EmailTemplateDeletedDomainEvent() : this(Guid.Empty, Guid.Empty, null, default) { }
 }

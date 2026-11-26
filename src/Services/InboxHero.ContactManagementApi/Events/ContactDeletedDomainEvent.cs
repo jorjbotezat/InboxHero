@@ -25,5 +25,5 @@ public sealed record ContactDeletedDomainEvent(
 
     // For deserialization
     [JsonConstructor]
-    public ContactDeletedDomainEvent() : this(default, default, string.Empty, null, null, default, null, default) { }
+    public ContactDeletedDomainEvent() : this(Guid.Empty, Guid.Empty, string.Empty, null, null, default, null, default) { }
 }

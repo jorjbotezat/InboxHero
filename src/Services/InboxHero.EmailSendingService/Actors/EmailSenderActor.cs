@@ -28,9 +28,19 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
     public ITimerScheduler Timers { get; set; } = null!;
 
     // Internal state transition messages
-    private sealed record SmtpConnected;
+    private sealed class SmtpConnected
+    {
+        public static readonly SmtpConnected Instance = new();
+        private SmtpConnected() { }
+    }
+
     private sealed record SendCompleted(EmailSendResult? Result, IActorRef Coordinator);
-    private sealed record RetryConnect;
+
+    private sealed class RetryConnect
+    {
+        public static readonly RetryConnect Instance = new();
+        private RetryConnect() { }
+    }
 
     private const int ConnectRetryDelayMs = 5_000;
 
@@ -81,11 +91,11 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
 
                 ConnectAsync()
                     .PipeTo(Self,
-                        success: () => new SmtpConnected(),
+                        success: () => SmtpConnected.Instance,
                         failure: ex =>
                         {
                             _log.Error(ex, "SMTP connection failed — will retry on next message");
-                            return new SmtpConnected(); // triggers unstash so messages re-enter Disconnected
+                            return SmtpConnected.Instance; // triggers unstash so messages re-enter Disconnected
                         });
             });
         });
@@ -113,7 +123,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
                 else
                 {
                     _log.Warning("SMTP connection failed — retrying in {DelayMs}ms", ConnectRetryDelayMs);
-                    Timers.StartSingleTimer("retry-connect", new RetryConnect(), TimeSpan.FromMilliseconds(ConnectRetryDelayMs));
+                    Timers.StartSingleTimer("retry-connect", RetryConnect.Instance, TimeSpan.FromMilliseconds(ConnectRetryDelayMs));
                     BecomeWaitingRetry();
                 }
             });
@@ -196,11 +206,12 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
 
     private async Task ConnectAsync()
     {
-        var socketOptions = _settings.Port == 465
-            ? SecureSocketOptions.SslOnConnect
-            : _settings.UseSsl
-                ? SecureSocketOptions.StartTls
-                : SecureSocketOptions.None;
+        var socketOptions = (_settings.Port, _settings.UseSsl) switch
+        {
+            (465, _) => SecureSocketOptions.SslOnConnect,
+            (_, true) => SecureSocketOptions.StartTls,
+            _ => SecureSocketOptions.None
+        };
 
         await _breaker.WithCircuitBreaker(
             _cts.Token,

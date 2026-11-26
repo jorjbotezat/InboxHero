@@ -154,12 +154,9 @@ public sealed class KeycloakService(
         var tenantGroupId = await EnsureChildGroupAsync(client, realm, tenantsGroupId, tenantId.ToString(), ct);
 
         // 3. Ensure leaf role groups `/tenants/{tenantId}/{role}`
-        foreach (var role in roles)
+        foreach (var role in roles.Where(role => !string.IsNullOrWhiteSpace(role)))
         {
-            if (!string.IsNullOrWhiteSpace(role))
-            {
-                await EnsureChildGroupAsync(client, realm, tenantGroupId, role, ct);
-            }
+            await EnsureChildGroupAsync(client, realm, tenantGroupId, role, ct);
         }
     }
 
@@ -195,21 +192,17 @@ public sealed class KeycloakService(
 
         // 5. Remove user from existing tenant role groups that are not in target roles
         var tenantPrefix = $"/tenants/{tenantId}/";
-        foreach (var userGroup in userGroups)
+        foreach (var userGroup in userGroups.Where(ug =>
+            (ug.Path.StartsWith(tenantPrefix, StringComparison.OrdinalIgnoreCase) ||
+             tenantRoleGroups.Any(trg => trg.Id == ug.Id)) &&
+            !targetRoles.Contains(ug.Name)))
         {
-            if (userGroup.Path.StartsWith(tenantPrefix, StringComparison.OrdinalIgnoreCase) ||
-                tenantRoleGroups.Any(trg => trg.Id == userGroup.Id))
-            {
-                if (!targetRoles.Contains(userGroup.Name))
-                {
-                    logger.LogInformation("Removing user {UserId} from Keycloak group {GroupName} ({GroupId})",
-                        userId, userGroup.Name, userGroup.Id);
+            logger.LogInformation("Removing user {UserId} from Keycloak group {GroupName} ({GroupId})",
+                userId, userGroup.Name, userGroup.Id);
 
-                    var removeResponse = await client.DeleteAsync(
-                        $"/admin/realms/{realm}/users/{userId}/groups/{userGroup.Id}", ct);
-                    await EnsureSuccessWithDetailsAsync(removeResponse, $"remove-user-group-{userGroup.Name}", ct);
-                }
-            }
+            var removeResponse = await client.DeleteAsync(
+                $"/admin/realms/{realm}/users/{userId}/groups/{userGroup.Id}", ct);
+            await EnsureSuccessWithDetailsAsync(removeResponse, $"remove-user-group-{userGroup.Name}", ct);
         }
 
         // 6. Add user to required target role groups
@@ -245,18 +238,16 @@ public sealed class KeycloakService(
         var userGroups = await GetUserGroupsAsync(client, realm, userId, ct);
         var tenantPathPrefix = $"/tenants/{tenantId}";
 
-        foreach (var group in userGroups)
+        foreach (var group in userGroups.Where(group =>
+            group.Path.Equals(tenantPathPrefix, StringComparison.OrdinalIgnoreCase) ||
+            group.Path.StartsWith(tenantPathPrefix + "/", StringComparison.OrdinalIgnoreCase)))
         {
-            if (group.Path.Equals(tenantPathPrefix, StringComparison.OrdinalIgnoreCase) ||
-                group.Path.StartsWith(tenantPathPrefix + "/", StringComparison.OrdinalIgnoreCase))
-            {
-                logger.LogInformation("Removing user {UserId} from Keycloak tenant group {Path} ({GroupId})",
-                    userId, group.Path, group.Id);
+            logger.LogInformation("Removing user {UserId} from Keycloak tenant group {Path} ({GroupId})",
+                userId, group.Path, group.Id);
 
-                var response = await client.DeleteAsync(
-                    $"/admin/realms/{realm}/users/{userId}/groups/{group.Id}", ct);
-                await EnsureSuccessWithDetailsAsync(response, $"remove-user-tenant-group-{group.Path}", ct);
-            }
+            var response = await client.DeleteAsync(
+                $"/admin/realms/{realm}/users/{userId}/groups/{group.Id}", ct);
+            await EnsureSuccessWithDetailsAsync(response, $"remove-user-tenant-group-{group.Path}", ct);
         }
     }
 

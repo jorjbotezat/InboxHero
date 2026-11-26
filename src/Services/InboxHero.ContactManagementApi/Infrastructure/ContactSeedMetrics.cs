@@ -14,7 +14,6 @@ public sealed class ContactSeedMetrics : IDisposable
     private readonly Histogram<int> _batchSize;
     private readonly Histogram<double> _stageDuration;
     private readonly UpDownCounter<int> _inFlightBatches;
-    private readonly ObservableGauge<double> _contactsPerSecond;
 
     private long _windowSeeded;
     private long _lastObservationTicks = Stopwatch.GetTimestamp();
@@ -55,7 +54,7 @@ public sealed class ContactSeedMetrics : IDisposable
             "{batch}",
             "Number of contact seed batches currently in flight");
 
-        _contactsPerSecond = _meter.CreateObservableGauge(
+        _meter.CreateObservableGauge(
             "inboxhero.contacts.seed.per_second",
             ObserveThroughput,
             "{contact}/s",

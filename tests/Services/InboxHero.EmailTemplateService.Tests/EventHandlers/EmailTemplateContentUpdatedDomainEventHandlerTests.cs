@@ -68,7 +68,7 @@ public sealed class EmailTemplateContentUpdatedDomainEventHandlerTests
         var updatedTemplate = await _dbContext.EmailTemplates
             .FirstOrDefaultAsync(t => t.Id == template.Id && t.TenantId == tenantId);
         updatedTemplate.Should().NotBeNull();
-        updatedTemplate!.ThumbnailBlobPath.Should().Be(expectedBlobPath);
+        updatedTemplate.ThumbnailBlobPath.Should().Be(expectedBlobPath);
     }
 
     [Fact]

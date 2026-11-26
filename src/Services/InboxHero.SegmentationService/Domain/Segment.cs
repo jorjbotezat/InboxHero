@@ -4,8 +4,8 @@ namespace InboxHero.SegmentationService.Domain;
 
 public sealed class Segment : AuditableEntity
 {
-    public string Name { get; private set; } = null!;
-    public Criteria Criteria { get; private set; } = null!;
+    public string Name { get; private set; }
+    public Criteria Criteria { get; private set; }
     public long ContactCount { get; private set; }
     public DateTime? ContactCountUpdatedAt { get; private set; }
 

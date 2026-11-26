@@ -32,7 +32,7 @@ public sealed class ContactCreatedDomainEventHandler(
 
         if (!response.IsValidResponse)
         {
-            throw new Exception(response.DebugInformation);
+            throw new InvalidOperationException(response.DebugInformation);
         }
 
         logger.LogInformation("Indexed contact into {IndexName}. ContactId={ContactId} TenantId={TenantId}", indexName, doc.Id, doc.TenantId);

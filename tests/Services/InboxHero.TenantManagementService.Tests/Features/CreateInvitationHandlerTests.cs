@@ -48,9 +48,9 @@ public sealed class CreateInvitationHandlerTests
 
         var stored = await db.Invitations.FirstOrDefaultAsync(i => i.Id == response.Id);
         stored.Should().NotBeNull();
-        stored!.TenantId.Should().Be(tenantId);
+        stored.TenantId.Should().Be(tenantId);
         stored.InviteeEmail.Should().Be("invitee@acme.com");
-        stored.Roles.Should().BeEquivalentTo(["TenantOwner"]);
+        stored.Roles.Should().BeEquivalentTo("TenantOwner");
         stored.Token.Should().HaveLength(64); // SHA-256 hex hash
         stored.IsExpired.Should().BeFalse();
 

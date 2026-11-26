@@ -12,10 +12,10 @@ public sealed class KeycloakAdminTokenHandler(
     private readonly KeycloakAdminTokenCache _tokenCache = tokenCache;
 
     protected override async Task<HttpResponseMessage> SendAsync(
-        HttpRequestMessage request, CancellationToken ct)
+        HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var token = await _tokenCache.GetOrRefreshTokenAsync(_options, ct);
+        var token = await _tokenCache.GetOrRefreshTokenAsync(_options, cancellationToken);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        return await base.SendAsync(request, ct);
+        return await base.SendAsync(request, cancellationToken);
     }
 }

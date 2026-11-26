@@ -102,9 +102,9 @@ Manages the contact database with support for dynamic custom fields per tenant. 
 ### Segmentation Service
 **Port 5102 (HTTP) / 5103 (HTTPS)** · Cosmos DB + Elasticsearch · gRPC
 
-Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasticsearch. Exposes gRPC endpoints (`ListSegmentContacts`, `GetSegment`) consumed by the Campaign Service to resolve recipients at send time.
+Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasticsearch (including contact fields, custom fields, and `TermsLookup` campaign/link engagement queries against `campaign-engagements`). Exposes gRPC endpoints (`ListSegmentContacts`, `GetSegment`) consumed by the Campaign Service to resolve recipients at send time.
 
-**Supported criteria operations:** `Equals`, `Contains`, `StartsWith`, `EndsWith`, `GreaterThan`, `LessThan`, `IsEmpty`, `IsNotEmpty`
+**Supported criteria operations:** `Equals`, `NotEquals`, `Contains`, `GreaterThan`, `LessThan`, `HasOpenedCampaign`, `HasNotOpenedCampaign`, `HasClickedLink` (any link in campaign), `HasNotClickedLink` (any link in campaign), `HasClickedSpecificLink` (`CampaignId:LinkId`), `HasNotClickedSpecificLink` (`CampaignId:LinkId`), `HasFailedCampaignDelivery`
 
 ### Email Template Service
 **Port 5104 (HTTP) / 5105 (HTTPS)** · SQL Server + Azure Blob Storage · gRPC
@@ -131,7 +131,7 @@ The high-throughput sending engine capable of dispatching 100k+ emails. A `Tenan
 ### Engagement Projection Service
 **Port 5112 (HTTP) / 5113 (HTTPS)** · Elasticsearch · Event Projection
 
-Internal event-processing service that consumes Analytics events from Kafka and projects them into Elasticsearch indexes for behavioral segmentation and engagement tracking. No user-facing API.
+Internal event-processing service that consumes `analytics-events` (`EmailOpened`, `LinkClicked`) and `email-events` (`EmailSentEvent`, `EmailFailedEvent`) from Kafka and projects them into Elasticsearch indexes (`campaign-engagements` including per-campaign `sentIds`, `failedIds`, `openerIds`, `clickerIds` and per-link `{campaignId:N}:{linkId:N}` `clickerIds`, plus `contact-campaign-interactions` and `contact-link-clicks`) for behavioral segmentation and engagement tracking. No user-facing API.
 
 ### Tenant Management Service
 **Port 5114 (HTTP) / 5115 (HTTPS)** · SQL Server
@@ -478,6 +478,7 @@ The gateway aggregates OpenAPI specs from every service. Visit `/scalar/v1` for 
 - [x] **Real-Time Analytics Refresh** — Server-Sent Events (SSE) live dashboard metrics and PostgreSQL advisory-lock materialized view refresh (PR #68)
 - [x] **AI-Assisted CSV Contact Import** — Bulk CSV import with Azure Table Storage staging, PostgreSQL `pgvector` learned column mappings, Akka.NET actors, and SSE progress (PRs #73, #74)
 - [x] **Automated Campaign Executive Summaries** — `Microsoft.Extensions.AI` (`IChatClient` + Google Gemini) campaign insights, recommendations, SSE live updates, and Angular AI Executive Summary card (Issue #70)
+- [x] **Engagement-Driven Segmentation** — Create dynamic segments from finished campaigns (`HasOpenedCampaign`, `HasNotOpenedCampaign`, `HasClickedLink` any/specific URL, `HasNotClickedLink`, `HasFailedCampaignDelivery`) directly from Campaign Analytics or the Segment Builder (Issue #69)
 - [ ] **Campaign A/B Testing** — Split audience between template variants and compare results
 - [ ] **Webhooks** — Notify external systems on campaign completion, bounces, or unsubscribes
 - [x] **Data Export** — CSV bulk export for contacts

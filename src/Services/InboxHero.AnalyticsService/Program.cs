@@ -23,6 +23,7 @@ builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, config =>
 {
     config.Config.GroupId = "analytics-events-consumer";
     config.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
+    config.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
@@ -30,6 +31,7 @@ builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
     settings.Config.LingerMs = 5;
     settings.Config.BatchNumMessages = 1000;
     settings.Config.CompressionType = CompressionType.Lz4;
+    settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
 builder.Services.AddDbContextPool<AnalyticsDbContext>(options =>

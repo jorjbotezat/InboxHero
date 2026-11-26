@@ -7,6 +7,8 @@ public sealed class CampaignEngagementIndex : IEventIndex
     public Action<CreateIndexRequestDescriptor> Selector => s => s
         .Mappings(m => m
             .Properties<CampaignEngagementDocument>(p => p
+                .Keyword(k => k.SentIds)
+                .Keyword(k => k.FailedIds)
                 .Keyword(k => k.OpenerIds)
                 .Keyword(k => k.ClickerIds)
             )

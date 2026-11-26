@@ -3,13 +3,16 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { of, Subject, EMPTY } from 'rxjs';
-import { CampaignAnalyticsComponent } from './campaign-analytics.component';
+import { CampaignAnalyticsComponent, CampaignSegmentPreset } from './campaign-analytics.component';
 import {
   CampaignAnalyticsService,
   CampaignExecutiveSummary,
   CampaignLiveMetrics
 } from './analytics.service';
+import { SegmentFormDialogComponent } from '../../segments/form/segment-form-dialog.component';
+import { NotificationService } from '../../../shared/services/notification.service';
 import { AuthService } from '../../../core/auth/auth.service';
 
 const completedExecutiveSummary: CampaignExecutiveSummary = {
@@ -421,5 +424,149 @@ describe('CampaignAnalyticsComponent', () => {
     expect(component.executiveSummary()?.status).toBe('Completed');
     expect(component.executiveSummary()?.headline).toBe(completedExecutiveSummary.headline);
     expect(component.regenerationError()).toContain('AI summary generation failed.');
+  });
+
+  it('renders Create Segment button enabled for completed campaigns and disabled otherwise', async () => {
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.detectChanges();
+
+    const notGenerated: CampaignExecutiveSummary = {
+      ...completedExecutiveSummary,
+      status: 'NotGenerated',
+      verdict: null,
+      headline: '',
+      overview: '',
+      highlights: [],
+      linkTakeaways: [],
+      recommendations: []
+    };
+    flushInitialAnalyticsRequests(notGenerated, 'Running');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const findCreateButton = () =>
+      Array.from(el.querySelectorAll('.header-actions button')).find(btn =>
+        btn.textContent?.includes('Create Segment')
+      ) as HTMLButtonElement | undefined;
+
+    const disabledBtn = findCreateButton();
+    expect(disabledBtn).toBeTruthy();
+    expect(disabledBtn?.disabled).toBeTrue();
+
+    fixture.componentInstance.liveCompleted.set(true);
+    fixture.detectChanges();
+
+    const enabledBtn = findCreateButton();
+    expect(enabledBtn?.disabled).toBeFalse();
+  });
+
+  it('opens SegmentFormDialogComponent with preset criteria via openCreateSegmentDialog', async () => {
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.detectChanges();
+
+    flushInitialAnalyticsRequests(completedExecutiveSummary);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    const dialog = fixture.debugElement.injector.get(MatDialog);
+    const notifications = TestBed.inject(NotificationService);
+    const successSpy = spyOn(notifications, 'success');
+    const openSpy = spyOn(dialog, 'open').and.returnValue({
+      afterClosed: () => of({ id: 'seg-new', name: 'Autumn Launch - Opened' })
+    } as MatDialogRef<SegmentFormDialogComponent>);
+
+    const expectedCases: {
+      preset: CampaignSegmentPreset;
+      name: string;
+      subCriteria: { field: string; operation: string; value: string }[];
+    }[] = [
+      {
+        preset: 'opened',
+        name: 'Autumn Launch - Opened',
+        subCriteria: [{ field: 'id', operation: 'HasOpenedCampaign', value: 'camp-1' }]
+      },
+      {
+        preset: 'not-opened',
+        name: 'Autumn Launch - Did Not Open',
+        subCriteria: [{ field: 'id', operation: 'HasNotOpenedCampaign', value: 'camp-1' }]
+      },
+      {
+        preset: 'clicked',
+        name: 'Autumn Launch - Clicked Any Link',
+        subCriteria: [{ field: 'id', operation: 'HasClickedLink', value: 'camp-1' }]
+      },
+      {
+        preset: 'opened-not-clicked',
+        name: 'Autumn Launch - Opened Without Clicking',
+        subCriteria: [
+          { field: 'id', operation: 'HasOpenedCampaign', value: 'camp-1' },
+          { field: 'id', operation: 'HasNotClickedLink', value: 'camp-1' }
+        ]
+      },
+      {
+        preset: 'failed',
+        name: 'Autumn Launch - Delivery Failed',
+        subCriteria: [{ field: 'id', operation: 'HasFailedCampaignDelivery', value: 'camp-1' }]
+      }
+    ];
+
+    for (const testCase of expectedCases) {
+      openSpy.calls.reset();
+      component.openCreateSegmentDialog(testCase.preset);
+
+      expect(openSpy).toHaveBeenCalledWith(SegmentFormDialogComponent, {
+        width: '720px',
+        data: {
+          segment: null,
+          initialName: testCase.name,
+          initialCriteria: {
+            segmentOperation: 'And',
+            subCriteria: testCase.subCriteria
+          }
+        }
+      });
+    }
+
+    expect(successSpy).toHaveBeenCalledWith('Segment "Autumn Launch - Opened" created successfully');
+  });
+
+  it('opens SegmentFormDialogComponent pre-filled for specific link clickers via openCreateLinkSegmentDialog', async () => {
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.detectChanges();
+
+    flushInitialAnalyticsRequests(completedExecutiveSummary);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    const dialog = fixture.debugElement.injector.get(MatDialog);
+    const openSpy = spyOn(dialog, 'open').and.returnValue({
+      afterClosed: () => of(undefined)
+    } as MatDialogRef<SegmentFormDialogComponent>);
+
+    component.openCreateLinkSegmentDialog({
+      linkId: 'link-1',
+      originalUrl: 'https://inboxhero.local/promo'
+    });
+
+    expect(openSpy).toHaveBeenCalledWith(SegmentFormDialogComponent, {
+      width: '720px',
+      data: {
+        segment: null,
+        initialName: 'Autumn Launch - Clicked inboxhero.local/promo',
+        initialCriteria: {
+          segmentOperation: 'And',
+          subCriteria: [
+            {
+              field: 'id',
+              operation: 'HasClickedSpecificLink',
+              value: 'camp-1:link-1'
+            }
+          ]
+        }
+      }
+    });
   });
 });

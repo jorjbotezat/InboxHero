@@ -11,5 +11,8 @@ public enum CriteriaOperation
     HasOpenedCampaign,
     HasNotOpenedCampaign,
     HasClickedLink,
-    HasNotClickedLink
+    HasNotClickedLink,
+    HasClickedSpecificLink,
+    HasNotClickedSpecificLink,
+    HasFailedCampaignDelivery
 }

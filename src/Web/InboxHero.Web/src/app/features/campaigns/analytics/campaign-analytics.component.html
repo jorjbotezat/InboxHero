@@ -32,10 +32,45 @@
       }
     </div>
     <span class="header-spacer"></span>
-    <button mat-stroked-button (click)="loadAnalytics(campaignId())" [disabled]="isLoading()">
-      <mat-icon>refresh</mat-icon>
-      Refresh
-    </button>
+    <div class="header-actions">
+      <button
+        mat-stroked-button
+        type="button"
+        color="primary"
+        [matMenuTriggerFor]="createSegmentMenu"
+        [disabled]="!isCampaignCompleted()"
+        [matTooltip]="isCampaignCompleted() ? 'Create a contact segment from campaign engagement' : 'Available once the campaign completes'">
+        <mat-icon>group_add</mat-icon>
+        Create Segment
+      </button>
+      <mat-menu #createSegmentMenu="matMenu">
+        <button mat-menu-item type="button" (click)="openCreateSegmentDialog('opened')">
+          <mat-icon>drafts</mat-icon>
+          <span>Opened campaign</span>
+        </button>
+        <button mat-menu-item type="button" (click)="openCreateSegmentDialog('not-opened')">
+          <mat-icon>mark_email_unread</mat-icon>
+          <span>Did not open campaign</span>
+        </button>
+        <button mat-menu-item type="button" (click)="openCreateSegmentDialog('clicked')">
+          <mat-icon>ads_click</mat-icon>
+          <span>Clicked any link</span>
+        </button>
+        <button mat-menu-item type="button" (click)="openCreateSegmentDialog('opened-not-clicked')">
+          <mat-icon>touch_app</mat-icon>
+          <span>Opened but did not click</span>
+        </button>
+        <button mat-menu-item type="button" (click)="openCreateSegmentDialog('failed')">
+          <mat-icon>error_outline</mat-icon>
+          <span>Delivery failed / bounced</span>
+        </button>
+      </mat-menu>
+
+      <button mat-stroked-button (click)="loadAnalytics(campaignId())" [disabled]="isLoading()">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
+    </div>
   </div>
 
   @if (isLoading()) {
@@ -342,9 +377,22 @@
                         [matTooltip]="link.originalUrl">
                         {{ link.originalUrl }}
                       </a>
-                      <span class="ai-heatmap-stats">
-                        {{ link.totalClicks | number }} clicks ({{ link.uniqueClicks | number }} unique) &middot; {{ link.clickSharePercent | number:'1.0-1' }}% share
-                      </span>
+                      <div class="ai-heatmap-meta-right">
+                        <span class="ai-heatmap-stats">
+                          {{ link.totalClicks | number }} clicks ({{ link.uniqueClicks | number }} unique) &middot; {{ link.clickSharePercent | number:'1.0-1' }}% share
+                        </span>
+                        <button
+                          mat-icon-button
+                          type="button"
+                          class="link-segment-btn"
+                          color="primary"
+                          [disabled]="!isCampaignCompleted()"
+                          (click)="openCreateLinkSegmentDialog(link)"
+                          matTooltip="Create segment from link clickers"
+                          aria-label="Create segment from link clickers">
+                          <mat-icon>group_add</mat-icon>
+                        </button>
+                      </div>
                     </div>
                     <div class="ai-heatmap-track" aria-hidden="true">
                       <div
@@ -708,6 +756,22 @@
                 <ng-container matColumnDef="uniqueClicks">
                   <th mat-header-cell *matHeaderCellDef>Unique Clicks</th>
                   <td mat-cell *matCellDef="let link">{{ link.uniqueClicks | number }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef class="actions-column">Segment</th>
+                  <td mat-cell *matCellDef="let link" class="actions-column">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      color="primary"
+                      [disabled]="!isCampaignCompleted()"
+                      (click)="openCreateLinkSegmentDialog(link)"
+                      matTooltip="Create segment from link clickers"
+                      aria-label="Create segment from link clickers">
+                      <mat-icon>group_add</mat-icon>
+                    </button>
+                  </td>
                 </ng-container>
 
                 <tr mat-header-row *matHeaderRowDef="linkColumns"></tr>

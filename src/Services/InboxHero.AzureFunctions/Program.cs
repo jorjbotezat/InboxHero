@@ -11,7 +11,10 @@ builder.ConfigureFunctionsWebApplication();
 builder.Services.AddOpenTelemetry()
     .UseFunctionsWorkerDefaults();
 
-builder.AddKafkaProducer<string, string>("kafka");
+builder.AddKafkaProducer<string, string>("kafka", settings =>
+{
+    settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
+});
 
 builder.AddAzureCosmosClient("cosmos");
 builder.AddElasticsearchClient("elasticsearch");

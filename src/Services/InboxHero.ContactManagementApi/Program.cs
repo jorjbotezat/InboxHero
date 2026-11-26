@@ -92,9 +92,13 @@ builder.Services.AddMediatR(config =>
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, builder =>
 {
     builder.Config.GroupId = "contact-events-indexer";
+    builder.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
-builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
+{
+    settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
+});
 
 builder.AddElasticsearchClient(ResourceNames.Elasticsearch);
 

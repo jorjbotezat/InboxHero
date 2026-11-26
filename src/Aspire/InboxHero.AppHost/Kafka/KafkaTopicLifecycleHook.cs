@@ -26,7 +26,11 @@ public static class KafkaTopicLifecycleHook
                 try
                 {
                     var connectionString = await kafkaResource.ConnectionStringExpression.GetValueAsync(cancellationToken);
-                    var config = new AdminClientConfig { BootstrapServers = connectionString };
+                    var config = new AdminClientConfig
+                    {
+                        BootstrapServers = connectionString,
+                        BrokerAddressFamily = BrokerAddressFamily.V4
+                    };
                     using var adminClient = new AdminClientBuilder(config).Build();
 
                     foreach (var spec in topicSpecs)

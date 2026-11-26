@@ -31,6 +31,43 @@ public sealed class ValidCriteriaAttributeTests
         Validate(criteria).Should().Be(ValidationResult.Success);
     }
 
+    [Fact]
+    public void IsValid_ShouldSucceed_ForValidEngagementCriteria()
+    {
+        var campaignId = Guid.NewGuid().ToString("D");
+        var campaignIdCompact = Guid.NewGuid().ToString("N");
+        var campaignAndLink = $"{Guid.NewGuid():D}:{Guid.NewGuid():D}";
+
+        Validate(new Criteria("campaignEngagement", campaignId, CriteriaOperation.HasOpenedCampaign)).Should().Be(ValidationResult.Success);
+        Validate(new Criteria("campaignEngagement", campaignIdCompact, CriteriaOperation.HasNotOpenedCampaign)).Should().Be(ValidationResult.Success);
+        Validate(new Criteria("campaignEngagement", campaignId, CriteriaOperation.HasFailedCampaignDelivery)).Should().Be(ValidationResult.Success);
+        Validate(new Criteria("campaignEngagement", campaignId, CriteriaOperation.HasClickedLink)).Should().Be(ValidationResult.Success);
+        Validate(new Criteria("campaignEngagement", campaignId, CriteriaOperation.HasNotClickedLink)).Should().Be(ValidationResult.Success);
+        Validate(new Criteria("campaignEngagement", campaignAndLink, CriteriaOperation.HasClickedSpecificLink)).Should().Be(ValidationResult.Success);
+        Validate(new Criteria("campaignEngagement", campaignAndLink, CriteriaOperation.HasNotClickedSpecificLink)).Should().Be(ValidationResult.Success);
+    }
+
+    [Theory]
+    [InlineData(CriteriaOperation.HasOpenedCampaign, "not-a-guid")]
+    [InlineData(CriteriaOperation.HasOpenedCampaign, "00000000-0000-0000-0000-000000000000")]
+    [InlineData(CriteriaOperation.HasNotOpenedCampaign, "11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222")]
+    [InlineData(CriteriaOperation.HasFailedCampaignDelivery, "invalid")]
+    [InlineData(CriteriaOperation.HasFailedCampaignDelivery, "11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222")]
+    [InlineData(CriteriaOperation.HasClickedLink, "not-a-guid")]
+    [InlineData(CriteriaOperation.HasClickedLink, "11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222")]
+    [InlineData(CriteriaOperation.HasNotClickedLink, "11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222")]
+    [InlineData(CriteriaOperation.HasClickedSpecificLink, "11111111-1111-1111-1111-111111111111")]
+    [InlineData(CriteriaOperation.HasClickedSpecificLink, "11111111-1111-1111-1111-111111111111:bad")]
+    [InlineData(CriteriaOperation.HasNotClickedSpecificLink, "11111111-1111-1111-1111-111111111111")]
+    [InlineData(CriteriaOperation.HasNotClickedSpecificLink, "11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222:33333333-3333-3333-3333-333333333333")]
+    public void IsValid_ShouldFail_ForInvalidEngagementCriteriaValue(
+        CriteriaOperation operation,
+        string value)
+    {
+        var criteria = new Criteria(field: "campaignEngagement", value: value, operation: operation);
+        Validate(criteria).Should().NotBe(ValidationResult.Success);
+    }
+
     [Theory]
     [InlineData("email", CriteriaOperation.GreaterThan, "10")]
     [InlineData("customFields.string.industry", CriteriaOperation.LessThan, "10")]

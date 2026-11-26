@@ -45,9 +45,13 @@ builder.Services.AddMediatR(config =>
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, b =>
 {
     b.Config.GroupId = "template-events-consumer";
+    b.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
-builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
+{
+    settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
+});
 
 builder.Services.AddSingleton(_ =>
 {

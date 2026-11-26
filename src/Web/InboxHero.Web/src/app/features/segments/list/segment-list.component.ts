@@ -9,8 +9,11 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { SegmentsService } from '../segments.service';
-import { Segment, Criteria } from '../models/segment.model';
+import { Segment, Criteria, isEngagementOperation, normalizeGuidD } from '../models/segment.model';
+import { CampaignsService } from '../../campaigns/campaigns.service';
 import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -36,11 +39,13 @@ import { NotificationService } from '../../../shared/services/notification.servi
 })
 export class SegmentListComponent implements OnInit {
   private segmentsService = inject(SegmentsService);
+  private campaignsService = inject(CampaignsService, { optional: true });
   private dialog = inject(MatDialog);
   private notifications = inject(NotificationService);
   private destroyRef = inject(DestroyRef);
 
   segments = signal<Segment[]>([]);
+  campaignNamesMap = signal<Record<string, string>>({});
   currentPage = signal(1);
   pageSize = signal(10);
   totalItems = signal(0);
@@ -51,6 +56,24 @@ export class SegmentListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadSegments();
+    this.loadCampaignNames();
+  }
+
+  private loadCampaignNames(): void {
+    this.campaignsService
+      ?.getCampaigns(1, 100)
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(result => {
+        if (!result?.items) return;
+        const map: Record<string, string> = {};
+        for (const c of result.items) {
+          map[normalizeGuidD(c.id).toLowerCase()] = c.name;
+        }
+        this.campaignNamesMap.set(map);
+      });
   }
 
   loadSegments(): void {
@@ -81,7 +104,7 @@ export class SegmentListComponent implements OnInit {
 
   openCreateDialog(): void {
     const dialogRef = this.dialog.open(SegmentFormDialogComponent, {
-      width: '600px',
+      width: '720px',
       data: { segment: null }
     });
 
@@ -95,7 +118,7 @@ export class SegmentListComponent implements OnInit {
 
   openEditDialog(segment: Segment): void {
     const dialogRef = this.dialog.open(SegmentFormDialogComponent, {
-      width: '600px',
+      width: '720px',
       data: { segment }
     });
 
@@ -144,10 +167,24 @@ export class SegmentListComponent implements OnInit {
   }
 
   private formatCriteriaPart(criteria: Criteria): string {
-    if (!criteria.field) return '';
-    const fieldName = criteria.field.replace(/^customFields\.(string|number|date|boolean)\./, '');
+    if (!criteria.field && !isEngagementOperation(criteria.operation)) return '';
+    const isEngagement = isEngagementOperation(criteria.operation);
+    const fieldName = isEngagement
+      ? 'Campaign engagement'
+      : (criteria.field ?? '').replace(/^customFields\.(string|number|date|boolean)\./, '');
     const operation = this.formatOperation(criteria.operation);
-    return `${fieldName} ${operation} "${criteria.value}"`;
+    const displayValue = isEngagement
+      ? this.formatEngagementTarget(criteria.value)
+      : (criteria.value ?? '');
+    return `${fieldName} ${operation} "${displayValue}"`;
+  }
+
+  private formatEngagementTarget(rawValue?: string): string {
+    if (!rawValue) return '';
+    const [rawCampaignId, rawLinkId] = rawValue.split(':', 2);
+    const campaignKey = normalizeGuidD(rawCampaignId).toLowerCase();
+    const campaignName = this.campaignNamesMap()[campaignKey] ?? rawCampaignId;
+    return rawLinkId ? `${campaignName} (specific link)` : campaignName;
   }
 
   private formatOperation(operation?: string): string {
@@ -157,6 +194,13 @@ export class SegmentListComponent implements OnInit {
       case 'Contains': return 'contains';
       case 'GreaterThan': return '>';
       case 'LessThan': return '<';
+      case 'HasOpenedCampaign': return 'opened campaign';
+      case 'HasNotOpenedCampaign': return 'did not open campaign';
+      case 'HasClickedLink': return 'clicked any link in campaign';
+      case 'HasNotClickedLink': return 'did not click any link in campaign';
+      case 'HasClickedSpecificLink': return 'clicked specific link in campaign';
+      case 'HasNotClickedSpecificLink': return 'did not click specific link in campaign';
+      case 'HasFailedCampaignDelivery': return 'failed delivery in campaign';
       default: return 'is';
     }
   }

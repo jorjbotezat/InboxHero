@@ -20,113 +20,139 @@ public sealed class ValidCriteriaAttribute : ValidationAttribute
         return ValidateCriteria(criteria);
     }
 
-    private static ValidationResult? ValidateCriteria(Criteria criteria)
+    private static ValidationResult? ValidateCriteria(Criteria criteria) =>
+        criteria.IsLeaf ? ValidateLeafCriteria(criteria) : ValidateGroupCriteria(criteria);
+
+    private static ValidationResult? ValidateLeafCriteria(Criteria criteria)
     {
-        if (criteria.IsLeaf)
+        if (string.IsNullOrWhiteSpace(criteria.Field))
         {
-            if (string.IsNullOrWhiteSpace(criteria.Field))
-            {
-                return new ValidationResult("Criteria field is required for leaf nodes");
-            }
-
-            if (criteria.Operation is null)
-            {
-                return new ValidationResult("Criteria operation is required for leaf nodes");
-            }
-
-            if (string.IsNullOrWhiteSpace(criteria.Value))
-            {
-                return new ValidationResult("Criteria value is required for leaf nodes");
-            }
-
-            var operation = criteria.Operation.Value;
-
-            // Engagement operations use campaign/link lookup IDs and do not target a contact field path directly
-            if (operation is CriteriaOperation.HasOpenedCampaign
-                or CriteriaOperation.HasNotOpenedCampaign
-                or CriteriaOperation.HasClickedLink
-                or CriteriaOperation.HasNotClickedLink)
-            {
-                return ValidationResult.Success;
-            }
-
-            if (!ContactFieldPathResolver.TryResolveFieldType(criteria.Field, out var fieldType))
-            {
-                return new ValidationResult($"Unsupported or invalid criteria field '{criteria.Field}'");
-            }
-
-            switch (fieldType)
-            {
-                case ContactFieldType.String:
-                    if (operation is not (CriteriaOperation.Equals or CriteriaOperation.NotEquals or CriteriaOperation.Contains))
-                    {
-                        return new ValidationResult($"Operation '{operation}' is not supported for String field '{criteria.Field}'");
-                    }
-                    break;
-
-                case ContactFieldType.Number:
-                    if (operation is not (CriteriaOperation.Equals or CriteriaOperation.NotEquals or CriteriaOperation.GreaterThan or CriteriaOperation.LessThan))
-                    {
-                        return new ValidationResult($"Operation '{operation}' is not supported for Number field '{criteria.Field}'");
-                    }
-
-                    if (!double.TryParse(criteria.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var num) ||
-                        double.IsNaN(num) ||
-                        double.IsInfinity(num))
-                    {
-                        return new ValidationResult($"Criteria value must be a valid number for field '{criteria.Field}'");
-                    }
-                    break;
-
-                case ContactFieldType.Date:
-                    if (operation is not (CriteriaOperation.Equals or CriteriaOperation.NotEquals or CriteriaOperation.GreaterThan or CriteriaOperation.LessThan))
-                    {
-                        return new ValidationResult($"Operation '{operation}' is not supported for Date field '{criteria.Field}'");
-                    }
-
-                    if (!DateTimeOffset.TryParse(criteria.Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _))
-                    {
-                        return new ValidationResult($"Criteria value must be a valid ISO-8601 date for field '{criteria.Field}'");
-                    }
-                    break;
-
-                case ContactFieldType.Boolean:
-                    if (operation is not (CriteriaOperation.Equals or CriteriaOperation.NotEquals))
-                    {
-                        return new ValidationResult($"Operation '{operation}' is not supported for Boolean field '{criteria.Field}'");
-                    }
-
-                    if (!bool.TryParse(criteria.Value, out _))
-                    {
-                        return new ValidationResult($"Criteria value must be a valid boolean ('true' or 'false') for field '{criteria.Field}'");
-                    }
-                    break;
-            }
-
-            return ValidationResult.Success;
+            return new ValidationResult("Criteria field is required for leaf nodes");
         }
-        else
+
+        if (criteria.Operation is null)
         {
-            if (criteria.SegmentOperation is null)
-            {
-                return new ValidationResult("Segment operation is required for group nodes");
-            }
+            return new ValidationResult("Criteria operation is required for leaf nodes");
+        }
 
-            if (criteria.SubCriteria is null || criteria.SubCriteria.Count == 0)
-            {
-                return new ValidationResult("Group criteria must have at least one sub-criteria");
-            }
+        if (string.IsNullOrWhiteSpace(criteria.Value))
+        {
+            return new ValidationResult("Criteria value is required for leaf nodes");
+        }
 
-            foreach (var subCriteria in criteria.SubCriteria)
-            {
-                var subResult = ValidateCriteria(subCriteria);
-                if (subResult != ValidationResult.Success)
+        var operation = criteria.Operation.Value;
+        if (TryValidateEngagementOperation(operation, criteria.Value, out var engagementValidation))
+        {
+            return engagementValidation;
+        }
+
+        if (!ContactFieldPathResolver.TryResolveFieldType(criteria.Field, out var fieldType))
+        {
+            return new ValidationResult($"Unsupported or invalid criteria field '{criteria.Field}'");
+        }
+
+        return ValidateTypedFieldCriteria(criteria.Field, criteria.Value, operation, fieldType);
+    }
+
+    private static ValidationResult? ValidateTypedFieldCriteria(
+        string field,
+        string value,
+        CriteriaOperation operation,
+        ContactFieldType fieldType)
+    {
+        switch (fieldType)
+        {
+            case ContactFieldType.String:
+                return operation is CriteriaOperation.Equals or CriteriaOperation.NotEquals or CriteriaOperation.Contains
+                    ? ValidationResult.Success
+                    : new ValidationResult($"Operation '{operation}' is not supported for String field '{field}'");
+
+            case ContactFieldType.Number:
+                if (operation is not (CriteriaOperation.Equals or CriteriaOperation.NotEquals or CriteriaOperation.GreaterThan or CriteriaOperation.LessThan))
                 {
-                    return subResult;
+                    return new ValidationResult($"Operation '{operation}' is not supported for Number field '{field}'");
                 }
-            }
 
-            return ValidationResult.Success;
+                return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var num) && !double.IsNaN(num) && !double.IsInfinity(num)
+                    ? ValidationResult.Success
+                    : new ValidationResult($"Criteria value must be a valid number for field '{field}'");
+
+            case ContactFieldType.Date:
+                if (operation is not (CriteriaOperation.Equals or CriteriaOperation.NotEquals or CriteriaOperation.GreaterThan or CriteriaOperation.LessThan))
+                {
+                    return new ValidationResult($"Operation '{operation}' is not supported for Date field '{field}'");
+                }
+
+                return DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _)
+                    ? ValidationResult.Success
+                    : new ValidationResult($"Criteria value must be a valid ISO-8601 date for field '{field}'");
+
+            case ContactFieldType.Boolean:
+                if (operation is not (CriteriaOperation.Equals or CriteriaOperation.NotEquals))
+                {
+                    return new ValidationResult($"Operation '{operation}' is not supported for Boolean field '{field}'");
+                }
+
+                return bool.TryParse(value, out _)
+                    ? ValidationResult.Success
+                    : new ValidationResult($"Criteria value must be a valid boolean ('true' or 'false') for field '{field}'");
+
+            default:
+                return ValidationResult.Success;
+        }
+    }
+
+    private static ValidationResult? ValidateGroupCriteria(Criteria criteria)
+    {
+        if (criteria.SegmentOperation is null)
+        {
+            return new ValidationResult("Segment operation is required for group nodes");
+        }
+
+        if (criteria.SubCriteria is null || criteria.SubCriteria.Count == 0)
+        {
+            return new ValidationResult("Group criteria must have at least one sub-criteria");
+        }
+
+        foreach (var subCriteria in criteria.SubCriteria)
+        {
+            var subResult = ValidateCriteria(subCriteria);
+            if (subResult != ValidationResult.Success)
+            {
+                return subResult;
+            }
+        }
+
+        return ValidationResult.Success;
+    }
+
+    private static bool TryValidateEngagementOperation(
+        CriteriaOperation operation,
+        string value,
+        out ValidationResult? result)
+    {
+        switch (operation)
+        {
+            case CriteriaOperation.HasOpenedCampaign:
+            case CriteriaOperation.HasNotOpenedCampaign:
+            case CriteriaOperation.HasClickedLink:
+            case CriteriaOperation.HasNotClickedLink:
+            case CriteriaOperation.HasFailedCampaignDelivery:
+                result = CampaignEngagementValueParser.TryParseCampaignId(value, out _)
+                    ? ValidationResult.Success
+                    : new ValidationResult($"Criteria value must be a valid Campaign ID for operation '{operation}'");
+                return true;
+
+            case CriteriaOperation.HasClickedSpecificLink:
+            case CriteriaOperation.HasNotClickedSpecificLink:
+                result = CampaignEngagementValueParser.TryParseLinkInCampaign(value, out _, out _)
+                    ? ValidationResult.Success
+                    : new ValidationResult($"Criteria value must be 'CampaignId:LinkId' for operation '{operation}'");
+                return true;
+
+            default:
+                result = null;
+                return false;
         }
     }
 }

@@ -1,0 +1,6 @@
+<Project>
+  <!-- Stop MSBuild from applying Central Package Management / NuGet restore rules to the Angular web project -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

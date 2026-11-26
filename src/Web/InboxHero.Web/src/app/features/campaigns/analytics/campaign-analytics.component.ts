@@ -12,6 +12,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import {
   CampaignAnalyticsService,
   CampaignExecutiveSummary,
@@ -30,8 +32,21 @@ import { Campaign, CampaignStatus } from '../models/campaign.model';
 import { TemplatesService } from '../../templates/templates.service';
 import { EmailTemplate } from '../../templates/models/template.model';
 import { SegmentsService } from '../../segments/segments.service';
+import { Criteria, Segment } from '../../segments/models/segment.model';
+import {
+  SegmentFormDialogComponent,
+  SegmentFormDialogData
+} from '../../segments/form/segment-form-dialog.component';
+import { NotificationService } from '../../../shared/services/notification.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+
+export type CampaignSegmentPreset =
+  | 'opened'
+  | 'not-opened'
+  | 'clicked'
+  | 'opened-not-clicked'
+  | 'failed';
 
 @Component({
   selector: 'app-campaign-analytics',
@@ -48,6 +63,8 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
     MatProgressSpinnerModule,
     MatTooltipModule,
     MatTabsModule,
+    MatMenuModule,
+    MatDialogModule,
     StatCardComponent,
     PaginationComponent
   ],
@@ -62,6 +79,8 @@ export class CampaignAnalyticsComponent implements OnInit {
   private campaignsService = inject(CampaignsService);
   private templatesService = inject(TemplatesService);
   private segmentsService = inject(SegmentsService);
+  private dialog = inject(MatDialog);
+  private notifications = inject(NotificationService);
   private destroyRef = inject(DestroyRef);
 
   campaignId = signal('');
@@ -109,7 +128,7 @@ export class CampaignAnalyticsComponent implements OnInit {
   selectedTabIndex = signal(0);
 
   readonly recipientColumns = ['contact', 'delivery', 'opened', 'clicked'];
-  readonly linkColumns = ['originalUrl', 'totalClicks', 'uniqueClicks'];
+  readonly linkColumns = ['originalUrl', 'totalClicks', 'uniqueClicks', 'actions'];
 
   readonly emailsSentCount = computed(() => {
     const s = this.summary();
@@ -481,5 +500,122 @@ export class CampaignAnalyticsComponent implements OnInit {
   clampPercent(value: number): number {
     if (Number.isNaN(value) || value < 0) return 0;
     return Math.min(100, value);
+  }
+
+  openCreateSegmentDialog(preset: CampaignSegmentPreset): void {
+    const id = this.campaignId();
+    if (!id) return;
+
+    const campaignName = this.campaign()?.name || this.snapshot()?.campaignName || 'Campaign';
+    const { name, criteria } = this.buildPresetSegmentConfig(preset, campaignName, id);
+    this.openSegmentDialog(name, criteria);
+  }
+
+  openCreateLinkSegmentDialog(link: { linkId: string; originalUrl: string }): void {
+    const id = this.campaignId();
+    if (!id) return;
+
+    const campaignName = this.campaign()?.name || this.snapshot()?.campaignName || 'Campaign';
+    const shortUrl = this.formatShortUrl(link.originalUrl);
+    const initialName = `${campaignName} - Clicked ${shortUrl}`;
+    const initialCriteria: Criteria = {
+      segmentOperation: 'And',
+      subCriteria: [
+        {
+          field: 'id',
+          operation: 'HasClickedSpecificLink',
+          value: `${id}:${link.linkId}`
+        }
+      ]
+    };
+
+    this.openSegmentDialog(initialName, initialCriteria);
+  }
+
+  private openSegmentDialog(initialName: string, initialCriteria: Criteria): void {
+    const dialogRef = this.dialog.open<
+      SegmentFormDialogComponent,
+      SegmentFormDialogData,
+      Segment | undefined
+    >(SegmentFormDialogComponent, {
+      width: '720px',
+      data: {
+        segment: null,
+        initialName,
+        initialCriteria
+      }
+    });
+
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(created => {
+        if (created) {
+          this.notifications.success(`Segment "${created.name}" created successfully`);
+        }
+      });
+  }
+
+  private buildPresetSegmentConfig(
+    preset: CampaignSegmentPreset,
+    campaignName: string,
+    campaignId: string
+  ): { name: string; criteria: Criteria } {
+    switch (preset) {
+      case 'opened':
+        return {
+          name: `${campaignName} - Opened`,
+          criteria: {
+            segmentOperation: 'And',
+            subCriteria: [{ field: 'id', operation: 'HasOpenedCampaign', value: campaignId }]
+          }
+        };
+      case 'not-opened':
+        return {
+          name: `${campaignName} - Did Not Open`,
+          criteria: {
+            segmentOperation: 'And',
+            subCriteria: [{ field: 'id', operation: 'HasNotOpenedCampaign', value: campaignId }]
+          }
+        };
+      case 'clicked':
+        return {
+          name: `${campaignName} - Clicked Any Link`,
+          criteria: {
+            segmentOperation: 'And',
+            subCriteria: [{ field: 'id', operation: 'HasClickedLink', value: campaignId }]
+          }
+        };
+      case 'opened-not-clicked':
+        return {
+          name: `${campaignName} - Opened Without Clicking`,
+          criteria: {
+            segmentOperation: 'And',
+            subCriteria: [
+              { field: 'id', operation: 'HasOpenedCampaign', value: campaignId },
+              { field: 'id', operation: 'HasNotClickedLink', value: campaignId }
+            ]
+          }
+        };
+      case 'failed':
+        return {
+          name: `${campaignName} - Delivery Failed`,
+          criteria: {
+            segmentOperation: 'And',
+            subCriteria: [{ field: 'id', operation: 'HasFailedCampaignDelivery', value: campaignId }]
+          }
+        };
+    }
+  }
+
+  private formatShortUrl(rawUrl: string): string {
+    try {
+      const parsed = new URL(rawUrl);
+      const path = parsed.pathname === '/' ? '' : parsed.pathname;
+      const combined = `${parsed.hostname}${path}`;
+      return combined.length > 50 ? `${combined.slice(0, 47)}...` : combined;
+    } catch {
+      return rawUrl.length > 50 ? `${rawUrl.slice(0, 47)}...` : rawUrl;
+    }
   }
 }

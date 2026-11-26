@@ -41,6 +41,7 @@ builder.AddRedisClient(ResourceNames.Redis, configureOptions: options =>
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, settings =>
 {
     settings.Config.GroupId = "email-sending-consumer";
+    settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
@@ -51,6 +52,7 @@ builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
     settings.Config.LingerMs = 5;
     settings.Config.BatchNumMessages = 1000;
     settings.Config.CompressionType = CompressionType.Lz4;
+    settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
 builder.Services.ConfigureHttpJsonOptions(options =>

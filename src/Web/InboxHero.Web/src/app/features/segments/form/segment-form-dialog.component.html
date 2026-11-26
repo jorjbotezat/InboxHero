@@ -26,6 +26,9 @@
         @for (criteria of criteriaArray.controls; track criteria; let i = $index) {
           @let selectedField = criteria.get('field')?.value || 'email';
           @let selectedType = getFieldType(selectedField);
+          @let currentOperation = criteria.get('operation')?.value;
+          @let currentCampaignId = criteria.get('campaignId')?.value || '';
+          @let currentLinkId = criteria.get('linkId')?.value || '';
           <div class="criteria-row" [formGroupName]="i">
             <mat-form-field appearance="outline" floatLabel="always" class="field-select">
               <mat-label>Field</mat-label>
@@ -38,28 +41,56 @@
 
             <mat-form-field appearance="outline" floatLabel="always" class="operation-select">
               <mat-label>Condition</mat-label>
-              <mat-select formControlName="operation">
+              <mat-select formControlName="operation" (selectionChange)="onOperationChange(i)">
                 @for (op of getOperationsForField(selectedField); track op.value) {
                   <mat-option [value]="op.value">{{ op.label }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" floatLabel="always" class="value-input">
-              <mat-label>Value</mat-label>
-              @if (selectedType === 'Boolean') {
-                <mat-select formControlName="value">
-                  <mat-option value="true">True</mat-option>
-                  <mat-option value="false">False</mat-option>
+            @if (selectedType === 'CampaignEngagement') {
+              <mat-form-field appearance="outline" floatLabel="always" class="value-input">
+                <mat-label>Campaign</mat-label>
+                <mat-select formControlName="campaignId" (selectionChange)="onEngagementTargetChange(i, true)">
+                  @if (currentCampaignId && !hasCampaignOption(currentCampaignId)) {
+                    <mat-option [value]="currentCampaignId">Selected Campaign</mat-option>
+                  }
+                  @for (campaign of campaigns(); track campaign.id) {
+                    <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
+                  }
                 </mat-select>
-              } @else if (selectedType === 'Number') {
-                <input matInput type="number" formControlName="value" placeholder="0">
-              } @else if (selectedType === 'Date') {
-                <input matInput type="date" formControlName="value">
-              } @else {
-                <input matInput type="text" formControlName="value" placeholder="Value">
+              </mat-form-field>
+
+              @if (isLinkOperation(currentOperation)) {
+                <mat-form-field appearance="outline" floatLabel="always" class="link-input">
+                  <mat-label>Tracked Link</mat-label>
+                  <mat-select formControlName="linkId" (selectionChange)="onEngagementTargetChange(i)" placeholder="Select a tracked link">
+                    @if (currentLinkId && !hasLinkOption(currentCampaignId, currentLinkId)) {
+                      <mat-option [value]="currentLinkId">Selected Link</mat-option>
+                    }
+                    @for (link of getLinksForCampaign(currentCampaignId); track link.linkId) {
+                      <mat-option [value]="link.linkId">{{ link.originalUrl }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
               }
-            </mat-form-field>
+            } @else {
+              <mat-form-field appearance="outline" floatLabel="always" class="value-input">
+                <mat-label>Value</mat-label>
+                @if (selectedType === 'Boolean') {
+                  <mat-select formControlName="value">
+                    <mat-option value="true">True</mat-option>
+                    <mat-option value="false">False</mat-option>
+                  </mat-select>
+                } @else if (selectedType === 'Number') {
+                  <input matInput type="number" formControlName="value" placeholder="0">
+                } @else if (selectedType === 'Date') {
+                  <input matInput type="date" formControlName="value">
+                } @else {
+                  <input matInput type="text" formControlName="value" placeholder="Value">
+                }
+              </mat-form-field>
+            }
 
             <button mat-icon-button 
                     color="warn" 

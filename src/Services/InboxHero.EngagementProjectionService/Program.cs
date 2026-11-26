@@ -22,6 +22,8 @@ builder.Services.AddSingleton(sp =>
 {
     var resolver = new OutboxEventTypeResolver();
     resolver.Register<AnalyticsEventIngested>();
+    resolver.Register<EmailSentEvent>();
+    resolver.Register<EmailFailedEvent>();
     return resolver;
 });
 
@@ -35,6 +37,16 @@ builder.Services.AddSingleton<IHostedService>(sp =>
         kafkaConnectionString,
         groupId: "engagement-projection-analytics-events",
         topicName: TopicNames.AnalyticsEvents,
+        sp.GetRequiredService<ElasticsearchClient>(),
+        sp.GetRequiredService<ILogger<BatchEngagementProjectionConsumer>>(),
+        sp.GetService<Confluent.Kafka.IProducer<string, string>>()));
+
+// Register high-throughput micro-batched Kafka consumer for EmailEvents projection to Elasticsearch
+builder.Services.AddSingleton<IHostedService>(sp =>
+    new BatchEngagementProjectionConsumer(
+        kafkaConnectionString,
+        groupId: "engagement-projection-email-events",
+        topicName: TopicNames.EmailEvents,
         sp.GetRequiredService<ElasticsearchClient>(),
         sp.GetRequiredService<ILogger<BatchEngagementProjectionConsumer>>(),
         sp.GetService<Confluent.Kafka.IProducer<string, string>>()));

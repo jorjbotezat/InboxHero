@@ -38,7 +38,8 @@ public sealed class BatchEngagementProjectionConsumer(
             GroupId = _groupId,
             AutoOffsetReset = AutoOffsetReset.Earliest,
             EnableAutoCommit = false,
-            FetchMinBytes = 1
+            FetchMinBytes = 1,
+            BrokerAddressFamily = BrokerAddressFamily.V4
         }).Build();
 
         kafkaConsumer.Subscribe(_topicName);
@@ -104,50 +105,85 @@ public sealed class BatchEngagementProjectionConsumer(
         CancellationToken ct)
     {
         var events = new List<AnalyticsEventIngested>();
+        var sentEvents = new List<EmailSentEvent>();
+        var failedEvents = new List<EmailFailedEvent>();
 
         foreach (var cr in batch)
         {
-            var raw = cr.Message?.Value;
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                continue;
-            }
-
-            try
-            {
-                var envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonOptions);
-                if (envelope is null || string.IsNullOrWhiteSpace(envelope.Payload))
-                {
-                    continue;
-                }
-
-                if (envelope.Type == nameof(AnalyticsEventIngested))
-                {
-                    var ingested = JsonSerializer.Deserialize<AnalyticsEventIngested>(envelope.Payload, JsonOptions);
-                    if (ingested is not null)
-                    {
-                        events.Add(ingested);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to deserialize envelope at partition {Partition} offset {Offset}", cr.Partition, cr.Offset);
-                await PublishToDlqAsync(cr, ex);
-            }
+            await TryDeserializeRecordAsync(cr, events, sentEvents, failedEvents);
         }
 
-        if (events.Count > 0)
+        if (events.Count > 0 || sentEvents.Count > 0 || failedEvents.Count > 0)
         {
-            await ProcessEventsAsync(events, ct);
+            await ProcessEventsAsync(events, sentEvents, failedEvents, ct);
         }
 
         CommitBatchOffsets(consumer, batch);
     }
 
-    private async Task ProcessEventsAsync(List<AnalyticsEventIngested> events, CancellationToken ct)
+    private async Task TryDeserializeRecordAsync(
+        ConsumeResult<string, string> cr,
+        List<AnalyticsEventIngested> events,
+        List<EmailSentEvent> sentEvents,
+        List<EmailFailedEvent> failedEvents)
     {
-        // 1. Link Clicks (ContactLinkClicks)
+        var raw = cr.Message?.Value;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return;
+        }
+
+        try
+        {
+            var envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonOptions);
+            if (envelope is null || string.IsNullOrWhiteSpace(envelope.Payload))
+            {
+                return;
+            }
+
+            switch (envelope.Type)
+            {
+                case nameof(AnalyticsEventIngested):
+                    if (JsonSerializer.Deserialize<AnalyticsEventIngested>(envelope.Payload, JsonOptions) is { } ingested)
+                    {
+                        events.Add(ingested);
+                    }
+                    break;
+                case nameof(EmailSentEvent):
+                    if (JsonSerializer.Deserialize<EmailSentEvent>(envelope.Payload, JsonOptions) is { } sent)
+                    {
+                        sentEvents.Add(sent);
+                    }
+                    break;
+                case nameof(EmailFailedEvent):
+                    if (JsonSerializer.Deserialize<EmailFailedEvent>(envelope.Payload, JsonOptions) is { } failed)
+                    {
+                        failedEvents.Add(failed);
+                    }
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to deserialize envelope at partition {Partition} offset {Offset}", cr.Partition, cr.Offset);
+            await PublishToDlqAsync(cr, ex);
+        }
+    }
+
+    private async Task ProcessEventsAsync(
+        List<AnalyticsEventIngested> events,
+        List<EmailSentEvent> sentEvents,
+        List<EmailFailedEvent> failedEvents,
+        CancellationToken ct)
+    {
+        await IndexLinkClicksAsync(events, ct);
+        await UpdateOpenedInteractionsAsync(events, ct);
+        await UpdateCampaignEngagementsAsync(events, sentEvents, failedEvents, ct);
+        await UpdateLinkEngagementsAsync(events, ct);
+    }
+
+    private async Task IndexLinkClicksAsync(List<AnalyticsEventIngested> events, CancellationToken ct)
+    {
         var linkClicks = events
             .Where(e => e.EventType == AnalyticsEventType.LinkClicked)
             .Select(e => new ContactLinkClickDocument(
@@ -159,19 +195,23 @@ public sealed class BatchEngagementProjectionConsumer(
                 e.Timestamp))
             .ToList();
 
-        if (linkClicks.Count > 0)
+        if (linkClicks.Count == 0)
         {
-            var bulkResponse = await _esClient.BulkAsync(b => b
-                .Index(ResourceNames.ElasticsearchIndex.ContactLinkClicks)
-                .IndexMany(linkClicks), ct);
-
-            if (bulkResponse is not null && !bulkResponse.IsValidResponse)
-            {
-                _logger.LogError("Failed bulk indexing contact link clicks: {Error}", bulkResponse.DebugInformation);
-            }
+            return;
         }
 
-        // 2. Contact Campaign Interactions (ContactCampaignInteractions)
+        var bulkResponse = await _esClient.BulkAsync(b => b
+            .Index(ResourceNames.ElasticsearchIndex.ContactLinkClicks)
+            .IndexMany(linkClicks), ct);
+
+        if (bulkResponse is not null && !bulkResponse.IsValidResponse)
+        {
+            _logger.LogError("Failed bulk indexing contact link clicks: {Error}", bulkResponse.DebugInformation);
+        }
+    }
+
+    private async Task UpdateOpenedInteractionsAsync(List<AnalyticsEventIngested> events, CancellationToken ct)
+    {
         var openedInteractions = events
             .Where(e => e.EventType == AnalyticsEventType.EmailOpened)
             .GroupBy(e => (e.TenantId, e.ContactId, e.CampaignId))
@@ -185,113 +225,174 @@ public sealed class BatchEngagementProjectionConsumer(
             })
             .ToList();
 
-        if (openedInteractions.Count > 0)
+        if (openedInteractions.Count == 0)
         {
-            await Parallel.ForEachAsync(
-                openedInteractions,
-                new ParallelOptions { MaxDegreeOfParallelism = 16, CancellationToken = ct },
-                async (item, token) =>
-                {
-                    var docId = $"{item.TenantId:N}:{item.ContactId:N}:{item.CampaignId:N}";
-                    var updateResponse = await _esClient.UpdateAsync<object, object>(
-                        ResourceNames.ElasticsearchIndex.ContactCampaignInteractions,
-                        docId,
-                        u => u
-                            .RetryOnConflict(3)
-                            .Script(s => s
-                                .Source("ctx._source.openCount += params.addedOpens; ctx._source.lastOpenedAt = params.lastOpenedAt;")
-                                .Params(p => p
-                                    .Add("addedOpens", item.AddedOpens)
-                                    .Add("lastOpenedAt", item.MaxOpenedAt))
-                            )
-                            .Upsert(new
-                            {
-                                tenantId = item.TenantId,
-                                contactId = item.ContactId,
-                                campaignId = item.CampaignId,
-                                openCount = item.AddedOpens,
-                                lastOpenedAt = item.MaxOpenedAt
-                            }),
-                        token);
-
-                    if (updateResponse is not null && !updateResponse.IsValidResponse)
-                    {
-                        _logger.LogError("Failed updating contact interaction {DocId}: {Error}", docId, updateResponse.DebugInformation);
-                    }
-                });
+            return;
         }
 
-        // 3. Campaign Engagement Lists (CampaignEngagements)
-        var campaignIds = events.Select(e => e.CampaignId).Distinct();
+        await Parallel.ForEachAsync(
+            openedInteractions,
+            new ParallelOptions { MaxDegreeOfParallelism = 16, CancellationToken = ct },
+            async (item, token) =>
+            {
+                var docId = $"{item.TenantId:N}:{item.ContactId:N}:{item.CampaignId:N}";
+                var updateResponse = await _esClient.UpdateAsync<object, object>(
+                    ResourceNames.ElasticsearchIndex.ContactCampaignInteractions,
+                    docId,
+                    u => u
+                        .RetryOnConflict(3)
+                        .Script(s => s
+                            .Source("ctx._source.openCount += params.addedOpens; ctx._source.lastOpenedAt = params.lastOpenedAt;")
+                            .Params(p => p
+                                .Add("addedOpens", item.AddedOpens)
+                                .Add("lastOpenedAt", item.MaxOpenedAt))
+                        )
+                        .Upsert(new
+                        {
+                            tenantId = item.TenantId,
+                            contactId = item.ContactId,
+                            campaignId = item.CampaignId,
+                            openCount = item.AddedOpens,
+                            lastOpenedAt = item.MaxOpenedAt
+                        }),
+                    token);
 
-        var campaignTasks = campaignIds.Select(async campaignId =>
+                if (updateResponse is not null && !updateResponse.IsValidResponse)
+                {
+                    _logger.LogError("Failed updating contact interaction {DocId}: {Error}", docId, updateResponse.DebugInformation);
+                }
+            });
+    }
+
+    private Task UpdateCampaignEngagementsAsync(
+        List<AnalyticsEventIngested> events,
+        List<EmailSentEvent> sentEvents,
+        List<EmailFailedEvent> failedEvents,
+        CancellationToken ct)
+    {
+        var campaignIds = events.Select(e => e.CampaignId)
+            .Concat(sentEvents.Select(e => e.CampaignId))
+            .Concat(failedEvents.Select(e => e.CampaignId))
+            .Distinct();
+
+        var campaignTasks = campaignIds.Select(campaignId =>
         {
+            var newSent = sentEvents
+                .Where(e => e.CampaignId == campaignId)
+                .Select(e => e.ContactId.ToString("D"))
+                .Distinct()
+                .ToList();
+
+            var newFailed = failedEvents
+                .Where(e => e.CampaignId == campaignId)
+                .Select(e => e.ContactId.ToString("D"))
+                .Distinct()
+                .ToList();
+
             var newOpeners = events
                 .Where(e => e.CampaignId == campaignId && e.EventType == AnalyticsEventType.EmailOpened)
-                .Select(e => e.ContactId.ToString("N"))
+                .Select(e => e.ContactId.ToString("D"))
                 .Distinct()
                 .ToList();
 
             var newClickers = events
                 .Where(e => e.CampaignId == campaignId && e.EventType == AnalyticsEventType.LinkClicked)
-                .Select(e => e.ContactId.ToString("N"))
+                .Select(e => e.ContactId.ToString("D"))
                 .Distinct()
                 .ToList();
 
-            if (newOpeners.Count == 0 && newClickers.Count == 0)
+            if (newSent.Count == 0 && newFailed.Count == 0 && newOpeners.Count == 0 && newClickers.Count == 0)
             {
-                return;
+                return Task.CompletedTask;
             }
 
-            var docId = campaignId.ToString("N");
-            var updateResponse = await _esClient.UpdateAsync<object, object>(
-                ResourceNames.ElasticsearchIndex.CampaignEngagements,
-                docId,
-                u => u
-                    .RetryOnConflict(5)
-                    .Script(s => s
-                        .Source("""
-                            if (ctx._source.openerIds == null) {
-                                ctx._source.openerIds = new ArrayList();
-                            }
-                            if (ctx._source.clickerIds == null) {
-                                ctx._source.clickerIds = new ArrayList();
-                            }
-                            if (params.newOpeners != null && !params.newOpeners.isEmpty()) {
-                                Set openSet = new HashSet(ctx._source.openerIds);
-                                for (def id : params.newOpeners) {
-                                    if (openSet.add(id)) {
-                                        ctx._source.openerIds.add(id);
-                                    }
-                                }
-                            }
-                            if (params.newClickers != null && !params.newClickers.isEmpty()) {
-                                Set clickSet = new HashSet(ctx._source.clickerIds);
-                                for (def id : params.newClickers) {
-                                    if (clickSet.add(id)) {
-                                        ctx._source.clickerIds.add(id);
-                                    }
-                                }
-                            }
-                            """)
-                        .Params(p => p
-                            .Add("newOpeners", newOpeners)
-                            .Add("newClickers", newClickers))
-                    )
-                    .Upsert(new Dictionary<string, object>
-                    {
-                        { "openerIds", newOpeners },
-                        { "clickerIds", newClickers }
-                    }),
+            return UpdateEngagementDocumentAsync(
+                campaignId.ToString("N"),
+                newSent,
+                newFailed,
+                newOpeners,
+                newClickers,
                 ct);
-
-            if (updateResponse is not null && !updateResponse.IsValidResponse)
-            {
-                _logger.LogError("Failed updating campaign engagement {DocId}: {Error}", docId, updateResponse.DebugInformation);
-            }
         });
 
-        await Task.WhenAll(campaignTasks);
+        return Task.WhenAll(campaignTasks);
+    }
+
+    private Task UpdateLinkEngagementsAsync(List<AnalyticsEventIngested> events, CancellationToken ct)
+    {
+        var linkTasks = events
+            .Where(e => e.EventType == AnalyticsEventType.LinkClicked && e.LinkId.HasValue)
+            .GroupBy(e => (e.CampaignId, LinkId: e.LinkId!.Value))
+            .Select(group =>
+            {
+                var newClickers = group
+                    .Select(e => e.ContactId.ToString("D"))
+                    .Distinct()
+                    .ToList();
+
+                var docId = $"{group.Key.CampaignId:N}:{group.Key.LinkId:N}";
+                return UpdateEngagementDocumentAsync(docId, [], [], [], newClickers, ct);
+            });
+
+        return Task.WhenAll(linkTasks);
+    }
+
+    private async Task UpdateEngagementDocumentAsync(
+        string docId,
+        List<string> newSent,
+        List<string> newFailed,
+        List<string> newOpeners,
+        List<string> newClickers,
+        CancellationToken ct)
+    {
+        var updateResponse = await _esClient.UpdateAsync<object, object>(
+            ResourceNames.ElasticsearchIndex.CampaignEngagements,
+            docId,
+            u => u
+                .RetryOnConflict(5)
+                .Script(s => s
+                    .Source("""
+                        def updates = [
+                            'sentIds': params.newSent,
+                            'failedIds': params.newFailed,
+                            'openerIds': params.newOpeners,
+                            'clickerIds': params.newClickers
+                        ];
+                        for (entry in updates.entrySet()) {
+                            def field = entry.getKey();
+                            def additions = entry.getValue();
+                            if (ctx._source[field] == null) {
+                                ctx._source[field] = new ArrayList();
+                            }
+                            if (additions != null && !additions.isEmpty()) {
+                                Set existing = new HashSet(ctx._source[field]);
+                                for (def id : additions) {
+                                    if (existing.add(id)) {
+                                        ctx._source[field].add(id);
+                                    }
+                                }
+                            }
+                        }
+                        """)
+                    .Params(p => p
+                        .Add("newSent", newSent)
+                        .Add("newFailed", newFailed)
+                        .Add("newOpeners", newOpeners)
+                        .Add("newClickers", newClickers))
+                )
+                .Upsert(new Dictionary<string, object>
+                {
+                    { "sentIds", newSent },
+                    { "failedIds", newFailed },
+                    { "openerIds", newOpeners },
+                    { "clickerIds", newClickers }
+                }),
+            ct);
+
+        if (updateResponse is not null && !updateResponse.IsValidResponse)
+        {
+            _logger.LogError("Failed updating campaign engagement {DocId}: {Error}", docId, updateResponse.DebugInformation);
+        }
     }
 
     private void CommitBatchOffsets(IConsumer<string, string> consumer, List<ConsumeResult<string, string>> batch)

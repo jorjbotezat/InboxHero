@@ -217,6 +217,8 @@ engagementProjectionService
     .WaitFor(analyticsService)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEvents)
     .EnsureTopicExists(kafka, TopicNames.AnalyticsEventsDlq)
+    .EnsureTopicExists(kafka, TopicNames.EmailEvents)
+    .EnsureTopicExists(kafka, TopicNames.EmailEventsDlq)
     .WithEndpoint("http", e => e.Port = 5112)
     .WithEndpoint("https", e => e.Port = 5113)
     .WithIconName("ProjectionScreen", IconVariant.Filled);

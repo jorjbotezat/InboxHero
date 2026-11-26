@@ -42,9 +42,13 @@ builder.Services.AddSingleton(sp =>
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, builder =>
 {
     builder.Config.GroupId = "campaigns-events";
+    builder.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
-builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
+{
+    settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
+});
 
 builder.Services.AddKafkaEventsHandler(TopicNames.CampaignEvents);
 

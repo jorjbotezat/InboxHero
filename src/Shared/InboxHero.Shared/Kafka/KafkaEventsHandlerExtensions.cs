@@ -47,6 +47,7 @@ public static class KafkaEventsHandlerExtensions
                 GroupId = groupId,
                 AutoOffsetReset = autoOffsetReset,
                 EnableAutoCommit = false,
+                BrokerAddressFamily = BrokerAddressFamily.V4
             }).Build();
             return (IHostedService)ActivatorUtilities.CreateInstance<KafkaEventsHandler>(sp, consumer, topicName);
         }));

@@ -42,7 +42,8 @@ public sealed class BatchAnalyticsEventsConsumer(
             GroupId = _groupId,
             AutoOffsetReset = AutoOffsetReset.Earliest,
             EnableAutoCommit = false,
-            FetchMinBytes = 1
+            FetchMinBytes = 1,
+            BrokerAddressFamily = BrokerAddressFamily.V4
         }).Build();
 
         kafkaConsumer.Subscribe(_topicName);

@@ -19,6 +19,9 @@ builder.Services.AddOpenTelemetry()
 builder.Services.AddGrpcClient<ListCampaignsService.ListCampaignsServiceClient>(client =>
     client.Address = new Uri($"https://{ResourceNames.Services.CampaignService}"));
 
-builder.AddKafkaProducer<string, string>(ResourceNames.Kafka);
+builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
+{
+    settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
+});
 
 await builder.Build().RunAsync();

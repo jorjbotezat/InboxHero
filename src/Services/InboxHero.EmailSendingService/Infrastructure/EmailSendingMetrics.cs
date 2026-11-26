@@ -77,6 +77,8 @@ public sealed class EmailSendingMetrics : IDisposable
         _inFlightEmails.Add(delta);
     }
 
+    public void Dispose() => _meter.Dispose();
+
     private IEnumerable<Measurement<double>> ObserveRates()
     {
         var now = Stopwatch.GetTimestamp();
@@ -114,6 +116,4 @@ public sealed class EmailSendingMetrics : IDisposable
             new Measurement<double>(totalRate, new KeyValuePair<string, object?>("delivery.mode", "total"))
         ];
     }
-
-    public void Dispose() => _meter.Dispose();
 }

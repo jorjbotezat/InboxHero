@@ -24,10 +24,6 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
 
     public Dictionary<string, string> CustomFields { get; private set; } = new(StringComparer.Ordinal);
 
-    private Contact()
-    {
-    }
-
     public Contact(
         Guid tenantId,
         EmailAddress email,
@@ -53,6 +49,10 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
         AddDomainEvent(new ContactCreatedDomainEvent(this, searchCustomFields));
     }
 
+    private Contact()
+    {
+    }
+
     public void Update(
         string? firstName,
         string? lastName,
@@ -73,39 +73,6 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
         LastModifiedAt = DateTime.UtcNow;
 
         AddDomainEvent(new ContactUpdatedDomainEvent(this, searchCustomFields));
-    }
-
-    private static string? NormalizeOptionalText(string? value, int maxLength, string fieldName)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        var trimmed = value.Trim();
-        if (trimmed.Length > maxLength)
-        {
-            throw new BadRequestException($"{fieldName} cannot exceed {maxLength} characters.");
-        }
-
-        return trimmed;
-    }
-
-    private static (Dictionary<string, string> NormalizedFields, ContactCustomFieldsDocument? SearchFields) ResolveCustomFields(
-        IReadOnlyDictionary<string, string?>? customFields,
-        ContactSchema? schema)
-    {
-        if (schema is not null)
-        {
-            return schema.ValidateAndNormalize(customFields);
-        }
-
-        if (customFields is { Count: > 0 })
-        {
-            throw new BadRequestException("No custom fields schema is defined for this tenant.");
-        }
-
-        return (new Dictionary<string, string>(StringComparer.Ordinal), null);
     }
 
     public static Contact FromSearchDocument(ContactSearchDocument doc)
@@ -160,5 +127,38 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
             CreatedAt = doc.CreatedAt,
             LastModifiedAt = doc.LastModifiedAt
         };
+    }
+
+    private static string? NormalizeOptionalText(string? value, int maxLength, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.Length > maxLength)
+        {
+            throw new BadRequestException($"{fieldName} cannot exceed {maxLength} characters.");
+        }
+
+        return trimmed;
+    }
+
+    private static (Dictionary<string, string> NormalizedFields, ContactCustomFieldsDocument? SearchFields) ResolveCustomFields(
+        IReadOnlyDictionary<string, string?>? customFields,
+        ContactSchema? schema)
+    {
+        if (schema is not null)
+        {
+            return schema.ValidateAndNormalize(customFields);
+        }
+
+        if (customFields is { Count: > 0 })
+        {
+            throw new BadRequestException("No custom fields schema is defined for this tenant.");
+        }
+
+        return (new Dictionary<string, string>(StringComparer.Ordinal), null);
     }
 }

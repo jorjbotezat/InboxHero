@@ -21,10 +21,7 @@ public sealed class SegmentSeedGrpcService(
         SeedSegmentsRequest request,
         ServerCallContext context)
     {
-        if (environment is not null && !environment.IsDevelopment())
-        {
-            throw new RpcException(new Status(StatusCode.PermissionDenied, "Seed gRPC endpoints are only available in the Development environment."));
-        }
+        EnsureDevelopmentEnvironment();
 
         if (!Guid.TryParse(request.TenantId, out var tenantId) || tenantId == Guid.Empty)
         {
@@ -40,82 +37,7 @@ public sealed class SegmentSeedGrpcService(
                 .Select(s => s.Name)
                 .ToListAsync(context.CancellationToken);
 
-            var segmentsToCreate = new List<Segment>();
-
-            // Segment 1: Enterprise VIP Customers
-            const string seg1Name = "Enterprise VIP Customers";
-            if (!existingSegmentNames.Contains(seg1Name, StringComparer.OrdinalIgnoreCase))
-            {
-                var criteria1 = new Criteria(
-                    segmentOperation: SegmentOperation.And,
-                    subCriteria:
-                    [
-                        new Criteria(
-                            field: "customFields.string.subscription_tier",
-                            value: "Enterprise",
-                            operation: CriteriaOperation.Equals),
-                        new Criteria(
-                            field: "customFields.boolean.is_vip",
-                            value: "true",
-                            operation: CriteriaOperation.Equals)
-                    ]);
-
-                var seg1 = new Segment(tenantId, seg1Name, criteria1);
-                var count1 = await searchService.GetContactCountAsync(seg1, context.CancellationToken);
-                seg1.SetContactCount(count1);
-                seg1.ClearDomainEvents();
-                segmentsToCreate.Add(seg1);
-            }
-
-            // Segment 2: High Lifetime Value Contacts
-            const string seg2Name = "High Lifetime Value Contacts";
-            if (!existingSegmentNames.Contains(seg2Name, StringComparer.OrdinalIgnoreCase))
-            {
-                var criteria2 = new Criteria(
-                    field: "customFields.number.lifetime_value",
-                    value: "1000",
-                    operation: CriteriaOperation.GreaterThan);
-
-                var seg2 = new Segment(tenantId, seg2Name, criteria2);
-                var count2 = await searchService.GetContactCountAsync(seg2, context.CancellationToken);
-                seg2.SetContactCount(count2);
-                seg2.ClearDomainEvents();
-                segmentsToCreate.Add(seg2);
-            }
-
-            // Segment 3: European Pro & Enterprise Subscribers
-            const string seg3Name = "European Pro & Enterprise Subscribers";
-            if (!existingSegmentNames.Contains(seg3Name, StringComparer.OrdinalIgnoreCase))
-            {
-                var criteria3 = new Criteria(
-                    segmentOperation: SegmentOperation.And,
-                    subCriteria:
-                    [
-                        new Criteria(
-                            segmentOperation: SegmentOperation.Or,
-                            subCriteria:
-                            [
-                                new Criteria(field: "customFields.string.country", value: "Germany", operation: CriteriaOperation.Equals),
-                                new Criteria(field: "customFields.string.country", value: "France", operation: CriteriaOperation.Equals),
-                                new Criteria(field: "customFields.string.country", value: "United Kingdom", operation: CriteriaOperation.Equals),
-                                new Criteria(field: "customFields.string.country", value: "Spain", operation: CriteriaOperation.Equals),
-                                new Criteria(field: "customFields.string.country", value: "Italy", operation: CriteriaOperation.Equals)
-                            ]),
-                        new Criteria(
-                            segmentOperation: SegmentOperation.Or,
-                            subCriteria:
-                            [
-                                new Criteria(field: "customFields.string.subscription_tier", value: "Pro", operation: CriteriaOperation.Equals),
-                                new Criteria(field: "customFields.string.subscription_tier", value: "Enterprise", operation: CriteriaOperation.Equals)
-                            ])
-                    ]);
-
-                var seg3 = new Segment(tenantId, seg3Name, criteria3);
-                var count3 = await searchService.GetContactCountAsync(seg3, context.CancellationToken);
-                seg3.SetContactCount(count3);
-                seg3.ClearDomainEvents();
-                segmentsToCreate.Add(seg3);
-            }
+            var segmentsToCreate = await BuildMissingDemoSegmentsAsync(tenantId, existingSegmentNames, context.CancellationToken);
 
             if (segmentsToCreate.Count > 0)
             {
@@ -143,4 +65,84 @@ public sealed class SegmentSeedGrpcService(
             };
         }
     }
+
+    private void EnsureDevelopmentEnvironment()
+    {
+        if (environment is not null && !environment.IsDevelopment())
+        {
+            throw new RpcException(new Status(StatusCode.PermissionDenied, "Seed gRPC endpoints are only available in the Development environment."));
+        }
+    }
+
+    private async Task<List<Segment>> BuildMissingDemoSegmentsAsync(
+        Guid tenantId,
+        List<string> existingSegmentNames,
+        CancellationToken cancellationToken)
+    {
+        var definitions = new (string Name, Func<Criteria> BuildCriteria)[]
+        {
+            ("Enterprise VIP Customers", BuildEnterpriseVipCriteria),
+            ("High Lifetime Value Contacts", () => new Criteria(
+                field: "customFields.number.lifetime_value",
+                value: "1000",
+                operation: CriteriaOperation.GreaterThan)),
+            ("European Pro & Enterprise Subscribers", BuildEuropeanProEnterpriseCriteria)
+        };
+
+        var segmentsToCreate = new List<Segment>();
+        foreach (var (name, buildCriteria) in definitions)
+        {
+            if (existingSegmentNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var segment = new Segment(tenantId, name, buildCriteria());
+            var count = await searchService.GetContactCountAsync(segment, cancellationToken);
+            segment.SetContactCount(count);
+            segment.ClearDomainEvents();
+            segmentsToCreate.Add(segment);
+        }
+
+        return segmentsToCreate;
+    }
+
+    private static Criteria BuildEnterpriseVipCriteria() =>
+        new(
+            segmentOperation: SegmentOperation.And,
+            subCriteria:
+            [
+                new Criteria(
+                    field: "customFields.string.subscription_tier",
+                    value: "Enterprise",
+                    operation: CriteriaOperation.Equals),
+                new Criteria(
+                    field: "customFields.boolean.is_vip",
+                    value: "true",
+                    operation: CriteriaOperation.Equals)
+            ]);
+
+    private static Criteria BuildEuropeanProEnterpriseCriteria() =>
+        new(
+            segmentOperation: SegmentOperation.And,
+            subCriteria:
+            [
+                new Criteria(
+                    segmentOperation: SegmentOperation.Or,
+                    subCriteria:
+                    [
+                        new Criteria(field: "customFields.string.country", value: "Germany", operation: CriteriaOperation.Equals),
+                        new Criteria(field: "customFields.string.country", value: "France", operation: CriteriaOperation.Equals),
+                        new Criteria(field: "customFields.string.country", value: "United Kingdom", operation: CriteriaOperation.Equals),
+                        new Criteria(field: "customFields.string.country", value: "Spain", operation: CriteriaOperation.Equals),
+                        new Criteria(field: "customFields.string.country", value: "Italy", operation: CriteriaOperation.Equals)
+                    ]),
+                new Criteria(
+                    segmentOperation: SegmentOperation.Or,
+                    subCriteria:
+                    [
+                        new Criteria(field: "customFields.string.subscription_tier", value: "Pro", operation: CriteriaOperation.Equals),
+                        new Criteria(field: "customFields.string.subscription_tier", value: "Enterprise", operation: CriteriaOperation.Equals)
+                    ])
+            ]);
 }

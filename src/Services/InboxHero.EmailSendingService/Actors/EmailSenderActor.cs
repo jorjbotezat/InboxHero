@@ -237,59 +237,12 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
 
         try
         {
-            var html = _templateReplacer.Render(msg.ParsedTemplate, msg.Contact, msg.CampaignId, msg.Links);
-
-            var commandRejection = await _breaker.WithCircuitBreaker(
-                _cts.Token,
-                async (actorToken, breakerToken) =>
-                {
-                    try
-                    {
-                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(actorToken, breakerToken);
-                        await _smtp!.SendAsync(BuildMimeMessage(msg, html), linked.Token);
-                        return (SmtpCommandException?)null;
-                    }
-                    catch (SmtpCommandException ex) when (ex.StatusCode != SmtpStatusCode.ServiceNotAvailable)
-                    {
-                        // Recipient or message rejections prove the SMTP server itself is responsive;
-                        // do not trip the shared server-health circuit breaker.
-                        return ex;
-                    }
-                });
-
-            if (commandRejection is not null)
-            {
-                throw commandRejection;
-            }
+            await SendViaCircuitBreakerAsync(msg);
 
             var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             _metrics.RecordSent(mode, elapsedMs);
 
-            // Best-effort event publish — a Kafka outage must not mark the email as failed
-            // since the SMTP send already succeeded.
-            try
-            {
-                await _eventPublisher.PublishEmailSentAsync(
-                    new EmailSentEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, DateTime.UtcNow),
-                    ct);
-            }
-            catch (Exception kafkaEx)
-            {
-                _log.Warning(kafkaEx, "Failed to publish EmailSentEvent for contact {ContactId}", msg.Contact.Id);
-            }
-
-            if (_engagementSimulator is not null)
-            {
-                try
-                {
-                    await _engagementSimulator.SimulateEngagementAsync(msg, ct);
-                }
-                catch (Exception engagementEx)
-                {
-                    _log.Warning(engagementEx, "Failed to simulate engagement for contact {ContactId}", msg.Contact.Id);
-                }
-            }
-
+            await PublishSentAndSimulateAsync(msg, ct);
             _log.Debug("Email sent. ContactId={ContactId} CampaignId={CampaignId}", msg.Contact.Id, msg.CampaignId);
 
             return new EmailSendResult(msg.CampaignId, msg.TenantId, msg.Contact.Id, Success: true);
@@ -301,46 +254,98 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
                 return null;
             }
 
-            var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            _metrics.RecordFailed(mode, elapsedMs);
-
-            const string cancelReason = "Operation cancelled";
             _log.Warning("OperationCanceledException from external source. ContactId={ContactId} CampaignId={CampaignId}",
                 msg.Contact.Id, msg.CampaignId);
-
-            await PublishFailedBestEffortAsync(msg, cancelReason);
-            return new EmailSendResult(msg.CampaignId, msg.TenantId, msg.Contact.Id, Success: false, cancelReason);
+            return await HandleSendFailureAsync(msg, start, mode, "Operation cancelled");
         }
-        catch (Exception ex) when (ex is SmtpCommandException
-                                       or SmtpProtocolException
-                                       or MailKit.ServiceNotConnectedException
-                                       or SslHandshakeException
-                                       or SocketException
-                                       or OpenCircuitException)
+        catch (Exception ex) when (IsExpectedSmtpFailure(ex))
         {
-            var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            _metrics.RecordFailed(mode, elapsedMs);
-
             var reason = SanitiseSmtpReason(ex.Message);
             _log.Warning("SMTP failure. ContactId={ContactId} CampaignId={CampaignId}: {Reason}",
                 msg.Contact.Id, msg.CampaignId, reason);
-
-            await PublishFailedBestEffortAsync(msg, reason);
-            return new EmailSendResult(msg.CampaignId, msg.TenantId, msg.Contact.Id, Success: false, reason);
+            return await HandleSendFailureAsync(msg, start, mode, reason);
         }
         catch (Exception ex)
         {
-            var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            _metrics.RecordFailed(mode, elapsedMs);
-
-            var reason = SanitiseSmtpReason(ex.Message);
+            var reason = $"Unexpected: {SanitiseSmtpReason(ex.Message)}";
             _log.Error(ex, "Unexpected failure. ContactId={ContactId} CampaignId={CampaignId}", msg.Contact.Id, msg.CampaignId);
-
-            await PublishFailedBestEffortAsync(msg, $"Unexpected: {reason}");
-            return new EmailSendResult(msg.CampaignId, msg.TenantId, msg.Contact.Id,
-                Success: false, $"Unexpected: {reason}");
+            return await HandleSendFailureAsync(msg, start, mode, reason);
         }
     }
+
+    private async Task SendViaCircuitBreakerAsync(SendEmail msg)
+    {
+        var html = _templateReplacer.Render(msg.ParsedTemplate, msg.Contact, msg.CampaignId, msg.Links);
+
+        var commandRejection = await _breaker.WithCircuitBreaker(
+            _cts.Token,
+            async (actorToken, breakerToken) =>
+            {
+                try
+                {
+                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(actorToken, breakerToken);
+                    await _smtp!.SendAsync(BuildMimeMessage(msg, html), linked.Token);
+                    return (SmtpCommandException?)null;
+                }
+                catch (SmtpCommandException ex) when (ex.StatusCode != SmtpStatusCode.ServiceNotAvailable)
+                {
+                    // Recipient or message rejections prove the SMTP server itself is responsive;
+                    // do not trip the shared server-health circuit breaker.
+                    return ex;
+                }
+            });
+
+        if (commandRejection is not null)
+        {
+            throw commandRejection;
+        }
+    }
+
+    private async Task PublishSentAndSimulateAsync(SendEmail msg, CancellationToken ct)
+    {
+        // Best-effort event publish — a Kafka outage must not mark the email as failed
+        // since the SMTP send already succeeded.
+        try
+        {
+            await _eventPublisher.PublishEmailSentAsync(
+                new EmailSentEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, DateTime.UtcNow),
+                ct);
+        }
+        catch (Exception kafkaEx)
+        {
+            _log.Warning(kafkaEx, "Failed to publish EmailSentEvent for contact {ContactId}", msg.Contact.Id);
+        }
+
+        if (_engagementSimulator is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _engagementSimulator.SimulateEngagementAsync(msg, ct);
+        }
+        catch (Exception engagementEx)
+        {
+            _log.Warning(engagementEx, "Failed to simulate engagement for contact {ContactId}", msg.Contact.Id);
+        }
+    }
+
+    private async Task<EmailSendResult> HandleSendFailureAsync(SendEmail msg, long start, string mode, string reason)
+    {
+        var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        _metrics.RecordFailed(mode, elapsedMs);
+        await PublishFailedBestEffortAsync(msg, reason);
+        return new EmailSendResult(msg.CampaignId, msg.TenantId, msg.Contact.Id, Success: false, reason);
+    }
+
+    private static bool IsExpectedSmtpFailure(Exception ex) =>
+        ex is SmtpCommandException
+            or SmtpProtocolException
+            or MailKit.ServiceNotConnectedException
+            or SslHandshakeException
+            or SocketException
+            or OpenCircuitException;
 
     private async Task PublishFailedBestEffortAsync(SendEmail msg, string reason)
     {

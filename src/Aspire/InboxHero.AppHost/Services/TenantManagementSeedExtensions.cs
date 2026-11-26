@@ -17,104 +17,7 @@ public static class TenantManagementSeedExtensions
         tenantResource.WithCommand(
             name: "seed-demo-tenant-flow",
             displayName: "Seed Demo Tenant (Interactive)",
-            executeCommand: async context =>
-            {
-                var logger = context.Services.GetRequiredService<ILoggerFactory>().CreateLogger("TenantManagementSeeder");
-                var interactionService = context.Services.GetService<IInteractionService>();
-
-                // Resolve typed gRPC clients via HttpClientFactory (configured in AddSeedGrpcClients)
-                var tenantClient = context.Services.GetRequiredService<TenantSeedGrpc.TenantSeedGrpcClient>();
-                var contactClient = context.Services.GetRequiredService<ContactSeedGrpc.ContactSeedGrpcClient>();
-                var segmentClient = context.Services.GetRequiredService<SegmentSeedGrpc.SegmentSeedGrpcClient>();
-
-                try
-                {
-                    logger.LogInformation("Starting Multi-Step Demo Tenant Seed Flow...");
-
-                    // Step 1: Prompt user for Tenant Name and Contact Count in one dialog
-                    var promptResult = await SeedInteractionHelpers.PromptTenantNameAndContactCountAsync(
-                        interactionService, SeedDataGenerator.DefaultSeedContactCount, context.CancellationToken);
-
-                    if (promptResult is null)
-                    {
-                        logger.LogInformation("Seed flow was canceled by user during tenant prompt.");
-                        return CommandResults.Success();
-                    }
-
-                    var (tenantName, contactCount) = promptResult.Value;
-
-                    // Step 2: Create Demo Tenant via gRPC
-                    logger.LogInformation("Creating Demo Tenant '{TenantName}' via gRPC...", tenantName);
-                    var createTenantResponse = await tenantClient.CreateDemoTenantAsync(
-                        new CreateDemoTenantRequest
-                        {
-                            TenantName = tenantName,
-                            OwnerEmail = "owner@inboxhero.local"
-                        },
-                        cancellationToken: context.CancellationToken);
-
-                    if (!createTenantResponse.Success)
-                    {
-                        var errMsg = $"Failed to create demo tenant: {createTenantResponse.Message}";
-                        logger.LogError(errMsg);
-                        return CommandResults.Failure(errMsg);
-                    }
-
-                    var tenantId = createTenantResponse.TenantId;
-                    logger.LogInformation("Demo Tenant created with TenantId: {TenantId}", tenantId);
-
-                    // Step 3: Seed Custom Fields in ContactManagementApi
-                    logger.LogInformation("Seeding Custom Fields for Tenant {TenantId} via gRPC...", tenantId);
-                    var fieldsResponse = await contactClient.SeedCustomFieldsAsync(
-                        new SeedCustomFieldsRequest { TenantId = tenantId },
-                        cancellationToken: context.CancellationToken);
-
-                    if (!fieldsResponse.Success)
-                    {
-                        var errMsg = $"Failed to seed custom fields: {fieldsResponse.Message}";
-                        logger.LogError(errMsg);
-                        return CommandResults.Failure(errMsg);
-                    }
-
-                    // Step 4: Generate and Seed Contacts in chunks via Bogus
-                    logger.LogInformation("Generating and seeding {Count} contacts in chunks with Bogus...", contactCount);
-                    var (seedSuccess, contactsCreated, seedMessage) = await SeedInteractionHelpers.SeedContactsInChunksAsync(
-                        contactClient, tenantId, contactCount, logger, context.CancellationToken);
-
-                    if (!seedSuccess)
-                    {
-                        var errMsg = $"Failed to seed contacts: {seedMessage}";
-                        logger.LogError(errMsg);
-                        return CommandResults.Failure(errMsg);
-                    }
-
-                    // Step 5: Seed Segments in SegmentationService
-                    logger.LogInformation("Seeding Segments for Tenant {TenantId} via gRPC...", tenantId);
-                    var segmentsResponse = await segmentClient.SeedSegmentsAsync(
-                        new SeedSegmentsRequest { TenantId = tenantId },
-                        cancellationToken: context.CancellationToken);
-
-                    if (!segmentsResponse.Success)
-                    {
-                        var errMsg = $"Failed to seed segments: {segmentsResponse.Message}";
-                        logger.LogError(errMsg);
-                        return CommandResults.Failure(errMsg);
-                    }
-
-                    var summaryMessage = $"Successfully seeded tenant {tenantId} with {fieldsResponse.FieldsCreated} custom fields, {contactsCreated} contacts, and {segmentsResponse.SegmentsCreated} segments!";
-                    logger.LogInformation(summaryMessage);
-
-                    await SeedInteractionHelpers.NotifyCompletionAsync(
-                        interactionService, "Demo Tenant Seeding Complete", summaryMessage, context.CancellationToken);
-
-                    return CommandResults.Success();
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Unexpected error during demo tenant seeding flow.");
-                    return CommandResults.Failure($"Unexpected error: {ex.Message}");
-                }
-            },
+            executeCommand: ExecuteSeedDemoTenantAsync,
             commandOptions: new CommandOptions
             {
                 IconName = "DatabaseArrowUp",
@@ -124,5 +27,126 @@ public static class TenantManagementSeedExtensions
             });
 
         return tenantResource;
+    }
+
+    private static async Task<ExecuteCommandResult> ExecuteSeedDemoTenantAsync(ExecuteCommandContext context)
+    {
+        var logger = context.Services.GetRequiredService<ILoggerFactory>().CreateLogger("TenantManagementSeeder");
+        var interactionService = context.Services.GetService<IInteractionService>();
+        var tenantClient = context.Services.GetRequiredService<TenantSeedGrpc.TenantSeedGrpcClient>();
+        var contactClient = context.Services.GetRequiredService<ContactSeedGrpc.ContactSeedGrpcClient>();
+        var segmentClient = context.Services.GetRequiredService<SegmentSeedGrpc.SegmentSeedGrpcClient>();
+
+        try
+        {
+            return await SeedDemoTenantFlowAsync(
+                interactionService, tenantClient, contactClient, segmentClient, logger, context.CancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unexpected error during demo tenant seeding flow.");
+            return CommandResults.Failure($"Unexpected error: {ex.Message}");
+        }
+    }
+
+    private static async Task<ExecuteCommandResult> SeedDemoTenantFlowAsync(
+        IInteractionService? interactionService,
+        TenantSeedGrpc.TenantSeedGrpcClient tenantClient,
+        ContactSeedGrpc.ContactSeedGrpcClient contactClient,
+        SegmentSeedGrpc.SegmentSeedGrpcClient segmentClient,
+        ILogger logger,
+        CancellationToken ct)
+    {
+        logger.LogInformation("Starting Multi-Step Demo Tenant Seed Flow...");
+
+        var promptResult = await SeedInteractionHelpers.PromptTenantNameAndContactCountAsync(
+            interactionService, SeedDataGenerator.DefaultSeedContactCount, ct);
+        if (promptResult is null)
+        {
+            logger.LogInformation("Seed flow was canceled by user during tenant prompt.");
+            return CommandResults.Success();
+        }
+
+        var (tenantName, contactCount) = promptResult.Value;
+
+        var (tenantSuccess, tenantId, tenantError) = await CreateDemoTenantStepAsync(tenantClient, tenantName, logger, ct);
+        if (!tenantSuccess)
+        {
+            return CommandResults.Failure(tenantError!);
+        }
+
+        var (fieldsSuccess, fieldsCreated, fieldsError) = await SeedInteractionHelpers.SeedCustomFieldsAsync(
+            contactClient, tenantId!, logger, ct);
+        if (!fieldsSuccess)
+        {
+            return CommandResults.Failure(fieldsError!);
+        }
+
+        logger.LogInformation("Generating and seeding {Count} contacts in chunks with Bogus...", contactCount);
+        var (seedSuccess, contactsCreated, seedMessage) = await SeedInteractionHelpers.SeedContactsInChunksAsync(
+            contactClient, tenantId!, contactCount, logger, ct);
+        if (!seedSuccess)
+        {
+            var errMsg = $"Failed to seed contacts: {seedMessage}";
+            logger.LogError(errMsg);
+            return CommandResults.Failure(errMsg);
+        }
+
+        var (segmentsSuccess, segmentsCreated, segmentsError) = await SeedSegmentsStepAsync(segmentClient, tenantId!, logger, ct);
+        if (!segmentsSuccess)
+        {
+            return CommandResults.Failure(segmentsError!);
+        }
+
+        var summaryMessage = $"Successfully seeded tenant {tenantId} with {fieldsCreated} custom fields, {contactsCreated} contacts, and {segmentsCreated} segments!";
+        logger.LogInformation(summaryMessage);
+
+        await SeedInteractionHelpers.NotifyCompletionAsync(
+            interactionService, "Demo Tenant Seeding Complete", summaryMessage, ct);
+
+        return CommandResults.Success();
+    }
+
+    private static async Task<(bool Success, string? TenantId, string? ErrorMessage)> CreateDemoTenantStepAsync(
+        TenantSeedGrpc.TenantSeedGrpcClient tenantClient,
+        string tenantName,
+        ILogger logger,
+        CancellationToken ct)
+    {
+        logger.LogInformation("Creating Demo Tenant '{TenantName}' via gRPC...", tenantName);
+        var response = await tenantClient.CreateDemoTenantAsync(
+            new CreateDemoTenantRequest { TenantName = tenantName, OwnerEmail = "owner@inboxhero.local" },
+            cancellationToken: ct);
+
+        if (!response.Success)
+        {
+            var errMsg = $"Failed to create demo tenant: {response.Message}";
+            logger.LogError(errMsg);
+            return (false, null, errMsg);
+        }
+
+        logger.LogInformation("Demo Tenant created with TenantId: {TenantId}", response.TenantId);
+        return (true, response.TenantId, null);
+    }
+
+    private static async Task<(bool Success, int SegmentsCreated, string? ErrorMessage)> SeedSegmentsStepAsync(
+        SegmentSeedGrpc.SegmentSeedGrpcClient segmentClient,
+        string tenantId,
+        ILogger logger,
+        CancellationToken ct)
+    {
+        logger.LogInformation("Seeding Segments for Tenant {TenantId} via gRPC...", tenantId);
+        var response = await segmentClient.SeedSegmentsAsync(
+            new SeedSegmentsRequest { TenantId = tenantId },
+            cancellationToken: ct);
+
+        if (!response.Success)
+        {
+            var errMsg = $"Failed to seed segments: {response.Message}";
+            logger.LogError(errMsg);
+            return (false, 0, errMsg);
+        }
+
+        return (true, response.SegmentsCreated, null);
     }
 }

@@ -18,10 +18,4 @@ public sealed class KeycloakAdminOptions
 
     [Required]
     public CredentialsOptions Credentials { get; init; } = new();
-
-    public sealed class CredentialsOptions
-    {
-        [Required]
-        public string Secret { get; init; } = string.Empty;
-    }
 }

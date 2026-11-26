@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
 
 public sealed record GetContactCampaignsQuery(
@@ -42,87 +44,73 @@ public sealed class GetContactCampaignsQueryHandler(
             .GroupBy(e => e.CampaignId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        List<ContactCampaignEngagementResponse> results = [with(capacity: campaignIds.Count)];
+        return campaignIds
+            .Select(id => BuildCampaignEngagement(id, recipientCreatedByCampaign, eventsByCampaign))
+            .OrderByDescending(r => r.CampaignCreatedAt)
+            .ToList();
+    }
 
-        foreach (var campaignId in campaignIds)
+    private static ContactCampaignEngagementResponse BuildCampaignEngagement(
+        Guid campaignId,
+        Dictionary<Guid, DateTimeOffset> recipientCreatedByCampaign,
+        Dictionary<Guid, List<AnalyticsEvent>> eventsByCampaign)
+    {
+        var events = eventsByCampaign.GetValueOrDefault(campaignId) ?? [];
+        var summary = ContactEngagementAggregator.Summarize(CollectionsMarshal.AsSpan(events));
+
+        recipientCreatedByCampaign.TryGetValue(campaignId, out var recipientCreatedAt);
+        var campaignDate = summary.SentAt
+            ?? (recipientCreatedAt != default ? recipientCreatedAt : DateTimeOffset.UtcNow);
+
+        var openTimestamps = summary.OpenEvents
+            .Select(e => e.Timestamp)
+            .ToList();
+
+        return new ContactCampaignEngagementResponse(
+            CampaignId: campaignId,
+            DeliveryStatus: summary.DeliveryStatus,
+            SentAt: summary.SentAt,
+            CampaignCreatedAt: campaignDate,
+            HasOpened: summary.OpenEvents.Count > 0,
+            OpenCount: summary.OpenEvents.Count,
+            FirstOpenedAt: summary.FirstOpenedAt,
+            LastOpenedAt: summary.LastOpenedAt,
+            OpenTimestamps: openTimestamps,
+            HasClicked: summary.ClickEvents.Count > 0,
+            TotalClicks: summary.ClickEvents.Count,
+            LastClickedAt: summary.LastClickedAt,
+            ClickedLinks: BuildClickedLinks(CollectionsMarshal.AsSpan(summary.ClickEvents)));
+    }
+
+    private static List<ContactCampaignLinkClickResponse> BuildClickedLinks(
+        ReadOnlySpan<AnalyticsEvent> clickEvents)
+    {
+        var byUrl = new Dictionary<string, List<AnalyticsEvent>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var click in clickEvents)
         {
-            eventsByCampaign.TryGetValue(campaignId, out var events);
-            events ??= [];
-
-            var sentEvent = events
-                .Where(e => e.EventType == AnalyticsEventType.EmailSent)
-                .OrderByDescending(e => e.Timestamp)
-                .FirstOrDefault();
-
-            var failedEvent = events
-                .Where(e => e.EventType == AnalyticsEventType.EmailFailed)
-                .OrderByDescending(e => e.Timestamp)
-                .FirstOrDefault();
-
-            var openEvents = events
-                .Where(e => e.EventType == AnalyticsEventType.EmailOpened)
-                .OrderBy(e => e.Timestamp)
-                .ToList();
-
-            var clickEvents = events
-                .Where(e => e.EventType == AnalyticsEventType.LinkClicked)
-                .OrderBy(e => e.Timestamp)
-                .ToList();
-
-            var deliveryStatus = "Pending";
-            if (sentEvent is not null)
+            if (string.IsNullOrWhiteSpace(click.Url))
             {
-                deliveryStatus = "Sent";
-            }
-            else if (failedEvent is not null)
-            {
-                deliveryStatus = "Failed";
+                continue;
             }
 
-            recipientCreatedByCampaign.TryGetValue(campaignId, out var recipientCreatedAt);
-            var campaignDate = sentEvent?.Timestamp
-                ?? failedEvent?.Timestamp
-                ?? (recipientCreatedAt != default ? recipientCreatedAt : DateTimeOffset.UtcNow);
+            if (!byUrl.TryGetValue(click.Url, out var group))
+            {
+                group = [];
+                byUrl[click.Url] = group;
+            }
 
-            var openTimestamps = openEvents
-                .Select(e => e.Timestamp)
-                .ToList();
-
-            var clickedLinks = clickEvents
-                .GroupBy(e => e.Url ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-                .Where(g => !string.IsNullOrWhiteSpace(g.Key))
-                .Select(g =>
-                {
-                    var ordered = g.OrderBy(x => x.Timestamp).ToList();
-                    return new ContactCampaignLinkClickResponse(
-                        LinkId: ordered[0].LinkId,
-                        Url: g.Key,
-                        ClickCount: ordered.Count,
-                        FirstClickedAt: ordered[0].Timestamp,
-                        LastClickedAt: ordered[^1].Timestamp,
-                        ClickTimestamps: ordered.Select(x => x.Timestamp).ToList());
-                })
-                .OrderByDescending(l => l.LastClickedAt)
-                .ToList();
-
-            results.Add(new ContactCampaignEngagementResponse(
-                CampaignId: campaignId,
-                DeliveryStatus: deliveryStatus,
-                SentAt: sentEvent?.Timestamp ?? failedEvent?.Timestamp,
-                CampaignCreatedAt: campaignDate,
-                HasOpened: openEvents.Count > 0,
-                OpenCount: openEvents.Count,
-                FirstOpenedAt: openEvents.Count > 0 ? openEvents[0].Timestamp : null,
-                LastOpenedAt: openEvents.Count > 0 ? openEvents[^1].Timestamp : null,
-                OpenTimestamps: openTimestamps,
-                HasClicked: clickEvents.Count > 0,
-                TotalClicks: clickEvents.Count,
-                LastClickedAt: clickEvents.Count > 0 ? clickEvents[^1].Timestamp : null,
-                ClickedLinks: clickedLinks));
+            group.Add(click);
         }
 
-        return results
-            .OrderByDescending(r => r.CampaignCreatedAt)
+        return byUrl
+            .Select(kvp => new ContactCampaignLinkClickResponse(
+                LinkId: kvp.Value[0].LinkId,
+                Url: kvp.Key,
+                ClickCount: kvp.Value.Count,
+                FirstClickedAt: kvp.Value[0].Timestamp,
+                LastClickedAt: kvp.Value[^1].Timestamp,
+                ClickTimestamps: kvp.Value.Select(x => x.Timestamp).ToList()))
+            .OrderByDescending(l => l.LastClickedAt)
             .ToList();
     }
 }

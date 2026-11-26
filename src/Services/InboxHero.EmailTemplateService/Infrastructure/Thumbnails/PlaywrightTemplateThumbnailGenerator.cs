@@ -15,42 +15,6 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
     private static readonly SemaphoreSlim InstallLock = new(1, 1);
     private static bool _playwrightInstalled;
 
-    private static async Task EnsurePlaywrightInstalledAsync(ILogger logger)
-    {
-        if (_playwrightInstalled)
-        {
-            return;
-        }
-
-        await InstallLock.WaitAsync();
-        try
-        {
-            if (_playwrightInstalled)
-            {
-                return;
-            }
-
-            try
-            {
-                var exitCode = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-                if (exitCode != 0)
-                {
-                    logger.LogWarning("Playwright browser installation exited with code {ExitCode}", exitCode);
-                }
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Failed to run Playwright chromium install step. Attempting launch anyway.");
-            }
-
-            _playwrightInstalled = true;
-        }
-        finally
-        {
-            InstallLock.Release();
-        }
-    }
-
     public async Task<string> InlineTenantImagesAsync(Guid tenantId, string htmlContent, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(htmlContent))
@@ -64,53 +28,8 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
             return htmlContent;
         }
 
-        var replacements = new Dictionary<string, string>();
-        foreach (var groups in matches.Select(match => match.Groups))
-        {
-            var rawUrl = groups["url"].Value;
-            if (replacements.ContainsKey(rawUrl))
-            {
-                continue;
-            }
-
-            if (Guid.TryParse(groups["tenantId"].Value, out var parsedTenantId) &&
-                Guid.TryParse(groups["imageId"].Value, out var parsedImageId) &&
-                parsedTenantId == tenantId)
-            {
-                try
-                {
-                    var imageStreamResult = await imageStorageService.GetImageStreamAsync(parsedTenantId, parsedImageId, ct);
-                    if (imageStreamResult is not null)
-                    {
-                        using var ms = new MemoryStream();
-                        await imageStreamResult.Stream.CopyToAsync(ms, ct);
-                        var base64 = Convert.ToBase64String(ms.ToArray());
-                        var contentType = string.IsNullOrWhiteSpace(imageStreamResult.ContentType)
-                            ? "image/png"
-                            : imageStreamResult.ContentType;
-                        var dataUri = $"data:{contentType};base64,{base64}";
-                        replacements[rawUrl] = dataUri;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, "Failed to inline image {ImageId} for tenant {TenantId}", parsedImageId, parsedTenantId);
-                }
-            }
-        }
-
-        if (replacements.Count == 0)
-        {
-            return htmlContent;
-        }
-
-        var sb = new StringBuilder(htmlContent);
-        foreach (var (rawUrl, dataUri) in replacements)
-        {
-            sb.Replace(rawUrl, dataUri);
-        }
-
-        return sb.ToString();
+        var replacements = await BuildImageReplacementsAsync(tenantId, matches, ct);
+        return replacements.Count == 0 ? htmlContent : ReplaceUrls(htmlContent, replacements);
     }
 
     public async Task<byte[]?> GenerateThumbnailAsync(Guid tenantId, string htmlContent, CancellationToken ct = default)
@@ -158,5 +77,103 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
             logger.LogError(ex, "Failed to generate thumbnail for tenant {TenantId}", tenantId);
             return null;
         }
+    }
+
+    private static async Task EnsurePlaywrightInstalledAsync(ILogger logger)
+    {
+        if (_playwrightInstalled)
+        {
+            return;
+        }
+
+        await InstallLock.WaitAsync();
+        try
+        {
+            if (_playwrightInstalled)
+            {
+                return;
+            }
+
+            try
+            {
+                var exitCode = Microsoft.Playwright.Program.Main(["install", "chromium"]);
+                if (exitCode != 0)
+                {
+                    logger.LogWarning("Playwright browser installation exited with code {ExitCode}", exitCode);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to run Playwright chromium install step. Attempting launch anyway.");
+            }
+
+            _playwrightInstalled = true;
+        }
+        finally
+        {
+            InstallLock.Release();
+        }
+    }
+
+    private async Task<Dictionary<string, string>> BuildImageReplacementsAsync(
+        Guid tenantId,
+        MatchCollection matches,
+        CancellationToken ct)
+    {
+        var replacements = new Dictionary<string, string>();
+        foreach (var groups in matches.Select(match => match.Groups))
+        {
+            var rawUrl = groups["url"].Value;
+            if (replacements.ContainsKey(rawUrl))
+            {
+                continue;
+            }
+
+            if (Guid.TryParse(groups["tenantId"].Value, out var parsedTenantId) &&
+                Guid.TryParse(groups["imageId"].Value, out var parsedImageId) &&
+                parsedTenantId == tenantId &&
+                await TryBuildImageDataUriAsync(parsedTenantId, parsedImageId, ct) is { } dataUri)
+            {
+                replacements[rawUrl] = dataUri;
+            }
+        }
+
+        return replacements;
+    }
+
+    private async Task<string?> TryBuildImageDataUriAsync(Guid tenantId, Guid imageId, CancellationToken ct)
+    {
+        try
+        {
+            var imageStreamResult = await imageStorageService.GetImageStreamAsync(tenantId, imageId, ct);
+            if (imageStreamResult is null)
+            {
+                return null;
+            }
+
+            using var ms = new MemoryStream();
+            await imageStreamResult.Stream.CopyToAsync(ms, ct);
+            var base64 = Convert.ToBase64String(ms.ToArray());
+            var contentType = string.IsNullOrWhiteSpace(imageStreamResult.ContentType)
+                ? "image/png"
+                : imageStreamResult.ContentType;
+            return $"data:{contentType};base64,{base64}";
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to inline image {ImageId} for tenant {TenantId}", imageId, tenantId);
+            return null;
+        }
+    }
+
+    private static string ReplaceUrls(string htmlContent, Dictionary<string, string> replacements)
+    {
+        var sb = new StringBuilder(htmlContent);
+        foreach (var (rawUrl, dataUri) in replacements)
+        {
+            sb.Replace(rawUrl, dataUri);
+        }
+
+        return sb.ToString();
     }
 }

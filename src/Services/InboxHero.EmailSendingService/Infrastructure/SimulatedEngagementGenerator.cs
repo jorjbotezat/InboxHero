@@ -3,11 +3,6 @@ using InboxHero.AnalyticsService.Grpc;
 
 namespace InboxHero.EmailSendingService.Infrastructure;
 
-public interface IEngagementSimulator
-{
-    Task SimulateEngagementAsync(SendEmail msg, CancellationToken ct = default);
-}
-
 public sealed class SimulatedEngagementGenerator(
     TrackingSimulation.TrackingSimulationClient trackingClient,
     TrackingUrlSigner signer,

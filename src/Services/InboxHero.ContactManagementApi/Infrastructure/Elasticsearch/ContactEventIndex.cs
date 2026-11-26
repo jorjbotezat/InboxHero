@@ -20,110 +20,59 @@ public sealed class ContactEventIndex : IEventIndexTemplate
                 Mappings = BuildTypeMapping()
             });
 
-    public static TypeMapping BuildTypeMapping()
-    {
-        var properties = new Properties
+    public static TypeMapping BuildTypeMapping() =>
+        new()
         {
+            Properties = BuildProperties(),
+            DynamicTemplates = BuildDynamicTemplates()
+        };
+
+    private static Properties BuildProperties() =>
+        new()
+        {
+            { "tenantId", new KeywordProperty() },
+            { "id", new KeywordProperty() },
+            { "email", CreateKeywordTextProperty() },
+            { "firstName", CreateKeywordTextProperty() },
+            { "lastName", CreateKeywordTextProperty() },
+            { "phoneNumber", CreateKeywordTextProperty() },
+            { "company", CreateKeywordTextProperty() },
+            { "jobTitle", CreateKeywordTextProperty() },
+            { "createdAt", new DateProperty() },
+            { "lastModifiedAt", new DateProperty() }
+        };
+
+    private static Dictionary<string, DynamicTemplate> BuildDynamicTemplates() =>
+        new()
+        {
+            ["custom_strings"] = new DynamicTemplate
             {
-                "tenantId", new KeywordProperty()
+                PathMatch = ["customFields.string.*"],
+                Mapping = CreateKeywordTextProperty()
             },
+            ["custom_numbers"] = new DynamicTemplate
             {
-                "id", new KeywordProperty()
+                PathMatch = ["customFields.number.*"],
+                Mapping = new DoubleNumberProperty()
             },
+            ["custom_dates"] = new DynamicTemplate
             {
-                "email", new TextProperty
-                {
-                    Fields = new Properties
-                    {
-                        { "keyword", new KeywordProperty() }
-                    }
-                }
+                PathMatch = ["customFields.date.*"],
+                Mapping = new DateProperty()
             },
+            ["custom_booleans"] = new DynamicTemplate
             {
-                "firstName", new TextProperty
-                {
-                    Fields = new Properties
-                    {
-                        { "keyword", new KeywordProperty() }
-                    }
-                }
-            },
-            {
-                "lastName", new TextProperty
-                {
-                    Fields = new Properties
-                    {
-                        { "keyword", new KeywordProperty() }
-                    }
-                }
-            },
-            {
-                "phoneNumber", new TextProperty
-                {
-                    Fields = new Properties
-                    {
-                        { "keyword", new KeywordProperty() }
-                    }
-                }
-            },
-            {
-                "company", new TextProperty
-                {
-                    Fields = new Properties
-                    {
-                        { "keyword", new KeywordProperty() }
-                    }
-                }
-            },
-            {
-                "jobTitle", new TextProperty
-                {
-                    Fields = new Properties
-                    {
-                        { "keyword", new KeywordProperty() }
-                    }
-                }
-            },
-            {
-                "createdAt", new DateProperty()
-            },
-            {
-                "lastModifiedAt", new DateProperty()
+                PathMatch = ["customFields.boolean.*"],
+                Mapping = new BooleanProperty()
             }
         };
 
-        return new TypeMapping
+    private static TextProperty CreateKeywordTextProperty() =>
+        new()
         {
-            Properties = properties,
-            DynamicTemplates = new Dictionary<string, DynamicTemplate>
+            Fields = new Properties
             {
-                ["custom_strings"] = new DynamicTemplate
-                {
-                    PathMatch = ["customFields.string.*"],
-                    Mapping = new TextProperty
-                    {
-                        Fields = new Properties
-                        {
-                            { "keyword", new KeywordProperty() }
-                        }
-                    }
-                },
-                ["custom_numbers"] = new DynamicTemplate
-                {
-                    PathMatch = ["customFields.number.*"],
-                    Mapping = new DoubleNumberProperty()
-                },
-                ["custom_dates"] = new DynamicTemplate
-                {
-                    PathMatch = ["customFields.date.*"],
-                    Mapping = new DateProperty()
-                },
-                ["custom_booleans"] = new DynamicTemplate
-                {
-                    PathMatch = ["customFields.boolean.*"],
-                    Mapping = new BooleanProperty()
-                }
+                { "keyword", new KeywordProperty() }
             }
         };
-    }
 }

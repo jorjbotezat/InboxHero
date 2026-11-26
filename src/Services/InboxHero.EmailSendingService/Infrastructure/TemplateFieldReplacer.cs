@@ -57,10 +57,6 @@ public sealed partial class TemplateFieldReplacer(IConfiguration configuration, 
         return template;
     }
 
-    // Matches HTML inline event-handler attributes: whitespace + "on" + letters + "=" (e.g. onclick=, onload=)
-    [GeneratedRegex(@"\bon[a-z]+\s*=", RegexOptions.IgnoreCase)]
-    private static partial Regex InlineEventHandlerPattern();
-
     /// <summary>
     /// Renders the pre-parsed template for a single contact.
     /// Creates a new <see cref="TemplateContext"/> per call — TemplateContext is NOT thread-safe.
@@ -99,4 +95,8 @@ public sealed partial class TemplateFieldReplacer(IConfiguration configuration, 
             ? string.Concat(html.AsSpan(0, idx), pixel, html.AsSpan(idx))
             : string.Concat(html, pixel);
     }
+
+    // Matches HTML inline event-handler attributes: whitespace + "on" + letters + "=" (e.g. onclick=, onload=)
+    [GeneratedRegex(@"\bon[a-z]+\s*=", RegexOptions.IgnoreCase)]
+    private static partial Regex InlineEventHandlerPattern();
 }

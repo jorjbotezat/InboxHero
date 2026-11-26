@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace InboxHero.AnalyticsService.Features.Recipients.GetCampaignRecipients;
 
 public sealed record GetCampaignRecipientsQuery(
@@ -22,38 +24,7 @@ public sealed class GetCampaignRecipientsQueryHandler(
     {
         var page = request.Page < 1 ? 1 : request.Page;
         var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 100);
-        var normalizedFilter = request.Filter?.Trim().ToLowerInvariant();
-
-        var recipientsQuery = db.CampaignRecipients
-            .AsNoTracking()
-            .Where(r => r.CampaignId == request.CampaignId && r.TenantId == request.TenantId);
-
-        if (!string.IsNullOrEmpty(normalizedFilter) && normalizedFilter != "all")
-        {
-            var eventType = normalizedFilter switch
-            {
-                "sent" or "reached" => (AnalyticsEventType?)AnalyticsEventType.EmailSent,
-                "opened" => AnalyticsEventType.EmailOpened,
-                "clicked" => AnalyticsEventType.LinkClicked,
-                "failed" => AnalyticsEventType.EmailFailed,
-                _ => null
-            };
-
-            if (eventType.HasValue)
-            {
-                var targetEventType = eventType.Value;
-                var matchingContactIds = db.AnalyticsEvents
-                    .AsNoTracking()
-                    .Where(e =>
-                        e.CampaignId == request.CampaignId &&
-                        e.TenantId == request.TenantId &&
-                        e.EventType == targetEventType)
-                    .Select(e => e.ContactId)
-                    .Distinct();
-
-                recipientsQuery = recipientsQuery.Where(r => matchingContactIds.Contains(r.ContactId));
-            }
-        }
+        var recipientsQuery = BuildFilteredRecipientsQuery(request);
 
         var totalCount = await recipientsQuery.LongCountAsync(cancellationToken);
         if (totalCount == 0)
@@ -69,95 +40,119 @@ public sealed class GetCampaignRecipientsQueryHandler(
             .ToListAsync(cancellationToken);
 
         var pageContactIds = pageRecipients.Select(r => r.ContactId).ToList();
+        var eventsByContact = await LoadEventsByContactAsync(
+            request.CampaignId,
+            request.TenantId,
+            pageContactIds,
+            cancellationToken);
 
-        var pageEvents = await db.AnalyticsEvents
+        var items = pageRecipients
+            .Select(r => BuildRecipientResponse(r, eventsByContact))
+            .ToList();
+
+        return PaginatedResult<CampaignRecipientEngagementResponse>.Create(items, page, pageSize, totalCount);
+    }
+
+    private IQueryable<CampaignRecipient> BuildFilteredRecipientsQuery(GetCampaignRecipientsQuery request)
+    {
+        var recipientsQuery = db.CampaignRecipients
+            .AsNoTracking()
+            .Where(r => r.CampaignId == request.CampaignId && r.TenantId == request.TenantId);
+
+        var targetEventType = ResolveFilterEventType(request.Filter);
+        if (!targetEventType.HasValue)
+        {
+            return recipientsQuery;
+        }
+
+        var eventTypeValue = targetEventType.Value;
+        var matchingContactIds = db.AnalyticsEvents
             .AsNoTracking()
             .Where(e =>
                 e.CampaignId == request.CampaignId &&
                 e.TenantId == request.TenantId &&
-                pageContactIds.Contains(e.ContactId))
-            .ToListAsync(cancellationToken);
+                e.EventType == eventTypeValue)
+            .Select(e => e.ContactId)
+            .Distinct();
 
-        var eventsByContact = pageEvents
-            .GroupBy(e => e.ContactId)
-            .ToDictionary(g => g.Key, g => g.ToList());
+        return recipientsQuery.Where(r => matchingContactIds.Contains(r.ContactId));
+    }
 
-        List<CampaignRecipientEngagementResponse> items = [with(capacity: pageRecipients.Count)];
-
-        foreach (var recipient in pageRecipients)
+    private static AnalyticsEventType? ResolveFilterEventType(string? filter)
+    {
+        var normalizedFilter = filter?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(normalizedFilter) || normalizedFilter == "all")
         {
-            ContactSearchDocument? contact = null;
-            if (!string.IsNullOrWhiteSpace(recipient.ContactContent))
-            {
-                try
-                {
-                    contact = JsonSerializer.Deserialize<ContactSearchDocument>(recipient.ContactContent, JsonOptions);
-                }
-                catch (JsonException)
-                {
-                    contact = null;
-                }
-            }
-
-            eventsByContact.TryGetValue(recipient.ContactId, out var contactEvents);
-            contactEvents ??= [];
-
-            var sentEvent = contactEvents
-                .Where(e => e.EventType == AnalyticsEventType.EmailSent)
-                .OrderByDescending(e => e.Timestamp)
-                .FirstOrDefault();
-
-            var failedEvent = contactEvents
-                .Where(e => e.EventType == AnalyticsEventType.EmailFailed)
-                .OrderByDescending(e => e.Timestamp)
-                .FirstOrDefault();
-
-            var openEvents = contactEvents
-                .Where(e => e.EventType == AnalyticsEventType.EmailOpened)
-                .OrderBy(e => e.Timestamp)
-                .ToList();
-
-            var clickEvents = contactEvents
-                .Where(e => e.EventType == AnalyticsEventType.LinkClicked)
-                .OrderBy(e => e.Timestamp)
-                .ToList();
-
-            var deliveryStatus = "Pending";
-            if (sentEvent is not null)
-            {
-                deliveryStatus = "Sent";
-            }
-            else if (failedEvent is not null)
-            {
-                deliveryStatus = "Failed";
-            }
-
-            var sentAt = sentEvent?.Timestamp ?? failedEvent?.Timestamp;
-            var firstOpenedAt = openEvents.Count > 0 ? openEvents[0].Timestamp : (DateTimeOffset?)null;
-            var lastOpenedAt = openEvents.Count > 0 ? openEvents[^1].Timestamp : (DateTimeOffset?)null;
-            var lastClickedAt = clickEvents.Count > 0 ? clickEvents[^1].Timestamp : (DateTimeOffset?)null;
-            var clickedUrls = clickEvents
-                .Where(e => !string.IsNullOrWhiteSpace(e.Url))
-                .Select(e => e.Url!)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            items.Add(new CampaignRecipientEngagementResponse(
-                ContactId: recipient.ContactId,
-                Email: contact?.Email ?? string.Empty,
-                FirstName: contact?.FirstName,
-                LastName: contact?.LastName,
-                Company: contact?.Company,
-                DeliveryStatus: deliveryStatus,
-                SentAt: sentAt,
-                OpenCount: openEvents.Count,
-                FirstOpenedAt: firstOpenedAt,
-                LastOpenedAt: lastOpenedAt,
-                ClickCount: clickEvents.Count,
-                LastClickedAt: lastClickedAt,
-                ClickedUrls: clickedUrls));
+            return null;
         }
 
-        return PaginatedResult<CampaignRecipientEngagementResponse>.Create(items, page, pageSize, totalCount);
+        return normalizedFilter switch
+        {
+            "sent" or "reached" => AnalyticsEventType.EmailSent,
+            "opened" => AnalyticsEventType.EmailOpened,
+            "clicked" => AnalyticsEventType.LinkClicked,
+            "failed" => AnalyticsEventType.EmailFailed,
+            _ => null
+        };
+    }
+
+    private async Task<Dictionary<Guid, List<AnalyticsEvent>>> LoadEventsByContactAsync(
+        Guid campaignId,
+        Guid tenantId,
+        List<Guid> contactIds,
+        CancellationToken cancellationToken)
+    {
+        var pageEvents = await db.AnalyticsEvents
+            .AsNoTracking()
+            .Where(e =>
+                e.CampaignId == campaignId &&
+                e.TenantId == tenantId &&
+                contactIds.Contains(e.ContactId))
+            .ToListAsync(cancellationToken);
+
+        return pageEvents
+            .GroupBy(e => e.ContactId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+    }
+
+    private static CampaignRecipientEngagementResponse BuildRecipientResponse(
+        CampaignRecipient recipient,
+        Dictionary<Guid, List<AnalyticsEvent>> eventsByContact)
+    {
+        var contact = DeserializeContact(recipient.ContactContent);
+        var contactEvents = eventsByContact.GetValueOrDefault(recipient.ContactId) ?? [];
+        var summary = ContactEngagementAggregator.Summarize(CollectionsMarshal.AsSpan(contactEvents));
+
+        return new CampaignRecipientEngagementResponse(
+            ContactId: recipient.ContactId,
+            Email: contact?.Email ?? string.Empty,
+            FirstName: contact?.FirstName,
+            LastName: contact?.LastName,
+            Company: contact?.Company,
+            DeliveryStatus: summary.DeliveryStatus,
+            SentAt: summary.SentAt,
+            OpenCount: summary.OpenEvents.Count,
+            FirstOpenedAt: summary.FirstOpenedAt,
+            LastOpenedAt: summary.LastOpenedAt,
+            ClickCount: summary.ClickEvents.Count,
+            LastClickedAt: summary.LastClickedAt,
+            ClickedUrls: summary.ClickedUrls);
+    }
+
+    private static ContactSearchDocument? DeserializeContact(string? contactContent)
+    {
+        if (string.IsNullOrWhiteSpace(contactContent))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<ContactSearchDocument>(contactContent, JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }

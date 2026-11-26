@@ -115,49 +115,11 @@ public sealed class CampaignStartedDomainEventHandler(
         CampaignStartedDomainEvent request,
         DateTimeOffset now)
     {
-        var metadata = await GetJsonAsync<CachedCampaignMetadata>(request.CacheMetadataKey);
-        if (metadata is null)
-        {
-            logger.LogWarning(
-                "Campaign metadata missing in Redis (key={Key}). Snapshot created with empty fields. CampaignId={CampaignId}",
-                request.CacheMetadataKey, request.Id);
-        }
-
-        var segment = await GetJsonAsync<CachedSegment>(request.CacheSegmentedKey);
-        if (segment is null)
-        {
-            logger.LogWarning(
-                "Segment snapshot missing in Redis (key={Key}). Snapshot created with empty fields. CampaignId={CampaignId}",
-                request.CacheSegmentedKey, request.Id);
-        }
-
-        var templateId = Guid.Empty;
-        var htmlTemplate = string.Empty;
-
-        var cachedTemplateValue = await _redisDb.StringGetAsync(request.CacheHtmlTemplateKey);
-        if (cachedTemplateValue.HasValue)
-        {
-            try
-            {
-                var cachedTemplate = JsonSerializer.Deserialize<CachedCampaignTemplate>(
-                    cachedTemplateValue.ToString(),
-                    JsonOptions);
-
-                if (cachedTemplate is not null)
-                {
-                    templateId = cachedTemplate.TemplateId;
-                    htmlTemplate = cachedTemplate.HtmlTemplate;
-                }
-                else
-                {
-                    htmlTemplate = cachedTemplateValue.ToString();
-                }
-            }
-            catch (JsonException)
-            {
-                htmlTemplate = cachedTemplateValue.ToString();
-            }
-        }
+        var metadata = await GetJsonOrWarnAsync<CachedCampaignMetadata>(
+            request.CacheMetadataKey, "Campaign metadata", request.Id);
+        var segment = await GetJsonOrWarnAsync<CachedSegment>(
+            request.CacheSegmentedKey, "Segment snapshot", request.Id);
+        var (templateId, htmlTemplate) = await GetCachedTemplateAsync(request.CacheHtmlTemplateKey);
 
         return new CampaignSnapshot
         {
@@ -176,6 +138,41 @@ public sealed class CampaignStartedDomainEventHandler(
             RecipientCount = 0,
             CreatedAt = now
         };
+    }
+
+    private async Task<T?> GetJsonOrWarnAsync<T>(string key, string resourceName, Guid campaignId)
+    {
+        var value = await GetJsonAsync<T>(key);
+        if (value is null)
+        {
+            logger.LogWarning(
+                "{ResourceName} missing in Redis (key={Key}). Snapshot created with empty fields. CampaignId={CampaignId}",
+                resourceName, key, campaignId);
+        }
+
+        return value;
+    }
+
+    private async Task<(Guid TemplateId, string HtmlTemplate)> GetCachedTemplateAsync(string cacheHtmlTemplateKey)
+    {
+        var cachedTemplateValue = await _redisDb.StringGetAsync(cacheHtmlTemplateKey);
+        if (!cachedTemplateValue.HasValue)
+        {
+            return (Guid.Empty, string.Empty);
+        }
+
+        var rawTemplate = cachedTemplateValue.ToString();
+        try
+        {
+            var cachedTemplate = JsonSerializer.Deserialize<CachedCampaignTemplate>(rawTemplate, JsonOptions);
+            return cachedTemplate is not null
+                ? (cachedTemplate.TemplateId, cachedTemplate.HtmlTemplate)
+                : (Guid.Empty, rawTemplate);
+        }
+        catch (JsonException)
+        {
+            return (Guid.Empty, rawTemplate);
+        }
     }
 
     private async Task<int> PersistRecipientsAsync(

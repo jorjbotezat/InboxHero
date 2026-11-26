@@ -116,53 +116,22 @@ public sealed class SegmentSearchService(
         var criteriaQuery = elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
         var clampedBatchSize = Math.Clamp(batchSize, 1, 2000);
 
-        var pitResponse = await elasticsearchClient.OpenPointInTimeAsync(
-            new OpenPointInTimeRequest(tenantIndex) { KeepAlive = "2m" },
-            cancellationToken);
-
-        if (pitResponse.ApiCallDetails.HttpStatusCode == 404)
+        var pitId = await TryOpenPointInTimeAsync(tenantIndex, segment.Id, cancellationToken);
+        if (pitId is null)
         {
             yield break;
         }
 
-        if (!pitResponse.IsValidResponse || string.IsNullOrEmpty(pitResponse.Id))
-        {
-            throw new InvalidOperationException($"Failed to open point in time for segment '{segment.Id}': {pitResponse.DebugInformation}");
-        }
-
-        var pitId = pitResponse.Id;
         IReadOnlyCollection<FieldValue>? searchAfterValues = null;
 
         try
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                var currentPitId = pitId;
-                var currentSearchAfter = searchAfterValues;
+                var searchResponse = await SearchPitBatchAsync(
+                    pitId, searchAfterValues, clampedBatchSize, criteriaQuery, segment.Id, cancellationToken);
 
-                var searchResponse = await elasticsearchClient.SearchAsync<ContactSearchDocument>(s =>
-                {
-                    s.Size(clampedBatchSize)
-                     .Pit(currentPitId, p => p.KeepAlive("2m"))
-                     .Query(criteriaQuery)
-                     .Sort(so => so.Field(new Field("_shard_doc"), d => d.Order(SortOrder.Asc)));
-
-                    if (currentSearchAfter != null && currentSearchAfter.Count > 0)
-                    {
-                        s.SearchAfter(currentSearchAfter.ToArray());
-                    }
-                }, cancellationToken);
-
-                if (!searchResponse.IsValidResponse)
-                {
-                    throw new InvalidOperationException($"Failed to search contacts with PIT for segment '{segment.Id}': {searchResponse.DebugInformation}");
-                }
-
-                if (searchResponse.PitId != null)
-                {
-                    pitId = searchResponse.PitId;
-                }
-
+                pitId = searchResponse.PitId ?? pitId;
                 if (searchResponse.Hits.Count == 0)
                 {
                     break;
@@ -183,17 +152,73 @@ public sealed class SegmentSearchService(
         }
         finally
         {
-            try
+            await ClosePointInTimeBestEffortAsync(pitId);
+        }
+    }
+
+    private async Task<string?> TryOpenPointInTimeAsync(
+        string tenantIndex,
+        Guid segmentId,
+        CancellationToken cancellationToken)
+    {
+        var pitResponse = await elasticsearchClient.OpenPointInTimeAsync(
+            new OpenPointInTimeRequest(tenantIndex) { KeepAlive = "2m" },
+            cancellationToken);
+
+        if (pitResponse.ApiCallDetails.HttpStatusCode == 404)
+        {
+            return null;
+        }
+
+        if (!pitResponse.IsValidResponse || string.IsNullOrEmpty(pitResponse.Id))
+        {
+            throw new InvalidOperationException($"Failed to open point in time for segment '{segmentId}': {pitResponse.DebugInformation}");
+        }
+
+        return pitResponse.Id;
+    }
+
+    private async Task<SearchResponse<ContactSearchDocument>> SearchPitBatchAsync(
+        string pitId,
+        IReadOnlyCollection<FieldValue>? searchAfterValues,
+        int batchSize,
+        Elastic.Clients.Elasticsearch.QueryDsl.Query criteriaQuery,
+        Guid segmentId,
+        CancellationToken cancellationToken)
+    {
+        var searchResponse = await elasticsearchClient.SearchAsync<ContactSearchDocument>(s =>
+        {
+            s.Size(batchSize)
+             .Pit(pitId, p => p.KeepAlive("2m"))
+             .Query(criteriaQuery)
+             .Sort(so => so.Field(new Field("_shard_doc"), d => d.Order(SortOrder.Asc)));
+
+            if (searchAfterValues is { Count: > 0 })
             {
-                if (!string.IsNullOrEmpty(pitId))
-                {
-                    await elasticsearchClient.ClosePointInTimeAsync(new ClosePointInTimeRequest { Id = pitId }, CancellationToken.None);
-                }
+                s.SearchAfter(searchAfterValues.ToArray());
             }
-            catch
+        }, cancellationToken);
+
+        if (!searchResponse.IsValidResponse)
+        {
+            throw new InvalidOperationException($"Failed to search contacts with PIT for segment '{segmentId}': {searchResponse.DebugInformation}");
+        }
+
+        return searchResponse;
+    }
+
+    private async Task ClosePointInTimeBestEffortAsync(string? pitId)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(pitId))
             {
-                // Best-effort close
+                await elasticsearchClient.ClosePointInTimeAsync(new ClosePointInTimeRequest { Id = pitId }, CancellationToken.None);
             }
+        }
+        catch
+        {
+            // Best-effort close
         }
     }
 }

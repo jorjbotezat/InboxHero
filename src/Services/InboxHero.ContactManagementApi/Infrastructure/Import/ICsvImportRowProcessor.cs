@@ -3,20 +3,6 @@ using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
 
 namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
-public enum RowOutcome
-{
-    Created,
-    Updated,
-    Skipped,
-    Conflict,
-    Failed
-}
-
-public sealed record StagedRowProcessOutcome(
-    RowOutcome Outcome,
-    string? ErrorMessage = null
-);
-
 public interface ICsvImportRowProcessor
 {
     Task<StagedRowProcessOutcome> ProcessRowAsync(

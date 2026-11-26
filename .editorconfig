@@ -275,10 +275,18 @@ csharp_prefer_static_local_function = true:suggestion
 csharp_prefer_static_anonymous_function = true:suggestion
 csharp_style_prefer_readonly_struct = true:suggestion
 ###############################
-# Generated C# Overrides      #
+# Generated & Test Overrides  #
 ###############################
+[src/**.cs]
+# S138: Functions should not have too many lines of code (max = 50 in SonarLint.xml)
+dotnet_diagnostic.S138.severity = warning
+
 [**/Migrations/**.cs]
 generated_code = true
+dotnet_diagnostic.S138.severity = none
+
+[tests/**.cs]
+dotnet_diagnostic.S138.severity = none
 ###############################
 # VB Coding Conventions       #
 ###############################

@@ -114,6 +114,8 @@ public sealed class ContactSeedMetrics : IDisposable
         RecordStageDuration(stage, mode, "failure", duration);
     }
 
+    public void Dispose() => _meter.Dispose();
+
     private void RecordStageDuration(string stage, string mode, string outcome, TimeSpan duration)
     {
         var tags = new TagList
@@ -149,6 +151,4 @@ public sealed class ContactSeedMetrics : IDisposable
 
         return _lastRate;
     }
-
-    public void Dispose() => _meter.Dispose();
 }

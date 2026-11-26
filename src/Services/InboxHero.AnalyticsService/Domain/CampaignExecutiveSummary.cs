@@ -1,36 +1,5 @@
 namespace InboxHero.AnalyticsService.Domain;
 
-public enum ExecutiveSummaryStatus
-{
-    NotGenerated,
-    Generating,
-    Completed,
-    Unavailable,
-    Failed
-}
-
-public enum ExecutiveVerdict
-{
-    Strong,
-    Healthy,
-    NeedsAttention,
-    Underperforming
-}
-
-public enum InsightSentiment
-{
-    Positive,
-    Neutral,
-    Warning
-}
-
-public enum RecommendationPriority
-{
-    High,
-    Medium,
-    Low
-}
-
 public sealed class CampaignExecutiveSummary
 {
     public Guid Id { get; set; }

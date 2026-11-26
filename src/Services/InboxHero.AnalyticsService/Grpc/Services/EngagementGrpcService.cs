@@ -8,9 +8,24 @@ namespace InboxHero.AnalyticsService.Grpc.Services;
 public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : EngagementExport.EngagementExportBase
 {
     public override async Task StreamEngagement(
-        StreamEngagementRequest request, 
-        IServerStreamWriter<EngagementEventResponse> responseStream, 
+        StreamEngagementRequest request,
+        IServerStreamWriter<EngagementEventResponse> responseStream,
         ServerCallContext context)
+    {
+        var engagementEvents = BuildFilteredQuery(request)
+            .OrderBy(e => e.Timestamp)
+            .AsAsyncEnumerable();
+
+        var idBuffer = new byte[16];
+
+        await foreach (var e in engagementEvents.WithCancellation(context.CancellationToken))
+        {
+            var response = MapToResponse(e, idBuffer);
+            await responseStream.WriteAsync(response, context.CancellationToken);
+        }
+    }
+
+    private IQueryable<AnalyticsEvent> BuildFilteredQuery(StreamEngagementRequest request)
     {
         var query = dbContext.AnalyticsEvents
             .AsNoTracking()
@@ -27,57 +42,40 @@ public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : Engage
             query = query.Where(e => e.TenantId == tenantId);
         }
 
-        var engagementEvents = query
-            .OrderBy(e => e.Timestamp)
-            .AsAsyncEnumerable();
+        return query;
+    }
 
-        var idBuffer = new byte[16];
-
-        await foreach (var e in engagementEvents.WithCancellation(context.CancellationToken))
+    private static EngagementEventResponse MapToResponse(AnalyticsEvent e, byte[] idBuffer)
+    {
+        var response = new EngagementEventResponse
         {
-            var response = new EngagementEventResponse
-            {
-                EventType = e.EventType.ToString(),
-                Timestamp = Timestamp.FromDateTimeOffset(e.Timestamp),
-            };
+            EventType = e.EventType.ToString(),
+            Timestamp = Timestamp.FromDateTimeOffset(e.Timestamp),
+            CampaignId = ToByteString(e.CampaignId, "campaign", idBuffer),
+            ContactId = ToByteString(e.ContactId, "contact", idBuffer),
+            TenantId = ToByteString(e.TenantId, "tenant", idBuffer),
+        };
 
-            if (e.Url is not null)
-            {
-                response.Url = e.Url;
-            }
-
-            if (!e.CampaignId.TryWriteBytes(idBuffer))
-            {
-                throw new InvalidOperationException($"Failed to serialize campaign ID {e.CampaignId}");
-            }
-
-            response.CampaignId = ByteString.CopyFrom(idBuffer);
-
-            if (!e.ContactId.TryWriteBytes(idBuffer))
-            {
-                throw new InvalidOperationException($"Failed to serialize contact ID {e.ContactId}");
-            }
-
-            response.ContactId = ByteString.CopyFrom(idBuffer);
-
-            if (!e.TenantId.TryWriteBytes(idBuffer))
-            {
-                throw new InvalidOperationException($"Failed to serialize tenant ID {e.TenantId}");
-            }
-
-            response.TenantId = ByteString.CopyFrom(idBuffer);
-
-            if (e.LinkId.HasValue)
-            {
-                if (!e.LinkId.Value.TryWriteBytes(idBuffer))
-                {
-                    throw new InvalidOperationException($"Failed to serialize link ID {e.LinkId}");
-                }
-
-                response.LinkId = ByteString.CopyFrom(idBuffer);
-            }
-
-            await responseStream.WriteAsync(response, context.CancellationToken);
+        if (e.Url is not null)
+        {
+            response.Url = e.Url;
         }
+
+        if (e.LinkId.HasValue)
+        {
+            response.LinkId = ToByteString(e.LinkId.Value, "link", idBuffer);
+        }
+
+        return response;
+    }
+
+    private static ByteString ToByteString(Guid id, string label, byte[] idBuffer)
+    {
+        if (!id.TryWriteBytes(idBuffer))
+        {
+            throw new InvalidOperationException($"Failed to serialize {label} ID {id}");
+        }
+
+        return ByteString.CopyFrom(idBuffer);
     }
 }

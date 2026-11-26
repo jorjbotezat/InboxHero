@@ -26,8 +26,8 @@ When creating or modifying endpoints and features in `src/Services/InboxHero.*` 
 2. **Two-File Vertical Slice Layout**: Place each feature slice in `Features/<Area>/<ActionName>/` split across exactly two files:
    - **`<ActionName>Endpoint.cs`**: Contains the `IEndpoint` class AND the `*Request`, `*Response`, and `*Item` records.
    - **`<ActionName>Command.cs` (or `<ActionName>Query.cs`)**: Contains the MediatR `*Command` / `*Query` record AND its `*CommandHandler` / `*QueryHandler` class.
-3. **Separate Interface and Implementation Files**: Never place an `interface` (`I*`) and its implementing class in the same `.cs` file. Put each interface in its own `I<Name>.cs` file.
-4. **Concise Methods (~25 Lines Max)**: Keep methods short (~15–25 lines), single-purpose, with shallow nesting and early returns. Extract focused helper methods rather than writing long procedural methods.
+3. **One Public Type Per File Outside `Features/`**: Outside `Features/<Area>/<ActionName>/`, place every `public` class, record, interface (`I<Name>.cs`), and enum in its own `.cs` file. Never place an `interface` (`I*`) and its implementing class in the same `.cs` file.
+4. **Concise Methods (~25 Lines Max, Hard Build Limit 50 via Sonar `S138`) & Member Ordering**: Keep methods short (~15–25 lines, strictly $\le 50$ lines in `src/`), single-purpose, with shallow nesting and early returns. Always declare **`public` methods first**, followed by `internal`/`protected` methods, followed by **`private` methods** (never interleave `private` methods above or between `public` methods).
 5. **JSON Source Generation**: Register any new `*Request`, `*Response`, `*Item`, enum, or event types in the service's `JsonSerializerContext` (`[JsonSerializable(typeof(...))]`).
 6. **C# & EF Core Style**:
    - Place `using` directives outside namespace declarations (or in `GlobalUsings.cs`), use file-scoped namespaces, and use `sealed` on classes/records where appropriate.

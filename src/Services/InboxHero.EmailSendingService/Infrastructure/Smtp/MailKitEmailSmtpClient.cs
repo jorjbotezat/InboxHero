@@ -28,9 +28,3 @@ public sealed class MailKitEmailSmtpClient(int connectTimeoutMs) : IEmailSmtpCli
     public void Dispose() =>
         _client.Dispose();
 }
-
-public sealed class MailKitEmailSmtpClientFactory : IEmailSmtpClientFactory
-{
-    public IEmailSmtpClient Create(int connectTimeoutMs) =>
-        new MailKitEmailSmtpClient(connectTimeoutMs);
-}

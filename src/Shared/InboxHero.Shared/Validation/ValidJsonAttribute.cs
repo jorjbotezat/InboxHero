@@ -1,4 +1,7 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Validation;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
+
+namespace InboxHero.Shared.Validation;
 
 /// <summary>
 /// Validates that the content is well-formatted JSON
@@ -21,8 +24,10 @@ public sealed class ValidJsonAttribute : ValidationAttribute
 
         try
         {
+            // Attempt to parse as JSON to validate format
             using var document = JsonDocument.Parse(json);
 
+            // Check if it's an object or array
             if (document.RootElement.ValueKind is not JsonValueKind.Object and not JsonValueKind.Array)
             {
                 return new ValidationResult("JSON content must be a valid JSON object or array");

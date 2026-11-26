@@ -27,24 +27,11 @@ public sealed class SegmentContactsGrpcService(
             request.SegmentId,
             request.TenantId);
 
-        if (!Guid.TryParse(request.SegmentId, out var segmentId))
-        {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid segment ID format"));
-        }
-
-        if (!Guid.TryParse(request.TenantId, out var tenantId))
-        {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid tenant ID format"));
-        }
-
-        var segment = await dbContext.Segments
-            .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Id == segmentId && s.TenantId == tenantId, context.CancellationToken);
-
-        if (segment is null)
-        {
-            throw new RpcException(new Status(StatusCode.NotFound, $"Segment with ID {segmentId} not found for tenant {tenantId}"));
-        }
+        var segment = await SegmentGrpcLookupHelper.LoadSegmentOrThrowAsync(
+            dbContext,
+            request.SegmentId,
+            request.TenantId,
+            context.CancellationToken);
 
         var contactCount = 0;
 

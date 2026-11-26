@@ -209,4 +209,25 @@ public static class SeedInteractionHelpers
             .Select(t => new KeyValuePair<string, string>(t.TenantId, $"{t.Name} ({t.TenantId})"))
             .ToList();
     }
+
+    public static async Task<(bool Success, int FieldsCreated, string? ErrorMessage)> SeedCustomFieldsAsync(
+        ContactSeedGrpc.ContactSeedGrpcClient contactClient,
+        string tenantId,
+        ILogger logger,
+        CancellationToken ct)
+    {
+        logger.LogInformation("Seeding custom fields for tenant {TenantId}...", tenantId);
+        var fieldsResponse = await contactClient.SeedCustomFieldsAsync(
+            new SeedCustomFieldsRequest { TenantId = tenantId },
+            cancellationToken: ct);
+
+        if (!fieldsResponse.Success)
+        {
+            var errMsg = $"Failed to seed custom fields: {fieldsResponse.Message}";
+            logger.LogError(errMsg);
+            return (false, 0, errMsg);
+        }
+
+        return (true, fieldsResponse.FieldsCreated, null);
+    }
 }

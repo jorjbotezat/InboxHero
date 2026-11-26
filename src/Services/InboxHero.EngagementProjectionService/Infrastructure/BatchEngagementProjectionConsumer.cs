@@ -1,9 +1,6 @@
-using System.Diagnostics;
-using System.Text;
 using Confluent.Kafka;
 using Elastic.Clients.Elasticsearch;
 using InboxHero.Shared.Contracts.Messaging;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace InboxHero.EngagementProjectionService.Infrastructure;
@@ -15,91 +12,14 @@ public sealed class BatchEngagementProjectionConsumer(
     ElasticsearchClient esClient,
     ILogger<BatchEngagementProjectionConsumer> logger,
     IProducer<string, string>? dlqProducer = null,
-    IConsumer<string, string>? consumer = null) : BackgroundService
+    IConsumer<string, string>? consumer = null)
+    : BatchKafkaConsumerBase(bootstrapServers, groupId, topicName, logger, dlqProducer, consumer)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly string _bootstrapServers = bootstrapServers;
-    private readonly string _groupId = groupId;
-    private readonly string _topicName = topicName;
-    private readonly string _dlqTopicName = $"{topicName}-dlq";
     private readonly ElasticsearchClient _esClient = esClient;
-    private readonly ILogger<BatchEngagementProjectionConsumer> _logger = logger;
-    private readonly IProducer<string, string>? _dlqProducer = dlqProducer;
-    private readonly IConsumer<string, string>? _injectedConsumer = consumer;
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        await Task.Yield();
-
-        var kafkaConsumer = _injectedConsumer ?? new ConsumerBuilder<string, string>(new ConsumerConfig
-        {
-            BootstrapServers = _bootstrapServers,
-            GroupId = _groupId,
-            AutoOffsetReset = AutoOffsetReset.Earliest,
-            EnableAutoCommit = false,
-            FetchMinBytes = 1,
-            BrokerAddressFamily = BrokerAddressFamily.V4
-        }).Build();
-
-        kafkaConsumer.Subscribe(_topicName);
-        _logger.LogInformation("Batch Kafka consumer {GroupId} subscribed to topic {Topic}", _groupId, _topicName);
-
-        try
-        {
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                ConsumeResult<string, string>? first = null;
-                try
-                {
-                    first = kafkaConsumer.Consume(TimeSpan.FromMilliseconds(250));
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    break;
-                }
-                catch (ConsumeException ex)
-                {
-                    _logger.LogError(ex, "Kafka consume error in {GroupId}: {Reason}", _groupId, ex.Error.Reason);
-                    await Task.Delay(500, stoppingToken);
-                    continue;
-                }
-
-                if (first is null || first.IsPartitionEOF)
-                {
-                    continue;
-                }
-
-                List<ConsumeResult<string, string>> batch = [with(capacity: 500), first];
-                var deadline = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * 0.1); // 100ms window
-                while (batch.Count < 500 && Stopwatch.GetTimestamp() < deadline && !stoppingToken.IsCancellationRequested)
-                {
-                    var next = kafkaConsumer.Consume(TimeSpan.FromMilliseconds(5));
-                    if (next is null || next.IsPartitionEOF)
-                    {
-                        break;
-                    }
-                    batch.Add(next);
-                }
-
-                await ProcessBatchAsync(kafkaConsumer, batch, stoppingToken);
-            }
-        }
-        finally
-        {
-            try
-            {
-                kafkaConsumer.Close();
-                kafkaConsumer.Dispose();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Error closing batch Kafka consumer {GroupId}.", _groupId);
-            }
-        }
-    }
-
-    public async Task ProcessBatchAsync(
+    public override async Task ProcessBatchAsync(
         IConsumer<string, string> consumer,
         List<ConsumeResult<string, string>> batch,
         CancellationToken ct)
@@ -165,7 +85,7 @@ public sealed class BatchEngagementProjectionConsumer(
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to deserialize envelope at partition {Partition} offset {Offset}", cr.Partition, cr.Offset);
+            Logger.LogWarning(ex, "Failed to deserialize envelope at partition {Partition} offset {Offset}", cr.Partition, cr.Offset);
             await PublishToDlqAsync(cr, ex);
         }
     }
@@ -206,7 +126,7 @@ public sealed class BatchEngagementProjectionConsumer(
 
         if (bulkResponse is not null && !bulkResponse.IsValidResponse)
         {
-            _logger.LogError("Failed bulk indexing contact link clicks: {Error}", bulkResponse.DebugInformation);
+            Logger.LogError("Failed bulk indexing contact link clicks: {Error}", bulkResponse.DebugInformation);
         }
     }
 
@@ -259,7 +179,7 @@ public sealed class BatchEngagementProjectionConsumer(
 
                 if (updateResponse is not null && !updateResponse.IsValidResponse)
                 {
-                    _logger.LogError("Failed updating contact interaction {DocId}: {Error}", docId, updateResponse.DebugInformation);
+                    Logger.LogError("Failed updating contact interaction {DocId}: {Error}", docId, updateResponse.DebugInformation);
                 }
             });
     }
@@ -391,68 +311,11 @@ public sealed class BatchEngagementProjectionConsumer(
 
         if (updateResponse is not null && !updateResponse.IsValidResponse)
         {
-            _logger.LogError("Failed updating campaign engagement {DocId}: {Error}", docId, updateResponse.DebugInformation);
+            Logger.LogError("Failed updating campaign engagement {DocId}: {Error}", docId, updateResponse.DebugInformation);
         }
     }
 
-    private void CommitBatchOffsets(IConsumer<string, string> consumer, List<ConsumeResult<string, string>> batch)
-    {
-        var latestOffsets = new Dictionary<TopicPartition, Offset>();
-        foreach (var cr in batch)
-        {
-            var nextOffset = cr.Offset + 1;
-            if (!latestOffsets.TryGetValue(cr.TopicPartition, out var current) || nextOffset > current)
-            {
-                latestOffsets[cr.TopicPartition] = nextOffset;
-            }
-        }
-
-        var tpos = latestOffsets.Select(kv => new TopicPartitionOffset(kv.Key, kv.Value)).ToList();
-        try
-        {
-            consumer.Commit(tpos);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to commit batch offsets for topic {Topic}", _topicName);
-        }
-    }
-
-    private async Task PublishToDlqAsync(ConsumeResult<string, string> cr, Exception ex)
-    {
-        if (_dlqProducer is null)
-        {
-            _logger.LogError(ex, "Dropping poison message (no DLQ producer). Partition={Partition} Offset={Offset}",
-                cr.Partition, cr.Offset);
-            return;
-        }
-
-        try
-        {
-            var dlqHeaders = new Headers
-            {
-                { "x-original-topic", Encoding.UTF8.GetBytes(_topicName) },
-                { "x-exception", Encoding.UTF8.GetBytes(ex.Message) }
-            };
-
-            await _dlqProducer.ProduceAsync(_dlqTopicName, new Message<string, string>
-            {
-                Key = cr.Message.Key,
-                Value = cr.Message.Value,
-                Headers = dlqHeaders
-            });
-
-            _logger.LogWarning(ex, "Published poison message to DLQ topic {DlqTopic}. Partition={Partition} Offset={Offset}",
-                _dlqTopicName, cr.Partition, cr.Offset);
-        }
-        catch (Exception dlqEx)
-        {
-            _logger.LogError(dlqEx, "Failed publishing to DLQ topic {DlqTopic}. Original message dropped. Partition={Partition} Offset={Offset}",
-                _dlqTopicName, cr.Partition, cr.Offset);
-        }
-    }
-
-    public sealed record ContactLinkClickDocument(
+    private sealed record ContactLinkClickDocument(
         Guid tenantId,
         Guid contactId,
         Guid campaignId,

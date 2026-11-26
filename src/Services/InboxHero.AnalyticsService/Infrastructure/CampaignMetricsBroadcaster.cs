@@ -64,6 +64,41 @@ public sealed class CampaignMetricsBroadcaster(
         return ReadCampaignChannelAsync(channel, subId, subs, cancellationToken);
     }
 
+    public IAsyncEnumerable<CampaignLiveMetricsResponse> SubscribeTenantAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        var channel = Channel.CreateBounded<CampaignLiveMetricsResponse>(
+            new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.DropOldest });
+
+        var subId = Guid.NewGuid();
+        var subs = _tenantSubscribers.GetOrAdd(tenantId, _ => new());
+        subs[subId] = channel;
+
+        return ReadTenantChannelAsync(channel, subId, subs, cancellationToken);
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1000));
+
+        while (!stoppingToken.IsCancellationRequested && await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            try
+            {
+                await FlushDirtyCampaignsAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error occurred during campaign live metrics broadcast flush");
+            }
+        }
+    }
+
     private static async IAsyncEnumerable<CampaignLiveMetricsResponse> ReadCampaignChannelAsync(
         Channel<CampaignLiveMetricsResponse> channel,
         Guid subId,
@@ -102,20 +137,6 @@ public sealed class CampaignMetricsBroadcaster(
         }
     }
 
-    public IAsyncEnumerable<CampaignLiveMetricsResponse> SubscribeTenantAsync(
-        Guid tenantId,
-        CancellationToken cancellationToken)
-    {
-        var channel = Channel.CreateBounded<CampaignLiveMetricsResponse>(
-            new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.DropOldest });
-
-        var subId = Guid.NewGuid();
-        var subs = _tenantSubscribers.GetOrAdd(tenantId, _ => new());
-        subs[subId] = channel;
-
-        return ReadTenantChannelAsync(channel, subId, subs, cancellationToken);
-    }
-
     private static async IAsyncEnumerable<CampaignLiveMetricsResponse> ReadTenantChannelAsync(
         Channel<CampaignLiveMetricsResponse> channel,
         Guid subId,
@@ -151,27 +172,6 @@ public sealed class CampaignMetricsBroadcaster(
         {
             subs.TryRemove(subId, out _);
             channel.Writer.TryComplete();
-        }
-    }
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1000));
-
-        while (!stoppingToken.IsCancellationRequested && await timer.WaitForNextTickAsync(stoppingToken))
-        {
-            try
-            {
-                await FlushDirtyCampaignsAsync(stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error occurred during campaign live metrics broadcast flush");
-            }
         }
     }
 
@@ -248,59 +248,83 @@ public sealed class CampaignMetricsBroadcaster(
         var executiveSummary = summaryEntity is null ? null : ExecutiveSummaryMapper.ToResponse(summaryEntity);
         var effectiveIsCompleted = isCompleted || summaryEntity?.Status == ExecutiveSummaryStatus.Completed;
 
-        if (db.Database.IsRelational())
-        {
-            var counts = await db.Database.SqlQueryRaw<AggregatedCounts>(
-                """
-                SELECT
-                    COUNT(*) FILTER (WHERE "EventType" = 'EmailSent')                           AS "EmailsSent",
-                    COUNT(*) FILTER (WHERE "EventType" = 'EmailFailed')                         AS "EmailsFailed",
-                    COUNT(*) FILTER (WHERE "EventType" = 'EmailOpened')                         AS "EmailsOpened",
-                    COUNT(DISTINCT "ContactId") FILTER (WHERE "EventType" = 'EmailOpened')      AS "UniqueOpens",
-                    COUNT(*) FILTER (WHERE "EventType" = 'LinkClicked')                         AS "TotalClicks",
-                    COUNT(DISTINCT "ContactId") FILTER (WHERE "EventType" = 'LinkClicked')      AS "UniqueClicks"
-                FROM "AnalyticsEvents"
-                WHERE "CampaignId" = @p0 AND "TenantId" = @p1
-                """,
-                campaignId, tenantId)
-                .FirstOrDefaultAsync(cancellationToken);
+        var (counts, links) = db.Database.IsRelational()
+            ? (await QueryRelationalCountsAsync(db, campaignId, tenantId, cancellationToken),
+               await QueryRelationalLinksAsync(db, campaignId, tenantId, cancellationToken))
+            : (await QueryNonRelationalCountsAsync(db, campaignId, tenantId, cancellationToken),
+               await QueryNonRelationalLinksAsync(db, campaignId, tenantId, cancellationToken));
 
-            var links = await db.Database.SqlQueryRaw<LinkSummaryResponse>(
-                """
-                SELECT l."CampaignId",
-                       l."Id" AS "LinkId",
-                       l."OriginalUrl",
-                       COUNT(e."Id") FILTER (WHERE e."EventType" = 'LinkClicked') AS "TotalClicks",
-                       COUNT(DISTINCT e."ContactId") FILTER (WHERE e."EventType" = 'LinkClicked') AS "UniqueClicks"
-                FROM "CampaignLinks" l
-                LEFT JOIN "AnalyticsEvents" e
-                    ON e."CampaignId" = l."CampaignId"
-                   AND e."LinkId" = l."Id"
-                   AND e."EventType" = 'LinkClicked'
-                WHERE l."CampaignId" = @p0
-                  AND l."TenantId" = @p1
-                GROUP BY l."CampaignId", l."Id", l."OriginalUrl"
-                ORDER BY "TotalClicks" DESC, l."OriginalUrl" ASC
-                LIMIT 100
-                """,
-                campaignId, tenantId)
-                .ToListAsync(cancellationToken);
+        return new CampaignLiveMetricsResponse(
+            campaignId,
+            tenantId,
+            counts?.EmailsSent ?? 0,
+            counts?.EmailsFailed ?? 0,
+            counts?.EmailsOpened ?? 0,
+            counts?.UniqueOpens ?? 0,
+            counts?.TotalClicks ?? 0,
+            counts?.UniqueClicks ?? 0,
+            effectiveIsCompleted,
+            DateTimeOffset.UtcNow,
+            links,
+            executiveSummary);
+    }
 
-            return new CampaignLiveMetricsResponse(
-                campaignId,
-                tenantId,
-                counts?.EmailsSent ?? 0,
-                counts?.EmailsFailed ?? 0,
-                counts?.EmailsOpened ?? 0,
-                counts?.UniqueOpens ?? 0,
-                counts?.TotalClicks ?? 0,
-                counts?.UniqueClicks ?? 0,
-                effectiveIsCompleted,
-                DateTimeOffset.UtcNow,
-                links,
-                executiveSummary);
-        }
+    private static Task<AggregatedCounts?> QueryRelationalCountsAsync(
+        AnalyticsDbContext db,
+        Guid campaignId,
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        return db.Database.SqlQueryRaw<AggregatedCounts>(
+            """
+            SELECT
+                COUNT(*) FILTER (WHERE "EventType" = 'EmailSent')                           AS "EmailsSent",
+                COUNT(*) FILTER (WHERE "EventType" = 'EmailFailed')                         AS "EmailsFailed",
+                COUNT(*) FILTER (WHERE "EventType" = 'EmailOpened')                         AS "EmailsOpened",
+                COUNT(DISTINCT "ContactId") FILTER (WHERE "EventType" = 'EmailOpened')      AS "UniqueOpens",
+                COUNT(*) FILTER (WHERE "EventType" = 'LinkClicked')                         AS "TotalClicks",
+                COUNT(DISTINCT "ContactId") FILTER (WHERE "EventType" = 'LinkClicked')      AS "UniqueClicks"
+            FROM "AnalyticsEvents"
+            WHERE "CampaignId" = @p0 AND "TenantId" = @p1
+            """,
+            campaignId, tenantId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 
+    private static Task<List<LinkSummaryResponse>> QueryRelationalLinksAsync(
+        AnalyticsDbContext db,
+        Guid campaignId,
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        return db.Database.SqlQueryRaw<LinkSummaryResponse>(
+            """
+            SELECT l."CampaignId",
+                   l."Id" AS "LinkId",
+                   l."OriginalUrl",
+                   COUNT(e."Id") FILTER (WHERE e."EventType" = 'LinkClicked') AS "TotalClicks",
+                   COUNT(DISTINCT e."ContactId") FILTER (WHERE e."EventType" = 'LinkClicked') AS "UniqueClicks"
+            FROM "CampaignLinks" l
+            LEFT JOIN "AnalyticsEvents" e
+                ON e."CampaignId" = l."CampaignId"
+               AND e."LinkId" = l."Id"
+               AND e."EventType" = 'LinkClicked'
+            WHERE l."CampaignId" = @p0
+              AND l."TenantId" = @p1
+            GROUP BY l."CampaignId", l."Id", l."OriginalUrl"
+            ORDER BY "TotalClicks" DESC, l."OriginalUrl" ASC
+            LIMIT 100
+            """,
+            campaignId, tenantId)
+            .ToListAsync(cancellationToken);
+    }
+
+    private static async Task<AggregatedCounts?> QueryNonRelationalCountsAsync(
+        AnalyticsDbContext db,
+        Guid campaignId,
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
         var baseEvents = db.AnalyticsEvents
             .AsNoTracking()
             .Where(e => e.CampaignId == campaignId && e.TenantId == tenantId);
@@ -320,6 +344,15 @@ public sealed class CampaignMetricsBroadcaster(
             .Distinct()
             .LongCountAsync(cancellationToken);
 
+        return new AggregatedCounts(emailsSent, emailsFailed, emailsOpened, uniqueOpens, totalClicks, uniqueClicks);
+    }
+
+    private static async Task<List<LinkSummaryResponse>> QueryNonRelationalLinksAsync(
+        AnalyticsDbContext db,
+        Guid campaignId,
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
         var campaignLinks = await db.CampaignLinks
             .AsNoTracking()
             .Where(l => l.CampaignId == campaignId && l.TenantId == tenantId)
@@ -335,32 +368,13 @@ public sealed class CampaignMetricsBroadcaster(
             .GroupBy(e => e.LinkId)
             .ToDictionary(g => g.Key, g => (Total: g.LongCount(), Unique: g.Select(x => x.ContactId).Distinct().LongCount()));
 
-        var mappedLinks = campaignLinks.Select(l =>
-        {
-            clicksByLink.TryGetValue(l.Id, out var stats);
-            return new LinkSummaryResponse(l.CampaignId, l.Id, l.OriginalUrl, stats.Total, stats.Unique);
-        }).OrderByDescending(l => l.TotalClicks).ToList();
-
-        return new CampaignLiveMetricsResponse(
-            campaignId,
-            tenantId,
-            emailsSent,
-            emailsFailed,
-            emailsOpened,
-            uniqueOpens,
-            totalClicks,
-            uniqueClicks,
-            effectiveIsCompleted,
-            DateTimeOffset.UtcNow,
-            mappedLinks,
-            executiveSummary);
+        return campaignLinks
+            .Select(l =>
+            {
+                clicksByLink.TryGetValue(l.Id, out var stats);
+                return new LinkSummaryResponse(l.CampaignId, l.Id, l.OriginalUrl, stats.Total, stats.Unique);
+            })
+            .OrderByDescending(l => l.TotalClicks)
+            .ToList();
     }
-
-    public sealed record AggregatedCounts(
-        long EmailsSent,
-        long EmailsFailed,
-        long EmailsOpened,
-        long UniqueOpens,
-        long TotalClicks,
-        long UniqueClicks);
 }

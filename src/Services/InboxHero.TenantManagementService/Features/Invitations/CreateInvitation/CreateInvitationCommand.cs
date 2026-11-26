@@ -29,43 +29,8 @@ public sealed class CreateInvitationHandler(
 
     public async Task<CreateInvitationResponse> Handle(CreateInvitationCommand request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.InviteeEmail))
-        {
-            throw new BadRequestException("Invitee email is required.");
-        }
-
-        var email = request.InviteeEmail.Trim().ToLowerInvariant();
-
-        if (request.Roles == null || request.Roles.Length == 0)
-        {
-            throw new BadRequestException("At least one role is required.");
-        }
-
-        if (Array.FindIndex(request.Roles, role => !AllowedRoles.Contains(role)) is var invalidIndex and >= 0)
-        {
-            throw new BadRequestException($"Invalid role '{request.Roles[invalidIndex]}'. Allowed roles are: {string.Join(", ", AllowedRoles)}.");
-        }
-
-        var tenantExists = await db.Tenants.AnyAsync(t => t.Id == request.TenantId, cancellationToken);
-        if (!tenantExists)
-        {
-            throw new NotFoundException($"Tenant {request.TenantId} not found.");
-        }
-
-        // Check if user is already a member of this tenant
-        var isAlreadyMember = await db.TenantMemberships.AnyAsync(
-            m => m.TenantId == request.TenantId && m.UserEmail == email, cancellationToken);
-        if (isAlreadyMember)
-        {
-            throw new ConflictException("User is already a member of this tenant.");
-        }
-
-        // Check if there is an active pending invitation
-        var hasActiveInvite = await invitationLookup.HasActiveInvitationAsync(request.TenantId, email, cancellationToken);
-        if (hasActiveInvite)
-        {
-            throw new ConflictException("An active invitation already exists for this email address.");
-        }
+        var email = ValidateAndNormalizeEmail(request);
+        await EnsureCanInviteAsync(request.TenantId, email, cancellationToken);
 
         // Ensure shadow user in Keycloak
         await keycloakService.EnsureUserExistsByEmailAsync(email, cancellationToken);
@@ -97,5 +62,49 @@ public sealed class CreateInvitationHandler(
             InviteeEmail: invitation.InviteeEmail,
             ExpiresAt: invitation.ExpiresAt,
             InvitationUrl: invitationUrl);
+    }
+
+    private static string ValidateAndNormalizeEmail(CreateInvitationCommand request)
+    {
+        if (string.IsNullOrWhiteSpace(request.InviteeEmail))
+        {
+            throw new BadRequestException("Invitee email is required.");
+        }
+
+        if (request.Roles == null || request.Roles.Length == 0)
+        {
+            throw new BadRequestException("At least one role is required.");
+        }
+
+        if (Array.FindIndex(request.Roles, role => !AllowedRoles.Contains(role)) is var invalidIndex and >= 0)
+        {
+            throw new BadRequestException($"Invalid role '{request.Roles[invalidIndex]}'. Allowed roles are: {string.Join(", ", AllowedRoles)}.");
+        }
+
+        return request.InviteeEmail.Trim().ToLowerInvariant();
+    }
+
+    private async Task EnsureCanInviteAsync(Guid tenantId, string email, CancellationToken cancellationToken)
+    {
+        var tenantExists = await db.Tenants.AnyAsync(t => t.Id == tenantId, cancellationToken);
+        if (!tenantExists)
+        {
+            throw new NotFoundException($"Tenant {tenantId} not found.");
+        }
+
+        // Check if user is already a member of this tenant
+        var isAlreadyMember = await db.TenantMemberships.AnyAsync(
+            m => m.TenantId == tenantId && m.UserEmail == email, cancellationToken);
+        if (isAlreadyMember)
+        {
+            throw new ConflictException("User is already a member of this tenant.");
+        }
+
+        // Check if there is an active pending invitation
+        var hasActiveInvite = await invitationLookup.HasActiveInvitationAsync(tenantId, email, cancellationToken);
+        if (hasActiveInvite)
+        {
+            throw new ConflictException("An active invitation already exists for this email address.");
+        }
     }
 }

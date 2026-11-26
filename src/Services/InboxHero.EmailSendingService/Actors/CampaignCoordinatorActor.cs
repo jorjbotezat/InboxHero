@@ -208,6 +208,15 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         _links = data.Links ?? [];
         _metadata = data.Metadata;
 
+        LogCampaignMode(data);
+        _emailSenderPool = CreateEmailSenderPool(data);
+
+        _log.Info("Campaign {CampaignId} ready — pool {PoolSize}", _campaignId, _activePoolSize);
+        Self.Tell(new ProcessNextBatch(_campaignId));
+    }
+
+    private void LogCampaignMode(CampaignDataLoaded data)
+    {
         if (data.SimulateDelivery)
         {
             _log.Info(
@@ -215,8 +224,8 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
                 _campaignId,
                 _activePoolSize,
                 _activeBatchSize,
-                settings.Simulation.LatencyMs,
-                settings.Simulation.FailureRate,
+                data.Settings.Simulation.LatencyMs,
+                data.Settings.Simulation.FailureRate,
                 data.SimulateEngagement);
         }
         else
@@ -227,19 +236,22 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
                 _activePoolSize,
                 _activeBatchSize);
         }
+    }
 
+    private IActorRef CreateEmailSenderPool(CampaignDataLoaded data)
+    {
         IEmailSmtpClientFactory smtpFactory = data.SimulateDelivery
-            ? new SimulatedEmailSmtpClientFactory(settings.Simulation)
+            ? new SimulatedEmailSmtpClientFactory(data.Settings.Simulation)
             : _defaultSmtpClientFactory;
 
         var trackingClient = _serviceProvider.GetService<TrackingSimulation.TrackingSimulationClient>();
         var signer = _serviceProvider.GetService<TrackingUrlSigner>();
 
         IEngagementSimulator? engagementSimulator = data.SimulateEngagement && trackingClient is not null && signer is not null
-            ? new SimulatedEngagementGenerator(trackingClient, signer, settings.Simulation)
+            ? new SimulatedEngagementGenerator(trackingClient, signer, data.Settings.Simulation)
             : null;
 
-        _emailSenderPool = Context.ActorOf(
+        return Context.ActorOf(
             Props.Create(() => new EmailSenderActor(
                 _smtpOptions,
                 _templateReplacer,
@@ -250,9 +262,6 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
                 engagementSimulator))
             .WithRouter(new RoundRobinPool(_activePoolSize)),
             "email-sender-pool");
-
-        _log.Info("Campaign {CampaignId} ready — pool {PoolSize}", _campaignId, _activePoolSize);
-        Self.Tell(new ProcessNextBatch(_campaignId));
     }
 
     private void HandleProcessNextBatch(ProcessNextBatch _)

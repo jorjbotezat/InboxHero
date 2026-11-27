@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BehaviorSubject, of } from 'rxjs';
 import { ContactDetailComponent } from './contact-detail.component';
+import { AuthService } from '../../../core/auth/auth.service';
 
 describe('ContactDetailComponent', () => {
   let httpTesting: HttpTestingController;
@@ -20,6 +21,13 @@ describe('ContactDetailComponent', () => {
         provideHttpClientTesting(),
         provideNoopAnimations(),
         provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            getAccessToken: () => 'test-token',
+            currentTenantId: () => 'tenant-1'
+          }
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -124,8 +132,8 @@ describe('ContactDetailComponent', () => {
 
   it('navigates back to campaign, segment, or contacts list based on returnUrl', () => {
     const router = TestBed.inject(Router);
-    spyOn(router, 'navigateByUrl');
-    spyOn(router, 'navigate');
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(ContactDetailComponent);
     fixture.detectChanges();

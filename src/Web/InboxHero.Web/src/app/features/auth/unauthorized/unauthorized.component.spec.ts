@@ -6,10 +6,10 @@ import { AuthService } from '../../../core/auth/auth.service';
 describe('UnauthorizedComponent', () => {
   let component: UnauthorizedComponent;
   let fixture: ComponentFixture<UnauthorizedComponent>;
-  let authServiceSpy: jasmine.SpyObj<AuthService>;
+  let authServiceSpy: { logout: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['logout']);
+    authServiceSpy = { logout: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [UnauthorizedComponent],

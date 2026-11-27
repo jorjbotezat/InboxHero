@@ -80,7 +80,7 @@ describe('UnlayerEditorComponent', () => {
     await fixture.whenStable();
 
     expect(fixture.componentInstance.template()?.name).toBe('Sample Template');
-    expect(fixture.componentInstance.template()?.isDraft).toBeTrue();
+    expect(fixture.componentInstance.template()?.isDraft).toBe(true);
 
     expect(() => fixture.componentInstance.openImageLibrary()).not.toThrow();
 
@@ -124,7 +124,7 @@ describe('UnlayerEditorComponent', () => {
     });
     await fixture.whenStable();
 
-    expect(fixture.componentInstance.template()?.isDraft).toBeFalse();
+    expect(fixture.componentInstance.template()?.isDraft).toBe(false);
 
     fixture.componentInstance.unpublish();
     fixture.detectChanges();
@@ -142,6 +142,6 @@ describe('UnlayerEditorComponent', () => {
     expect(unpublishReq.request.method).toBe('POST');
     unpublishReq.flush(null);
 
-    expect(fixture.componentInstance.template()?.isDraft).toBeTrue();
+    expect(fixture.componentInstance.template()?.isDraft).toBe(true);
   });
 });

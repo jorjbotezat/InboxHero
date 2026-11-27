@@ -28,7 +28,7 @@ const BLANK_DESIGN = {
       _meta: { htmlClassNames: 'u_body' }
     }
   }
-};
+} as unknown as Parameters<EmailEditorComponent['loadDesign']>[0];
 
 @Component({
   selector: 'app-unlayer-editor',
@@ -63,11 +63,11 @@ export class UnlayerEditorComponent implements OnInit {
   readonly editorOptions = {
     projectId: environment.unlayerProjectId,
     features: {
-      stockImages: { enabled: false }
+      stockImages: false
     }
   };
 
-  private existingDesign: object | null = null;
+  private existingDesign: Parameters<EmailEditorComponent['loadDesign']>[0] | null = null;
 
   ngOnInit(): void {
     // Load template metadata

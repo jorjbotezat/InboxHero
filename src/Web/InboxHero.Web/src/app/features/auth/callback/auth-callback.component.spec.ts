@@ -7,21 +7,20 @@ import { AuthService } from '../../../core/auth/auth.service';
 
 describe('AuthCallbackComponent', () => {
   it('returns an authenticated invitee to the pending invitation', () => {
-    const router = jasmine.createSpyObj<Router>('Router', ['navigate', 'navigateByUrl']);
-    const authService = jasmine.createSpyObj<AuthService>('AuthService', [
-      'consumePostLoginReturnUrl',
-      'hasRole',
-      'getMemberships'
-    ]);
-    const oidc = jasmine.createSpyObj<OidcSecurityService>('OidcSecurityService', [], {
+    const router = {
+      navigate: vi.fn().mockResolvedValue(true),
+      navigateByUrl: vi.fn().mockResolvedValue(true)
+    };
+    const authService = {
+      consumePostLoginReturnUrl: vi.fn().mockReturnValue(
+        '/auth/accept-invitation?token=raw-invitation-token'
+      ),
+      hasRole: vi.fn().mockReturnValue(false),
+      getMemberships: vi.fn().mockReturnValue([])
+    };
+    const oidc = {
       isAuthenticated$: of({ isAuthenticated: true, allConfigsAuthenticated: [] })
-    });
-
-    authService.consumePostLoginReturnUrl.and.returnValue(
-      '/auth/accept-invitation?token=raw-invitation-token'
-    );
-    authService.hasRole.and.returnValue(false);
-    authService.getMemberships.and.returnValue([]);
+    };
 
     TestBed.configureTestingModule({
       imports: [AuthCallbackComponent],

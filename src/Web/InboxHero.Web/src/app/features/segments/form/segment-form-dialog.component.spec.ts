@@ -8,10 +8,10 @@ import { AuthService } from '../../../core/auth/auth.service';
 
 describe('SegmentFormDialogComponent', () => {
   let httpTesting: HttpTestingController;
-  let dialogRefSpy: jasmine.SpyObj<MatDialogRef<SegmentFormDialogComponent>>;
+  let dialogRefSpy: { close: ReturnType<typeof vi.fn> };
 
   function setup(data: SegmentFormDialogData) {
-    dialogRefSpy = jasmine.createSpyObj('MatDialogRef', ['close']);
+    dialogRefSpy = { close: vi.fn() };
 
     TestBed.configureTestingModule({
       imports: [SegmentFormDialogComponent],
@@ -147,7 +147,7 @@ describe('SegmentFormDialogComponent', () => {
       }
     });
     createReq.flush({ id: 'seg-new', name: 'Autumn Launch - Clicked promo' });
-    expect(dialogRefSpy.close).toHaveBeenCalledWith(jasmine.objectContaining({ id: 'seg-new' }));
+    expect(dialogRefSpy.close).toHaveBeenCalledWith(expect.objectContaining({ id: 'seg-new' }));
   });
 
   it('syncs campaignId and resets linkId when switching to non-link engagement operation', () => {

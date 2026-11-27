@@ -76,7 +76,7 @@ const completedExecutiveSummary: CampaignExecutiveSummary = {
 describe('CampaignAnalyticsComponent', () => {
   let httpTesting: HttpTestingController;
   let analyticsService: CampaignAnalyticsService;
-  let streamSpy: jasmine.Spy;
+  let streamSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -107,7 +107,7 @@ describe('CampaignAnalyticsComponent', () => {
 
     httpTesting = TestBed.inject(HttpTestingController);
     analyticsService = TestBed.inject(CampaignAnalyticsService);
-    streamSpy = spyOn(analyticsService, 'streamCampaignMetrics').and.returnValue(EMPTY);
+    streamSpy = vi.spyOn(analyticsService, 'streamCampaignMetrics').mockReturnValue(EMPTY);
   });
 
   afterEach(() => {
@@ -294,7 +294,7 @@ describe('CampaignAnalyticsComponent', () => {
 
     const component = fixture.componentInstance;
     component.regenerateExecutiveSummary();
-    expect(component.isRegeneratingSummary()).toBeTrue();
+    expect(component.isRegeneratingSummary()).toBe(true);
 
     const postReq = httpTesting.expectOne('/analytics/campaigns/camp-1/executive-summary');
     expect(postReq.request.method).toBe('POST');
@@ -308,7 +308,7 @@ describe('CampaignAnalyticsComponent', () => {
     postReq.flush(updatedSummary);
 
     fixture.detectChanges();
-    expect(component.isRegeneratingSummary()).toBeFalse();
+    expect(component.isRegeneratingSummary()).toBe(false);
     expect(component.executiveSummary()?.headline).toBe('Updated regenerated executive headline.');
     expect(component.executiveSummary()?.verdict).toBe('Healthy');
   });
@@ -346,7 +346,7 @@ describe('CampaignAnalyticsComponent', () => {
 
   it('reactively updates executiveSummary when SSE stream emits an updated summary', async () => {
     const liveStream$ = new Subject<CampaignLiveMetrics>();
-    streamSpy.and.returnValue(liveStream$.asObservable());
+    streamSpy.mockReturnValue(liveStream$.asObservable());
 
     const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
     fixture.detectChanges();
@@ -367,7 +367,7 @@ describe('CampaignAnalyticsComponent', () => {
     await fixture.whenStable();
 
     const component = fixture.componentInstance;
-    expect(component.isCampaignCompleted()).toBeFalse();
+    expect(component.isCampaignCompleted()).toBe(false);
 
     liveStream$.next({
       campaignId: 'camp-1',
@@ -386,8 +386,8 @@ describe('CampaignAnalyticsComponent', () => {
 
     fixture.detectChanges();
 
-    expect(component.liveCompleted()).toBeTrue();
-    expect(component.isCampaignCompleted()).toBeTrue();
+    expect(component.liveCompleted()).toBe(true);
+    expect(component.isCampaignCompleted()).toBe(true);
     expect(component.executiveSummary()?.status).toBe('Completed');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       completedExecutiveSummary.headline
@@ -420,7 +420,7 @@ describe('CampaignAnalyticsComponent', () => {
     });
 
     fixture.detectChanges();
-    expect(component.isRegeneratingSummary()).toBeFalse();
+    expect(component.isRegeneratingSummary()).toBe(false);
     expect(component.executiveSummary()?.status).toBe('Completed');
     expect(component.executiveSummary()?.headline).toBe(completedExecutiveSummary.headline);
     expect(component.regenerationError()).toContain('AI summary generation failed.');
@@ -452,13 +452,13 @@ describe('CampaignAnalyticsComponent', () => {
 
     const disabledBtn = findCreateButton();
     expect(disabledBtn).toBeTruthy();
-    expect(disabledBtn?.disabled).toBeTrue();
+    expect(disabledBtn?.disabled).toBe(true);
 
     fixture.componentInstance.liveCompleted.set(true);
     fixture.detectChanges();
 
     const enabledBtn = findCreateButton();
-    expect(enabledBtn?.disabled).toBeFalse();
+    expect(enabledBtn?.disabled).toBe(false);
   });
 
   it('opens SegmentFormDialogComponent with preset criteria via openCreateSegmentDialog', async () => {
@@ -472,8 +472,8 @@ describe('CampaignAnalyticsComponent', () => {
     const component = fixture.componentInstance;
     const dialog = fixture.debugElement.injector.get(MatDialog);
     const notifications = TestBed.inject(NotificationService);
-    const successSpy = spyOn(notifications, 'success');
-    const openSpy = spyOn(dialog, 'open').and.returnValue({
+    const successSpy = vi.spyOn(notifications, 'success');
+    const openSpy = vi.spyOn(dialog, 'open').mockReturnValue({
       afterClosed: () => of({ id: 'seg-new', name: 'Autumn Launch - Opened' })
     } as MatDialogRef<SegmentFormDialogComponent>);
 
@@ -513,7 +513,7 @@ describe('CampaignAnalyticsComponent', () => {
     ];
 
     for (const testCase of expectedCases) {
-      openSpy.calls.reset();
+      openSpy.mockClear();
       component.openCreateSegmentDialog(testCase.preset);
 
       expect(openSpy).toHaveBeenCalledWith(SegmentFormDialogComponent, {
@@ -542,7 +542,7 @@ describe('CampaignAnalyticsComponent', () => {
 
     const component = fixture.componentInstance;
     const dialog = fixture.debugElement.injector.get(MatDialog);
-    const openSpy = spyOn(dialog, 'open').and.returnValue({
+    const openSpy = vi.spyOn(dialog, 'open').mockReturnValue({
       afterClosed: () => of(undefined)
     } as MatDialogRef<SegmentFormDialogComponent>);
 

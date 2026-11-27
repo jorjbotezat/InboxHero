@@ -2,29 +2,36 @@ import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
-import { of, firstValueFrom } from 'rxjs';
+import { of, firstValueFrom, Observable } from 'rxjs';
 import { tenantSelectorGuard } from './tenant-selector.guard';
 import { AuthService, MembershipClaim } from './auth.service';
 
 describe('tenantSelectorGuard', () => {
-  let authServiceSpy: jasmine.SpyObj<AuthService>;
-  let oidcSpy: jasmine.SpyObj<OidcSecurityService>;
+  let authServiceSpy: {
+    hasRole: ReturnType<typeof vi.fn>;
+    getMemberships: ReturnType<typeof vi.fn>;
+    currentTenantId: ReturnType<typeof vi.fn>;
+    setCurrentTenantId: ReturnType<typeof vi.fn>;
+  };
+  let oidcSpy: {
+    isAuthenticated$: Observable<{ isAuthenticated: boolean }>;
+  };
   let router: Router;
 
   const tenantId1 = '08fa3a83-ceec-411c-90f8-fff7b98f27af';
   const tenantId2 = '11111111-2222-3333-4444-555555555555';
 
   beforeEach(() => {
-    authServiceSpy = jasmine.createSpyObj('AuthService', [
-      'hasRole',
-      'getMemberships',
-      'currentTenantId',
-      'setCurrentTenantId'
-    ]);
+    authServiceSpy = {
+      hasRole: vi.fn(),
+      getMemberships: vi.fn(),
+      currentTenantId: vi.fn(),
+      setCurrentTenantId: vi.fn()
+    };
 
-    oidcSpy = jasmine.createSpyObj('OidcSecurityService', [], {
+    oidcSpy = {
       isAuthenticated$: of({ isAuthenticated: true })
-    });
+    };
 
     TestBed.configureTestingModule({
       imports: [RouterTestingModule],
@@ -48,88 +55,86 @@ describe('tenantSelectorGuard', () => {
   }
 
   it('should redirect unauthenticated users to /login', async () => {
-    Object.defineProperty(oidcSpy, 'isAuthenticated$', {
-      value: of({ isAuthenticated: false })
-    });
+    oidcSpy.isAuthenticated$ = of({ isAuthenticated: false });
 
     const result = await runGuard();
-    expect(result instanceof UrlTree).toBeTrue();
+    expect(result instanceof UrlTree).toBe(true);
     expect((result as UrlTree).toString()).toBe('/login');
   });
 
   it('should redirect PlatformAdmin to /select-tenant when no tenant is selected', async () => {
-    authServiceSpy.hasRole.and.callFake(role => role === 'PlatformAdmin');
-    authServiceSpy.currentTenantId.and.returnValue(null);
+    authServiceSpy.hasRole.mockImplementation((role: string) => role === 'PlatformAdmin');
+    authServiceSpy.currentTenantId.mockReturnValue(null);
 
     const result = await runGuard();
-    expect(result instanceof UrlTree).toBeTrue();
+    expect(result instanceof UrlTree).toBe(true);
     expect((result as UrlTree).toString()).toBe('/select-tenant');
   });
 
   it('should allow PlatformAdmin when active tenant is selected', async () => {
-    authServiceSpy.hasRole.and.callFake(role => role === 'PlatformAdmin');
-    authServiceSpy.currentTenantId.and.returnValue(tenantId1);
+    authServiceSpy.hasRole.mockImplementation((role: string) => role === 'PlatformAdmin');
+    authServiceSpy.currentTenantId.mockReturnValue(tenantId1);
 
     const result = await runGuard();
-    expect(result).toBeTrue();
+    expect(result).toBe(true);
   });
 
   it('should redirect regular user with 0 tenant memberships to /unauthorized', async () => {
-    authServiceSpy.hasRole.and.returnValue(false);
-    authServiceSpy.getMemberships.and.returnValue([]);
+    authServiceSpy.hasRole.mockReturnValue(false);
+    authServiceSpy.getMemberships.mockReturnValue([]);
 
     const result = await runGuard();
-    expect(result instanceof UrlTree).toBeTrue();
+    expect(result instanceof UrlTree).toBe(true);
     expect((result as UrlTree).toString()).toBe('/unauthorized');
   });
 
   it('should auto-select tenant and allow access when user has exactly 1 membership', async () => {
-    authServiceSpy.hasRole.and.returnValue(false);
-    authServiceSpy.getMemberships.and.returnValue([
+    authServiceSpy.hasRole.mockReturnValue(false);
+    authServiceSpy.getMemberships.mockReturnValue([
       { tid: tenantId1, roles: ['TenantOwner'] }
     ]);
-    authServiceSpy.currentTenantId.and.returnValue(null);
+    authServiceSpy.currentTenantId.mockReturnValue(null);
 
     const result = await runGuard();
     expect(authServiceSpy.setCurrentTenantId).toHaveBeenCalledWith(tenantId1);
-    expect(result).toBeTrue();
+    expect(result).toBe(true);
   });
 
   it('should redirect to /select-tenant when user has multiple memberships and none is selected', async () => {
-    authServiceSpy.hasRole.and.returnValue(false);
-    authServiceSpy.getMemberships.and.returnValue([
+    authServiceSpy.hasRole.mockReturnValue(false);
+    authServiceSpy.getMemberships.mockReturnValue([
       { tid: tenantId1, roles: ['TenantOwner'] },
       { tid: tenantId2, roles: ['Analyst'] }
     ]);
-    authServiceSpy.currentTenantId.and.returnValue(null);
+    authServiceSpy.currentTenantId.mockReturnValue(null);
 
     const result = await runGuard();
-    expect(result instanceof UrlTree).toBeTrue();
+    expect(result instanceof UrlTree).toBe(true);
     expect((result as UrlTree).toString()).toBe('/select-tenant');
   });
 
   it('should allow access when user has multiple memberships and selected tenant is valid', async () => {
-    authServiceSpy.hasRole.and.returnValue(false);
-    authServiceSpy.getMemberships.and.returnValue([
+    authServiceSpy.hasRole.mockReturnValue(false);
+    authServiceSpy.getMemberships.mockReturnValue([
       { tid: tenantId1, roles: ['TenantOwner'] },
       { tid: tenantId2, roles: ['Analyst'] }
     ]);
-    authServiceSpy.currentTenantId.and.returnValue(tenantId2);
+    authServiceSpy.currentTenantId.mockReturnValue(tenantId2);
 
     const result = await runGuard();
-    expect(result).toBeTrue();
+    expect(result).toBe(true);
   });
 
   it('should redirect to /select-tenant if stored tenant is not in user memberships', async () => {
-    authServiceSpy.hasRole.and.returnValue(false);
-    authServiceSpy.getMemberships.and.returnValue([
+    authServiceSpy.hasRole.mockReturnValue(false);
+    authServiceSpy.getMemberships.mockReturnValue([
       { tid: tenantId1, roles: ['TenantOwner'] },
       { tid: tenantId2, roles: ['Analyst'] }
     ]);
-    authServiceSpy.currentTenantId.and.returnValue('some-other-tenant-id');
+    authServiceSpy.currentTenantId.mockReturnValue('some-other-tenant-id');
 
     const result = await runGuard();
-    expect(result instanceof UrlTree).toBeTrue();
+    expect(result instanceof UrlTree).toBe(true);
     expect((result as UrlTree).toString()).toBe('/select-tenant');
   });
 });

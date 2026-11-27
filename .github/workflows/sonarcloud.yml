@@ -15,6 +15,9 @@ jobs:
   sonarcloud:
     name: Build, Test & SonarCloud Scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,11 +29,11 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Setup Java 17 (for SonarScanner)
+      - name: Setup Java 21 (for SonarScanner)
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: 'zulu'
+          java-version: '21'
 
       - name: Setup Node.js (for TypeScript/Angular analysis)
         uses: actions/setup-node@v4
@@ -52,7 +55,7 @@ jobs:
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
 
-      - name: Cache SonarScanner global tool
+      - name: Cache SonarScanner tool
         id: cache-sonar-scanner
         uses: actions/cache@v4
         with:
@@ -63,14 +66,16 @@ jobs:
         if: steps.cache-sonar-scanner.outputs.cache-hit != 'true'
         run: dotnet tool install --global dotnet-sonarscanner
 
+      - name: Authenticate with SonarQube Cloud (OIDC)
+        uses: SonarSource/sonarqube-auth-action@v1.2
+        id: auth
+
       - name: Begin SonarCloud analysis
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           dotnet sonarscanner begin \
             /k:"jorjbotezat_InboxHero" \
             /o:"jorjbotezat" \
-            /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.token="${{ steps.auth.outputs.sonar-token }}" \
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.exclusions="**/*.esproj,**/*.njsproj,**/Migrations/**,**/node_modules/**,**/dist/**" \
             /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
@@ -84,6 +89,4 @@ jobs:
             --collect:"XPlat Code Coverage;Format=opencover"
 
       - name: End SonarCloud analysis
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+        run: dotnet sonarscanner end /d:sonar.token="${{ steps.auth.outputs.sonar-token }}"

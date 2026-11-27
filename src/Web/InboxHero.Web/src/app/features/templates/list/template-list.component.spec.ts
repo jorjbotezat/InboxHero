@@ -13,8 +13,13 @@ describe('TemplateListComponent', () => {
   let component: TemplateListComponent;
   let fixture: ComponentFixture<TemplateListComponent>;
   let httpTesting: HttpTestingController;
-  let notificationsSpy: jasmine.SpyObj<NotificationService>;
-  let dialogSpy: jasmine.SpyObj<MatDialog>;
+  let notificationsSpy: {
+    success: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
+  };
+  let dialogSpy: { open: ReturnType<typeof vi.fn> };
 
   const mockTemplates: EmailTemplate[] = [
     {
@@ -45,8 +50,13 @@ describe('TemplateListComponent', () => {
   ];
 
   beforeEach(async () => {
-    notificationsSpy = jasmine.createSpyObj('NotificationService', ['success', 'info', 'error', 'warning']);
-    dialogSpy = jasmine.createSpyObj('MatDialog', ['open']);
+    notificationsSpy = {
+      success: vi.fn(),
+      info: vi.fn(),
+      error: vi.fn(),
+      warning: vi.fn()
+    };
+    dialogSpy = { open: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [TemplateListComponent],
@@ -96,7 +106,7 @@ describe('TemplateListComponent', () => {
     flushInitialTemplates();
 
     const draftTemplate = component.templates()[0];
-    expect(draftTemplate.isDraft).toBeTrue();
+    expect(draftTemplate.isDraft).toBe(true);
 
     component.publishTemplate(draftTemplate);
 
@@ -105,8 +115,8 @@ describe('TemplateListComponent', () => {
     publishReq.flush(null);
 
     const updated = component.templates().find(t => t.id === 'template-1');
-    expect(updated?.isDraft).toBeFalse();
-    expect(notificationsSpy.success).toHaveBeenCalledWith(jasmine.stringMatching(/published/i));
+    expect(updated?.isDraft).toBe(false);
+    expect(notificationsSpy.success).toHaveBeenCalledWith(expect.stringMatching(/published/i));
   });
 
   it('should prompt confirmation when publishing a template without content', () => {
@@ -121,7 +131,7 @@ describe('TemplateListComponent', () => {
     };
 
     // User confirms in dialog
-    dialogSpy.open.and.returnValue({
+    dialogSpy.open.mockReturnValue({
       afterClosed: () => of(true)
     } as any);
 
@@ -138,9 +148,9 @@ describe('TemplateListComponent', () => {
     flushInitialTemplates();
 
     const publishedTemplate = component.templates()[1];
-    expect(publishedTemplate.isDraft).toBeFalse();
+    expect(publishedTemplate.isDraft).toBe(false);
 
-    dialogSpy.open.and.returnValue({
+    dialogSpy.open.mockReturnValue({
       afterClosed: () => of(true)
     } as any);
 
@@ -152,7 +162,7 @@ describe('TemplateListComponent', () => {
     unpublishReq.flush(null);
 
     const updated = component.templates().find(t => t.id === 'template-2');
-    expect(updated?.isDraft).toBeTrue();
-    expect(notificationsSpy.info).toHaveBeenCalledWith(jasmine.stringMatching(/reverted to draft/i));
+    expect(updated?.isDraft).toBe(true);
+    expect(notificationsSpy.info).toHaveBeenCalledWith(expect.stringMatching(/reverted to draft/i));
   });
 });

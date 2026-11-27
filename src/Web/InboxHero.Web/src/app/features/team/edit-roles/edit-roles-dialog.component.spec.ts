@@ -8,9 +8,12 @@ import { NotificationService } from '../../../shared/services/notification.servi
 describe('EditRolesDialogComponent', () => {
   let component: EditRolesDialogComponent;
   let fixture: ComponentFixture<EditRolesDialogComponent>;
-  let teamServiceSpy: jasmine.SpyObj<TeamService>;
-  let notificationsSpy: jasmine.SpyObj<NotificationService>;
-  let dialogRefSpy: jasmine.SpyObj<MatDialogRef<EditRolesDialogComponent>>;
+  let teamServiceSpy: { updateMemberRoles: ReturnType<typeof vi.fn> };
+  let notificationsSpy: {
+    success: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+  };
+  let dialogRefSpy: { close: ReturnType<typeof vi.fn> };
 
   const mockTenantId = '08fa3a83-ceec-411c-90f8-fff7b98f27af';
   const mockDialogData: EditRolesDialogData = {
@@ -25,15 +28,15 @@ describe('EditRolesDialogComponent', () => {
   };
 
   beforeEach(async () => {
-    teamServiceSpy = jasmine.createSpyObj('TeamService', ['updateMemberRoles']);
-    notificationsSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    dialogRefSpy = jasmine.createSpyObj('MatDialogRef', ['close']);
-
-    teamServiceSpy.updateMemberRoles.and.returnValue(of({
-      tenantId: mockTenantId,
-      userId: 'user-456',
-      roles: ['CampaignManager', 'Analyst']
-    }));
+    teamServiceSpy = {
+      updateMemberRoles: vi.fn().mockReturnValue(of({
+        tenantId: mockTenantId,
+        userId: 'user-456',
+        roles: ['CampaignManager', 'Analyst']
+      }))
+    };
+    notificationsSpy = { success: vi.fn(), error: vi.fn() };
+    dialogRefSpy = { close: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [EditRolesDialogComponent],
@@ -62,7 +65,7 @@ describe('EditRolesDialogComponent', () => {
 
   it('should toggle role selection when role item is clicked', () => {
     const analystRole = component.roleOptions().find(r => r.value === 'Analyst');
-    expect(analystRole?.selected).toBeFalse();
+    expect(analystRole?.selected).toBe(false);
 
     component.toggleRole(analystRole!);
     fixture.detectChanges();
@@ -79,7 +82,7 @@ describe('EditRolesDialogComponent', () => {
     fixture.detectChanges();
 
     expect(component.selectedRoles().length).toBe(0);
-    expect(component.canSubmit()).toBeFalse();
+    expect(component.canSubmit()).toBe(false);
   });
 
   it('should submit updated roles and close dialog on success', () => {

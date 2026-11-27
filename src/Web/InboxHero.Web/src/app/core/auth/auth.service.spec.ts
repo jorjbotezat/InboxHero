@@ -1,11 +1,19 @@
 import { TestBed } from '@angular/core/testing';
 import { OidcSecurityService, LoginResponse } from 'angular-auth-oidc-client';
-import { of } from 'rxjs';
+import { firstValueFrom, Observable, of } from 'rxjs';
 import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
   let service: AuthService;
-  let oidcSpy: jasmine.SpyObj<OidcSecurityService>;
+  let oidcSpy: {
+    getAccessToken: ReturnType<typeof vi.fn>;
+    getUserData: ReturnType<typeof vi.fn>;
+    authorize: ReturnType<typeof vi.fn>;
+    logoff: ReturnType<typeof vi.fn>;
+    forceRefreshSession: ReturnType<typeof vi.fn>;
+    isAuthenticated$: Observable<{ isAuthenticated: boolean }>;
+    userData$: Observable<{ userData: Record<string, unknown> }>;
+  };
 
   const tenantId1 = '08fa3a83-ceec-411c-90f8-fff7b98f27af';
   const tenantId2 = '11111111-2222-3333-4444-555555555555';
@@ -17,18 +25,15 @@ describe('AuthService', () => {
   }
 
   beforeEach(() => {
-    oidcSpy = jasmine.createSpyObj('OidcSecurityService', [
-      'getAccessToken',
-      'getUserData',
-      'authorize',
-      'logoff',
-      'forceRefreshSession'
-    ], {
+    oidcSpy = {
+      getAccessToken: vi.fn().mockReturnValue(of('')),
+      getUserData: vi.fn(),
+      authorize: vi.fn(),
+      logoff: vi.fn(),
+      forceRefreshSession: vi.fn(),
       isAuthenticated$: of({ isAuthenticated: true }),
       userData$: of({ userData: {} })
-    });
-
-    oidcSpy.getAccessToken.and.returnValue(of(''));
+    };
 
     TestBed.configureTestingModule({
       providers: [
@@ -120,8 +125,8 @@ describe('AuthService', () => {
 
       service.setAccessToken(token);
 
-      expect(service.hasRole('PlatformAdmin')).toBeTrue();
-      expect(service.hasRole('platformadmin')).toBeTrue();
+      expect(service.hasRole('PlatformAdmin')).toBe(true);
+      expect(service.hasRole('platformadmin')).toBe(true);
     });
 
     it('should return true for tenant-scoped role when tenant is selected', () => {
@@ -134,8 +139,8 @@ describe('AuthService', () => {
       service.setAccessToken(token);
       service.setCurrentTenantId(tenantId1);
 
-      expect(service.hasRole('TenantOwner')).toBeTrue();
-      expect(service.hasRole('CampaignManager')).toBeFalse();
+      expect(service.hasRole('TenantOwner')).toBe(true);
+      expect(service.hasRole('CampaignManager')).toBe(false);
     });
 
     it('should return false for tenant-scoped role when no tenant is selected', () => {
@@ -148,7 +153,7 @@ describe('AuthService', () => {
       service.setAccessToken(token);
       // No current tenant set
 
-      expect(service.hasRole('TenantOwner')).toBeFalse();
+      expect(service.hasRole('TenantOwner')).toBe(false);
     });
 
     it('should return false for tenant-scoped role when different tenant is selected', () => {
@@ -161,12 +166,12 @@ describe('AuthService', () => {
       service.setAccessToken(token);
       service.setCurrentTenantId(tenantId2);
 
-      expect(service.hasRole('TenantOwner')).toBeFalse();
+      expect(service.hasRole('TenantOwner')).toBe(false);
     });
   });
 
   describe('forceRefresh', () => {
-    it('should call forceRefreshSession and update access token on response', (done) => {
+    it('should call forceRefreshSession and update access token on response', async () => {
       const newToken = createJwt({ groups: [`/tenants/${tenantId1}/Analyst`] });
       const loginResponse: LoginResponse = {
         isAuthenticated: true,
@@ -175,14 +180,12 @@ describe('AuthService', () => {
         idToken: ''
       };
 
-      oidcSpy.forceRefreshSession.and.returnValue(of(loginResponse));
+      oidcSpy.forceRefreshSession.mockReturnValue(of(loginResponse));
 
-      service.forceRefresh().subscribe(res => {
-        expect(res).toEqual(loginResponse);
-        expect(service.getAccessToken()).toBe(newToken);
-        expect(service.getMemberships()[0].roles).toEqual(['Analyst']);
-        done();
-      });
+      const res = await firstValueFrom(service.forceRefresh());
+      expect(res).toEqual(loginResponse);
+      expect(service.getAccessToken()).toBe(newToken);
+      expect(service.getMemberships()[0].roles).toEqual(['Analyst']);
     });
   });
 });

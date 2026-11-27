@@ -9,14 +9,14 @@ import {
 describe('ScheduleCampaignDialogComponent', () => {
   let component: ScheduleCampaignDialogComponent;
   let fixture: ComponentFixture<ScheduleCampaignDialogComponent>;
-  let mockDialogRef: jasmine.SpyObj<MatDialogRef<ScheduleCampaignDialogComponent>>;
+  let mockDialogRef: { close: ReturnType<typeof vi.fn> };
 
   const mockDialogData: ScheduleCampaignDialogData = {
     campaignName: 'Black Friday Sale 2026'
   };
 
   beforeEach(async () => {
-    mockDialogRef = jasmine.createSpyObj('MatDialogRef', ['close']);
+    mockDialogRef = { close: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [ScheduleCampaignDialogComponent],
@@ -40,7 +40,7 @@ describe('ScheduleCampaignDialogComponent', () => {
   it('should initialize with a future date and time by default', () => {
     expect(component.form.get('date')?.value).toBeTruthy();
     expect(component.form.get('time')?.value).toMatch(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/);
-    expect(component.isFutureTime).toBeTrue();
+    expect(component.isFutureTime).toBe(true);
   });
 
   it('should display the user local timezone', () => {
@@ -70,7 +70,7 @@ describe('ScheduleCampaignDialogComponent', () => {
       time: '08:00'
     });
 
-    expect(component.isFutureTime).toBeFalse();
+    expect(component.isFutureTime).toBe(false);
   });
 
   it('should convert local date and time to ISO UTC string on submit', () => {
@@ -86,9 +86,9 @@ describe('ScheduleCampaignDialogComponent', () => {
     component.onSubmit();
 
     expect(mockDialogRef.close).toHaveBeenCalledTimes(1);
-    const submittedVal: string = mockDialogRef.close.calls.mostRecent().args[0];
+    const submittedVal: string = mockDialogRef.close.mock.lastCall?.[0];
     expect(submittedVal).toBeTruthy();
-    expect(submittedVal.endsWith('Z')).toBeTrue();
+    expect(submittedVal.endsWith('Z')).toBe(true);
 
     // Verify it parses back to the exact UTC instant of tomorrow 15:30 local
     const parsed = new Date(submittedVal);

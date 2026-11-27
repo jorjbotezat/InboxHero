@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { AcceptInvitationComponent } from './accept-invitation.component';
 import { AcceptInvitationService } from './accept-invitation.service';
@@ -12,9 +12,23 @@ import { InvitationPreviewResponse, AcceptInvitationResponse } from './models/in
 describe('AcceptInvitationComponent', () => {
   let component: AcceptInvitationComponent;
   let fixture: ComponentFixture<AcceptInvitationComponent>;
-  let invitationServiceSpy: jasmine.SpyObj<AcceptInvitationService>;
-  let authServiceSpy: jasmine.SpyObj<AuthService>;
-  let notificationsSpy: jasmine.SpyObj<NotificationService>;
+  let invitationServiceSpy: {
+    getPreview: ReturnType<typeof vi.fn>;
+    startHostedPasswordSetup: ReturnType<typeof vi.fn>;
+    acceptInvitation: ReturnType<typeof vi.fn>;
+  };
+  let authServiceSpy: {
+    login: ReturnType<typeof vi.fn>;
+    forceRefresh: ReturnType<typeof vi.fn>;
+    setCurrentTenantId: ReturnType<typeof vi.fn>;
+    isAuthenticated$: Observable<boolean>;
+  };
+  let notificationsSpy: {
+    success: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
+  };
   let router: Router;
 
   const mockToken = 'raw-test-token-123456';
@@ -33,34 +47,33 @@ describe('AcceptInvitationComponent', () => {
     roles: ['CampaignManager', 'TemplateDesigner']
   };
 
-  function createComponentWithParams(queryParams: Record<string, string>): void {
+  async function createComponentWithParams(queryParams: Record<string, string>): Promise<void> {
     TestBed.resetTestingModule();
 
-    invitationServiceSpy = jasmine.createSpyObj('AcceptInvitationService', [
-      'getPreview',
-      'startHostedPasswordSetup',
-      'acceptInvitation'
-    ]);
+    invitationServiceSpy = {
+      getPreview: vi.fn().mockReturnValue(of(mockPreviewResponse)),
+      startHostedPasswordSetup: vi.fn().mockReturnValue(of({
+        message: 'Password setup instructions sent',
+        expiresAt: mockPreviewResponse.expiresAt
+      })),
+      acceptInvitation: vi.fn().mockReturnValue(of(mockAcceptResponse))
+    };
 
-    authServiceSpy = jasmine.createSpyObj('AuthService', [
-      'login',
-      'forceRefresh',
-      'setCurrentTenantId'
-    ], {
+    authServiceSpy = {
+      login: vi.fn(),
+      forceRefresh: vi.fn().mockReturnValue(of({} as any)),
+      setCurrentTenantId: vi.fn(),
       isAuthenticated$: of(false)
-    });
+    };
 
-    notificationsSpy = jasmine.createSpyObj('NotificationService', ['success', 'error', 'info', 'warning']);
+    notificationsSpy = {
+      success: vi.fn(),
+      error: vi.fn(),
+      info: vi.fn(),
+      warning: vi.fn()
+    };
 
-    invitationServiceSpy.getPreview.and.returnValue(of(mockPreviewResponse));
-    invitationServiceSpy.startHostedPasswordSetup.and.returnValue(of({
-      message: 'Password setup instructions sent',
-      expiresAt: mockPreviewResponse.expiresAt
-    }));
-    invitationServiceSpy.acceptInvitation.and.returnValue(of(mockAcceptResponse));
-    authServiceSpy.forceRefresh.and.returnValue(of({} as any));
-
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       imports: [AcceptInvitationComponent, RouterTestingModule],
       providers: [
         { provide: AcceptInvitationService, useValue: invitationServiceSpy },
@@ -80,7 +93,7 @@ describe('AcceptInvitationComponent', () => {
     }).compileComponents();
 
     router = TestBed.inject(Router);
-    spyOn(router, 'navigate');
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture = TestBed.createComponent(AcceptInvitationComponent);
     component = fixture.componentInstance;
@@ -88,8 +101,8 @@ describe('AcceptInvitationComponent', () => {
   }
 
   describe('Preview & State 1: Requires Password Setup', () => {
-    beforeEach(() => {
-      createComponentWithParams({ token: mockToken });
+    beforeEach(async () => {
+      await createComponentWithParams({ token: mockToken });
     });
 
     it('should load preview and render workspace name, email, and role chips', () => {
@@ -110,13 +123,13 @@ describe('AcceptInvitationComponent', () => {
 
       expect(invitationServiceSpy.startHostedPasswordSetup).toHaveBeenCalledWith(mockToken);
       expect(notificationsSpy.success).toHaveBeenCalledWith('Password setup instructions sent');
-      expect(component.passwordSetupSent()).toBeTrue();
+      expect(component.passwordSetupSent()).toBe(true);
     });
   });
 
   describe('State 2: Existing user & unauthenticated', () => {
-    beforeEach(() => {
-      createComponentWithParams({ token: mockToken });
+    beforeEach(async () => {
+      await createComponentWithParams({ token: mockToken });
       component.preview.set({
         ...mockPreviewResponse,
         requiresPasswordSetup: false
@@ -137,8 +150,8 @@ describe('AcceptInvitationComponent', () => {
   });
 
   describe('State 3: Authenticated user accepting invitation', () => {
-    beforeEach(() => {
-      createComponentWithParams({ token: mockToken });
+    beforeEach(async () => {
+      await createComponentWithParams({ token: mockToken });
       component.preview.set({
         ...mockPreviewResponse,
         requiresPasswordSetup: false
@@ -165,8 +178,8 @@ describe('AcceptInvitationComponent', () => {
   });
 
   describe('State 3: Keycloak password setup completion callback (completionToken & complete=true)', () => {
-    it('should automatically finalize acceptance when completionToken and complete=true are present', () => {
-      createComponentWithParams({
+    it('should automatically finalize acceptance when completionToken and complete=true are present', async () => {
+      await createComponentWithParams({
         completionToken: 'completion-token-xyz',
         complete: 'true'
       });
@@ -182,9 +195,9 @@ describe('AcceptInvitationComponent', () => {
   });
 
   describe('Error handling', () => {
-    it('should display error message if getPreview fails', () => {
-      createComponentWithParams({ token: 'bad-token' });
-      invitationServiceSpy.getPreview.and.returnValue(throwError(() => ({
+    it('should display error message if getPreview fails', async () => {
+      await createComponentWithParams({ token: 'bad-token' });
+      invitationServiceSpy.getPreview.mockReturnValue(throwError(() => ({
         error: { detail: 'Invitation not found or has expired.' }
       })));
 

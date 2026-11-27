@@ -22,7 +22,7 @@ const BLANK_DESIGN = {
       _meta: { htmlClassNames: 'u_body' }
     }
   }
-};
+} as unknown as Parameters<EmailEditorComponent['loadDesign']>[0];
 
 @Component({
   selector: 'app-catalog-unlayer-editor',
@@ -54,11 +54,11 @@ export class CatalogUnlayerEditorComponent implements OnInit {
   readonly editorOptions = {
     projectId: environment.unlayerProjectId,
     features: {
-      stockImages: { enabled: false }
+      stockImages: false
     }
   };
 
-  private existingDesign: object | null = null;
+  private existingDesign: Parameters<EmailEditorComponent['loadDesign']>[0] | null = null;
 
   ngOnInit(): void {
     // Fetch template metadata for title
@@ -105,6 +105,6 @@ export class CatalogUnlayerEditorComponent implements OnInit {
   }
 
   back(): void {
-    this.router.navigate(['/templates/catalog']);
+    void this.router.navigate(['/templates/catalog']);
   }
 }

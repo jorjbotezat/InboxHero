@@ -91,6 +91,32 @@ public sealed class RelationalOutboxProcessorBaseTests
     }
 
     [Fact]
+    public async Task SqlOutboxProcessor_PublishBatchAsync_RecordsFailureOnDeliveryReportError()
+    {
+        var services = new ServiceCollection().BuildServiceProvider();
+        var producer = Substitute.For<IProducer<string, string>>();
+        producer
+            .When(p => p.Produce("sql-topic", Arg.Any<Message<string, string>>(), Arg.Any<Action<DeliveryReport<string, string>>>()))
+            .Do(callInfo =>
+            {
+                var callback = callInfo.Arg<Action<DeliveryReport<string, string>>>();
+                callback(new DeliveryReport<string, string>
+                {
+                    Error = new Error(ErrorCode.Local_MsgTimedOut, "delivery timed out")
+                });
+            });
+        var logger = NullLogger<SqlOutboxProcessor<DummyOutboxDbContext>>.Instance;
+        var processor = new SqlOutboxProcessor<DummyOutboxDbContext>(services, producer, logger, "sql-topic");
+
+        var msg = CreateSampleMessage();
+        var failed = await InvokePublishBatchAsync(processor, [msg]);
+
+        failed.Should().Contain(msg.Id);
+        msg.Error.Should().Be("delivery timed out");
+        msg.RetryCount.Should().Be(1);
+    }
+
+    [Fact]
     public async Task NpgsqlOutboxProcessor_PublishBatchAsync_ProducesAndRecordsFailures()
     {
         var services = new ServiceCollection().BuildServiceProvider();

@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { CatalogTemplate, CreateCatalogTemplateRequest, UpdateCatalogTemplateRequest } from '../models/template.model';
 import { CatalogService } from '../catalog.service';
+import { tryBeginFormSubmit } from '../../../shared/utils/form-dialog.util';
 
 export interface CatalogTemplateFormDialogData {
   template: CatalogTemplate | null;
@@ -60,12 +61,9 @@ export class CatalogTemplateFormDialogComponent {
   }
 
   onSubmit(): void {
-    if (this.form.invalid || this.isSubmitting()) {
-      this.form.markAllAsTouched();
+    if (!tryBeginFormSubmit(this.form, this.isSubmitting)) {
       return;
     }
-
-    this.isSubmitting.set(true);
 
     if (this.isEditMode && this.data.template) {
       const request: UpdateCatalogTemplateRequest = {

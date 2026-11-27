@@ -228,22 +228,7 @@ public sealed class CampaignMetricsBroadcaster(
             .AsNoTracking()
             .Where(e => e.CampaignId == campaignId && e.TenantId == tenantId);
 
-        var emailsSent = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.EmailSent, cancellationToken);
-        var emailsFailed = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.EmailFailed, cancellationToken);
-        var emailsOpened = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.EmailOpened, cancellationToken);
-        var uniqueOpens = await baseEvents
-            .Where(e => e.EventType == AnalyticsEventType.EmailOpened)
-            .Select(e => e.ContactId)
-            .Distinct()
-            .LongCountAsync(cancellationToken);
-        var totalClicks = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.LinkClicked, cancellationToken);
-        var uniqueClicks = await baseEvents
-            .Where(e => e.EventType == AnalyticsEventType.LinkClicked)
-            .Select(e => e.ContactId)
-            .Distinct()
-            .LongCountAsync(cancellationToken);
-
-        return new AggregatedCounts(emailsSent, emailsFailed, emailsOpened, uniqueOpens, totalClicks, uniqueClicks);
+        return await baseEvents.AggregateCountsAsync(cancellationToken);
     }
 
     private static async Task<List<LinkSummaryResponse>> QueryNonRelationalLinksAsync(

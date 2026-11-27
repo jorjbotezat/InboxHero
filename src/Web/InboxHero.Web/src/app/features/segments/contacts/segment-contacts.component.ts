@@ -8,8 +8,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SegmentsService, SegmentContact } from '../segments.service';
-import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { loadPaginatedIntoSignals } from '../../../shared/utils/pagination.util';
 
 @Component({
   selector: 'app-segment-contacts',
@@ -57,20 +57,16 @@ export class SegmentContactsComponent implements OnInit {
     const id = this.segmentId();
     if (!id) return;
 
-    this.isLoading.set(true);
-    this.segmentsService.getSegmentContacts(id, this.currentPage(), this.pageSize())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (result: PaginatedResult<SegmentContact>) => {
-          this.contacts.set(result.items);
-          this.totalItems.set(result.totalCount);
-          this.totalPages.set(result.totalPages);
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.isLoading.set(false);
-        }
-      });
+    loadPaginatedIntoSignals(
+      this.segmentsService.getSegmentContacts(id, this.currentPage(), this.pageSize()),
+      this.destroyRef,
+      {
+        items: this.contacts,
+        totalItems: this.totalItems,
+        totalPages: this.totalPages,
+        isLoading: this.isLoading
+      }
+    );
   }
 
   onPageChange(page: number): void {

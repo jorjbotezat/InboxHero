@@ -40,6 +40,7 @@ import {
 import { NotificationService } from '../../../shared/services/notification.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { bindRouteIdAndReturnUrl, navigateBackOrDefault } from '../../../shared/utils/route-navigation.util';
 
 export type CampaignSegmentPreset =
   | 'opened'
@@ -164,41 +165,18 @@ export class CampaignAnalyticsComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const queryParamMap$ =
-      this.route.queryParamMap ??
-      of(this.route.snapshot?.queryParamMap ?? { get: () => null });
-    queryParamMap$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(qParams => {
-        const rawReturn = qParams.get('returnUrl');
-        if (rawReturn && rawReturn.startsWith('/') && !rawReturn.startsWith('//')) {
-          this.returnUrl.set(rawReturn);
-        } else {
-          this.returnUrl.set(null);
-        }
-      });
-
-    const paramMap$ = this.route.paramMap ?? of(this.route.snapshot.paramMap);
-    paramMap$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(params => {
-        const id = params.get('id') ?? '';
-        this.campaignId.set(id);
-        if (!id) {
-          this.hasError.set(true);
-          return;
-        }
-        this.loadAnalytics(id);
-      });
+    bindRouteIdAndReturnUrl(this.route, this.destroyRef, this.returnUrl, id => {
+      this.campaignId.set(id);
+      if (!id) {
+        this.hasError.set(true);
+        return;
+      }
+      this.loadAnalytics(id);
+    });
   }
 
   goBack(): void {
-    const target = this.returnUrl();
-    if (target) {
-      this.router.navigateByUrl(target);
-      return;
-    }
-    this.router.navigate(['/campaigns']);
+    navigateBackOrDefault(this.router, this.returnUrl(), ['/campaigns']);
   }
 
   loadAnalytics(campaignId: string): void {

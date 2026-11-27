@@ -9,6 +9,7 @@
     </PackageReference>
     <PackageReference Include="Aspire.Elastic.Clients.Elasticsearch">
     </PackageReference>
+    <PackageReference Include="Aspire.Azure.Storage.Blobs" />
     <PackageReference Include="Keycloak.AuthServices.Authentication" />
     <PackageReference Include="Keycloak.AuthServices.Authorization" />
     <PackageReference Include="MediatR" />

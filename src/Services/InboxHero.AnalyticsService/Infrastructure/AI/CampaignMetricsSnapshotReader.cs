@@ -94,22 +94,14 @@ public sealed class CampaignMetricsSnapshotReader(AnalyticsDbContext db) : ICamp
             return null;
         }
 
-        var emailsSent = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.EmailSent, cancellationToken);
-        var emailsFailed = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.EmailFailed, cancellationToken);
-        var emailsOpened = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.EmailOpened, cancellationToken);
-        var uniqueOpens = await baseEvents
-            .Where(e => e.EventType == AnalyticsEventType.EmailOpened)
-            .Select(e => e.ContactId)
-            .Distinct()
-            .LongCountAsync(cancellationToken);
-        var totalClicks = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.LinkClicked, cancellationToken);
-        var uniqueClicks = await baseEvents
-            .Where(e => e.EventType == AnalyticsEventType.LinkClicked)
-            .Select(e => e.ContactId)
-            .Distinct()
-            .LongCountAsync(cancellationToken);
-
-        return new CampaignCountRow(emailsSent, emailsFailed, emailsOpened, uniqueOpens, totalClicks, uniqueClicks);
+        var counts = await baseEvents.AggregateCountsAsync(cancellationToken);
+        return new CampaignCountRow(
+            counts.EmailsSent,
+            counts.EmailsFailed,
+            counts.EmailsOpened,
+            counts.UniqueOpens,
+            counts.TotalClicks,
+            counts.UniqueClicks);
     }
 
     private async Task<List<LinkStatRow>> ReadLinkStatsAsync(

@@ -61,6 +61,7 @@ public sealed class RelationalOutboxProcessorBaseTests
         var msg = CreateSampleMessage();
         var failed = await InvokePublishBatchAsync(processor, [msg]);
 
+        GetProcessorName(processor).Should().Be("SqlOutboxProcessor");
         failed.Should().BeEmpty();
         producer.Received(1).Produce(
             "sql-topic",
@@ -126,6 +127,7 @@ public sealed class RelationalOutboxProcessorBaseTests
 
         var okMsg = CreateSampleMessage();
         var failedOk = await InvokePublishBatchAsync(processor, [okMsg]);
+        GetProcessorName(processor).Should().Be("NpgsqlOutboxProcessor");
         failedOk.Should().BeEmpty();
         await producer.Received(1).ProduceAsync("npgsql-topic", Arg.Any<Message<string, string>>(), Arg.Any<CancellationToken>());
 
@@ -150,6 +152,14 @@ public sealed class RelationalOutboxProcessorBaseTests
             TenantId = Guid.NewGuid(),
             OccurredOn = DateTime.UtcNow
         };
+
+    private static string GetProcessorName(object processor)
+    {
+        var prop = processor.GetType().GetProperty(
+            "ProcessorName",
+            BindingFlags.Instance | BindingFlags.NonPublic)!;
+        return (string)prop.GetValue(processor)!;
+    }
 
     private static Task<HashSet<string>> InvokePublishBatchAsync(
         object processor,

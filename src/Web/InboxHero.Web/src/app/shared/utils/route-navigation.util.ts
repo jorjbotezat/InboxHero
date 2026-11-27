@@ -29,9 +29,9 @@ export function navigateBackOrDefault(
   fallbackCommands: string[]
 ): void {
   if (returnUrl) {
-    router.navigateByUrl(returnUrl);
+    void router.navigateByUrl(returnUrl);
     return;
   }
 
-  router.navigate(fallbackCommands);
+  void router.navigate(fallbackCommands);
 }

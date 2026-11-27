@@ -386,9 +386,9 @@ export class CampaignAnalyticsComponent implements OnInit {
     if (!templateId) return;
 
     if (tmpl && !tmpl.isVisualTemplate) {
-      this.router.navigate(['/templates', templateId, 'content']);
+      void this.router.navigate(['/templates', templateId, 'content']);
     } else {
-      this.router.navigate(['/templates', templateId, 'editor']);
+      void this.router.navigate(['/templates', templateId, 'editor']);
     }
   }
 

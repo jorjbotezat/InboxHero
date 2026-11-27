@@ -198,6 +198,6 @@ export class UnlayerEditorComponent implements OnInit {
   }
 
   back(): void {
-    this.router.navigate(['/templates']);
+    void this.router.navigate(['/templates']);
   }
 }

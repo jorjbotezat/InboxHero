@@ -55,7 +55,7 @@ export class TemplateContentComponent implements OnInit {
       .subscribe(params => {
         const id = params.get('id') ?? '';
         if (!id) {
-          this.router.navigate(['/templates']);
+          void this.router.navigate(['/templates']);
           return;
         }
         this.templateId.set(id);

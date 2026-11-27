@@ -1,0 +1,34 @@
+{
+  "solution": {
+    "path": "InboxHero.sln",
+    "projects": [
+      "src\\Aspire\\InboxHero.AppHost\\InboxHero.AppHost.csproj",
+      "src\\Aspire\\InboxHero.ServiceDefaults\\InboxHero.ServiceDefaults.csproj",
+      "src\\Aspire\\InboxHero.Shared.Aspire\\InboxHero.Shared.Aspire.csproj",
+      "src\\Services\\InboxHero.AnalyticsService\\InboxHero.AnalyticsService.csproj",
+      "src\\Services\\InboxHero.ApiGateway\\InboxHero.ApiGateway.csproj",
+      "src\\Services\\InboxHero.AzureFunctions\\InboxHero.AzureFunctions.csproj",
+      "src\\Services\\InboxHero.CampaignService.AzureFunctions\\InboxHero.CampaignService.AzureFunctions.csproj",
+      "src\\Services\\InboxHero.CampaignService\\InboxHero.CampaignService.csproj",
+      "src\\Services\\InboxHero.ContactManagementApi\\InboxHero.ContactManagementApi.csproj",
+      "src\\Services\\InboxHero.EmailSendingService\\InboxHero.EmailSendingService.csproj",
+      "src\\Services\\InboxHero.EmailTemplateService\\InboxHero.EmailTemplateService.csproj",
+      "src\\Services\\InboxHero.EngagementProjectionService\\InboxHero.EngagementProjectionService.csproj",
+      "src\\Services\\InboxHero.SegmentationService\\InboxHero.SegmentationService.csproj",
+      "src\\Services\\InboxHero.TemplateCatalogService\\InboxHero.TemplateCatalogService.csproj",
+      "src\\Services\\InboxHero.TenantManagementService\\InboxHero.TenantManagementService.csproj",
+      "src\\Shared\\InboxHero.Shared.Contracts\\InboxHero.Shared.Contracts.csproj",
+      "src\\Shared\\InboxHero.Shared.Kernel\\InboxHero.Shared.Kernel.csproj",
+      "src\\Shared\\InboxHero.Shared\\InboxHero.Shared.csproj",
+      "tests\\Services\\InboxHero.AnalyticsService.Tests\\InboxHero.AnalyticsService.Tests.csproj",
+      "tests\\Services\\InboxHero.ContactManagementApi.Tests\\InboxHero.ContactManagementApi.Tests.csproj",
+      "tests\\Services\\InboxHero.EmailSendingService.Tests\\InboxHero.EmailSendingService.Tests.csproj",
+      "tests\\Services\\InboxHero.EmailTemplateService.Tests\\InboxHero.EmailTemplateService.Tests.csproj",
+      "tests\\Services\\InboxHero.EngagementProjectionService.Tests\\InboxHero.EngagementProjectionService.Tests.csproj",
+      "tests\\Services\\InboxHero.SegmentationService.Tests\\InboxHero.SegmentationService.Tests.csproj",
+      "tests\\Services\\InboxHero.TemplateCatalogService.Tests\\InboxHero.TemplateCatalogService.Tests.csproj",
+      "tests\\Services\\InboxHero.TenantManagementService.Tests\\InboxHero.TenantManagementService.Tests.csproj",
+      "tests\\Shared\\InboxHero.Shared.Tests\\InboxHero.Shared.Tests.csproj"
+    ]
+  }
+}

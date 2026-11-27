@@ -11,7 +11,7 @@ public sealed class EmailFailedEventHandler(
         var id = $"{request.CampaignId}-{request.ContactId}-EmailFailed";
         var timestamp = new DateTimeOffset(request.FailedAt, TimeSpan.Zero);
 
-        await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
+        await dbContext.Database.ExecuteSqlAsync($"""
             INSERT INTO "AnalyticsEvents"
                 ("Id", "EventType", "CampaignId", "ContactId", "TenantId", "Timestamp", "LinkId", "Url", "UserAgent", "IpHash")
             VALUES

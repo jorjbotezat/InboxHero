@@ -11,7 +11,7 @@ public sealed class EmailSentEventHandler(
         var id = $"{request.CampaignId}-{request.ContactId}-EmailSent";
         var timestamp = new DateTimeOffset(request.SentAt, TimeSpan.Zero);
 
-        await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
+        await dbContext.Database.ExecuteSqlAsync($"""
             INSERT INTO "AnalyticsEvents"
                 ("Id", "EventType", "CampaignId", "ContactId", "TenantId", "Timestamp", "LinkId", "Url", "UserAgent", "IpHash")
             VALUES

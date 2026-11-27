@@ -13,7 +13,7 @@ public sealed class AnalyticsEventIngestedHandler(
             return;
         }
 
-        await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
+        await dbContext.Database.ExecuteSqlAsync($"""
             INSERT INTO "AnalyticsEvents"
                 ("Id", "EventType", "CampaignId", "ContactId", "TenantId", "Timestamp", "LinkId", "Url", "UserAgent", "IpHash")
             VALUES

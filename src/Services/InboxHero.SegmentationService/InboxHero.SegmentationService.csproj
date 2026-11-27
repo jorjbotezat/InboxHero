@@ -36,4 +36,8 @@
     <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="InboxHero.SegmentationService.Tests" />
+  </ItemGroup>
+
 </Project>

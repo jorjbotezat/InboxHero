@@ -21,6 +21,7 @@
       "src\\Shared\\InboxHero.Shared.Kernel\\InboxHero.Shared.Kernel.csproj",
       "src\\Shared\\InboxHero.Shared\\InboxHero.Shared.csproj",
       "tests\\Services\\InboxHero.AnalyticsService.Tests\\InboxHero.AnalyticsService.Tests.csproj",
+      "tests\\Services\\InboxHero.CampaignService.Tests\\InboxHero.CampaignService.Tests.csproj",
       "tests\\Services\\InboxHero.ContactManagementApi.Tests\\InboxHero.ContactManagementApi.Tests.csproj",
       "tests\\Services\\InboxHero.EmailSendingService.Tests\\InboxHero.EmailSendingService.Tests.csproj",
       "tests\\Services\\InboxHero.EmailTemplateService.Tests\\InboxHero.EmailTemplateService.Tests.csproj",

@@ -1,4 +1,5 @@
-using InboxHero.AnalyticsService.Domain;
+﻿using InboxHero.AnalyticsService.Domain;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace InboxHero.AnalyticsService.Infrastructure;

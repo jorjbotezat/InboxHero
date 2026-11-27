@@ -274,7 +274,7 @@ public class OpenApiAggregator(
 
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return string.Join("", words.Select(w =>
-            char.ToUpperInvariant(w[0]) + w.Substring(1).ToLowerInvariant()));
+            char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
     }
 
     private static JsonDocument BuildAggregatedDocument(

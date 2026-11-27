@@ -48,3 +48,20 @@ Before creating any GitHub Pull Request (`gh pr create`), the reviewer agent (or
    - Secrets scan: `& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" analyze secrets --base master`
    - File quality analysis: Run `sonar-analyze` (`mcp__sonarqube__analyze_code_snippet` with `SONARQUBE_FORCE_LOCAL_ANALYSIS=true`) on each changed file (`git diff --name-only master...HEAD`), and check `& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" list issues -p jorjbotezat_InboxHero`.
 2. **Fix Before PR**: Resolve all reported SonarQube issues and convention checks, verify `dotnet test` and `npm --prefix src/Web/InboxHero.Web run build`, and only then create the PR.
+
+---
+
+## 4. CI, SonarCloud Quality Gate & Shared Abstractions
+
+1. **GitHub Actions (`.github/workflows/`)**:
+   - Always pin third-party actions to **full 40-character commit SHAs** with a `# vX.Y` comment (Sonar `githubactions:S7637`).
+   - Use **tokenless OIDC** (`SonarSource/sonarqube-auth-action` + `id-token: write`) and `ubuntu-latest` (1x minutes).
+   - Build & test against `InboxHero.Backend.slnf` (keeps `InboxHero.Web.esproj` in `InboxHero.sln` for Visual Studio while excluding it from CI NuGet restore).
+   - To avoid `AZFW0108` in `Azure.Functions.Sdk`, restore `InboxHero.Backend.slnf` first, then explicitly `dotnet restore` both `InboxHero.AzureFunctions.csproj` and `InboxHero.CampaignService.AzureFunctions.csproj`, then `dotnet build ... --no-restore`.
+2. **Code Style & SonarCloud Quality Gate (`>= 80%` New Coverage)**:
+   - **C#**: Group `using` directives with blank lines (`System.*` first, `IDE0055`), prefer collection expressions `[.. ...]` (`IDE0305`), range syntax `s[1..]` (`IDE0057`), and unbound generic `nameof(Type<>)` (`IDE0340`). Add unit tests for every newly created/extracted shared or infrastructure helper so PR `new_coverage` stays `>= 80%`.
+   - **TypeScript / Angular**: Always mark intentionally unawaited Promises (such as `router.navigate(...)` / `router.navigateByUrl(...)`) with `void` (Sonar `typescript:S9383`).
+3. **Reuse Shared Helpers Instead of Duplicating**:
+   - **Backend (`InboxHero.Shared`)**: `RelationalOutboxProcessorBase<TContext>`, `ChannelSubscriberHub<TKey, TItem>` (SSE fan-out), `AzureBlobTextStorageHelper`, `BatchKafkaConsumerBase`, `ValidHtmlAttribute` / `ValidJsonAttribute`.
+   - **Frontend (`src/Web/InboxHero.Web/src/app/`)**: `shared/utils/form-dialog.util.ts`, `shared/utils/pagination.util.ts`, `shared/utils/route-navigation.util.ts`, and `features/templates/template-publish.util.ts`.
+

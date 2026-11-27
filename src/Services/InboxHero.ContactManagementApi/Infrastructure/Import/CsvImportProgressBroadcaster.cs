@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+
 using InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
 using InboxHero.Shared.Realtime;
 

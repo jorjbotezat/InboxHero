@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
+
 using InboxHero.AnalyticsService.Features.Summaries;
 using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
 using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 using InboxHero.AnalyticsService.Infrastructure.AI;
 using InboxHero.AnalyticsService.Infrastructure.DbContexts;
 using InboxHero.Shared.Realtime;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace InboxHero.AnalyticsService.Infrastructure;
@@ -252,13 +254,15 @@ public sealed class CampaignMetricsBroadcaster(
             .GroupBy(e => e.LinkId)
             .ToDictionary(g => g.Key, g => (Total: g.LongCount(), Unique: g.Select(x => x.ContactId).Distinct().LongCount()));
 
-        return campaignLinks
-            .Select(l =>
-            {
-                clicksByLink.TryGetValue(l.Id, out var stats);
-                return new LinkSummaryResponse(l.CampaignId, l.Id, l.OriginalUrl, stats.Total, stats.Unique);
-            })
-            .OrderByDescending(l => l.TotalClicks)
-            .ToList();
+        return
+        [
+            .. campaignLinks
+                .Select(l =>
+                {
+                    clicksByLink.TryGetValue(l.Id, out var stats);
+                    return new LinkSummaryResponse(l.CampaignId, l.Id, l.OriginalUrl, stats.Total, stats.Unique);
+                })
+                .OrderByDescending(l => l.TotalClicks)
+        ];
     }
 }

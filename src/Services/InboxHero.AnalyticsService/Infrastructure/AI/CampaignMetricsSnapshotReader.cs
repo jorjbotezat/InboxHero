@@ -158,16 +158,18 @@ public sealed class CampaignMetricsSnapshotReader(AnalyticsDbContext db) : ICamp
                 g => g.Key,
                 g => (Total: g.LongCount(), Unique: g.Select(x => x.ContactId).Distinct().LongCount()));
 
-        return campaignLinks
-            .Select(l =>
-            {
-                clicksByLink.TryGetValue(l.Id, out var stats);
-                return new LinkStatRow(l.Id, l.OriginalUrl, stats.Total, stats.Unique);
-            })
-            .OrderByDescending(l => l.TotalClicks)
-            .ThenByDescending(l => l.UniqueClicks)
-            .Take(MaxLinks)
-            .ToList();
+        return
+        [
+            .. campaignLinks
+                .Select(l =>
+                {
+                    clicksByLink.TryGetValue(l.Id, out var stats);
+                    return new LinkStatRow(l.Id, l.OriginalUrl, stats.Total, stats.Unique);
+                })
+                .OrderByDescending(l => l.TotalClicks)
+                .ThenByDescending(l => l.UniqueClicks)
+                .Take(MaxLinks)
+        ];
     }
 
     internal static ExecutiveSummaryMetricsItem ComputeMetrics(

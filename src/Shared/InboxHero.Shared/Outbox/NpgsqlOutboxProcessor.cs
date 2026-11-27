@@ -24,7 +24,7 @@ public sealed class NpgsqlOutboxProcessor<TContext>(
         serviceProvider, producer, logger, topicName, batchSize, pollingIntervalMs)
     where TContext : DbContext, IOutboxDbContext
 {
-    protected override string ProcessorName => nameof(NpgsqlOutboxProcessor<TContext>);
+    protected override string ProcessorName => nameof(NpgsqlOutboxProcessor<>);
 
     protected override Task<List<OutboxMessage>> FetchUnprocessedBatchAsync(TContext dbContext, CancellationToken ct) =>
         // FOR UPDATE SKIP LOCKED ensures concurrent instances skip rows already locked by another.

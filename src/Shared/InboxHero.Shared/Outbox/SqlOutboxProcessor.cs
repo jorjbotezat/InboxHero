@@ -25,7 +25,7 @@ public sealed class SqlOutboxProcessor<TContext>(
         serviceProvider, producer, logger, topicName, batchSize, pollingIntervalMs)
     where TContext : DbContext, IOutboxDbContext
 {
-    protected override string ProcessorName => nameof(SqlOutboxProcessor<TContext>);
+    protected override string ProcessorName => nameof(SqlOutboxProcessor<>);
 
     protected override Task<List<OutboxMessage>> FetchUnprocessedBatchAsync(TContext dbContext, CancellationToken ct) =>
         // Use a transaction + UPDLOCK so concurrent instances don't claim the same rows.

@@ -7,6 +7,7 @@
     <PublishAssetsDirectory>$(MSBuildProjectDirectory)\dist\inbox-hero-web\browser\</PublishAssetsDirectory>
     <BuildCommand>npm run build</BuildCommand>
     <ResolveNuGetPackages>false</ResolveNuGetPackages>
+    <SonarQubeExclude>true</SonarQubeExclude>
   </PropertyGroup>
   
   <ItemGroup>

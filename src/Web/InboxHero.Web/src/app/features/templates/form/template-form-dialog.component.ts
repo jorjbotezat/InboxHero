@@ -10,6 +10,7 @@ import { finalize, of, switchMap } from 'rxjs';
 import { EmailTemplate, CreateTemplateRequest, UpdateTemplateRequest } from '../models/template.model';
 import { TemplatesService } from '../templates.service';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { tryBeginFormSubmit } from '../../../shared/utils/form-dialog.util';
 
 export interface TemplateFormDialogData {
   template: EmailTemplate | null;
@@ -60,12 +61,9 @@ export class TemplateFormDialogComponent {
   }
 
   onSubmit(): void {
-    if (this.form.invalid || this.isSubmitting()) {
-      this.form.markAllAsTouched();
+    if (!tryBeginFormSubmit(this.form, this.isSubmitting)) {
       return;
     }
-
-    this.isSubmitting.set(true);
 
     if (this.isEditMode && this.data.template) {
       const template = this.data.template;

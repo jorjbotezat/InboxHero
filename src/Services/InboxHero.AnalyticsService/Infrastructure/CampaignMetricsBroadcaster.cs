@@ -1,11 +1,12 @@
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
-using System.Threading.Channels;
+
 using InboxHero.AnalyticsService.Features.Summaries;
 using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
 using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 using InboxHero.AnalyticsService.Infrastructure.AI;
 using InboxHero.AnalyticsService.Infrastructure.DbContexts;
+using InboxHero.Shared.Realtime;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace InboxHero.AnalyticsService.Infrastructure;
@@ -17,8 +18,8 @@ public sealed class CampaignMetricsBroadcaster(
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
     private readonly ILogger<CampaignMetricsBroadcaster> _logger = logger;
 
-    private readonly ConcurrentDictionary<(Guid TenantId, Guid CampaignId), ConcurrentDictionary<Guid, Channel<CampaignLiveMetricsResponse>>> _campaignSubscribers = new();
-    private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, Channel<CampaignLiveMetricsResponse>>> _tenantSubscribers = new();
+    private readonly ChannelSubscriberHub<(Guid TenantId, Guid CampaignId), CampaignLiveMetricsResponse> _campaignSubscribers = new(128);
+    private readonly ChannelSubscriberHub<Guid, CampaignLiveMetricsResponse> _tenantSubscribers = new(256);
     private readonly ConcurrentDictionary<(Guid TenantId, Guid CampaignId), bool> _dirtyCampaigns = new();
 
     public void MarkDirty(Guid tenantId, Guid campaignId, bool isCompleted = false)
@@ -52,31 +53,13 @@ public sealed class CampaignMetricsBroadcaster(
     public IAsyncEnumerable<CampaignLiveMetricsResponse> SubscribeCampaignAsync(
         Guid tenantId,
         Guid campaignId,
-        CancellationToken cancellationToken)
-    {
-        var channel = Channel.CreateBounded<CampaignLiveMetricsResponse>(
-            new BoundedChannelOptions(128) { FullMode = BoundedChannelFullMode.DropOldest });
-
-        var subId = Guid.NewGuid();
-        var subs = _campaignSubscribers.GetOrAdd((tenantId, campaignId), _ => new());
-        subs[subId] = channel;
-
-        return ReadCampaignChannelAsync(channel, subId, subs, cancellationToken);
-    }
+        CancellationToken cancellationToken) =>
+        _campaignSubscribers.SubscribeAsync((tenantId, campaignId), cancellationToken);
 
     public IAsyncEnumerable<CampaignLiveMetricsResponse> SubscribeTenantAsync(
         Guid tenantId,
-        CancellationToken cancellationToken)
-    {
-        var channel = Channel.CreateBounded<CampaignLiveMetricsResponse>(
-            new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.DropOldest });
-
-        var subId = Guid.NewGuid();
-        var subs = _tenantSubscribers.GetOrAdd(tenantId, _ => new());
-        subs[subId] = channel;
-
-        return ReadTenantChannelAsync(channel, subId, subs, cancellationToken);
-    }
+        CancellationToken cancellationToken) =>
+        _tenantSubscribers.SubscribeAsync(tenantId, cancellationToken);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -99,82 +82,6 @@ public sealed class CampaignMetricsBroadcaster(
         }
     }
 
-    private static async IAsyncEnumerable<CampaignLiveMetricsResponse> ReadCampaignChannelAsync(
-        Channel<CampaignLiveMetricsResponse> channel,
-        Guid subId,
-        ConcurrentDictionary<Guid, Channel<CampaignLiveMetricsResponse>> subs,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        try
-        {
-            while (true)
-            {
-                CampaignLiveMetricsResponse item;
-                try
-                {
-                    if (!await channel.Reader.WaitToReadAsync(cancellationToken))
-                    {
-                        break;
-                    }
-
-                    if (!channel.Reader.TryRead(out item!))
-                    {
-                        continue;
-                    }
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                yield return item;
-            }
-        }
-        finally
-        {
-            subs.TryRemove(subId, out _);
-            channel.Writer.TryComplete();
-        }
-    }
-
-    private static async IAsyncEnumerable<CampaignLiveMetricsResponse> ReadTenantChannelAsync(
-        Channel<CampaignLiveMetricsResponse> channel,
-        Guid subId,
-        ConcurrentDictionary<Guid, Channel<CampaignLiveMetricsResponse>> subs,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        try
-        {
-            while (true)
-            {
-                CampaignLiveMetricsResponse item;
-                try
-                {
-                    if (!await channel.Reader.WaitToReadAsync(cancellationToken))
-                    {
-                        break;
-                    }
-
-                    if (!channel.Reader.TryRead(out item!))
-                    {
-                        continue;
-                    }
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                yield return item;
-            }
-        }
-        finally
-        {
-            subs.TryRemove(subId, out _);
-            channel.Writer.TryComplete();
-        }
-    }
-
     private async Task FlushDirtyCampaignsAsync(CancellationToken cancellationToken)
     {
         if (_dirtyCampaigns.IsEmpty)
@@ -187,8 +94,8 @@ public sealed class CampaignMetricsBroadcaster(
         {
             var (tenantId, campaignId) = key;
 
-            var hasCampaignSubs = _campaignSubscribers.TryGetValue(key, out var campSubs) && !campSubs.IsEmpty;
-            var hasTenantSubs = _tenantSubscribers.TryGetValue(tenantId, out var tenSubs) && !tenSubs.IsEmpty;
+            var hasCampaignSubs = _campaignSubscribers.HasSubscribers(key);
+            var hasTenantSubs = _tenantSubscribers.HasSubscribers(tenantId);
 
             if (!hasCampaignSubs && !hasTenantSubs)
             {
@@ -210,20 +117,14 @@ public sealed class CampaignMetricsBroadcaster(
                     continue;
                 }
 
-                if (hasCampaignSubs && campSubs is not null)
+                if (hasCampaignSubs)
                 {
-                    foreach (var channel in campSubs.Values)
-                    {
-                        channel.Writer.TryWrite(metrics);
-                    }
+                    _campaignSubscribers.Publish(key, metrics);
                 }
 
-                if (hasTenantSubs && tenSubs is not null)
+                if (hasTenantSubs)
                 {
-                    foreach (var channel in tenSubs.Values)
-                    {
-                        channel.Writer.TryWrite(metrics);
-                    }
+                    _tenantSubscribers.Publish(tenantId, metrics);
                 }
             }
             catch (Exception ex)
@@ -329,22 +230,7 @@ public sealed class CampaignMetricsBroadcaster(
             .AsNoTracking()
             .Where(e => e.CampaignId == campaignId && e.TenantId == tenantId);
 
-        var emailsSent = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.EmailSent, cancellationToken);
-        var emailsFailed = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.EmailFailed, cancellationToken);
-        var emailsOpened = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.EmailOpened, cancellationToken);
-        var uniqueOpens = await baseEvents
-            .Where(e => e.EventType == AnalyticsEventType.EmailOpened)
-            .Select(e => e.ContactId)
-            .Distinct()
-            .LongCountAsync(cancellationToken);
-        var totalClicks = await baseEvents.LongCountAsync(e => e.EventType == AnalyticsEventType.LinkClicked, cancellationToken);
-        var uniqueClicks = await baseEvents
-            .Where(e => e.EventType == AnalyticsEventType.LinkClicked)
-            .Select(e => e.ContactId)
-            .Distinct()
-            .LongCountAsync(cancellationToken);
-
-        return new AggregatedCounts(emailsSent, emailsFailed, emailsOpened, uniqueOpens, totalClicks, uniqueClicks);
+        return await baseEvents.AggregateCountsAsync(cancellationToken);
     }
 
     private static async Task<List<LinkSummaryResponse>> QueryNonRelationalLinksAsync(
@@ -368,13 +254,15 @@ public sealed class CampaignMetricsBroadcaster(
             .GroupBy(e => e.LinkId)
             .ToDictionary(g => g.Key, g => (Total: g.LongCount(), Unique: g.Select(x => x.ContactId).Distinct().LongCount()));
 
-        return campaignLinks
-            .Select(l =>
-            {
-                clicksByLink.TryGetValue(l.Id, out var stats);
-                return new LinkSummaryResponse(l.CampaignId, l.Id, l.OriginalUrl, stats.Total, stats.Unique);
-            })
-            .OrderByDescending(l => l.TotalClicks)
-            .ToList();
+        return
+        [
+            .. campaignLinks
+                .Select(l =>
+                {
+                    clicksByLink.TryGetValue(l.Id, out var stats);
+                    return new LinkSummaryResponse(l.CampaignId, l.Id, l.OriginalUrl, stats.Total, stats.Unique);
+                })
+                .OrderByDescending(l => l.TotalClicks)
+        ];
     }
 }

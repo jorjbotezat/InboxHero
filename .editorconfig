@@ -280,6 +280,8 @@ csharp_style_prefer_readonly_struct = true:suggestion
 [src/**.cs]
 # S138: Functions should not have too many lines of code (max = 50 in SonarLint.xml)
 dotnet_diagnostic.S138.severity = warning
+# CA1873: Suppress noisy INFO allocations on standard ILogger calls
+dotnet_diagnostic.CA1873.severity = none
 
 [**/Migrations/**.cs]
 generated_code = true

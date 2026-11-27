@@ -8,11 +8,11 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { finalize, switchMap } from 'rxjs';
+import { finalize } from 'rxjs';
 import { TemplatesService } from '../templates.service';
 import { EmailTemplate } from '../models/template.model';
 import { NotificationService } from '../../../shared/services/notification.service';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { confirmAndUnpublishTemplate, saveAndPublishTemplate } from '../template-publish.util';
 import { environment } from '../../../../environments/environment';
 import { ImageLibraryDialogComponent } from './image-library-dialog/image-library-dialog.component';
 import { normalizeTemplateImageUrls, resolveTemplateImageUrl } from '../template-image-url.util';
@@ -147,69 +147,33 @@ export class UnlayerEditorComponent implements OnInit {
     this.isPublishing.set(true);
 
     this.emailEditor.exportHtml((data: { design: object; html: string }) => {
-      this.templatesService
-        .updateTemplateContent(this.templateId, data.html, JSON.stringify(data.design))
-        .pipe(
-          switchMap(() => {
-            this.template.update(t => (t ? { ...t, hasContent: true } : null));
-            return this.templatesService.publishTemplate(this.templateId);
-          }),
-          takeUntilDestroyed(this.destroyRef),
-          finalize(() => {
-            this.isSaving.set(false);
-            this.isPublishing.set(false);
-          })
-        )
-        .subscribe({
-          next: () => {
-            this.template.update(t => (t ? { ...t, isDraft: false, hasContent: true } : null));
-            this.notifications.success('Template saved & published! It is now available for campaigns.');
-          },
-          error: () => {
-            this.notifications.error('Failed to save and publish template.');
-          }
-        });
+      saveAndPublishTemplate(
+        {
+          templatesService: this.templatesService,
+          notifications: this.notifications,
+          destroyRef: this.destroyRef,
+          template: this.template,
+          isSaving: this.isSaving,
+          isPublishing: this.isPublishing
+        },
+        this.templateId,
+        this.templatesService.updateTemplateContent(this.templateId, data.html, JSON.stringify(data.design))
+      );
     });
   }
 
   unpublish(): void {
-    if (this.isPublishing()) return;
-
-    const currentName = this.template()?.name ?? 'this template';
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '500px',
-      maxWidth: '95vw',
-      data: {
-        title: 'Revert to Draft',
-        message: `Are you sure you want to revert "${currentName}" to draft? Draft templates cannot be selected when creating new campaigns.`,
-        confirmText: 'Revert to Draft',
-        confirmColor: 'primary'
-      } as ConfirmDialogData
-    });
-
-    dialogRef
-      .afterClosed()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(confirmed => {
-        if (!confirmed) return;
-
-        this.isPublishing.set(true);
-        this.templatesService
-          .unpublishTemplate(this.templateId)
-          .pipe(
-            takeUntilDestroyed(this.destroyRef),
-            finalize(() => this.isPublishing.set(false))
-          )
-          .subscribe({
-            next: () => {
-              this.template.update(t => (t ? { ...t, isDraft: true } : null));
-              this.notifications.info('Template reverted to draft.');
-            },
-            error: () => {
-              this.notifications.error('Failed to revert template to draft.');
-            }
-          });
-      });
+    confirmAndUnpublishTemplate(
+      {
+        templatesService: this.templatesService,
+        notifications: this.notifications,
+        destroyRef: this.destroyRef,
+        dialog: this.dialog,
+        template: this.template,
+        isPublishing: this.isPublishing
+      },
+      this.templateId
+    );
   }
 
   openImageLibrary(): void {
@@ -234,6 +198,6 @@ export class UnlayerEditorComponent implements OnInit {
   }
 
   back(): void {
-    this.router.navigate(['/templates']);
+    void this.router.navigate(['/templates']);
   }
 }

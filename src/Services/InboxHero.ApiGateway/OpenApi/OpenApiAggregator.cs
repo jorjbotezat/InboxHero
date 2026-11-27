@@ -171,20 +171,10 @@ public class OpenApiAggregator(
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
         {
-            writer.WriteStartObject();
-            writer.WriteString("openapi", "3.0.1");
-
-            writer.WriteStartObject("info");
-            writer.WriteString("title", "InboxHero API Gateway");
-            writer.WriteString("version", "v1");
-            writer.WriteString("description", "No backend services discovered. Make sure services are running and accessible.");
-            writer.WriteEndObject();
-
-            writer.WriteStartArray("servers");
-            writer.WriteStartObject();
-            writer.WriteString("url", baseUrl);
-            writer.WriteEndObject();
-            writer.WriteEndArray();
+            WriteOpenApiHeader(
+                writer,
+                baseUrl,
+                "No backend services discovered. Make sure services are running and accessible.");
 
             writer.WriteStartObject("paths");
             writer.WriteEndObject();
@@ -284,7 +274,7 @@ public class OpenApiAggregator(
 
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return string.Join("", words.Select(w =>
-            char.ToUpperInvariant(w[0]) + w.Substring(1).ToLowerInvariant()));
+            char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
     }
 
     private static JsonDocument BuildAggregatedDocument(
@@ -296,24 +286,7 @@ public class OpenApiAggregator(
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
         {
-            writer.WriteStartObject();
-
-            // OpenAPI version
-            writer.WriteString("openapi", "3.0.1");
-
-            // Info
-            writer.WriteStartObject("info");
-            writer.WriteString("title", "InboxHero API Gateway");
-            writer.WriteString("version", "v1");
-            writer.WriteString("description", "Unified API gateway aggregating all InboxHero microservices");
-            writer.WriteEndObject();
-
-            // Servers
-            writer.WriteStartArray("servers");
-            writer.WriteStartObject();
-            writer.WriteString("url", baseUrl);
-            writer.WriteEndObject();
-            writer.WriteEndArray();
+            WriteOpenApiHeader(writer, baseUrl, "Unified API gateway aggregating all InboxHero microservices");
 
             // Paths
             writer.WriteStartObject("paths");
@@ -351,6 +324,24 @@ public class OpenApiAggregator(
 
         stream.Position = 0;
         return JsonDocument.Parse(stream);
+    }
+
+    private static void WriteOpenApiHeader(Utf8JsonWriter writer, string baseUrl, string description)
+    {
+        writer.WriteStartObject();
+        writer.WriteString("openapi", "3.0.1");
+
+        writer.WriteStartObject("info");
+        writer.WriteString("title", "InboxHero API Gateway");
+        writer.WriteString("version", "v1");
+        writer.WriteString("description", description);
+        writer.WriteEndObject();
+
+        writer.WriteStartArray("servers");
+        writer.WriteStartObject();
+        writer.WriteString("url", baseUrl);
+        writer.WriteEndObject();
+        writer.WriteEndArray();
     }
 
     private sealed record ServiceInfo

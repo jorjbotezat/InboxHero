@@ -11,8 +11,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ContactsService } from '../contacts.service';
 import { Contact } from '../models/contact.model';
-import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { loadPaginatedIntoSignals } from '../../../shared/utils/pagination.util';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ContactFormDialogComponent } from '../form/contact-form-dialog.component';
 import { ContactSchemaDialogComponent } from '../schema-dialog/contact-schema-dialog.component';
@@ -56,20 +56,16 @@ export class ContactListComponent implements OnInit {
   }
 
   loadContacts(): void {
-    this.isLoading.set(true);
-    this.contactsService.getContacts(this.currentPage(), this.pageSize())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (result: PaginatedResult<Contact>) => {
-          this.contacts.set(result.items);
-          this.totalItems.set(result.totalCount);
-          this.totalPages.set(result.totalPages);
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.isLoading.set(false);
-        }
-      });
+    loadPaginatedIntoSignals(
+      this.contactsService.getContacts(this.currentPage(), this.pageSize()),
+      this.destroyRef,
+      {
+        items: this.contacts,
+        totalItems: this.totalItems,
+        totalPages: this.totalPages,
+        isLoading: this.isLoading
+      }
+    );
   }
 
   onPageChange(page: number): void {

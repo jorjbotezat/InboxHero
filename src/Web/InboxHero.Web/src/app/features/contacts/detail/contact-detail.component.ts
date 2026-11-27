@@ -20,6 +20,7 @@ import {
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { ContactFormDialogComponent } from '../form/contact-form-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { bindRouteIdAndReturnUrl, navigateBackOrDefault } from '../../../shared/utils/route-navigation.util';
 
 export type ContactCampaignFilter = 'all' | 'opened' | 'clicked' | 'unopened';
 
@@ -127,43 +128,20 @@ export class ContactDetailComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const queryParamMap$ =
-      this.route.queryParamMap ??
-      of(this.route.snapshot?.queryParamMap ?? { get: () => null });
-    queryParamMap$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(qParams => {
-        const rawReturn = qParams.get('returnUrl');
-        if (rawReturn && rawReturn.startsWith('/') && !rawReturn.startsWith('//')) {
-          this.returnUrl.set(rawReturn);
-        } else {
-          this.returnUrl.set(null);
-        }
-      });
-
-    const paramMap$ = this.route.paramMap ?? of(this.route.snapshot.paramMap);
-    paramMap$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(params => {
-        const id = params.get('id') ?? '';
-        this.contactId.set(id);
-        this.selectedCampaignId.set(null);
-        this.campaignSnapshots.set({});
-        if (!id) {
-          this.hasError.set(true);
-          return;
-        }
-        this.loadContactActivity(id);
-      });
+    bindRouteIdAndReturnUrl(this.route, this.destroyRef, this.returnUrl, id => {
+      this.contactId.set(id);
+      this.selectedCampaignId.set(null);
+      this.campaignSnapshots.set({});
+      if (!id) {
+        this.hasError.set(true);
+        return;
+      }
+      this.loadContactActivity(id);
+    });
   }
 
   goBack(): void {
-    const target = this.returnUrl();
-    if (target) {
-      this.router.navigateByUrl(target);
-      return;
-    }
-    this.router.navigate(['/contacts']);
+    navigateBackOrDefault(this.router, this.returnUrl(), ['/contacts']);
   }
 
   loadContactActivity(id: string): void {

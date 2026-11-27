@@ -1,7 +1,8 @@
-﻿using Confluent.Kafka;
+﻿using System.Runtime.InteropServices;
+
+using Confluent.Kafka;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace InboxHero.Shared.Outbox;
@@ -19,69 +20,16 @@ public sealed class SqlOutboxProcessor<TContext>(
     ILogger<SqlOutboxProcessor<TContext>> logger,
     string topicName,
     int batchSize = 50,
-    int pollingIntervalMs = 5_000) : BackgroundService
+    int pollingIntervalMs = 5_000)
+    : RelationalOutboxProcessorBase<TContext>(
+        serviceProvider, producer, logger, topicName, batchSize, pollingIntervalMs)
     where TContext : DbContext, IOutboxDbContext
 {
-    private readonly string _topicName = string.IsNullOrWhiteSpace(topicName)
-        ? throw new ArgumentException("Topic name must be provided.", nameof(topicName))
-        : topicName;
+    protected override string ProcessorName => nameof(SqlOutboxProcessor<>);
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        logger.LogInformation(
-            "SqlOutboxProcessor<{Context}> started (topic={Topic}, batch={Batch}, interval={Interval}ms)",
-            typeof(TContext).Name, _topicName, batchSize, pollingIntervalMs);
-
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                var published = await ProcessBatchAsync(stoppingToken);
-
-                // If we published a full batch, immediately check for more.
-                if (published >= batchSize)
-                {
-                    continue;
-                }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "SqlOutboxProcessor<{Context}> error", typeof(TContext).Name);
-            }
-
-            await Task.Delay(pollingIntervalMs, stoppingToken);
-        }
-    }
-
-    private async Task<int> ProcessBatchAsync(CancellationToken ct)
-    {
-        var successCount = await OutboxProcessorHelpers.ProcessBatchAsync<TContext>(
-            serviceProvider,
-            FetchUnprocessedBatchAsync,
-            (messages, token) => Task.FromResult(PublishBatchWithFlush(
-                messages is List<OutboxMessage> list
-                    ? System.Runtime.InteropServices.CollectionsMarshal.AsSpan(list)
-                    : [.. messages],
-                token)),
-            ct);
-
-        if (successCount > 0)
-        {
-            logger.LogInformation(
-                "SqlOutboxProcessor<{Context}> published {Count} messages to {Topic}",
-                typeof(TContext).Name, successCount, _topicName);
-        }
-
-        return successCount;
-    }
-
-    private Task<List<OutboxMessage>> FetchUnprocessedBatchAsync(TContext dbContext, CancellationToken ct) =>
+    protected override Task<List<OutboxMessage>> FetchUnprocessedBatchAsync(TContext dbContext, CancellationToken ct) =>
         // Use a transaction + UPDLOCK so concurrent instances don't claim the same rows.
-        Microsoft.EntityFrameworkCore.RelationalQueryableExtensions
+        RelationalQueryableExtensions
             .FromSqlRaw(
                 dbContext.OutboxMessages,
                 """
@@ -90,9 +38,18 @@ public sealed class SqlOutboxProcessor<TContext>(
                 WHERE Processed = 0
                 ORDER BY OccurredOn
                 """,
-                batchSize)
+                BatchSize)
             .AsTracking()
             .ToListAsync(ct);
+
+    protected override Task<HashSet<string>> PublishBatchAsync(
+        IReadOnlyList<OutboxMessage> messages,
+        CancellationToken ct) =>
+        Task.FromResult(PublishBatchWithFlush(
+            messages is List<OutboxMessage> list
+                ? CollectionsMarshal.AsSpan(list)
+                : [.. messages],
+            ct));
 
     private HashSet<string> PublishBatchWithFlush(ReadOnlySpan<OutboxMessage> messages, CancellationToken ct)
     {
@@ -103,7 +60,7 @@ public sealed class SqlOutboxProcessor<TContext>(
             ProduceMessage(message, failed);
         }
 
-        producer.Flush(ct);
+        Producer.Flush(ct);
         return failed;
     }
 
@@ -111,14 +68,14 @@ public sealed class SqlOutboxProcessor<TContext>(
     {
         try
         {
-            producer.Produce(
-                _topicName,
+            Producer.Produce(
+                TopicName,
                 OutboxProcessorHelpers.BuildKafkaMessage(message),
                 report =>
                 {
                     if (report.Error.IsError)
                     {
-                        logger.LogError(
+                        Logger.LogError(
                             "Kafka delivery failed for outbox (id={Id}): {Reason}",
                             message.Id, report.Error.Reason);
                         OutboxProcessorHelpers.RecordFailure(message, report.Error.Reason, failed);
@@ -127,7 +84,7 @@ public sealed class SqlOutboxProcessor<TContext>(
         }
         catch (ProduceException<string, string> ex)
         {
-            logger.LogError(ex, "Failed enqueuing outbox message (id={Id}).", message.Id);
+            Logger.LogError(ex, "Failed enqueuing outbox message (id={Id}).", message.Id);
             OutboxProcessorHelpers.RecordFailure(message, ex.Error.Reason, failed);
         }
     }

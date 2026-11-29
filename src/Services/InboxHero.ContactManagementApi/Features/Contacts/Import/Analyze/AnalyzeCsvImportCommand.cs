@@ -1,6 +1,5 @@
 using System.Globalization;
 using CsvHelper;
-using CsvHelper.Configuration;
 using InboxHero.ContactManagementApi.Infrastructure.Import;
 
 namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
@@ -17,6 +16,16 @@ public sealed class AnalyzeCsvImportCommandHandler(
 {
     private const int MaxSampleRows = 5;
 
+    private static readonly CsvReaderOptions CsvOptions = new()
+    {
+        Separator = ',',
+        FormatProvider = CultureInfo.InvariantCulture,
+        TrimWhitespace = true,
+        MissingField = CsvMissingFieldHandling.ReturnEmpty,
+        MalformedData = CsvMalformedDataHandling.Recover,
+        FieldCountMismatch = CsvFieldCountHandling.Allow
+    };
+
     public async Task<AnalyzeCsvImportResponse> Handle(
         AnalyzeCsvImportCommand request,
         CancellationToken cancellationToken)
@@ -26,11 +35,11 @@ public sealed class AnalyzeCsvImportCommandHandler(
             throw new BadRequestException("CSV stream is unreadable.");
         }
 
-        using var reader = new StreamReader(request.CsvStream, leaveOpen: true);
-        using var csv = CreateCsvReader(reader);
+        await using var csv = CsvReader.Create(request.CsvStream, CsvOptions, leaveOpen: true);
 
-        var headers = await ReadValidatedHeadersAsync(csv, cancellationToken);
-        var (sampleRows, totalRows) = await ReadSampleRowsAndCountAsync(csv, headers, cancellationToken);
+        var headerColumns = await ReadValidatedHeadersAsync(csv, cancellationToken);
+        var headers = headerColumns.Select(h => h.Name).ToList();
+        var (sampleRows, totalRows) = await ReadSampleRowsAndCountAsync(csv, headerColumns, cancellationToken);
 
         var schema = await dbContext.ContactSchemas.AsNoTracking()
             .FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
@@ -47,46 +56,33 @@ public sealed class AnalyzeCsvImportCommandHandler(
             schema?.Fields ?? []);
     }
 
-    private static CsvReader CreateCsvReader(StreamReader reader) =>
-        new(reader, new CsvConfiguration(CultureInfo.InvariantCulture)
-        {
-            TrimOptions = TrimOptions.Trim,
-            MissingFieldFound = null,
-            HeaderValidated = null,
-            BadDataFound = null
-        });
-
-    private static async Task<List<string>> ReadValidatedHeadersAsync(
+    private static async Task<List<(string Name, int Index)>> ReadValidatedHeadersAsync(
         CsvReader csv,
         CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!await csv.ReadAsync() || !csv.ReadHeader()) // NOSONAR - CsvHelper.CsvReader has no CancellationToken overload or ReadHeaderAsync
+        await csv.ReadHeaderAsync(cancellationToken);
+        if (csv.Headers.Count == 0)
         {
             throw new BadRequestException("CSV file does not contain a header row.");
         }
 
-        var headers = new List<string>();
+        var headers = new List<(string Name, int Index)>(csv.Headers.Count);
         var seenHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string[]? headerRecord = csv.HeaderRecord;
 
-        if (headerRecord is not null)
+        for (var i = 0; i < csv.Headers.Count; i++)
         {
-            foreach (var raw in headerRecord)
+            var trimmed = csv.Headers[i]?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(trimmed))
             {
-                var trimmed = raw?.Trim() ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(trimmed))
-                {
-                    continue;
-                }
-
-                if (!seenHeaders.Add(trimmed))
-                {
-                    throw new BadRequestException($"Duplicate CSV column header '{trimmed}' is not supported.");
-                }
-
-                headers.Add(trimmed);
+                continue;
             }
+
+            if (!seenHeaders.Add(trimmed))
+            {
+                throw new BadRequestException($"Duplicate CSV column header '{trimmed}' is not supported.");
+            }
+
+            headers.Add((trimmed, i));
         }
 
         return headers.Count > 0 // NOSONAR
@@ -96,15 +92,14 @@ public sealed class AnalyzeCsvImportCommandHandler(
 
     private static async Task<(List<IReadOnlyDictionary<string, string>> SampleRows, int TotalRows)> ReadSampleRowsAndCountAsync(
         CsvReader csv,
-        IReadOnlyList<string> headers,
+        IReadOnlyList<(string Name, int Index)> headers,
         CancellationToken cancellationToken)
     {
         var sampleRows = new List<IReadOnlyDictionary<string, string>>(MaxSampleRows);
         var totalRows = 0;
 
-        while (await csv.ReadAsync()) // NOSONAR - CsvHelper.CsvReader.ReadAsync has no CancellationToken overload
+        while (await csv.ReadAsync(cancellationToken))
         {
-            cancellationToken.ThrowIfCancellationRequested();
             if (!TryReadRowValues(csv, headers, out var rowValues))
             {
                 continue;
@@ -124,21 +119,21 @@ public sealed class AnalyzeCsvImportCommandHandler(
 
     private static bool TryReadRowValues(
         CsvReader csv,
-        IReadOnlyList<string> headers,
+        IReadOnlyList<(string Name, int Index)> headers,
         out Dictionary<string, string> rowValues)
     {
         rowValues = new Dictionary<string, string>(headers.Count, StringComparer.Ordinal);
         var hasAnyValue = false;
 
-        foreach (var header in headers)
+        foreach (var (name, index) in headers)
         {
-            var value = csv.GetField(header)?.Trim() ?? string.Empty;
+            var value = csv.GetString(index).Trim();
             if (!string.IsNullOrEmpty(value))
             {
                 hasAnyValue = true;
             }
 
-            rowValues[header] = value;
+            rowValues[name] = value;
         }
 
         return hasAnyValue;

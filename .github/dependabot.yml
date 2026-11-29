@@ -20,11 +20,6 @@ updates:
         update-types:
           - "minor"
           - "patch"
-    ignore:
-      # CsvHelper 34.x introduces breaking API changes; upgrade deliberately.
-      - dependency-name: "CsvHelper"
-        versions:
-          - ">= 34.0.0"
 
   - package-ecosystem: "npm"
     directory: "/src/Web/InboxHero.Web"

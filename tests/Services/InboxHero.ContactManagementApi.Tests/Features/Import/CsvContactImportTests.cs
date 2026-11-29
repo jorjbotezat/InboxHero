@@ -278,6 +278,75 @@ public sealed class CsvContactImportTests
     }
 
     [Fact]
+    public async Task AnalyzeCsvImportCommandHandler_HandlesRaggedRowsTrimmingAndValidationErrors()
+    {
+        await using var db = CreateContactsDbContext();
+        var tenantId = Guid.NewGuid();
+        var aiMapper = Substitute.For<ICsvColumnAiMapper>();
+        aiMapper
+            .ProposeMappingsAsync(
+                tenantId,
+                Arg.Any<IReadOnlyList<string>>(),
+                Arg.Any<IReadOnlyList<IReadOnlyDictionary<string, string>>>(),
+                Arg.Any<ContactSchema?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<CsvColumnMappingItem>>([]));
+
+        var handler = new AnalyzeCsvImportCommandHandler(db, aiMapper);
+
+        // Ragged row (missing 3rd column) + surrounding whitespace + blank trailing column header
+        const string csv = " Email , First Name , Plan Tier , \n  ada@example.com , Ada \n";
+        await using var validStream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
+        var response = await handler.Handle(new AnalyzeCsvImportCommand(tenantId, "ragged.csv", validStream), CancellationToken.None);
+
+        response.TotalRows.Should().Be(1);
+        response.Headers.Should().Equal("Email", "First Name", "Plan Tier");
+        response.SampleRows[0]["Email"].Should().Be("ada@example.com");
+        response.SampleRows[0]["First Name"].Should().Be("Ada");
+        response.SampleRows[0]["Plan Tier"].Should().BeEmpty();
+
+        // Empty CSV -> missing header row
+        await using var emptyStream = new MemoryStream();
+        var emptyAct = () => handler.Handle(new AnalyzeCsvImportCommand(tenantId, "empty.csv", emptyStream), CancellationToken.None);
+        await emptyAct.Should().ThrowAsync<InboxHero.Shared.Exceptions.BadRequestException>();
+
+        // Duplicate headers -> rejected
+        await using var dupStream = new MemoryStream(Encoding.UTF8.GetBytes("Email,email\na@b.com,c@d.com\n"));
+        var dupAct = () => handler.Handle(new AnalyzeCsvImportCommand(tenantId, "dup.csv", dupStream), CancellationToken.None);
+        await dupAct.Should().ThrowAsync<InboxHero.Shared.Exceptions.BadRequestException>();
+    }
+
+    [Fact]
+    public async Task StageCsvImportCommandHandler_IgnoresMissingMappedHeadersAndRejectsEmptyCsv()
+    {
+        await using var db = CreateContactsDbContext();
+        var tenantId = Guid.NewGuid();
+        var (tableServiceClient, _, staging, _) = CreateInMemoryTables();
+        var aiMapper = Substitute.For<ICsvColumnAiMapper>();
+        var dispatcher = Substitute.For<ICsvImportJobDispatcher>();
+        var handler = new StageCsvImportCommandHandler(db, tableServiceClient, aiMapper, dispatcher);
+
+        var request = new StageCsvImportRequest(
+            DuplicateHandlingMode.SkipAll,
+            [
+                new CsvColumnMappingItem("Email", null, CsvTargetFieldKind.StandardField, "email", null, 1.0),
+                new CsvColumnMappingItem("NonExistentColumn", null, CsvTargetFieldKind.StandardField, "company", null, 0.5),
+                new CsvColumnMappingItem("IgnoredColumn", null, CsvTargetFieldKind.Ignore, null, null, 0.1)
+            ],
+            CreateMissingCustomFields: false);
+
+        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Email,IgnoredColumn\n  grace@example.com , skip-me \n"));
+        var result = await handler.Handle(new StageCsvImportCommand(tenantId, "missing-col.csv", stream, request), CancellationToken.None);
+
+        result.TotalRows.Should().Be(1);
+        staging.Values.Should().ContainSingle(r => r.Email == "grace@example.com" && r.Company == null);
+
+        await using var emptyStream = new MemoryStream();
+        var emptyAct = () => handler.Handle(new StageCsvImportCommand(tenantId, "empty.csv", emptyStream, request), CancellationToken.None);
+        await emptyAct.Should().ThrowAsync<InboxHero.Shared.Exceptions.BadRequestException>();
+    }
+
+    [Fact]
     public async Task CsvImportRowProcessor_CreatesNewContact_AndRecordsOutboxDomainEvent()
     {
         await using var db = CreateContactsDbContext(withOutboxInterceptor: true);

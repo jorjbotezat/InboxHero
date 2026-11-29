@@ -153,7 +153,7 @@ public sealed class SegmentCsvExportWorker(
             ExportBlobStorage.DefaultRetention,
             cancellationToken);
 
-        await using var countingStream = new ByteCountingStream(blobStream);
+        await using var countingStream = new CountingWriteStream(blobStream);
         long processedRows = 0;
 
         await using (var csvWriter = new CsvExportWriter(countingStream, leaveOpen: true))

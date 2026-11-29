@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace InboxHero.SegmentationService.Features.Segments.Export.Stream;
 
 public sealed class StreamSegmentExportEndpoint : IEndpoint
@@ -37,42 +35,13 @@ public sealed class StreamSegmentExportEndpoint : IEndpoint
 
         return TypedResults.ServerSentEvents(
             StreamSnapshotsAsync(coordinator, tenantContext.TenantId, jobId, cancellationToken),
-            eventType: "export-progress");
+            eventType: ExportEndpointHelpers.ProgressEventType);
     }
 
-    internal static async IAsyncEnumerable<ExportJobSnapshot> StreamSnapshotsAsync(
+    internal static IAsyncEnumerable<ExportJobSnapshot> StreamSnapshotsAsync(
         IExportJobCoordinator coordinator,
         Guid tenantId,
         Guid jobId,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        var enumerator = coordinator.SubscribeAsync(tenantId, jobId, cancellationToken)
-            .GetAsyncEnumerator(cancellationToken);
-        try
-        {
-            while (true)
-            {
-                ExportJobSnapshot item;
-                try
-                {
-                    if (!await enumerator.MoveNextAsync())
-                    {
-                        break;
-                    }
-
-                    item = enumerator.Current;
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                yield return item;
-            }
-        }
-        finally
-        {
-            await enumerator.DisposeAsync();
-        }
-    }
+        CancellationToken cancellationToken) =>
+        ExportEndpointHelpers.StreamSnapshotsAsync(coordinator, tenantId, jobId, cancellationToken);
 }

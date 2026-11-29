@@ -71,23 +71,13 @@ public sealed class DownloadCampaignExportEndpoint : IEndpoint
             return TypedResults.Unauthorized();
         }
 
-        var snapshot = coordinator.GetSnapshot(queryTenantId.Value, jobId);
-        if (snapshot is null)
+        var (snapshot, errorResult) = ResolveDownloadableSnapshot(queryTenantId.Value, jobId, coordinator);
+        if (errorResult is not null)
         {
-            return TypedResults.NotFound();
+            return errorResult;
         }
 
-        if (snapshot.Status == ExportJobStatus.Expired)
-        {
-            return TypedResults.StatusCode(StatusCodes.Status410Gone);
-        }
-
-        if (snapshot.Status != ExportJobStatus.Completed || string.IsNullOrWhiteSpace(snapshot.FileName))
-        {
-            return TypedResults.NotFound();
-        }
-
-        if (!signer.Verify(queryTenantId.Value, jobId, snapshot.FileName, expires.Value, signature))
+        if (!signer.Verify(queryTenantId.Value, jobId, snapshot!.FileName!, expires.Value, signature))
         {
             return TypedResults.Unauthorized();
         }
@@ -102,23 +92,37 @@ public sealed class DownloadCampaignExportEndpoint : IEndpoint
         IExportBlobStorage blobStorage,
         CancellationToken cancellationToken)
     {
+        var (snapshot, errorResult) = ResolveDownloadableSnapshot(tenantId, jobId, coordinator);
+        if (errorResult is not null)
+        {
+            return errorResult;
+        }
+
+        return await OpenBlobResultAsync(tenantId, jobId, snapshot!, blobStorage, cancellationToken);
+    }
+
+    private static (ExportJobSnapshot? Snapshot, IResult? ErrorResult) ResolveDownloadableSnapshot(
+        Guid tenantId,
+        Guid jobId,
+        IExportJobCoordinator coordinator)
+    {
         var snapshot = coordinator.GetSnapshot(tenantId, jobId);
         if (snapshot is null)
         {
-            return TypedResults.NotFound();
+            return (null, TypedResults.NotFound());
         }
 
         if (snapshot.Status == ExportJobStatus.Expired)
         {
-            return TypedResults.StatusCode(StatusCodes.Status410Gone);
+            return (null, TypedResults.StatusCode(StatusCodes.Status410Gone));
         }
 
         if (snapshot.Status != ExportJobStatus.Completed || string.IsNullOrWhiteSpace(snapshot.FileName))
         {
-            return TypedResults.NotFound();
+            return (null, TypedResults.NotFound());
         }
 
-        return await OpenBlobResultAsync(tenantId, jobId, snapshot, blobStorage, cancellationToken);
+        return (snapshot, null);
     }
 
     private static async Task<IResult> OpenBlobResultAsync(

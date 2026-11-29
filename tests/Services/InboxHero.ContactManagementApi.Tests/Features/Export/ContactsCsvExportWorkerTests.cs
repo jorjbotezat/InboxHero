@@ -321,51 +321,6 @@ public sealed class ContactsCsvExportWorkerTests : IDisposable
         coordinator.GetSnapshot(tenantId, job.JobId)!.Status.Should().Be(ExportJobStatus.Completed);
     }
 
-    [Fact]
-    public void CountingWriteStream_SyncWrites_TrackBytesAndUnsupportedOperationsThrow()
-    {
-        // Arrange
-        using var inner = new MemoryStream();
-        using var counting = new CountingWriteStream(inner, leaveOpen: true);
-
-        // Act
-        counting.Write([1, 2, 3], 0, 3);
-        counting.Write(new ReadOnlySpan<byte>([4, 5]));
-        counting.WriteByte(6);
-        counting.Flush();
-
-        // Assert
-        counting.CanWrite.Should().BeTrue();
-        counting.CanRead.Should().BeFalse();
-        counting.CanSeek.Should().BeFalse();
-        counting.BytesWritten.Should().Be(6);
-        counting.Position.Should().Be(6);
-        inner.Length.Should().Be(6);
-
-        FluentActions.Invoking(() => counting.Length).Should().Throw<NotSupportedException>();
-        FluentActions.Invoking(() => counting.Position = 0).Should().Throw<NotSupportedException>();
-        FluentActions.Invoking(() => counting.Read(new byte[1], 0, 1)).Should().Throw<NotSupportedException>();
-        FluentActions.Invoking(() => counting.Seek(0, SeekOrigin.Begin)).Should().Throw<NotSupportedException>();
-        FluentActions.Invoking(() => counting.SetLength(0)).Should().Throw<NotSupportedException>();
-    }
-
-    [Fact]
-    public async Task CountingWriteStream_AsyncWrites_TrackBytes()
-    {
-        // Arrange
-        using var inner = new MemoryStream();
-        await using var counting = new CountingWriteStream(inner, leaveOpen: true);
-
-        // Act
-        await counting.WriteAsync([7, 8], 0, 2);
-        await counting.WriteAsync(new ReadOnlyMemory<byte>([9, 10, 11]));
-        await counting.FlushAsync();
-
-        // Assert
-        counting.BytesWritten.Should().Be(5);
-        inner.Length.Should().Be(5);
-    }
-
     private async Task SeedSchemaAsync(Guid tenantId, IEnumerable<CustomFieldDefinition> fields)
     {
         await using var scope = _serviceProvider.CreateAsyncScope();

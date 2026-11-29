@@ -68,7 +68,7 @@ export class ExportProgressDialogComponent implements OnInit {
     }
 
     const current = this.snapshot();
-    if (!current || current.totalRows === null || current.totalRows <= 0) {
+    if (!current || current.totalRows == null || current.totalRows <= 0) {
       return null;
     }
 

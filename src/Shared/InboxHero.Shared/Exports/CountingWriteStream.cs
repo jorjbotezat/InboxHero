@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Infrastructure.Export;
+namespace InboxHero.Shared.Exports;
 
 /// <summary>
 /// Write-only stream decorator that counts total bytes written to an underlying non-seekable stream.

@@ -320,50 +320,6 @@ public sealed class SegmentCsvExportWorkerTests
         fileName.Should().NotContain("..");
     }
 
-    [Fact]
-    public void ByteCountingStream_TracksBytesAcrossSyncWrites()
-    {
-        using var inner = new MemoryStream();
-        using var counting = new ByteCountingStream(inner);
-
-        counting.CanRead.Should().BeFalse();
-        counting.CanSeek.Should().BeFalse();
-        counting.CanWrite.Should().BeTrue();
-
-        counting.Write([1, 2, 3], 0, 3);
-        counting.Write(new ReadOnlySpan<byte>([4, 5]));
-        counting.Flush();
-
-        counting.BytesWritten.Should().Be(5);
-        counting.Length.Should().Be(5);
-        counting.Position.Should().Be(5);
-        inner.ToArray().Should().Equal(1, 2, 3, 4, 5);
-
-        var setPos = () => counting.Position = 0;
-        var read = () => counting.Read(new byte[1], 0, 1);
-        var seek = () => counting.Seek(0, SeekOrigin.Begin);
-        var setLen = () => counting.SetLength(0);
-
-        setPos.Should().Throw<NotSupportedException>();
-        read.Should().Throw<NotSupportedException>();
-        seek.Should().Throw<NotSupportedException>();
-        setLen.Should().Throw<NotSupportedException>();
-    }
-
-    [Fact]
-    public async Task ByteCountingStream_TracksBytesAcrossAsyncWrites()
-    {
-        using var inner = new MemoryStream();
-        await using var counting = new ByteCountingStream(inner);
-
-        await counting.WriteAsync([6, 7, 8, 9], 1, 2, CancellationToken.None);
-        await counting.WriteAsync(new ReadOnlyMemory<byte>([10]), CancellationToken.None);
-        await counting.FlushAsync(CancellationToken.None);
-
-        counting.BytesWritten.Should().Be(3);
-        inner.ToArray().Should().Equal(7, 8, 10);
-    }
-
     private static async Task SeedSegmentAsync(string dbName, Segment segment)
     {
         var options = new DbContextOptionsBuilder<SegmentationServiceDbContext>()

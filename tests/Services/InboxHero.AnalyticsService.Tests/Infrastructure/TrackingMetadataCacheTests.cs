@@ -50,10 +50,10 @@ public sealed class TrackingMetadataCacheTests : IDisposable
         var tenantId = Guid.NewGuid();
 
         // Act - prewarm without inserting in DB
-        await _cache.SetCampaignTenantIdAsync(campaignId, tenantId);
+        await _cache.SetCampaignTenantIdAsync(campaignId, tenantId, TestContext.Current.CancellationToken);
 
         // Assert
-        var result = await _cache.GetCampaignTenantIdAsync(campaignId);
+        var result = await _cache.GetCampaignTenantIdAsync(campaignId, TestContext.Current.CancellationToken);
         result.Should().Be(tenantId);
     }
 
@@ -79,10 +79,10 @@ public sealed class TrackingMetadataCacheTests : IDisposable
             RecipientCount = 100,
             CreatedAt = DateTimeOffset.UtcNow
         });
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Act
-        var result = await _cache.GetCampaignTenantIdAsync(campaignId);
+        var result = await _cache.GetCampaignTenantIdAsync(campaignId, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().Be(tenantId);
@@ -95,7 +95,7 @@ public sealed class TrackingMetadataCacheTests : IDisposable
         var campaignId = Guid.NewGuid();
 
         // Act 1 - Misses DB
-        var result1 = await _cache.GetCampaignTenantIdAsync(campaignId);
+        var result1 = await _cache.GetCampaignTenantIdAsync(campaignId, TestContext.Current.CancellationToken);
         result1.Should().Be(Guid.Empty);
 
         // Act 2 - Later DB gets populated
@@ -114,10 +114,10 @@ public sealed class TrackingMetadataCacheTests : IDisposable
             HtmlTemplate = "<p>Test</p>",
             CreatedAt = DateTimeOffset.UtcNow
         });
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Act 3 - Subsequent call finds the newly inserted record because Guid.Empty was not cached
-        var result2 = await _cache.GetCampaignTenantIdAsync(campaignId);
+        var result2 = await _cache.GetCampaignTenantIdAsync(campaignId, TestContext.Current.CancellationToken);
         result2.Should().Be(tenantId);
     }
 
@@ -133,10 +133,10 @@ public sealed class TrackingMetadataCacheTests : IDisposable
         var linkInfo = new CachedLinkInfo(linkId, campaignId, tenantId, originalUrl);
 
         // Act
-        await _cache.SetLinkInfoAsync(linkInfo);
+        await _cache.SetLinkInfoAsync(linkInfo, TestContext.Current.CancellationToken);
 
         // Assert
-        var result = await _cache.GetLinkInfoAsync(linkId);
+        var result = await _cache.GetLinkInfoAsync(linkId, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
         result.LinkId.Should().Be(linkId);
         result.CampaignId.Should().Be(campaignId);
@@ -154,10 +154,10 @@ public sealed class TrackingMetadataCacheTests : IDisposable
         var originalUrl = "https://example.com/deal";
 
         _dbContext.CampaignLinks.Add(new CampaignLink(linkId, tenantId, campaignId, originalUrl, 0));
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Act
-        var result = await _cache.GetLinkInfoAsync(linkId);
+        var result = await _cache.GetLinkInfoAsync(linkId, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().NotBeNull();

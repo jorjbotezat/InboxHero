@@ -57,9 +57,9 @@ public sealed class EmailSenderActorTests : IAsyncLifetime
         });
     }
 
-    public Task InitializeAsync() => Task.CompletedTask;
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _meter.Dispose();
         _metrics.Dispose();
@@ -107,7 +107,7 @@ public sealed class EmailSenderActorTests : IAsyncLifetime
         var msg = CreateSendEmail();
 
         // Act
-        var result = await actor.Ask<EmailSendResult>(msg, TimeSpan.FromSeconds(5));
+        var result = await actor.Ask<EmailSendResult>(msg, TimeSpan.FromSeconds(5), cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().NotBeNull();
@@ -140,7 +140,7 @@ public sealed class EmailSenderActorTests : IAsyncLifetime
         for (var i = 0; i < 15; i++)
         {
             var msg = CreateSendEmail();
-            var result = await actor.Ask<EmailSendResult>(msg, TimeSpan.FromSeconds(5));
+            var result = await actor.Ask<EmailSendResult>(msg, TimeSpan.FromSeconds(5), cancellationToken: TestContext.Current.CancellationToken);
 
             result.Should().NotBeNull();
             result.Success.Should().BeFalse();
@@ -179,7 +179,7 @@ public sealed class EmailSenderActorTests : IAsyncLifetime
         var msg = CreateSendEmail(links: [link]);
 
         // Act
-        var result = await actor.Ask<EmailSendResult>(msg, TimeSpan.FromSeconds(5));
+        var result = await actor.Ask<EmailSendResult>(msg, TimeSpan.FromSeconds(5), cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().NotBeNull();

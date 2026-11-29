@@ -37,7 +37,7 @@ public sealed class ChannelSubscriberHubTests
                     await cts.CancelAsync();
                 }
             }
-        });
+        }, TestContext.Current.CancellationToken);
 
         hub.Publish("campaign-1", "first");
         hub.Publish("campaign-1", "second");

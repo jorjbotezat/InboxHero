@@ -71,7 +71,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
-        var user = await service.GetUserByEmailAsync("test@example.com");
+        var user = await service.GetUserByEmailAsync("test@example.com", TestContext.Current.CancellationToken);
 
         user.Should().NotBeNull();
         user.Id.Should().Be("kc-user-123");
@@ -89,7 +89,7 @@ public sealed class KeycloakServiceTests
             Content = new StringContent("[]", System.Text.Encoding.UTF8, "application/json")
         });
 
-        var user = await service.GetUserByEmailAsync("notfound@example.com");
+        var user = await service.GetUserByEmailAsync("notfound@example.com", TestContext.Current.CancellationToken);
 
         user.Should().BeNull();
     }
@@ -136,7 +136,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
-        var user = await service.EnsureUserExistsByEmailAsync("new@example.com");
+        var user = await service.EnsureUserExistsByEmailAsync("new@example.com", TestContext.Current.CancellationToken);
 
         user.Should().NotBeNull();
         user.Id.Should().Be("new-user-id");
@@ -170,7 +170,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
-        var result = await service.RequiresPasswordSetupAsync("user-1");
+        var result = await service.RequiresPasswordSetupAsync("user-1", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -207,7 +207,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
-        var result = await service.RequiresPasswordSetupAsync("user-2");
+        var result = await service.RequiresPasswordSetupAsync("user-2", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -253,7 +253,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
-        var result = await service.RequiresPasswordSetupAsync("user-3");
+        var result = await service.RequiresPasswordSetupAsync("user-3", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -272,11 +272,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
-        await service.SendExecuteActionsEmailAsync(
-            "user-1",
-            "inboxhero-api",
-            "https://app.local/callback",
-            ["UPDATE_PASSWORD"]);
+        await service.SendExecuteActionsEmailAsync("user-1", "inboxhero-api", "https://app.local/callback", ["UPDATE_PASSWORD"], TestContext.Current.CancellationToken);
 
         capturedRequest.Should().NotBeNull();
         capturedRequest.Method.Should().Be(HttpMethod.Put);
@@ -402,7 +398,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
 
-        await service.SetUserTenantRolesAsync("u1", tenantId, ["TenantOwner"]);
+        await service.SetUserTenantRolesAsync("u1", tenantId, ["TenantOwner"], TestContext.Current.CancellationToken);
 
         deletedGroups.Should().Contain("g-analyst");
         addedGroups.Should().Contain("g-owner");
@@ -441,7 +437,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
 
-        await service.RemoveUserFromTenantAsync("u1", tenantId);
+        await service.RemoveUserFromTenantAsync("u1", tenantId, TestContext.Current.CancellationToken);
 
         deletedGroups.Should().ContainSingle(g => g == "g-owner");
         deletedGroups.Should().NotContain("g-other");
@@ -607,7 +603,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
 
-        await service.SetUserTenantRolesAsync("u1", tenantId1, ["TenantOwner"]);
+        await service.SetUserTenantRolesAsync("u1", tenantId1, ["TenantOwner"], TestContext.Current.CancellationToken);
 
         // Only tenant 1's Analyst group was removed
         deletedGroups.Should().ContainSingle(g => g == "g-t1-analyst");
@@ -676,7 +672,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
 
-        await service.SetUserTenantRolesAsync("u1", tenantId, ["TenantOwner"]);
+        await service.SetUserTenantRolesAsync("u1", tenantId, ["TenantOwner"], TestContext.Current.CancellationToken);
 
         putCount.Should().Be(0);
         deleteCount.Should().Be(0);
@@ -715,7 +711,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
-        var user = await service.EnsureUserExistsByEmailAsync("existing@example.com");
+        var user = await service.EnsureUserExistsByEmailAsync("existing@example.com", TestContext.Current.CancellationToken);
 
         user.Should().NotBeNull();
         user.Id.Should().Be("existing-id");
@@ -763,7 +759,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
-        var result = await service.RequiresPasswordSetupAsync("user-otp");
+        var result = await service.RequiresPasswordSetupAsync("user-otp", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -797,7 +793,7 @@ public sealed class KeycloakServiceTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
-        var result = await service.RequiresPasswordSetupAsync("user-err");
+        var result = await service.RequiresPasswordSetupAsync("user-err", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }

@@ -37,7 +37,7 @@ public sealed class PlaywrightTemplateThumbnailGeneratorTests
         var html = $@"<div class=""banner""><img src=""/images/{tenantId}/{imageId}"" alt=""Logo"" /></div>";
 
         // Act
-        var result = await _sut.InlineTenantImagesAsync(tenantId, html);
+        var result = await _sut.InlineTenantImagesAsync(tenantId, html, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().Contain($@"src=""data:image/png;base64,{base64Bytes}""");
@@ -62,7 +62,7 @@ public sealed class PlaywrightTemplateThumbnailGeneratorTests
         var html = $@"<img src=""https://localhost:5001/api/images/{tenantId}/{imageId}"" style=""width:100%"" />";
 
         // Act
-        var result = await _sut.InlineTenantImagesAsync(tenantId, html);
+        var result = await _sut.InlineTenantImagesAsync(tenantId, html, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().Contain($@"src=""data:image/png;base64,{base64Bytes}""");
@@ -87,7 +87,7 @@ public sealed class PlaywrightTemplateThumbnailGeneratorTests
         var html = $@"<img src=""/images/{tenantId}/{imageId}?v=638965000000000000"" />";
 
         // Act
-        var result = await _sut.InlineTenantImagesAsync(tenantId, html);
+        var result = await _sut.InlineTenantImagesAsync(tenantId, html, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().Contain($@"src=""data:image/jpeg;base64,{base64Bytes}""");
@@ -105,7 +105,7 @@ public sealed class PlaywrightTemplateThumbnailGeneratorTests
         var html = $@"<img src=""/images/{otherTenantId}/{imageId}"" />";
 
         // Act
-        var result = await _sut.InlineTenantImagesAsync(currentTenantId, html);
+        var result = await _sut.InlineTenantImagesAsync(currentTenantId, html, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().Be(html);
@@ -125,7 +125,7 @@ public sealed class PlaywrightTemplateThumbnailGeneratorTests
         var html = $@"<img src=""/images/{tenantId}/{imageId}"" />";
 
         // Act
-        var result = await _sut.InlineTenantImagesAsync(tenantId, html);
+        var result = await _sut.InlineTenantImagesAsync(tenantId, html, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().Be(html);
@@ -139,7 +139,7 @@ public sealed class PlaywrightTemplateThumbnailGeneratorTests
         var html = "<div><p>Plain text with no images</p></div>";
 
         // Act
-        var result = await _sut.InlineTenantImagesAsync(tenantId, html);
+        var result = await _sut.InlineTenantImagesAsync(tenantId, html, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().Be(html);

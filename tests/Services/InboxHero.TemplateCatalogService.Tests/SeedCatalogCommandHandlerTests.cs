@@ -46,7 +46,7 @@ public class SeedCatalogCommandHandlerTests
             "webinar-invitation"
         });
 
-        var templates = await dbContext.CatalogTemplates.ToListAsync();
+        var templates = await dbContext.CatalogTemplates.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         templates.Should().HaveCount(5);
         templates.Should().OnlyContain(t => t.HasContent && t.IsActive);
 
@@ -74,7 +74,7 @@ public class SeedCatalogCommandHandlerTests
         firstResponse.SeededCount.Should().Be(5);
         secondResponse.SeededCount.Should().Be(5);
 
-        var totalCount = await dbContext.CatalogTemplates.CountAsync();
+        var totalCount = await dbContext.CatalogTemplates.CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         totalCount.Should().Be(5, "repeated seed execution must not insert duplicate records");
     }
 }

@@ -87,7 +87,7 @@ public sealed class SimulatedEngagementGeneratorTests
             Links: [link]);
 
         // Act
-        await generator.SimulateEngagementAsync(msg);
+        await generator.SimulateEngagementAsync(msg, TestContext.Current.CancellationToken);
 
         // Assert
         var expectedOpenSig = _signer.ComputeOpenSignature(campaignId, contact.Id);
@@ -136,7 +136,7 @@ public sealed class SimulatedEngagementGeneratorTests
             Links: []);
 
         // Act
-        await generator.SimulateEngagementAsync(msg);
+        await generator.SimulateEngagementAsync(msg, TestContext.Current.CancellationToken);
 
         // Assert
         _ = _trackingClient.DidNotReceive().TrackOpenAsync(
@@ -185,7 +185,7 @@ public sealed class SimulatedEngagementGeneratorTests
             Links: []);
 
         // Act
-        await generator.SimulateEngagementAsync(msg);
+        await generator.SimulateEngagementAsync(msg, TestContext.Current.CancellationToken);
 
         // Assert — first open retried once after "Campaign not found", so total calls >= 2
         callCount.Should().BeGreaterThanOrEqualTo(2);

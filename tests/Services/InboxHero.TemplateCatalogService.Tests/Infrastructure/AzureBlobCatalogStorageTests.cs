@@ -35,10 +35,10 @@ public sealed class AzureBlobCatalogStorageTests
         blobClient.ExistsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(Response.FromValue(false, Substitute.For<Response>())));
 
-        var htmlPath = await _sut.SaveHtmlAsync(templateId, "<p>Hi</p>");
-        var jsonPath = await _sut.SaveDesignJsonAsync(templateId, "{}");
-        var html = await _sut.GetHtmlAsync(templateId);
-        var json = await _sut.GetDesignJsonAsync(templateId);
+        var htmlPath = await _sut.SaveHtmlAsync(templateId, "<p>Hi</p>", TestContext.Current.CancellationToken);
+        var jsonPath = await _sut.SaveDesignJsonAsync(templateId, "{}", TestContext.Current.CancellationToken);
+        var html = await _sut.GetHtmlAsync(templateId, TestContext.Current.CancellationToken);
+        var json = await _sut.GetDesignJsonAsync(templateId, TestContext.Current.CancellationToken);
 
         htmlPath.Should().Contain(templateId.ToString());
         jsonPath.Should().Contain(templateId.ToString());
@@ -56,7 +56,7 @@ public sealed class AzureBlobCatalogStorageTests
             .GetBlobsAsync(BlobTraits.None, BlobStates.None, $"catalog/{templateId}/", Arg.Any<CancellationToken>())
             .Returns(AsyncPageable<BlobItem>.FromPages([page]));
 
-        await _sut.DeleteTemplateFilesAsync(templateId);
+        await _sut.DeleteTemplateFilesAsync(templateId, TestContext.Current.CancellationToken);
 
         await _containerClient.Received(1)
             .DeleteBlobIfExistsAsync($"catalog/{templateId}/template.html", cancellationToken: Arg.Any<CancellationToken>());

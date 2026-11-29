@@ -85,7 +85,7 @@ public sealed class EmailSendingMetricsTests : IDisposable
         failedMeasurements.Should().Contain(1);
 
         // Wait >= 0.25s for the gauge rate calculation window to pass
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
 
         metrics.RecordSent("simulated", 10.0);
         listener.RecordObservableInstruments();

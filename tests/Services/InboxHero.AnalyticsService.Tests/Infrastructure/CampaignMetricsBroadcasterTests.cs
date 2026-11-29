@@ -88,7 +88,7 @@ public sealed class CampaignMetricsBroadcasterTests
                 Url = link.OriginalUrl
             });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var snapshot = await broadcaster.GetSnapshotAsync(tenantId, campaignId, CancellationToken.None);
 
@@ -127,7 +127,7 @@ public sealed class CampaignMetricsBroadcasterTests
             TenantId = tenantId,
             Timestamp = now
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var enumerator = broadcaster.SubscribeCampaignAsync(tenantId, campaignId, cts.Token).GetAsyncEnumerator(cts.Token);
@@ -171,7 +171,7 @@ public sealed class CampaignMetricsBroadcasterTests
             TenantId = tenantId,
             Timestamp = now
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var enumerator = broadcaster.SubscribeTenantAsync(tenantId, cts.Token).GetAsyncEnumerator(cts.Token);
@@ -268,7 +268,7 @@ public sealed class CampaignMetricsBroadcasterTests
             "gemini-2.5-flash",
             DateTimeOffset.UtcNow);
         db.CampaignExecutiveSummaries.Add(summary);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var snapshot = await broadcaster.GetSnapshotAsync(tenantId, campaignId, CancellationToken.None);
 

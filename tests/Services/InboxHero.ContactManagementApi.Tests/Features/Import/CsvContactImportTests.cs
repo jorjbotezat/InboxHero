@@ -186,7 +186,7 @@ public sealed class CsvContactImportTests
             tenantId,
             [new CustomFieldDefinition("plan_tier", "Plan Tier", ContactFieldType.String)]);
         db.ContactSchemas.Add(schema);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var aiMapper = Substitute.For<ICsvColumnAiMapper>();
         aiMapper
@@ -261,7 +261,7 @@ public sealed class CsvContactImportTests
         result.TotalRows.Should().Be(150);
         result.Status.Should().Be(CsvImportJobStatus.Staged);
 
-        var savedSchema = await db.ContactSchemas.FirstOrDefaultAsync(s => s.TenantId == tenantId);
+        var savedSchema = await db.ContactSchemas.FirstOrDefaultAsync(s => s.TenantId == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         savedSchema.Should().NotBeNull();
         savedSchema.Fields.Should().ContainSingle(f => f.Name == "lead_score" && f.Type == ContactFieldType.Number);
 
@@ -287,7 +287,7 @@ public sealed class CsvContactImportTests
             tenantId,
             [new CustomFieldDefinition("tier", "Tier", ContactFieldType.String)]);
         db.ContactSchemas.Add(schema);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (tableServiceClient, _, _, _) = CreateInMemoryTables();
         var processor = new CsvImportRowProcessor(db, tableServiceClient, NullLogger<CsvImportRowProcessor>.Instance);
@@ -306,17 +306,17 @@ public sealed class CsvContactImportTests
             CustomFieldsJson = "{\"tier\":\"VIP\"}"
         };
 
-        var outcome = await processor.ProcessRowAsync(tenantId, row, DuplicateHandlingMode.AskPerContact, schema);
+        var outcome = await processor.ProcessRowAsync(tenantId, row, DuplicateHandlingMode.AskPerContact, schema, TestContext.Current.CancellationToken);
 
         outcome.Outcome.Should().Be(RowOutcome.Created);
 
-        var contact = await db.Contacts.FirstOrDefaultAsync(c => c.TenantId == tenantId);
+        var contact = await db.Contacts.FirstOrDefaultAsync(c => c.TenantId == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         contact.Should().NotBeNull();
         contact.Email.Value.Should().Be("ada@example.com");
         contact.FirstName.Should().Be("Ada");
         contact.CustomFields["tier"].Should().Be("VIP");
 
-        var outboxMessages = await db.Set<OutboxMessage>().ToListAsync();
+        var outboxMessages = await db.Set<OutboxMessage>().ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         outboxMessages.Should().Contain(m => m.Type.Contains("ContactCreatedDomainEvent"));
     }
 
@@ -334,7 +334,7 @@ public sealed class CsvContactImportTests
             lastName: "Existing",
             company: "OldCorp");
         db.Contacts.Add(existing);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (tableServiceClient, _, staging, _) = CreateInMemoryTables();
         var processor = new CsvImportRowProcessor(db, tableServiceClient, NullLogger<CsvImportRowProcessor>.Instance);
@@ -352,7 +352,7 @@ public sealed class CsvContactImportTests
             Company = "NewCorp"
         };
 
-        var outcome = await processor.ProcessRowAsync(tenantId, row, DuplicateHandlingMode.AskPerContact, schema: null);
+        var outcome = await processor.ProcessRowAsync(tenantId, row, DuplicateHandlingMode.AskPerContact, schema: null, cancellationToken: TestContext.Current.CancellationToken);
 
         outcome.Outcome.Should().Be(RowOutcome.Conflict);
         row.Status.Should().Be(CsvImportStagingStatus.Conflict);
@@ -375,7 +375,7 @@ public sealed class CsvContactImportTests
             lastName: null,
             company: "Navy");
         db.Contacts.Add(existing);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (tableServiceClient, _, _, _) = CreateInMemoryTables();
         var processor = new CsvImportRowProcessor(db, tableServiceClient, NullLogger<CsvImportRowProcessor>.Instance);
@@ -391,7 +391,7 @@ public sealed class CsvContactImportTests
             Company = "IncomingCompany"
         };
 
-        var mergeOutcome = await processor.ProcessRowAsync(tenantId, mergeRow, DuplicateHandlingMode.MergeAll, schema: null);
+        var mergeOutcome = await processor.ProcessRowAsync(tenantId, mergeRow, DuplicateHandlingMode.MergeAll, schema: null, cancellationToken: TestContext.Current.CancellationToken);
         mergeOutcome.Outcome.Should().Be(RowOutcome.Updated);
         existing.FirstName.Should().Be("Grace");
         existing.LastName.Should().Be("Hopper");
@@ -407,12 +407,12 @@ public sealed class CsvContactImportTests
             Company = "COBOL"
         };
 
-        var replaceOutcome = await processor.ProcessRowAsync(tenantId, replaceRow, DuplicateHandlingMode.ReplaceAll, schema: null);
+        var replaceOutcome = await processor.ProcessRowAsync(tenantId, replaceRow, DuplicateHandlingMode.ReplaceAll, schema: null, cancellationToken: TestContext.Current.CancellationToken);
         replaceOutcome.Outcome.Should().Be(RowOutcome.Updated);
         existing.FirstName.Should().Be("Rear Admiral Grace");
         existing.Company.Should().Be("COBOL");
 
-        var skipOutcome = await processor.ProcessRowAsync(tenantId, replaceRow, DuplicateHandlingMode.SkipAll, schema: null);
+        var skipOutcome = await processor.ProcessRowAsync(tenantId, replaceRow, DuplicateHandlingMode.SkipAll, schema: null, cancellationToken: TestContext.Current.CancellationToken);
         skipOutcome.Outcome.Should().Be(RowOutcome.Skipped);
     }
 
@@ -451,7 +451,7 @@ public sealed class CsvContactImportTests
             schema: schema);
 
         db.Contacts.AddRange(contactSkip, contactMerge, contactReplace);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (tableServiceClient, jobs, staging, _) = CreateInMemoryTables();
         var jobPk = CsvImportEntityKeys.JobPartitionKey(tenantId);
@@ -541,7 +541,7 @@ public sealed class CsvContactImportTests
         contactReplace.Company.Should().Be("NewCo");
         contactReplace.CustomFields["tier"].Should().Be("Platinum");
 
-        var outbox = await db.Set<OutboxMessage>().ToListAsync();
+        var outbox = await db.Set<OutboxMessage>().ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         outbox.Count(m => m.Type.Contains("ContactUpdatedDomainEvent")).Should().Be(2);
 
         broadcaster.GetLatest(tenantId, jobId)?.Status.Should().Be(CsvImportJobStatus.Completed);
@@ -566,16 +566,16 @@ public sealed class CsvContactImportTests
                     await cts.CancelAsync();
                 }
             }
-        });
+        }, TestContext.Current.CancellationToken);
 
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
 
         broadcaster.Publish(new CsvImportProgressResponse(
             jobId, tenantId, CsvImportJobStatus.Processing, 2, 1, 1, 0, 0, 0, 0, DateTimeOffset.UtcNow));
         broadcaster.Publish(new CsvImportProgressResponse(
             jobId, tenantId, CsvImportJobStatus.Completed, 2, 2, 2, 0, 0, 0, 0, DateTimeOffset.UtcNow));
 
-        await subscriberTask.WaitAsync(TimeSpan.FromSeconds(5));
+        await subscriberTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         received.Should().HaveCount(2);
         received[0].Status.Should().Be(CsvImportJobStatus.Processing);
@@ -670,7 +670,7 @@ public sealed class CsvContactImportTests
                 break;
             }
 
-            await Task.Delay(50);
+            await Task.Delay(50, TestContext.Current.CancellationToken);
         }
 
         var finalJob = jobs[(jobPk, jobRk)];
@@ -682,7 +682,7 @@ public sealed class CsvContactImportTests
 
         await using var verifyScope = sp.CreateAsyncScope();
         var verifyDb = verifyScope.ServiceProvider.GetRequiredService<ContactManagementDbContext>();
-        var createdContacts = await verifyDb.Contacts.Where(c => c.TenantId == tenantId).ToListAsync();
+        var createdContacts = await verifyDb.Contacts.Where(c => c.TenantId == tenantId).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         createdContacts.Select(c => c.Email.Value).Should().BeEquivalentTo("linus@example.com", "margaret@example.com");
 
         await actorSystem.Terminate();

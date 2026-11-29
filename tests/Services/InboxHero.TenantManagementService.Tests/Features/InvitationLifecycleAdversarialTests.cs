@@ -50,7 +50,7 @@ public sealed class InvitationLifecycleAdversarialTests
             ExpiresAt = DateTime.UtcNow.AddDays(1)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-adv-1", "invitee@test.org", "invitee@test.org", true, true, []);
@@ -92,7 +92,7 @@ public sealed class InvitationLifecycleAdversarialTests
         };
         invite.MarkPasswordSetupStarted(completionHash);
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-adv-2", "invitee2@test.org", "invitee2@test.org", true, true, []);
@@ -136,7 +136,7 @@ public sealed class InvitationLifecycleAdversarialTests
         };
         invite.Revoke();
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var lookup = new InvitationLookup(db);
@@ -167,7 +167,7 @@ public sealed class InvitationLifecycleAdversarialTests
         };
         invite.Accept();
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var logger = Substitute.For<ILogger<RevokeInvitationHandler>>();
         var handler = new RevokeInvitationHandler(db, logger);
@@ -193,7 +193,7 @@ public sealed class InvitationLifecycleAdversarialTests
         };
         invite.Revoke();
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var logger = Substitute.For<ILogger<RevokeInvitationHandler>>();
         var handler = new RevokeInvitationHandler(db, logger);
@@ -219,7 +219,7 @@ public sealed class InvitationLifecycleAdversarialTests
         };
         invite.MarkPasswordSetupStarted(InvitationTokenHasher.HashToken("valid-completion-token"));
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var lookup = new InvitationLookup(db);
@@ -250,7 +250,7 @@ public sealed class InvitationLifecycleAdversarialTests
             ExpiresAt = DateTime.UtcNow.AddHours(-1)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var lookup = new InvitationLookup(db);
@@ -283,7 +283,7 @@ public sealed class InvitationLifecycleAdversarialTests
         };
         invite.Revoke();
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var lookup = new InvitationLookup(db);
@@ -325,7 +325,7 @@ public sealed class InvitationLifecycleAdversarialTests
         revokedInvite.Revoke();
         db.Invitations.Add(revokedInvite);
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var lookup = new InvitationLookup(db);
@@ -342,7 +342,7 @@ public sealed class InvitationLifecycleAdversarialTests
         response.Should().NotBeNull();
         response.InviteeEmail.Should().Be("reinvited@test.org");
 
-        var newInvite = await db.Invitations.FindAsync(response.Id);
+        var newInvite = await db.Invitations.FindAsync(new object?[] { response.Id }, TestContext.Current.CancellationToken);
         newInvite.Should().NotBeNull();
         newInvite.IsValid.Should().BeTrue();
     }
@@ -368,7 +368,7 @@ public sealed class InvitationLifecycleAdversarialTests
             ExpiresAt = DateTime.UtcNow.AddDays(1)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-existing", "existing@test.org", "existing@test.org", true, true, []);
@@ -384,7 +384,7 @@ public sealed class InvitationLifecycleAdversarialTests
 
         response.Roles.Should().BeEquivalentTo(InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager);
 
-        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId);
+        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         var member = updatedTenant.Memberships.Single(m => m.UserId == "u-existing");
         member.Roles.Should().BeEquivalentTo(InboxHeroRoles.TenantOwner, InboxHeroRoles.CampaignManager);
 

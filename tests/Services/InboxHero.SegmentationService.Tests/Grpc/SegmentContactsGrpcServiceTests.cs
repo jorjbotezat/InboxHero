@@ -31,7 +31,7 @@ public sealed class SegmentContactsGrpcServiceTests
         var criteria = new Criteria(field: "email", value: "@example.com", operation: CriteriaOperation.Contains);
         var segment = new Segment(tenantId, "Test Segment", criteria);
         dbContext.Segments.Add(segment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var contacts = new List<ContactSearchDocument>
         {

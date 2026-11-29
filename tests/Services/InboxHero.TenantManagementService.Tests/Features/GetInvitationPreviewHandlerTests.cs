@@ -41,7 +41,7 @@ public sealed class GetInvitationPreviewHandlerTests
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-1", "invitee@acme.com", "invitee@acme.com", true, true, []);
@@ -82,7 +82,7 @@ public sealed class GetInvitationPreviewHandlerTests
             ExpiresAt = DateTime.UtcNow.AddHours(-1)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var lookup = new InvitationLookup(db);

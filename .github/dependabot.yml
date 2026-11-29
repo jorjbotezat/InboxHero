@@ -1,0 +1,55 @@
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      aspire:
+        patterns:
+          - "Aspire.*"
+      efcore:
+        patterns:
+          - "Microsoft.EntityFrameworkCore*"
+      microsoft-extensions:
+        patterns:
+          - "Microsoft.Extensions.*"
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # CsvHelper 34.x introduces breaking API changes; upgrade deliberately.
+      - dependency-name: "CsvHelper"
+        versions:
+          - ">= 34.0.0"
+
+  - package-ecosystem: "npm"
+    directory: "/src/Web/InboxHero.Web"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
+          - "@angular-devkit/*"
+          - "angular-*"
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"

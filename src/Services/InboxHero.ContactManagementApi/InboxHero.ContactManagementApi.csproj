@@ -8,6 +8,7 @@
     <PackageReference Include="Akka" />
     <PackageReference Include="Akka.Hosting" />
     <PackageReference Include="Aspire.Azure.Data.Tables" />
+    <PackageReference Include="Aspire.Azure.Storage.Blobs" />
     <PackageReference Include="Aspire.Confluent.Kafka" />
     <PackageReference Include="Aspire.Elastic.Clients.Elasticsearch" />
     <PackageReference Include="Aspire.Microsoft.Azure.Cosmos" />
@@ -31,6 +32,10 @@
   <ItemGroup>
     <Protobuf Include="Grpc\Protos\contact_export.proto" GrpcServices="Server" />
     <Protobuf Include="Grpc\Protos\contact_seed.proto" GrpcServices="Server" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="InboxHero.ContactManagementApi.Tests" />
   </ItemGroup>
 
   <ItemGroup>

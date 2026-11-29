@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using InboxHero.ContactManagement.Features.Contacts.Create;
 using InboxHero.ContactManagement.Features.Contacts.Stats;
 using InboxHero.ContactManagementApi.Events;
+using InboxHero.ContactManagementApi.Features.Contacts.Export.Start;
 using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
 using InboxHero.ContactManagementApi.Features.Contacts.Import.GetConflicts;
 using InboxHero.ContactManagementApi.Features.Contacts.Import.ResolveConflicts;
@@ -11,6 +12,7 @@ using InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
 using InboxHero.ContactManagementApi.Features.Contacts.Update;
 using InboxHero.ContactManagementApi.Features.Schema.Upsert;
 using InboxHero.Shared.Contracts.Contacts;
+using InboxHero.Shared.Exports;
 
 namespace InboxHero.ContactManagementApi.Serialization;
 
@@ -46,6 +48,9 @@ namespace InboxHero.ContactManagementApi.Serialization;
 [JsonSerializable(typeof(CsvConflictDecisionItem))]
 [JsonSerializable(typeof(CsvConflictResolutionAction))]
 [JsonSerializable(typeof(CsvImportProgressResponse))]
+[JsonSerializable(typeof(StartContactsExportResponse))]
+[JsonSerializable(typeof(ExportJobSnapshot))]
+[JsonSerializable(typeof(ExportJobStatus))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

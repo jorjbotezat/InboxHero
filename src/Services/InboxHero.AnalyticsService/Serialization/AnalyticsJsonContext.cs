@@ -1,3 +1,4 @@
+using InboxHero.AnalyticsService.Features.Exports.StartCampaignExcel;
 using InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
 using InboxHero.AnalyticsService.Features.Summaries;
 using InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
@@ -39,4 +40,7 @@ namespace InboxHero.AnalyticsService.Serialization;
 [JsonSerializable(typeof(AiExecutiveSummaryOutput))]
 [JsonSerializable(typeof(AiEngagementHighlightOutput))]
 [JsonSerializable(typeof(AiRecommendationOutput))]
+[JsonSerializable(typeof(ExportJobSnapshot))]
+[JsonSerializable(typeof(ExportJobStatus))]
+[JsonSerializable(typeof(StartCampaignExcelExportResponse))]
 internal sealed partial class AnalyticsJsonContext : JsonSerializerContext;

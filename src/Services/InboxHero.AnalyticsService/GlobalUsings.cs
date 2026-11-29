@@ -14,6 +14,7 @@ global using InboxHero.Shared.Contracts.Emails;
 global using InboxHero.Shared.Contracts.Segments;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
+global using InboxHero.Shared.Exports;
 global using InboxHero.Shared.Extensions;
 global using InboxHero.Shared.Kafka;
 global using InboxHero.Shared.Kernel.Results;

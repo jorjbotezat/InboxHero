@@ -21,7 +21,12 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Check Angular and .NET major versions
+      - name: Check .NET major version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: dotnet run .github/scripts/major-upgrade-watch.cs
+        run: dotnet run .github/scripts/check-dotnet-major.cs
+
+      - name: Check Angular major version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet run .github/scripts/check-angular-major.cs

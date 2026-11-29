@@ -48,6 +48,7 @@ Before creating any GitHub Pull Request (`gh pr create`), the reviewer agent (or
    - Secrets scan: `& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" analyze secrets --base master`
    - File quality analysis: Run `sonar-analyze` (`mcp__sonarqube__analyze_code_snippet` with `SONARQUBE_FORCE_LOCAL_ANALYSIS=true`) on each changed file (`git diff --name-only master...HEAD`), and check `& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" list issues -p jorjbotezat_InboxHero`.
 2. **Fix Before PR**: Resolve all reported SonarQube issues and convention checks, verify `dotnet test` and `npm --prefix src/Web/InboxHero.Web run build`, and only then create the PR.
+3. **Zero-Warnings PR Gate (`.agents/rules/sonarcloud-maintainability.md`)**: Every PR must resolve **ALL** SonarCloud findings — including **INFO / Maintainability / Roslyn `IDE*` & `CA*` / TypeScript / GitHub Actions** warnings (`& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" api get "/api/issues/search?componentKeys=jorjbotezat_InboxHero&pullRequest=<PR>&resolved=false&ps=100"`), not just Quality Gate blockers. Target **0 open issues**, Maintainability **A**, **0.0%** new duplication, **`>= 80%`** new coverage, concise methods (`<= 25` lines target, `<= 50` hard limit via `S138`), low cognitive complexity (`S3776`), shared abstraction reuse, and modern C# 15 / Angular 21 idioms.
 
 ---
 

@@ -112,6 +112,9 @@ var storage = builder.AddAzureStorage("inboxHero-storage")
 var blobs = storage.AddBlobs(ResourceNames.TemplateStorage)
         .WithIconName("Storage", IconVariant.Filled);
 
+var exportBlobs = storage.AddBlobs(ResourceNames.ExportStorage)
+        .WithIconName("Storage", IconVariant.Filled);
+
 var importTables = storage.AddTables(ResourceNames.ContactImportTables)
         .WithIconName("Table", IconVariant.Filled);
 
@@ -129,6 +132,8 @@ contactServices
     .WaitFor(contactDb)
     .WithReference(importTables)
     .WaitFor(importTables)
+    .WithReference(exportBlobs)
+    .WaitFor(exportBlobs)
     .WithReference(contactVectorDb)
     .WaitFor(contactVectorDb)
     .WithReference(kafka)
@@ -151,6 +156,8 @@ var segmentDb= cosmos.AddCosmosDatabase(ResourceNames.SegmentationDb, ResourceNa
 segmentationService
     .WithReference(segmentDb)
     .WaitFor(segmentDb)
+    .WithReference(exportBlobs)
+    .WaitFor(exportBlobs)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
     .WithReference(kafka)
@@ -179,6 +186,8 @@ emailTemplateService
 analyticsService
     .WithReference(analyticsDb)
     .WaitFor(analyticsDb)
+    .WithReference(exportBlobs)
+    .WaitFor(exportBlobs)
     .WithReference(kafka)
     .WaitFor(kafka)
     .WithReference(redis)

@@ -1,14 +1,4 @@
-﻿using Grpc.Core;
-using Elastic.Clients.Elasticsearch;
-using InboxHero.Shared.Aspire;
-using InboxHero.AnalyticsService.Grpc;
-using Microsoft.Azure.Functions.Worker;
-using Microsoft.Azure.Functions.Worker.Http;
-using Microsoft.DurableTask;
-using Microsoft.DurableTask.Client;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.AzureFunctions.Maintenance;
+﻿namespace InboxHero.AzureFunctions.Maintenance;
 
 public sealed class RebuildEngagementDurable(
     EngagementExport.EngagementExportClient engagementClient,

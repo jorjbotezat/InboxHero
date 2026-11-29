@@ -1,7 +1,4 @@
-﻿using System.Security.Cryptography;
-using System.Text;
-
-namespace InboxHero.EmailSendingService.Infrastructure;
+﻿namespace InboxHero.EmailSendingService.Infrastructure;
 
 /// <summary>
 /// Computes HMAC-SHA256 signatures for tracking URLs embedded in outgoing emails.

@@ -1,10 +1,3 @@
-using Azure;
-using Azure.Data.Tables;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
-using InboxHero.ContactManagementApi.Infrastructure.Import;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Import.ResolveConflicts;
 
 public sealed record ResolveCsvImportConflictsCommand(

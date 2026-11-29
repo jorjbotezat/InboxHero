@@ -1,8 +1,3 @@
-using FluentAssertions;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Kernel.SeedWork;
-using Xunit;
-
 namespace InboxHero.Shared.Tests;
 
 public class CSharp15ModernizationTests

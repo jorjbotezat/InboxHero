@@ -1,6 +1,3 @@
-using System.Text.Json;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public sealed class CsvColumnVectorDbContext(DbContextOptions<CsvColumnVectorDbContext> options) : DbContext(options)

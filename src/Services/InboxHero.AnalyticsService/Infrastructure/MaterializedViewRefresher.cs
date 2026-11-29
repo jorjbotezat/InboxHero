@@ -1,7 +1,3 @@
-using System.Data;
-using System.Data.Common;
-using System.Diagnostics;
-
 namespace InboxHero.AnalyticsService.Infrastructure;
 
 public sealed class MaterializedViewRefresher(

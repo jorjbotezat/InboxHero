@@ -1,8 +1,3 @@
-using Elastic.Clients.Elasticsearch;
-
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace InboxHero.Shared.ElasticSearch;
 
 public static class ElasticsearchIndexRegistrationExtensions

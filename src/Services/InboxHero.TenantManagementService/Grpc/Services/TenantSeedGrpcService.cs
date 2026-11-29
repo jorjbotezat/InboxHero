@@ -1,12 +1,3 @@
-using Grpc.Core;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
-using InboxHero.Shared.Auth;
-using InboxHero.TenantManagementService.Domain;
-using InboxHero.TenantManagementService.Infrastructure.DbContexts;
-using InboxHero.TenantManagementService.Infrastructure.Keycloak;
-
 namespace InboxHero.TenantManagementService.Grpc.Services;
 
 /// <summary>

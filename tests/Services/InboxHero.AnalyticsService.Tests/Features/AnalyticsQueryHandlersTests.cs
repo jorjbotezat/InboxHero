@@ -1,18 +1,3 @@
-using System.Text.Json;
-using FluentAssertions;
-using InboxHero.AnalyticsService.Domain;
-using InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
-using InboxHero.AnalyticsService.Features.Recipients.GetCampaignRecipients;
-using InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
-using InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
-using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using InboxHero.Shared.Contracts.Analytics;
-using InboxHero.Shared.Contracts.Contacts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Features;
 
 public sealed class AnalyticsQueryHandlersTests

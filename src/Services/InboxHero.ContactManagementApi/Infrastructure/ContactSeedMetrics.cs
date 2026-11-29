@@ -1,6 +1,3 @@
-using System.Diagnostics;
-using System.Diagnostics.Metrics;
-
 namespace InboxHero.ContactManagementApi.Infrastructure;
 
 public sealed class ContactSeedMetrics : IDisposable

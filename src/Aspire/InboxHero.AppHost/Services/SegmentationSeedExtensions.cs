@@ -1,10 +1,3 @@
-using Aspire.Hosting;
-using Aspire.Hosting.ApplicationModel;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using InboxHero.SegmentationService.Grpc;
-using InboxHero.TenantManagementService.Grpc;
-
 namespace InboxHero.AppHost.Services;
 
 public static class SegmentationSeedExtensions

@@ -1,6 +1,3 @@
-using System.Collections.Concurrent;
-using System.Threading.Channels;
-
 namespace InboxHero.AnalyticsService.Infrastructure.AI;
 
 public sealed class CampaignExecutiveSummaryQueue : ICampaignExecutiveSummaryQueue

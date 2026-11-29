@@ -1,5 +1,3 @@
-using MediatR;
-
 namespace InboxHero.Shared.Contracts.Analytics;
 
 public sealed record AnalyticsEventIngested(

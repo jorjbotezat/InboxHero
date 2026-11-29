@@ -1,6 +1,3 @@
-using System.Text.RegularExpressions;
-using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
-
 namespace InboxHero.TemplateCatalogService.Domain;
 
 public sealed partial class CatalogTemplate : AuditableEntity, IAggregateRoot

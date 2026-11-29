@@ -1,7 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
-namespace InboxHero.Shared.Outbox;
+﻿namespace InboxHero.Shared.Outbox;
 
 /// <summary>
 /// EF Core configuration for <see cref="OutboxMessage"/> in SQL Server-backed contexts.

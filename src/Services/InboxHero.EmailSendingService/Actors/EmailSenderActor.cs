@@ -1,14 +1,3 @@
-using Akka.Pattern;
-
-using MailKit.Net.Smtp;
-using MailKit.Security;
-
-using MimeKit;
-using MimeKit.Text;
-
-using System.Diagnostics;
-using System.Net.Sockets;
-
 namespace InboxHero.EmailSendingService.Actors;
 
 public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTimers

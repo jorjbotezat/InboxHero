@@ -1,13 +1,4 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
-
-using Grpc.Core;
-
-using InboxHero.SegmentationService.Grpc.Protos.Segments;
-
-using Microsoft.AspNetCore.Authorization;
-
-namespace InboxHero.SegmentationService.Grpc.Services;
+﻿namespace InboxHero.SegmentationService.Grpc.Services;
 
 public sealed class GetSegmentGrpcService(
     SegmentationServiceDbContext dbContext,

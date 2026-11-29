@@ -1,6 +1,4 @@
-﻿using System.Collections.Concurrent;
-
-namespace InboxHero.Shared.Kafka;
+﻿namespace InboxHero.Shared.Kafka;
 
 /// <summary>
 /// In-memory idempotency store that tracks recently processed message IDs

@@ -1,6 +1,3 @@
-using Google.Protobuf.WellKnownTypes;
-using InboxHero.AnalyticsService.Grpc;
-
 namespace InboxHero.EmailSendingService.Infrastructure;
 
 public sealed class SimulatedEngagementGenerator(

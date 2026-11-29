@@ -1,18 +1,3 @@
-using System.Diagnostics;
-using System.Security.Claims;
-using System.Text.Json;
-using FluentAssertions;
-using InboxHero.Shared.Auth;
-using InboxHero.Shared.Exceptions;
-using InboxHero.Shared.TenantContext;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Primitives;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.Shared.Tests;
 
 /// <summary>

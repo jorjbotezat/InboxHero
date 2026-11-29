@@ -1,13 +1,3 @@
-using System.Text.Json;
-using Elastic.Clients.Elasticsearch;
-using Elastic.Clients.Elasticsearch.QueryDsl;
-using FluentAssertions;
-using InboxHero.SegmentationService.Domain;
-using InboxHero.SegmentationService.Infrastructure;
-using InboxHero.SegmentationService.Infrastructure.Elasticsearch.Strategies;
-using InboxHero.Shared.Aspire;
-using Xunit;
-
 namespace InboxHero.SegmentationService.Tests.Infrastructure;
 
 public sealed class ElasticQueryFactoryTests

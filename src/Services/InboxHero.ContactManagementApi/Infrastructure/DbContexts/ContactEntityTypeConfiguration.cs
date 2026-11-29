@@ -1,8 +1,3 @@
-using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using InboxHero.ContactManagement.Domain.ContactAggregate;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.DbContexts;
 
 public sealed class ContactEntityTypeConfiguration : IEntityTypeConfiguration<Contact>

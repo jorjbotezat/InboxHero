@@ -1,7 +1,4 @@
-﻿using System.Security.Cryptography;
-using System.Text;
-
-namespace InboxHero.AnalyticsService.Infrastructure;
+﻿namespace InboxHero.AnalyticsService.Infrastructure;
 
 public static class IpHashHelper
 {

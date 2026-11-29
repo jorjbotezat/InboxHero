@@ -1,14 +1,8 @@
-using System.Diagnostics.Metrics;
-using FluentAssertions;
-using InboxHero.ContactManagementApi.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-using Xunit;
-
-namespace InboxHero.ContactManagementApi.Tests.Infrastructure;
+﻿namespace InboxHero.ContactManagementApi.Tests.Infrastructure;
 
 public sealed class ContactSeedMetricsTests : IDisposable
 {
-    private readonly ServiceProvider _serviceProvider;
+    private readonly Microsoft.Extensions.DependencyInjection.ServiceProvider _serviceProvider;
     private readonly ContactSeedMetrics _sut;
     private readonly MeterListener _listener;
 

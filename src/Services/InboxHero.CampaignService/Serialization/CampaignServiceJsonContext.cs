@@ -1,8 +1,4 @@
-﻿using InboxHero.CampaignService.Features.Campaigns;
-using InboxHero.CampaignService.Features.Campaigns.Create;
-using InboxHero.CampaignService.Features.Campaigns.Schedule;
-
-namespace InboxHero.CampaignService.Serialization;
+﻿namespace InboxHero.CampaignService.Serialization;
 
 /// <summary>
 /// Source-generated JSON context for CampaignService domain events and DTOs.

@@ -1,16 +1,3 @@
-using FluentAssertions;
-using InboxHero.AnalyticsService.Features.Links.TrackClick;
-using InboxHero.AnalyticsService.Features.Opens.TrackOpen;
-using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.Shared.Contracts.Analytics;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Features;
 
 public sealed class TrackEndpointsTests

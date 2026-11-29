@@ -1,10 +1,4 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.Shared.Exceptions;
+﻿namespace InboxHero.Shared.Exceptions;
 
 /// <summary>
 /// Global exception handler that catches all unhandled exceptions

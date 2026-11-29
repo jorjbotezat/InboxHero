@@ -1,7 +1,3 @@
-using FluentAssertions;
-using InboxHero.SegmentationService.Domain;
-using Xunit;
-
 namespace InboxHero.SegmentationService.Tests.Domain;
 
 public sealed class CampaignEngagementValueParserTests

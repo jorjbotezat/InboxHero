@@ -1,6 +1,3 @@
-using MailKit.Security;
-using MimeKit;
-
 namespace InboxHero.EmailSendingService.Infrastructure.Smtp;
 
 public interface IEmailSmtpClient : IDisposable

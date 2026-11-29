@@ -1,7 +1,3 @@
-using Azure.Storage.Blobs.Models;
-
-using InboxHero.Shared.Storage;
-
 namespace InboxHero.EmailTemplateService.Infrastructure.Storage;
 
 public sealed class AzureBlobTemplateStorage(

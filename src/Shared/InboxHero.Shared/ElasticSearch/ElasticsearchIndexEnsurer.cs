@@ -1,8 +1,3 @@
-using Elastic.Clients.Elasticsearch;
-using Elastic.Clients.Elasticsearch.IndexManagement;
-
-using InboxHero.Shared.Exceptions;
-
 namespace InboxHero.Shared.ElasticSearch;
 
 public static class ElasticsearchIndexEnsurer

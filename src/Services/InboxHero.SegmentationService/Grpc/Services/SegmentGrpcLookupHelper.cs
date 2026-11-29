@@ -1,5 +1,3 @@
-using Grpc.Core;
-
 namespace InboxHero.SegmentationService.Grpc.Services;
 
 internal static class SegmentGrpcLookupHelper

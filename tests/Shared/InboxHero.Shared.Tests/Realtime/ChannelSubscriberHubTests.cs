@@ -1,9 +1,3 @@
-using FluentAssertions;
-
-using InboxHero.Shared.Realtime;
-
-using Xunit;
-
 namespace InboxHero.Shared.Tests.Realtime;
 
 public sealed class ChannelSubscriberHubTests

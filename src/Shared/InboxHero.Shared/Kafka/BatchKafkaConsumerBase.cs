@@ -1,9 +1,3 @@
-using System.Diagnostics;
-using System.Text;
-using Confluent.Kafka;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
 namespace InboxHero.Shared.Kafka;
 
 public abstract class BatchKafkaConsumerBase(

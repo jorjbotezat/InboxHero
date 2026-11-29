@@ -1,6 +1,4 @@
-﻿using InboxHero.ApiGateway.OpenApi;
-
-namespace InboxHero.ApiGateway.Extensions;
+﻿namespace InboxHero.ApiGateway.Extensions;
 
 public static class OpenApiEndpointExtensions
 {

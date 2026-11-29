@@ -1,21 +1,4 @@
-using System.Text.Json;
-using Elastic.Clients.Elasticsearch;
-using Elastic.Clients.Elasticsearch.Core.Bulk;
-using FluentAssertions;
-using Grpc.Core;
-using Microsoft.Azure.Cosmos;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using InboxHero.ContactManagementApi.Grpc;
-using InboxHero.ContactManagementApi.Grpc.Services;
-using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Contacts;
-using Xunit;
-
-namespace InboxHero.ContactManagementApi.Tests.Grpc;
+﻿namespace InboxHero.ContactManagementApi.Tests.Grpc;
 
 public sealed class ContactSeedGrpcServiceTests
 {
@@ -306,13 +289,13 @@ public sealed class ContactSeedGrpcServiceTests
         protected override string HostCore => "localhost";
         protected override string PeerCore => "127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;
-        protected override Metadata RequestHeadersCore => [];
+        protected override GrpcMetadata RequestHeadersCore => [];
         protected override CancellationToken CancellationTokenCore => CancellationToken.None;
-        protected override Metadata ResponseTrailersCore => [];
-        protected override Status StatusCore { get; set; }
+        protected override GrpcMetadata ResponseTrailersCore => [];
+        protected override GrpcStatus StatusCore { get; set; }
         protected override WriteOptions? WriteOptionsCore { get; set; }
         protected override AuthContext AuthContextCore => new(null, new Dictionary<string, List<AuthProperty>>());
         protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) => throw new NotImplementedException();
-        protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) => Task.CompletedTask;
+        protected override Task WriteResponseHeadersAsyncCore(GrpcMetadata responseHeaders) => Task.CompletedTask;
     }
 }

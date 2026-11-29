@@ -1,8 +1,3 @@
-using System.Collections.Concurrent;
-
-using InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
-using InboxHero.Shared.Realtime;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public sealed class CsvImportProgressBroadcaster : ICsvImportProgressBroadcaster

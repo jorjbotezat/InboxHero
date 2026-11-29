@@ -1,16 +1,3 @@
-using System.Globalization;
-using System.Text.Json;
-using FluentAssertions;
-using InboxHero.ContactManagement.Domain.ContactAggregate;
-using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
-using InboxHero.ContactManagementApi.Events;
-using InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
-using InboxHero.ContactManagementApi.Serialization;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Contracts.Serialization;
-using Xunit;
-
 namespace InboxHero.ContactManagementApi.Tests.Infrastructure;
 
 public sealed class ContactEventIndexTests

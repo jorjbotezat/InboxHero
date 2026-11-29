@@ -1,10 +1,4 @@
-﻿using System.Reflection;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
-using InboxHero.Shared.Kernel.SeedWork;
-
-namespace InboxHero.Shared.Kernel.Serialization;
+﻿namespace InboxHero.Shared.Kernel.Serialization;
 
 public sealed class ValueObjectJsonConverterFactory : JsonConverterFactory
 {

@@ -1,17 +1,3 @@
-using System.Text;
-
-using Azure;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-
-using FluentAssertions;
-
-using InboxHero.Shared.Storage;
-
-using NSubstitute;
-
-using Xunit;
-
 namespace InboxHero.Shared.Tests.Storage;
 
 public sealed class AzureBlobTextStorageHelperTests

@@ -1,7 +1,3 @@
-using MailKit.Net.Smtp;
-using MailKit.Security;
-using MimeKit;
-
 namespace InboxHero.EmailSendingService.Infrastructure.Smtp;
 
 public sealed class SimulatedEmailSmtpClient(EmailSimulationSettings settings) : IEmailSmtpClient

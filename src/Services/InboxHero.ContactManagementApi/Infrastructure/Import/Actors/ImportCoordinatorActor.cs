@@ -1,8 +1,3 @@
-using Akka.Actor;
-using Akka.DependencyInjection;
-using Akka.Event;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Actors.Messages;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
 
 public sealed class ImportCoordinatorActor : ReceiveActor

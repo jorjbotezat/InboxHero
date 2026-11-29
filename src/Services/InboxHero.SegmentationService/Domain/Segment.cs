@@ -1,6 +1,4 @@
-﻿using InboxHero.SegmentationService.Events;
-
-namespace InboxHero.SegmentationService.Domain;
+﻿namespace InboxHero.SegmentationService.Domain;
 
 public sealed class Segment : AuditableEntity
 {

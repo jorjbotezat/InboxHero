@@ -1,5 +1,3 @@
-using InboxHero.Shared.Contracts.Analytics;
-
 namespace InboxHero.EmailSendingService.Infrastructure;
 
 public interface IEmailEventPublisher

@@ -1,10 +1,4 @@
-﻿using Grpc.Core;
-
-using InboxHero.CampaignService.Grpc.Protos.Campaign;
-
-using Microsoft.AspNetCore.Authorization;
-
-namespace InboxHero.CampaignService.Grpc.Services;
+﻿namespace InboxHero.CampaignService.Grpc.Services;
 
 public sealed class CampaignGrpcService(
     CampaignDbContext dbContext,

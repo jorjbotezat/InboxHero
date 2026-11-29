@@ -1,7 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
-using System.Text.Json.Serialization;
-
-namespace InboxHero.Shared.Kernel.SeedWork;
+﻿namespace InboxHero.Shared.Kernel.SeedWork;
 
 public abstract class HasDomainEventsBase
 {

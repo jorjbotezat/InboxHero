@@ -1,21 +1,3 @@
-using Akka.Actor;
-using Akka.Pattern;
-using FluentAssertions;
-using InboxHero.EmailSendingService.Actors;
-using InboxHero.EmailSendingService.Actors.Messages;
-using InboxHero.EmailSendingService.Infrastructure;
-using InboxHero.EmailSendingService.Infrastructure.Smtp;
-using InboxHero.Shared.Contracts.Analytics;
-using InboxHero.Shared.Contracts.Campaigns;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Contracts.Emails;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using NSubstitute;
-using System.Diagnostics.Metrics;
-using Xunit;
-
 namespace InboxHero.EmailSendingService.Tests;
 
 public sealed class EmailSenderActorTests : IAsyncLifetime

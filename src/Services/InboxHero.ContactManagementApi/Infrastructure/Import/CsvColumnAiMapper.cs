@@ -1,15 +1,4 @@
-﻿using System.Globalization;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-using InboxHero.Shared.AI;
-using Microsoft.Extensions.AI;
-using Pgvector;
-using Pgvector.EntityFrameworkCore;
-
-namespace InboxHero.ContactManagementApi.Infrastructure.Import;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public sealed class CsvColumnAiMapper(
     CsvColumnVectorDbContext vectorDbContext,

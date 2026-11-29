@@ -1,12 +1,25 @@
+﻿global using System;
 global using System.ComponentModel.DataAnnotations;
 global using System.Text.Json;
 global using System.Text.Json.Serialization;
 
+global using AngleSharp.Html;
+global using AngleSharp.Html.Parser;
 global using Grpc.Core;
+global using MediatR;
+global using StackExchange.Redis;
+
 global using InboxHero.CampaignService;
 global using InboxHero.CampaignService.Domain;
 global using InboxHero.CampaignService.Events;
-global using InboxHero.CampaignService.Grpc.Protos.EmailTemplate;
+global using InboxHero.CampaignService.Features.Campaigns;
+global using InboxHero.CampaignService.Features.Campaigns.Create;
+global using InboxHero.CampaignService.Features.Campaigns.Schedule;
+global using GetHtmlEmailTemplateRequest = InboxHero.CampaignService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateRequest;
+global using GetHtmlEmailTemplateService = InboxHero.CampaignService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateService;
+global using ListCampaignsBatch = InboxHero.CampaignService.Grpc.Protos.Campaign.ListCampaignsBatch;
+global using ListCampaignsRequest = InboxHero.CampaignService.Grpc.Protos.Campaign.ListCampaignsRequest;
+global using ListCampaignsService = InboxHero.CampaignService.Grpc.Protos.Campaign.ListCampaignsService;
 global using InboxHero.CampaignService.Grpc.Services;
 global using InboxHero.CampaignService.Helpers;
 global using InboxHero.CampaignService.Infrastructure.DbContexts;
@@ -27,9 +40,13 @@ global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.TenantContext;
-global using MediatR;
+
+global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.AspNetCore.Mvc;
 global using Microsoft.EntityFrameworkCore;
+global using Microsoft.EntityFrameworkCore.Infrastructure;
+global using Microsoft.EntityFrameworkCore.Metadata;
 global using Microsoft.EntityFrameworkCore.Metadata.Builders;
-global using StackExchange.Redis;
+global using Microsoft.EntityFrameworkCore.Migrations;
+global using Microsoft.EntityFrameworkCore.Storage.ValueConversion;

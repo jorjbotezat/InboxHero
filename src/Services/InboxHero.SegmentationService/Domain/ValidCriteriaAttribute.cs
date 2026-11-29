@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace InboxHero.SegmentationService.Domain;
 
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter, AllowMultiple = false)]

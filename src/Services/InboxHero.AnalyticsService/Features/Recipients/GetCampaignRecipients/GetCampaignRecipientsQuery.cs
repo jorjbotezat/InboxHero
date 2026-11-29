@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace InboxHero.AnalyticsService.Features.Recipients.GetCampaignRecipients;
 
 public sealed record GetCampaignRecipientsQuery(

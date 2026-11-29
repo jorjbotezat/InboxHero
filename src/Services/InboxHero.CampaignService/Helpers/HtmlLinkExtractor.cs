@@ -1,9 +1,4 @@
-﻿using AngleSharp.Html;
-using AngleSharp.Html.Parser;
-
-using InboxHero.Shared.Contracts.Campaigns;
-
-namespace InboxHero.CampaignService.Helpers;
+﻿namespace InboxHero.CampaignService.Helpers;
 
 public static class HtmlLinkExtractor
 {

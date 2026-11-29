@@ -1,11 +1,3 @@
-using InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
-using InboxHero.AnalyticsService.Features.Summaries;
-using InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
-using InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
-using InboxHero.AnalyticsService.Infrastructure.AI;
-
 namespace InboxHero.AnalyticsService.Serialization;
 
 [JsonSourceGenerationOptions(

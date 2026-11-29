@@ -1,15 +1,3 @@
-using FluentAssertions;
-using InboxHero.AnalyticsService.Domain;
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Infrastructure.AI;
-using InboxHero.Shared.AI;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using NSubstitute;
-using NSubstitute.ExceptionExtensions;
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Infrastructure.AI;
 
 public sealed class CampaignExecutiveSummaryGeneratorTests

@@ -1,9 +1,3 @@
-using Grpc.Core;
-
-using InboxHero.SegmentationService.Grpc.Protos.Segments;
-
-using Microsoft.AspNetCore.Authorization;
-
 namespace InboxHero.SegmentationService.Grpc.Services;
 
 public sealed class SegmentContactsGrpcService(

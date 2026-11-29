@@ -1,5 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-
 namespace InboxHero.AnalyticsService.Infrastructure.AI;
 
 public sealed class CampaignMetricsSnapshotReader(AnalyticsDbContext db) : ICampaignMetricsSnapshotReader

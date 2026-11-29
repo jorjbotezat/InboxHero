@@ -1,6 +1,6 @@
 # InboxHero
 
-**InboxHero** is a cloud-native, distributed **Email Marketing Platform** built with **.NET Aspire** and **Angular**. It lets teams manage contacts, build dynamic segments, design email templates with a visual editor, run campaigns at scale, and track results in real time — all backed by an event-driven microservices architecture.
+**InboxHero** is a cloud-native, distributed **Email Marketing Platform** built with **.NET 11**, **.NET Aspire 17**, and **Angular 21**. It lets teams manage contacts, build dynamic and engagement-driven segments, design email templates with a visual editor, run campaigns at scale, and track results in real time — all backed by an event-driven microservices architecture.
 
 ---
 
@@ -14,6 +14,7 @@
 - [Getting Started](#getting-started)
 - [Running the App](#running-the-app)
 - [Running Tests](#running-tests)
+- [CI & Code Quality](#ci--code-quality)
 - [First-Time Setup (Users & Tenants)](#first-time-setup-users--tenants)
 - [Kafka Topics](#kafka-topics)
 - [API Gateway & Documentation](#api-gateway--documentation)
@@ -23,138 +24,140 @@
 
 ## Features
 
-- **Contact Management & AI-Assisted CSV Import** — Create, update, delete, and search contacts with dynamic **Custom Fields** per tenant, full-text search powered by Elasticsearch, and AI-assisted CSV bulk import using Azure Table Storage staging, PostgreSQL `pgvector` learned column mappings, Akka.NET actors, and SSE progress streaming.
-- **Dynamic Segmentation** — Build smart contact groups with AND/OR criteria (equals, contains, greater-than, etc.) evaluated against Elasticsearch indexes.
-- **Email Template Editor & Catalog** — Design responsive emails with a visual WYSIWYG editor (Unlayer-compatible), browse a pre-built **Template Catalog**, and generate automatic template thumbnails stored in Azure Blob Storage.
-- **Campaign Lifecycle** — Create campaigns in Draft, schedule them, monitor them through Running → Completed. Supports Pause, Resume, and Cancel.
-- **High-Throughput Email Sending (100k+ Scale)** — Akka.NET actor pool (50 workers) with single-flight backpressure, gRPC recipient streaming, bulk Redis multi-key operations, and dynamic throttling/simulated delivery rates configured via Azure App Configuration.
-- **Demo Data Seeding** — One-click seeding of realistic tenants, contacts, segments, templates, and campaign history directly from the Aspire dashboard.
-- **Open & Click Tracking** — Pixel-based open tracking and signed redirect URLs for link-click tracking.
-- **Real-Time Analytics & AI Executive Summaries** — Live campaign metrics streamed via Server-Sent Events (SSE), aggregated summaries backed by PostgreSQL materialized views (coordinated with PostgreSQL advisory locks), and automated **AI Campaign Executive Summaries** powered by `Microsoft.Extensions.AI` (`IChatClient` with Google Gemini) surfacing verdicts, engagement highlights, link takeaways, and prioritized recommendations directly in the Angular campaign analytics dashboard.
-- **Authentication & RBAC** — Keycloak 26 OIDC with JWT validation, six tenant-scoped roles (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`), a global `PlatformAdmin` realm role, and a tenant switcher UI.
-- **Multi-Tenancy** — Tenant ID propagated via `X-Tenant-Id` header; `TenantMiddleware` validates the header and sets up tenant context. Membership validation is enforced by `TenantRoleHandler` (authorization policy).
-- **Invitation Workflow** — `TenantOwner` invites users via email; `TenantManagementService` provisions them in Keycloak with a 72-hour single-use token.
-- **Reliable Event Publishing** — Outbox Pattern guarantees at-least-once delivery of domain events to Kafka.
-- **API Gateway** — Single YARP-based entry point with JWT validation, aggregated OpenAPI docs via Scalar UI.
+- **Contact Management & AI-Assisted CSV Import** — Create, update, delete, and search contacts with dynamic per-tenant **Custom Fields** and Elasticsearch-backed search. Bulk CSV import analyzes headers and sample rows to suggest column mappings using PostgreSQL `pgvector` learned mappings and Google Gemini, stages rows in Azure Table Storage with confirmed mappings, processes jobs with Akka.NET actors, supports conflict resolution, and streams progress over Server-Sent Events (SSE).
+- **Dynamic & Engagement-Driven Segmentation** — Build contact groups from AND/OR criteria trees (field comparisons plus campaign engagement such as opened, clicked any/specific link, or failed delivery) evaluated against Elasticsearch. Segments can be created directly from the Campaign Analytics page or the Segment Builder.
+- **Email Template Editor & Catalog** — Design responsive emails with the Unlayer visual editor (`angular-email-editor`), start from a curated global **Template Catalog**, and generate template thumbnails stored in Azure Blob Storage.
+- **Campaign Lifecycle** — Draft → Scheduled → Starting → Running → Completed, with Pause, Resume, Cancel, and Failed handling.
+- **High-Throughput Email Sending (100k+ Scale)** — Akka.NET round-robin pool of `EmailSenderActor` workers (50 for SMTP, 250 in simulation mode by default) with single-flight backpressure, gRPC recipient streaming, bulk Redis multi-key operations, and delivery simulation/throttling controlled at runtime via Azure App Configuration.
+- **Demo Data Seeding** — Aspire dashboard commands seed demo tenants, custom fields, Bogus-generated contacts (up to 250,000), segments, and starter catalog templates.
+- **Open & Click Tracking** — Pixel-based open tracking and HMAC-signed redirect URLs for link-click tracking.
+- **Real-Time Analytics & AI Executive Summaries** — Live campaign metrics streamed via SSE, aggregated summaries backed by PostgreSQL materialized views (refresh coordinated with PostgreSQL advisory locks), and automated **AI Campaign Executive Summaries** (`Microsoft.Extensions.AI` `IChatClient` with Google Gemini) surfacing verdicts, engagement highlights, link takeaways, and prioritized recommendations in the Angular campaign analytics dashboard.
+- **Authentication & RBAC** — Keycloak OIDC with JWT validation, five tenant-scoped roles (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`), a global `PlatformAdmin` realm role, and a tenant switcher UI.
+- **Multi-Tenancy** — Tenant memberships are Keycloak groups (`/tenants/{tenantId}/{role}`) emitted in the JWT `groups` claim. The active tenant is sent in the `X-Tenant-Id` header; `TenantMiddleware` sets the tenant context and `TenantRoleHandler` enforces membership and roles.
+- **Invitation Workflow** — A `TenantOwner` invites users by email; `TenantManagementService` provisions them in Keycloak with a 72-hour single-use token.
+- **Reliable Event Publishing** — The Outbox Pattern guarantees at-least-once delivery of domain events to Kafka.
+- **API Gateway** — Single YARP-based entry point with JWT validation and aggregated OpenAPI docs in the Scalar UI.
 
 ---
 
 ## Architecture
 
-InboxHero is an **event-driven microservices** application following **Domain-Driven Design (DDD)**, **CQRS**, **Vertical Slice Architecture**, and the **Outbox Pattern**.
+InboxHero is an **event-driven microservices** application following **Domain-Driven Design (DDD)**, **CQRS**, **Vertical Slice Architecture**, and the **Outbox Pattern**. Everything (services, infrastructure containers, emulators, and dev tooling) is orchestrated by the .NET Aspire AppHost in [`src/Aspire/InboxHero.AppHost/Program.cs`](src/Aspire/InboxHero.AppHost/Program.cs).
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                           Angular Web UI                            │
-│                          (Port 4200)                                │
+│                 Angular 21 Web UI (Port 4200)                       │
 └────────────────────────────────┬────────────────────────────────────┘
                                  │ OIDC (login redirect)
                      ┌───────────┴──────────┐
-                     │      Keycloak IdP    │
-                     │   (Port 18080)       │
+                     │    Keycloak IdP      │
+                     │    (Port 18080)      │
                      └───────────┬──────────┘
-                                 │ Bearer JWT
+                                 │ Bearer JWT + X-Tenant-Id
 ┌────────────────────────────────▼────────────────────────────────────┐
-│                         YARP API Gateway                            │
-│                  JWT validation · /api/* routes                     │
-└──┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┘
-   │          │          │          │          │          │
-   ▼          ▼          ▼          ▼          ▼          ▼
-Contact   Segment   Template   Campaign  Email      Analytics
-  API      Service   Service    Service  Sending    Service
-Cosmos DB Cosmos DB  SQL Srv   SQL Srv   (Akka.NET) PostgreSQL
-   +ES       +ES     +Blob      +Redis    +Redis     +Redis
-   │          │          │          │          │          │
-   └──────────┴──────────┴──────────┴──────────┴──────────┘
-                              │ Apache Kafka
-                    (domain events on named topics)
-                              │
-               ┌──────────────┴──────────────┐
-               │       Azure Functions        │
-               │  Outbox Relays + Scheduling  │
-               └─────────────────────────────┘
+│              YARP API Gateway (Ports 5000 / 5001)                   │
+│          JWT validation · /api/* routes · Scalar /scalar/v1         │
+└──┬────────┬────────┬────────┬────────┬────────┬────────┬────────────┘
+   ▼        ▼        ▼        ▼        ▼        ▼        ▼
+Contact  Segment  Template Template Campaign Analytics Tenant
+  API    Service  Service  Catalog  Service  Service   Mgmt
+Cosmos   Cosmos   SQL Srv  Postgres SQL Srv  Postgres  SQL Srv
++ES      +ES      +Blob    +Blob    +Redis   +Redis    +Keycloak
++Tables                                                 Admin API
++pgvector
+   │        │        │                 │        │
+   └────────┴────────┴───── Apache Kafka (domain events) ──────┐
+                                       │                        │
+        ┌──────────────────────────────┼──────────────────────┐ │
+        ▼                              ▼                      ▼ ▼
+ Email Sending Service      Engagement Projection     Azure Functions
+ (Akka.NET + Redis +        Service (Kafka → ES       (Cosmos outbox relays,
+  App Config + Mailpit)     engagement indices)        maintenance, scheduler)
+```
 
 ### Core Patterns
 
 | Pattern | Where Used |
 |---|---|
-| **Outbox Pattern** | Contact, Template, and Campaign services; ensures domain events reach Kafka atomically |
-| **CQRS + MediatR** | Every feature is a command or query handler behind a `IRequest<T>` |
-| **Vertical Slice Architecture** | Each feature lives in its own folder with its own endpoint, handler, request, and response |
+| **Outbox Pattern** | Contact & Segmentation (Cosmos DB outbox documents relayed by Azure Functions change-feed triggers); Email Template & Campaign (SQL Server outbox relayed by `SqlOutboxProcessor`) |
+| **CQRS + MediatR** | Every feature is a command or query handler behind an `IRequest<T>` |
+| **Vertical Slice Architecture** | Each feature lives in `Features/<Area>/<ActionName>/` with an `*Endpoint.cs` (endpoint + `*Request`/`*Response` records) and a `*Command.cs`/`*Query.cs` (MediatR request + handler) |
 | **Domain-Driven Design** | Aggregate roots (`Contact`, `Segment`, `EmailTemplate`, `Campaign`) own their invariants |
-| **gRPC** | Inter-service synchronous calls (e.g. Campaign → Segmentation, Campaign → Template) |
-| **Actor Model (Akka.NET)** | Email Sending Service pools 50 actors for high-throughput SMTP dispatch |
+| **gRPC** | Synchronous inter-service calls (Campaign → Segmentation, Campaign → Email Template, Campaign Azure Functions → Campaign `ListCampaignsService`, Email Sending → Analytics `TrackingSimulation` in simulation mode, Azure Functions → Contact/Analytics exports, AppHost seed commands) |
+| **Actor Model (Akka.NET)** | Email Sending Service (tenant/campaign coordinators + sender pool) and Contact Management CSV import jobs |
+| **JSON Source Generation** | `JsonSerializerContext` per service for HTTP contracts and Kafka events |
 
-```
+---
 
 ## Services
 
 ### API Gateway
-**Port 5000 (HTTP) / 5001 (HTTPS)** · YARP
+**Port 5000 (HTTP) / 5001 (HTTPS)** · YARP + Scalar
 
-Single entry point for the Angular frontend. Validates JWT Bearer tokens (issued by Keycloak) before forwarding requests. Routes all `/api/*` requests to the appropriate backend service. Aggregates OpenAPI specs from every service and exposes them through a unified [Scalar](https://scalar.com) interactive documentation UI at `/scalar/v1`.
+Single entry point for the Angular frontend. Validates JWT Bearer tokens (issued by Keycloak) before forwarding requests, routes all `/api/*` requests to the appropriate backend service, and in `Development` aggregates each service's OpenAPI document (`/openapi/v1.json`) into a unified [Scalar](https://scalar.com) UI at `/scalar/v1` and exposes the gateway's HTTPS endpoint through an anonymous Dev Tunnel (`inboxhero-gateway`).
 
 ### Contact Management API
 **Port 5100 (HTTP) / 5101 (HTTPS)** · Cosmos DB + Elasticsearch + Azure Table Storage + PostgreSQL (`pgvector`) + Akka.NET
 
-Manages the contact database with support for dynamic custom fields per tenant. Publishes `ContactCreated`, `ContactUpdated`, and `ContactDeleted` domain events. A Kafka consumer indexes contacts into Elasticsearch to enable fast full-text and field-based searches used by the Segmentation Service. Includes an AI-assisted CSV bulk import pipeline backed by Azure Table Storage staging, `pgvector` learned column mappings, shared `Microsoft.Extensions.AI` Gemini integrations, Akka.NET actors, and live SSE progress updates.
+Manages the contact database with per-tenant custom field schemas. Publishes `ContactCreatedDomainEvent`, `ContactUpdatedDomainEvent`, and `ContactDeletedDomainEvent` via the outbox; a Kafka consumer on `contact-events` indexes contacts into Elasticsearch (`contacts-*` indices) for full-text and field-based search. Hosts the AI-assisted CSV import pipeline (analyze → stage → import / resolve conflicts) backed by `pgvector` learned column mappings, the shared `Microsoft.Extensions.AI` Gemini integration, Azure Table Storage staging, Akka.NET actors, the `contact-import-events` topic, and live SSE progress updates.
 
 ### Segmentation Service
 **Port 5102 (HTTP) / 5103 (HTTPS)** · Cosmos DB + Elasticsearch · gRPC
 
-Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasticsearch (including contact fields, custom fields, and `TermsLookup` campaign/link engagement queries against `campaign-engagements`). Exposes gRPC endpoints (`ListSegmentContacts`, `GetSegment`) consumed by the Campaign Service to resolve recipients at send time.
+Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasticsearch, including contact fields, custom fields, and `TermsLookup` engagement queries against the `campaign-engagements` index. Exposes gRPC services (`ListSegmentContactsService.StreamSegmentContacts`, `GetSegmentService.GetSegment`) consumed by the Campaign Service to resolve recipients at send time.
 
 **Supported criteria operations:** `Equals`, `NotEquals`, `Contains`, `GreaterThan`, `LessThan`, `HasOpenedCampaign`, `HasNotOpenedCampaign`, `HasClickedLink` (any link in campaign), `HasNotClickedLink` (any link in campaign), `HasClickedSpecificLink` (`CampaignId:LinkId`), `HasNotClickedSpecificLink` (`CampaignId:LinkId`), `HasFailedCampaignDelivery`
 
 ### Email Template Service
 **Port 5104 (HTTP) / 5105 (HTTPS)** · SQL Server + Azure Blob Storage · gRPC
 
-Stores email template metadata in SQL Server and the rendered HTML + BeeFree JSON design in Azure Blob Storage. Includes a pre-built template catalog and automated SVG/image thumbnail generation. Supports publish/unpublish lifecycle. Exposes a gRPC endpoint (`GetHtmlEmailTemplate`) so the sending service can retrieve the compiled HTML at send time.
-
-### Analytics Service
-**Port 5106 (HTTP) / 5107 (HTTPS)** · PostgreSQL + Redis · Event Ingestion + SSE + AI
-
-Ingests `EmailSent`, `EmailFailed`, `EmailOpened`, and `LinkClicked` events from Kafka and aggregates them into campaign summaries and per-link analytics. PostgreSQL materialized views (`mv_campaign_summaries`, `mv_campaign_link_summaries`) are refreshed concurrently using PostgreSQL advisory lock coordination (`pg_try_advisory_lock`) and live metric updates are pushed to the Angular UI via Server-Sent Events (SSE).
-
-Generates **Automated Campaign Executive Summaries** using the shared `Microsoft.Extensions.AI` `IChatClient` (Google Gemini with automatic `FallbackModels` failover) in `InboxHero.Shared/AI`. Summaries are triggered automatically in the background as campaigns complete, persisted in PostgreSQL, broadcast over SSE, and accessible on demand via `GET /api/analytics/campaigns/{campaignId}/executive-summary` and `POST /api/analytics/campaigns/{campaignId}/executive-summary` (authorized for `Analyst`, `CampaignManager`, and `TenantOwner` roles). When Gemini is not configured, endpoints degrade gracefully while still returning deterministic live metrics.
-
-### Campaign Service
-**Port 5108 (HTTP) / 5109 (HTTPS)** · SQL Server + Redis · gRPC client
-
-Manages the full campaign lifecycle: **Draft → Scheduled → Starting → Running → Completed** (also supports Paused, Cancelled, Failed). Links a campaign to a segment, a template, and sender configuration. Uses Redis to cache resolved contacts and template data during execution. Calls Segmentation and Template services via gRPC.
-
-### Email Sending Service
-**Port 5110 (HTTP) / 5111 (HTTPS)** · Akka.NET + Redis + SMTP
-
-The high-throughput sending engine capable of dispatching 100k+ emails. A `TenantCoordinatorActor` manages per-tenant state; `CampaignCoordinatorActor` coordinates execution with single-flight backpressure and native `HMGET` Redis lookups; a pool of 50 `EmailSenderActor` workers dispatch via SMTP with circuit-breaker protection and simulated sending speed controlled via Azure App Configuration. Each email has contact-specific field substitution (e.g. `{{FirstName}}`) and HMAC-signed open/click tracking URLs injected before sending.
-
-### Engagement Projection Service
-**Port 5112 (HTTP) / 5113 (HTTPS)** · Elasticsearch · Event Projection
-
-Internal event-processing service that consumes `analytics-events` (`EmailOpened`, `LinkClicked`) and `email-events` (`EmailSentEvent`, `EmailFailedEvent`) from Kafka and projects them into Elasticsearch indexes (`campaign-engagements` including per-campaign `sentIds`, `failedIds`, `openerIds`, `clickerIds` and per-link `{campaignId:N}:{linkId:N}` `clickerIds`, plus `contact-campaign-interactions` and `contact-link-clicks`) for behavioral segmentation and engagement tracking. No user-facing API.
-
-### Tenant Management Service
-**Port 5114 (HTTP) / 5115 (HTTPS)** · SQL Server
-
-Owns the platform user lifecycle: invitations, tenant membership records, and Keycloak user provisioning. A `TenantOwner` triggers an invitation via the API; the service creates a shadow user in Keycloak (disabled), stores a 72-hour single-use token, and activates the user when the invitation is accepted. It is the sole service that calls the Keycloak Admin API. Provides a tenant selector UI for `PlatformAdmin` users to operate across tenants.
-
-> **Distinct from ContactManagementApi**: this service manages *platform users* (people operating InboxHero), not *marketing contacts* (email recipients).
-
-> **Status**: Implemented in PR #38.
+Stores template metadata in SQL Server and the rendered HTML + Unlayer design JSON (plus images and thumbnails) in Azure Blob Storage. Supports the publish/unpublish lifecycle and publishes template events via a SQL outbox. Exposes a gRPC endpoint (`GetHtmlEmailTemplate`) used by the Campaign Service to retrieve compiled HTML for a campaign.
 
 ### Template Catalog Service
 **Port 5116 (HTTP) / 5117 (HTTPS)** · PostgreSQL + Azure Blob Storage
 
-Provides a global repository of curated, pre-built Unlayer email templates categorized by industry and marketing objective. Stores template metadata in PostgreSQL and design JSON + rendered thumbnails in Azure Blob Storage. Includes an Aspire dashboard custom command (`Populate Template Catalog`) to seed starter templates into the environment on demand.
+Provides a global catalog of curated, pre-built Unlayer email templates categorized by industry and marketing objective. Stores metadata in PostgreSQL and design JSON + HTML + thumbnails in Azure Blob Storage. The AppHost adds a highlighted **Populate Template Catalog** dashboard command (`POST /api/catalog/seed`) that seeds starter templates from the repository on demand.
+
+### Analytics Service
+**Port 5106 (HTTP) / 5107 (HTTPS)** · PostgreSQL + Redis · Event Ingestion + Tracking + SSE + AI
+
+Ingests `email-events` (`EmailSent`, `EmailFailed`) and `analytics-events` (`EmailOpened`, `LinkClicked`) with micro-batched Kafka consumers, plus campaign snapshots from `campaigns-events`, and aggregates them into campaign summaries and per-link analytics. Hosts the tracking endpoints (`GET /t/o/{campaignId}/{contactId}` open pixel, `GET /t/c/{linkId}` click redirect) that publish to `analytics-events`. PostgreSQL materialized views (`mv_campaign_summaries`, `mv_campaign_link_summaries`) are refreshed concurrently under PostgreSQL advisory-lock coordination (`pg_try_advisory_lock`), and live metrics are pushed to the Angular UI via SSE (`/api/analytics/campaigns/stream`, `/api/analytics/campaigns/{campaignId}/stream`).
+
+Generates **Automated Campaign Executive Summaries** using the shared `Microsoft.Extensions.AI` `IChatClient` (Google Gemini with automatic `FallbackModels` failover) from `InboxHero.Shared/AI`. Summaries are queued in the background as campaigns complete, persisted in PostgreSQL, broadcast over SSE, and available on demand via `GET` / `POST /api/analytics/campaigns/{campaignId}/executive-summary` (authorized for `Analyst`, `CampaignManager`, and `TenantOwner`). When Gemini is not configured, endpoints degrade gracefully while still returning deterministic live metrics.
+
+### Campaign Service
+**Port 5108 (HTTP) / 5109 (HTTPS)** · SQL Server + Redis · gRPC
+
+Manages the full campaign lifecycle: **Draft → Scheduled → Starting → Running → Completed** (also Paused, Cancelled, Failed). Links a campaign to a segment, a template, and sender configuration; resolves recipients and HTML via gRPC calls to the Segmentation and Email Template services; exposes the `ListCampaignsService` gRPC endpoint polled by the Campaign scheduler Function; caches execution data in Redis; publishes lifecycle events to `campaigns-events` via a SQL outbox; and consumes `email-events` to track delivery progress.
+
+### Email Sending Service
+**Port 5110 (HTTP) / 5111 (HTTPS)** · Akka.NET + Redis + Azure App Configuration + SMTP (Mailpit) · gRPC client
+
+The high-throughput sending engine capable of dispatching 100k+ emails. Consumes `campaigns-events`; a `TenantCoordinatorActor` manages per-tenant state, a `CampaignCoordinatorActor` coordinates execution with single-flight backpressure and native `HMGET` Redis lookups, and a `RoundRobinPool` of `EmailSenderActor` workers (`EmailSending:SenderPoolSize` = 50 for SMTP, `EmailSending:Simulation:SenderPoolSize` = 250 for simulation) dispatches via MailKit with circuit-breaker protection. Simulation and throttling settings are bootstrapped into and read from Azure App Configuration (see [Email Delivery & Simulation Mode](#email-delivery--simulation-mode-azure-app-configuration)); in simulation mode, simulated engagement calls Analytics Service via the `TrackingSimulation` gRPC service. Each email is rendered with Fluid (Liquid) per-contact merge fields and HMAC-signed open/click tracking URLs before sending, and results are published to `email-events`.
+
+### Engagement Projection Service
+**Port 5112 (HTTP) / 5113 (HTTPS)** · Kafka + Elasticsearch · Event Projection
+
+Internal event-processing service that consumes `analytics-events` (`EmailOpened`, `LinkClicked`) and `email-events` (`EmailSentEvent`, `EmailFailedEvent`) and projects them into Elasticsearch: `campaign-engagements` (per-campaign `sentIds`, `failedIds`, `openerIds`, `clickerIds`, and per-link `{campaignId:N}:{linkId:N}` `clickerIds`), `contact-campaign-interactions`, and `contact-link-clicks`. These indices power behavioral segmentation. No user-facing API.
+
+### Tenant Management Service
+**Port 5114 (HTTP) / 5115 (HTTPS)** · SQL Server + Keycloak Admin API
+
+Owns the platform user lifecycle: invitations, tenant membership and role management, and Keycloak user provisioning. A `TenantOwner` creates an invitation; the service creates a Keycloak shadow user (`enabled = true`, `emailVerified = true`, `requiredActions = ["UPDATE_PASSWORD"]`), stores a 72-hour single-use token, optionally starts Keycloak's hosted password-setup email flow (`POST /api/tenant-management/invitations/start-hosted-password-setup`), and assigns `/tenants/{tenantId}/{role}` group memberships when the invitation is accepted. It is the only service that calls the Keycloak Admin API (requires the `keycloak-admin-client-secret` parameter) and exposes `GET /api/tenant-management/admin/tenants` (via the gateway) for the `PlatformAdmin` tenant selector.
+
+> **Distinct from ContactManagementApi**: this service manages *platform users* (people operating InboxHero), not *marketing contacts* (email recipients).
 
 ### Azure Functions
 
-| Function | Trigger | Purpose |
-|---|---|---|
-| `PublishContactsEvents` | Cosmos DB Change Feed | Relays Contact outbox events to Kafka `contact-events` |
-| `PublishSegmentEvents` | Cosmos DB Change Feed | Relays Segment outbox events to Kafka `segment-events` |
-| `SyncTenantContactsToElasticSearch` | Cosmos DB Change Feed | Syncs contact documents to Elasticsearch on creation/update |
-| `TriggerScheduledCampaigns` | Timer (every 1 min) | Finds campaigns due to start and publishes `CampaignStartingDomainEvent` to Kafka |
+Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `global.json`):
+
+| Project | Function | Trigger | Purpose |
+|---|---|---|---|
+| `InboxHero.AzureFunctions` (port 7071) | `PublishContactsEvents` | Cosmos DB change feed | Relays Contact outbox documents to Kafka `contact-events` |
+| `InboxHero.AzureFunctions` | `PublishSegmentEvents` | Cosmos DB change feed | Relays Segment outbox documents to Kafka `segment-events` |
+| `InboxHero.AzureFunctions` | `SyncContactsHttpStarter` (+ orchestrator/activities) | HTTP `POST maintenance/sync-contacts[?tenantId=]` | Durable re-sync of contacts into Elasticsearch via the Contact Management `ContactExport` gRPC stream |
+| `InboxHero.AzureFunctions` | `RebuildEngagementHttpStarter` (+ orchestrator/activities) | HTTP `POST maintenance/rebuild-engagement[?tenantId=]` | Durable rebuild of Elasticsearch engagement indices via the Analytics `EngagementExport` gRPC stream |
+| `InboxHero.CampaignService.AzureFunctions` (port 7072) | `TriggerScheduledCampaigns` | Timer (every minute) | Queries due campaigns via Campaign Service's `ListCampaignsService` gRPC endpoint and publishes `CampaignStartingDomainEvent` to `campaigns-events` |
 
 ---
 
@@ -164,70 +167,76 @@ Provides a global repository of curated, pre-built Unlayer email templates categ
 
 | Layer | Technology |
 |---|---|
-| Runtime | .NET 11 (Preview) / ASP.NET Core (Minimal APIs) |
-| Orchestration | .NET Aspire 17.0 |
+| Runtime | .NET 11 (`net11.0`, set in `Directory.Build.props`) / ASP.NET Core Minimal APIs, C# 15, runtime-async |
+| Orchestration | .NET Aspire 17.0 (`Aspire.Hosting.*` 17.0.0; Keycloak hosting 17.0 preview; Elasticsearch integration 13.3) |
 | Architecture | DDD · CQRS · Vertical Slice · Outbox Pattern |
-| AI Integration | `Microsoft.Extensions.AI` (`IChatClient` / `IEmbeddingGenerator`, Google Gemini) |
-| Messaging | Apache Kafka (Confluent.Kafka) |
-| Actor System | Akka.NET |
-| CQRS Bus | MediatR |
-| ORM | Entity Framework Core 10 / 11 |
-| Inter-service RPC | gRPC (Grpc.AspNetCore) |
-| Reverse Proxy | YARP |
-| Serverless | Azure Functions (Azure.Functions.Sdk) |
+| AI Integration | `Microsoft.Extensions.AI` 11.0 (`IChatClient` / `IEmbeddingGenerator`, Google Gemini) |
+| Messaging | Apache Kafka (`Confluent.Kafka` 2.16) |
+| Actor System | Akka.NET 1.5 + `Akka.Hosting` |
+| CQRS Bus | MediatR 15 |
+| ORM | Entity Framework Core 11 (SQL Server, Cosmos DB, Npgsql 11 + `Pgvector.EntityFrameworkCore`) |
+| Inter-service RPC | gRPC (`Grpc.AspNetCore` 2.85) |
+| Reverse Proxy | YARP 2.3 + `Scalar.AspNetCore` 3.3 |
+| Email | MailKit / MimeKit 5 + Fluid 3 (Liquid templates) |
+| Serverless | Azure Functions isolated worker 2.x (`Azure.Functions.Sdk` 1.0.1, Durable Task) |
+| Package Management | Central Package Management (`Directory.Packages.props`) |
 
 ### Databases & Storage
 
 | Store | Used By |
 |---|---|
-| Azure Cosmos DB (NoSQL) | Contact Management, Segmentation |
+| Azure Cosmos DB (emulator, NoSQL) | Contact Management, Segmentation |
 | SQL Server | Campaign Service, Email Template Service, Tenant Management Service |
-| PostgreSQL (`pgvector`) | Analytics Service (materialized views & executive summaries), Template Catalog Service, Contact Management API (learned CSV column embeddings) |
-| Azure Blob Storage | Email Template HTML + JSON, template thumbnails, images |
-| Azure Table Storage | Contact Management API (CSV import row staging) |
-| Redis | Campaign execution cache, rate limiting, analytics live metrics |
-| Elasticsearch | Contact search index, segment filtering |
-| Azure App Configuration | Email Sending Service (dynamic delivery simulation & throttling) |
+| PostgreSQL 17 (`pgvector/pgvector:pg17`) | Analytics Service (materialized views & executive summaries), Template Catalog Service, Contact Management API (learned CSV column embeddings) |
+| Azure Blob Storage (Azurite) | Email template HTML + design JSON, images, thumbnails; Template Catalog assets |
+| Azure Table Storage (Azurite) | Contact Management API (CSV import row staging) |
+| Redis | Campaign execution cache, Email Sending lookups, analytics live metrics |
+| Elasticsearch | Contact search (`contacts-*`), engagement indices, segment evaluation |
+| Azure App Configuration (emulator) | Email Sending Service (delivery simulation & throttling) |
 
-### Frontend
+### Frontend (`src/Web/InboxHero.Web`)
 
 | Technology | Version |
 |---|---|
-| Angular | 21.x |
-| Angular Material | 21.x |
+| Angular (standalone components, signals, zoneless change detection) | 21.2 |
+| Angular Material / CDK | 21.2 |
+| Angular CLI / `@angular/build` | 21.2 |
 | TypeScript | 5.9 |
 | RxJS | 7.8 |
-| Email Editor | angular-email-editor (Unlayer) |
+| Unit testing | Vitest 4 + jsdom via `@angular/build:unit-test` |
+| Email Editor | `angular-email-editor` 15 (Unlayer) |
+| OIDC Client | `angular-auth-oidc-client` 21 |
 
 ### Identity & Security
 
 | Technology | Purpose |
 |---|---|
-| Keycloak 26 | OIDC Identity Provider — JWT issuance, user management, group-based tenancy |
-| `Keycloak.AuthServices` | .NET JWT Bearer validation + Keycloak-specific claims mapping *(added in PR #36)* |
-| `angular-auth-oidc-client` | Angular OIDC client — login, token refresh, silent renew *(added in PR #41)* |
+| Keycloak (`inboxhero` realm, imported from `keycloak/realm-export.json`) | OIDC Identity Provider — JWT issuance, user management, group-based tenancy |
+| `Keycloak.AuthServices` 3.0 | .NET JWT Bearer validation + Keycloak-specific claims mapping and authorization |
+| `angular-auth-oidc-client` | Angular OIDC client — login, token refresh, silent renew |
 
 ### RBAC
 
 | Role | Scope | Permissions |
 |---|---|---|
-| `PlatformAdmin` | Global (realm) | System-wide admin, all tenants |
-| `TenantOwner` | Tenant | Full tenant control, invite users, campaigns, analytics |
-| `CampaignManager` | Tenant | Create, schedule, pause, cancel campaigns |
-| `TemplateDesigner` | Tenant | Create, edit, publish templates |
+| `PlatformAdmin` | Global (realm role) | System-wide admin, all tenants |
+| `TenantOwner` | Tenant | Full tenant control, invite/remove users, campaigns, analytics |
+| `CampaignManager` | Tenant | Create, schedule, pause, resume, cancel campaigns; view analytics & generate AI executive summaries |
+| `TemplateDesigner` | Tenant | Create, edit, publish templates and image assets |
 | `ContactManager` | Tenant | Import and manage contact lists |
-| `Analyst` | Tenant | View analytics dashboards |
+| `Analyst` | Tenant | View analytics dashboards and generate/regenerate AI campaign executive summaries |
 
-> **Note**: See `docs/auth-architecture.md` and `keycloak/README.md` for the complete role definitions.
+> **Note**: [`keycloak/README.md`](keycloak/README.md) is authoritative for the current `/tenants/{tenantId}/{role}` `groups` claim model; [`docs/auth-architecture.md`](docs/auth-architecture.md) covers background on the initial `memberships` claim design.
 
+### Observability & Dev Tooling
 
-
-- **OpenTelemetry** — distributed tracing, metrics, structured logs across all services
-- **Application Insights** — cloud monitoring sink
-- **Kibana** — Elasticsearch index explorer (dev, port 5601)
-- **Kafka UI** — topic browser (dev, port 8080)
-- **RedisInsight** — cache browser (dev, port 5540)
-- **Mailpit** — SMTP sink + email preview (dev, port 8025)
+- **OpenTelemetry** — distributed tracing, metrics, and structured logs across all services (OTLP exporter to the Aspire dashboard)
+- **Kibana** 8.14 — Elasticsearch index explorer (port 5601)
+- **Kafka UI** — topic browser (port 8080)
+- **RedisInsight** — cache browser (port 5540)
+- **PgWeb** — PostgreSQL explorer (port 8082)
+- **Cosmos DB Data Explorer** — enabled on the Cosmos DB emulator (gateway port 8081)
+- **Mailpit** — SMTP sink (port 1025) + email preview UI (port 8025)
 
 ---
 
@@ -235,31 +244,42 @@ Provides a global repository of curated, pre-built Unlayer email templates categ
 
 ```
 InboxHero/
+├── .github/workflows/sonarcloud.yml   # CI: build, test, coverage & SonarCloud scan
+├── docs/                              # Architecture, auth, and feature design docs
+├── keycloak/                          # Realm export, login theme, Keycloak docs
 ├── src/
 │   ├── Aspire/
-│   │   ├── InboxHero.AppHost          # Orchestration: wires all services, infra, and tooling
-│   │   ├── InboxHero.ServiceDefaults  # OpenTelemetry, health checks, service discovery
-│   │   └── InboxHero.Shared.Aspire    # Shared Aspire extension methods
+│   │   ├── InboxHero.AppHost          # Orchestration: services, infra, tooling, seed commands
+│   │   ├── InboxHero.ServiceDefaults  # OpenTelemetry, health checks, service discovery, resilience
+│   │   └── InboxHero.Shared.Aspire    # Shared resource names, Kafka topic names, Aspire extensions
 │   ├── Services/
-│   │   ├── InboxHero.ApiGateway                    # YARP reverse proxy + JWT validation + OpenAPI aggregation
-│   │   ├── InboxHero.ContactManagementApi          # Contact CRUD + Elasticsearch indexing
-│   │   ├── InboxHero.SegmentationService           # Criteria-based dynamic segments
-│   │   ├── InboxHero.EmailTemplateService          # Template editor backend + Blob storage
-│   │   ├── InboxHero.CampaignService               # Campaign lifecycle management
-│   │   ├── InboxHero.EmailSendingService           # Akka.NET high-throughput SMTP sender
-│   │   ├── InboxHero.AnalyticsService              # Event aggregation, SSE live metrics & AI executive summaries
-│   │   ├── InboxHero.TenantManagementService       # Platform users, invitations, tenant memberships
-│   │   ├── InboxHero.TemplateCatalogService        # Global curated email template catalog & starter templates
-│   │   ├── InboxHero.AzureFunctions                # Contact & segment outbox relays
-│   │   └── InboxHero.CampaignService.AzureFunctions # Campaign scheduler
+│   │   ├── InboxHero.ApiGateway                     # YARP reverse proxy + JWT validation + Scalar/OpenAPI aggregation
+│   │   ├── InboxHero.ContactManagementApi           # Contacts, custom fields, Elasticsearch indexing, AI CSV import
+│   │   ├── InboxHero.SegmentationService            # Dynamic & engagement-driven segments
+│   │   ├── InboxHero.EmailTemplateService           # Tenant templates, images, thumbnails (SQL Server + Blob)
+│   │   ├── InboxHero.TemplateCatalogService         # Global curated starter template catalog
+│   │   ├── InboxHero.CampaignService                # Campaign lifecycle & scheduling
+│   │   ├── InboxHero.EmailSendingService            # Akka.NET high-throughput sender (SMTP / simulation)
+│   │   ├── InboxHero.AnalyticsService               # Event aggregation, tracking, SSE live metrics & AI summaries
+│   │   ├── InboxHero.EngagementProjectionService    # Kafka → Elasticsearch engagement projections
+│   │   ├── InboxHero.TenantManagementService        # Platform users, invitations, tenant memberships
+│   │   ├── InboxHero.AzureFunctions                 # Cosmos outbox relays + durable maintenance jobs
+│   │   └── InboxHero.CampaignService.AzureFunctions # Scheduled campaign trigger
 │   ├── Shared/
-│   │   ├── InboxHero.Shared          # Kafka, Elasticsearch, Outbox, tenant middleware, auth primitives, shared AI (Microsoft.Extensions.AI / Gemini)
-│   │   ├── InboxHero.Shared.Contracts # All domain events and inter-service DTOs
-│   │   └── InboxHero.Shared.Kernel   # DDD base classes (AggregateRoot, DomainEvent, etc.)
+│   │   ├── InboxHero.Shared            # Kafka, Elasticsearch, outbox, tenant middleware, auth, SSE hub, shared AI (Gemini)
+│   │   ├── InboxHero.Shared.Contracts  # Domain events and inter-service contracts
+│   │   └── InboxHero.Shared.Kernel     # DDD base classes (Entity, AggregateRoot, DomainEvent, etc.)
 │   └── Web/
-│       └── InboxHero.Web             # Angular 21 SPA
-├── InboxHero.sln
-└── global.json
+│       └── InboxHero.Web               # Angular 21 SPA
+├── tests/
+│   ├── Services/                       # One xUnit test project per service (9 projects)
+│   └── Shared/InboxHero.Shared.Tests   # Shared infrastructure & kernel tests
+├── Directory.Build.props               # net11.0, analyzers, warnings-as-errors, SonarAnalyzer
+├── Directory.Packages.props            # Central NuGet package versions
+├── InboxHero.sln                       # Full solution (includes InboxHero.Web.esproj for Visual Studio)
+├── InboxHero.Backend.slnf              # Backend-only solution filter used by CI
+├── AGENTS.md                           # Workspace conventions for contributors & AI agents
+└── global.json                         # MSBuild SDK pin (Azure.Functions.Sdk)
 ```
 
 ---
@@ -270,224 +290,289 @@ InboxHero/
 
 | Tool | Version |
 |---|---|
-| [.NET SDK](https://dotnet.microsoft.com/download) | 11.0 Preview (or 10.0+) |
-| [Node.js](https://nodejs.org) | 22 LTS |
+| [.NET SDK](https://dotnet.microsoft.com/download) | 11.0 (all projects target `net11.0`) |
+| [Aspire CLI](https://aspire.dev) | 17.x (recommended) |
+| [Node.js](https://nodejs.org) | 22 LTS (same as CI) |
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | latest |
 | [Azure Functions Core Tools](https://learn.microsoft.com/en-us/azure/azure-functions/functions-run-local) | v4 |
 
-> All infrastructure (Kafka, Cosmos DB emulator, SQL Server, PostgreSQL, Elasticsearch, Redis, Azurite, Mailpit) is started automatically by .NET Aspire via Docker containers.
+> All infrastructure (Kafka, Cosmos DB emulator, SQL Server, PostgreSQL + `pgvector`, Elasticsearch, Redis, Azurite, App Configuration emulator, Keycloak, Mailpit) is started automatically by .NET Aspire as Docker containers with persistent volumes.
 
 ### Install Aspire Tooling
 
 ```bash
-# Install the global Aspire CLI (recommended)
 dotnet tool install -g Aspire.Cli
-
-# Or install the Aspire SDK workload
-dotnet workload install aspire
 ```
 
 ### Restore dependencies
 
 ```bash
-dotnet restore InboxHero.sln
-cd src/Web/InboxHero.Web && npm install
+# Backend (restore the Function apps explicitly to avoid AZFW0108 from Azure.Functions.Sdk)
+dotnet restore InboxHero.Backend.slnf
+dotnet restore src/Services/InboxHero.AzureFunctions/InboxHero.AzureFunctions.csproj
+dotnet restore src/Services/InboxHero.CampaignService.AzureFunctions/InboxHero.CampaignService.AzureFunctions.csproj
+
+# Frontend
+npm --prefix src/Web/InboxHero.Web install
+```
+
+### Configure AppHost secrets
+
+| Aspire parameter | Required | Purpose |
+|---|---|---|
+| `keycloak-admin-client-secret` | Yes | Client secret used by Tenant Management to call the Keycloak Admin API |
+| `gemini-api-key` | No | Google Gemini API key for AI executive summaries and CSV column mapping |
+
+Set them with .NET user secrets (or enter them when prompted in the Aspire dashboard):
+
+```bash
+dotnet user-secrets set "Parameters:keycloak-admin-client-secret" "<secret>" --project src/Aspire/InboxHero.AppHost
+dotnet user-secrets set "Parameters:gemini-api-key" "<your-gemini-api-key>" --project src/Aspire/InboxHero.AppHost
 ```
 
 ---
 
 ## Running the App
 
-Start the full stack with a single command from the AppHost:
+Start the full stack from the AppHost:
 
 ```bash
 # Using the Aspire CLI
 aspire run --project src/Aspire/InboxHero.AppHost
 
-# Or using .NET CLI
+# Or using the .NET CLI
 dotnet run --project src/Aspire/InboxHero.AppHost
 ```
 
-The Aspire dashboard opens automatically and shows all services, logs, and traces. Once everything is healthy:
+The Aspire dashboard opens automatically and shows all resources, logs, traces, and metrics. Once everything is healthy:
 
 | URL | Description |
 |---|---|
-| `http://localhost:4200` | Angular Web UI |
-| `http://localhost:5000/scalar/v1` | Interactive API docs (Scalar) |
+| `http://localhost:4200` | Angular Web UI (Angular dev server runs on 4201 behind the Aspire proxy) |
+| `http://localhost:5000/scalar/v1` | Interactive API docs (Scalar) via the API Gateway |
 | `http://localhost:18080` | Keycloak Admin Console |
-| `http://localhost:8025` | Mailpit — view sent emails in dev |
+| `http://localhost:8025` | Mailpit — view emails sent in SMTP mode |
 | `http://localhost:8080` | Kafka UI |
-| `http://localhost:8082` | PgWeb — PostgreSQL database explorer |
+| `http://localhost:8082` | PgWeb — PostgreSQL explorer |
 | `http://localhost:5601` | Kibana (Elasticsearch) |
 | `http://localhost:5540` | RedisInsight |
+
+Fixed infrastructure ports: Kafka `9092`, Elasticsearch `9200`, Redis `6379`, SQL Server `1433`, PostgreSQL `5432`, Cosmos DB emulator gateway `8081`, Mailpit SMTP `1025`, Azure Functions `7071` / `7072`.
+
+### Aspire Dashboard Commands
+
+| Resource | Command | What it does |
+|---|---|---|
+| `inboxhero-tenantmanagementservice` | **Seed Demo Tenant (Interactive)** | Creates a demo tenant with Keycloak role groups, assigns the seeded `owner` user as `TenantOwner`, and seeds 5 custom fields, Bogus contacts (up to 250,000), and 3 segments via gRPC *(Development only)* |
+| `inboxhero-contactmanagement` | **Seed Contacts (Interactive)** | Seeds custom fields and contacts into a selected tenant *(Development only)* |
+| `inboxhero-segmentationservice` | **Seed Demo Segments** | Seeds 3 predefined segments for a selected tenant *(Development only)* |
+| `inboxhero-templatecatalogservice` | **Populate Template Catalog** | Seeds curated Unlayer starter templates into Blob Storage and PostgreSQL (`POST /api/catalog/seed`; anonymous in `Development`, `PlatformAdmin` otherwise) |
 
 ### Optional AI Configuration (Google Gemini)
 
 AI-powered features — **Automated Campaign Executive Summaries** (`AnalyticsService`) and **AI-Assisted CSV Column Mapping** (`ContactManagementApi`) — share the `Microsoft.Extensions.AI` Gemini integration in `InboxHero.Shared/AI`.
 
-- Configure the Aspire secret parameter `gemini-api-key` (injected as `Gemini__ApiKey`) via .NET user secrets on `InboxHero.AppHost` or when prompted in the Aspire dashboard.
-- Optionally override the model via `Gemini:Model` (defaults to `gemini-3.8-flash`).
-- If no API key is configured, both services degrade gracefully (returning deterministic metrics and fallback column mappings) without affecting core workflows.
+- Configure the `gemini-api-key` parameter (injected as `Gemini__ApiKey`) as shown above.
+- Optionally override the model via the AppHost `Gemini:Model` configuration value (injected as `Gemini__Model`, defaults to `gemini-3.8-flash`).
+- If no API key is configured, both services degrade gracefully (deterministic metrics and fallback column mappings) without affecting core workflows.
+
+### Email Delivery & Simulation Mode (Azure App Configuration)
+
+By default, `EmailSendingService` delivers real emails over SMTP to the local **Mailpit** container (`Smtp:Host` / `Smtp:Port`, injected by the AppHost; `Smtp:ConnectTimeoutMs` defaults to `10000`). For high-throughput testing (100k+ recipients) without opening SMTP sockets to Mailpit, you can toggle **Simulation Mode** and optional **Simulated Engagement** at runtime.
+
+Under Aspire, the AppHost runs the **Azure App Configuration Emulator** (`appconfig`, persisted in the `inboxHero-appconfig` volume). On startup, `AppConfigurationBootstrapHostedService` seeds the default feature flags and `EmailSending:*` keys below without overwriting existing values (`HTTP 412` is preserved):
+
+#### Feature Flags (`Microsoft.FeatureManagement`)
+
+| Feature Flag | Default | Effect |
+|---|---|---|
+| `SimulateEmailDelivery` | `false` | `false` = real SMTP/Mailpit delivery. `true` = uses `SimulatedEmailSmtpClient` (skips SMTP sockets while still rendering Fluid HTML, signing tracking URLs, and publishing `EmailSent`/`EmailFailed` events to Kafka `email-events`) |
+| `SimulateEngagement` | `false` | Only active when `SimulateEmailDelivery` is also `true`. Generates realistic simulated opens and link clicks via Analytics Service's `TrackingSimulation` gRPC endpoint |
+
+#### Configuration Keys (`EmailSending` section)
+
+| Key | App Config Default | Description |
+|---|---|---|
+| `EmailSending:SenderPoolSize` | `50` *(fallback `3` in `appsettings.Development.json`)* | `EmailSenderActor` pool size in real SMTP mode |
+| `EmailSending:BatchSize` | `250` *(fallback `20` in `appsettings.Development.json`)* | Contacts claimed per Redis batch in real SMTP mode |
+| `EmailSending:Simulation:SenderPoolSize` | `250` | `EmailSenderActor` pool size in simulation mode |
+| `EmailSending:Simulation:BatchSize` | `1000` | Contacts claimed per Redis batch in simulation mode |
+| `EmailSending:Simulation:LatencyMs` | `0` | Artificial per-email send delay in milliseconds (`0` = no delay) |
+| `EmailSending:Simulation:FailureRate` | `0.02` | Simulated SMTP bounce probability (`0.0`–`1.0`; e.g. `0.02` = 2% random `550`/`554`/`552` bounces) |
+| `EmailSending:Simulation:OpenRate` | `0.35` | Probability (`0.0`–`1.0`) that a delivered email generates 1–3 simulated opens when `SimulateEngagement` is enabled |
+| `EmailSending:Simulation:ClickRate` | `0.12` | Probability (`0.0`–`1.0`) that an **opened** email containing links generates clicks on up to 2 distinct links |
+| `EmailSending:Sentinel` | `1` | Sentinel key watched by Azure App Configuration; change its value to reload `EmailSending:*` keys without restarting |
+
+#### How to Toggle & Tune
+
+- **With Aspire (Azure App Configuration Emulator)**:
+  1. Open the **`appconfig`** endpoint from the Aspire dashboard.
+  2. In **Feature Manager**, enable `SimulateEmailDelivery` (and optionally `SimulateEngagement`). Feature flags refresh automatically every **5 seconds**.
+  3. In **Configuration Explorer**, edit any `EmailSending:*` key, then change **`EmailSending:Sentinel`** (for example, `1` → `2`) so `EmailSendingService` refreshes all `EmailSending:*` settings on the next 5-second poll (and before the next campaign starts).
+  4. Mode and settings are snapshotted per campaign when `CampaignCoordinatorActor` starts a campaign, so updates apply to newly started campaigns.
+- **Without App Configuration (standalone `appsettings` / environment variables)**:
+  When `ConnectionStrings:appconfig` is not set, `EmailSendingService` falls back to `src/Services/InboxHero.EmailSendingService/appsettings.Development.json` and standard .NET configuration providers. You can configure simulation via `FeatureManagement` and `EmailSending` JSON sections or environment variables (for example, `FeatureManagement__SimulateEmailDelivery=true`, `FeatureManagement__SimulateEngagement=true`, `EmailSending__Simulation__FailureRate=0.05`).
 
 ---
 
 ## Running Tests
 
-Run the full suite of unit, integration, and architecture tests (330+ tests across 9 test projects) using the .NET CLI:
+### Backend
+
+The backend has 10 xUnit test projects (360+ test methods) using **xUnit**, **FluentAssertions**, and **NSubstitute**. Run them against the backend solution filter in Release, exactly like CI:
 
 ```bash
-dotnet test InboxHero.sln
+dotnet build InboxHero.Backend.slnf -c Release
+dotnet test InboxHero.Backend.slnf -c Release --no-build
 ```
 
-To run a specific test suite (e.g. shared domain tests):
+Collect OpenCover coverage (the format SonarCloud consumes):
+
+```bash
+dotnet test InboxHero.Backend.slnf -c Release --no-build --collect:"XPlat Code Coverage;Format=opencover"
+```
+
+Run a single test project:
 
 ```bash
 dotnet test tests/Shared/InboxHero.Shared.Tests/InboxHero.Shared.Tests.csproj
 ```
 
+### Frontend
+
+Angular unit tests run on **Vitest** (jsdom) through the `@angular/build:unit-test` builder:
+
+```bash
+npm --prefix src/Web/InboxHero.Web test -- --watch=false
+npm --prefix src/Web/InboxHero.Web run build
+```
+
+---
+
+## CI & Code Quality
+
+The [`SonarCloud Analysis`](.github/workflows/sonarcloud.yml) workflow runs on pushes to `master` and on pull requests (`ubuntu-latest`), skipping docs/Markdown-only changes (`**/*.md`, `docs/**`):
+
+1. Sets up .NET `11.0.x`, Java 21 (SonarScanner), and Node.js 22; caches NuGet, Sonar, and scanner packages.
+2. Authenticates to SonarQube Cloud with tokenless OIDC (`SonarSource/sonarqube-auth-action`, `id-token: write`).
+3. Restores `InboxHero.Backend.slnf` (excludes `InboxHero.Web.esproj`), explicitly restores both Azure Functions projects, then builds with `-c Release --no-restore`.
+4. Runs `dotnet test InboxHero.Backend.slnf -c Release --no-build --collect:"XPlat Code Coverage;Format=opencover"` and submits results to SonarCloud project `jorjbotezat_InboxHero` (coverage excludes `src/Web/**`; analysis excludes migrations, `node_modules`, and `dist`).
+
+Quality rules:
+
+- The SonarCloud quality gate requires **≥ 80% coverage on new code** — add unit tests for every new or extracted helper.
+- All third-party GitHub Actions are pinned to full 40-character commit SHAs (Sonar `githubactions:S7637`).
+- `Directory.Build.props` enables warnings-as-errors, `EnforceCodeStyleInBuild`, latest .NET analyzers, and `SonarAnalyzer.CSharp` (e.g. `S138` method length).
+- Before opening a PR, run the local SonarQube CLI checks described in [`AGENTS.md`](AGENTS.md) (secrets scan, changed-file analysis) and verify `dotnet test` plus the Angular build.
+
 ---
 
 ## First-Time Setup (Users & Tenants)
 
-Before you can log in, you need at least one `PlatformAdmin` user and one tenant. Keycloak is the identity source — everything else is bootstrapped via the InboxHero APIs.
+Keycloak auto-imports the `inboxhero` realm from [`keycloak/realm-export.json`](keycloak/realm-export.json) on first run, including the `PlatformAdmin` realm role, the group-membership mapper that emits `/tenants/{tenantId}/{role}` paths into the `groups` claim, the custom login theme, and two development users. See [`keycloak/README.md`](keycloak/README.md) for full realm details.
 
-### Step 1 — Configure Keycloak realm
+### Quick start (development)
 
-> Keycloak starts with a fresh `inboxhero` realm (auto-imported from `keycloak/realm-export.json` on first run — file is added in PR #37). The realm is pre-configured with the `memberships` protocol mapper and all required client scopes. See `keycloak/README.md` for full realm configuration details.
+1. Start the app and open `http://localhost:4200`.
+2. Sign in as the seeded **`admin`** user (`PlatformAdmin`, global access) — development credentials are listed in [`keycloak/README.md`](keycloak/README.md#seed-users).
+3. In the Aspire dashboard, run **Seed Demo Tenant (Interactive)** on `inboxhero-tenantmanagementservice`. It creates a tenant, provisions its role groups in Keycloak, makes the seeded **`owner`** user its `TenantOwner`, and seeds demo contacts and segments.
+4. Sign in as `owner` (or switch tenants as `admin`) to use the tenant.
 
-1. Open the Keycloak Admin Console at `http://localhost:18080`.
-2. Log in with the default admin credentials (set via Aspire secrets / environment):
-   - **Username:** `admin`  
-   - **Password:** `admin` *(change in production)*
-3. Select the **inboxhero** realm from the dropdown.
+> The Keycloak Admin Console (`http://localhost:18080`) uses the bootstrap admin generated by Aspire: username `admin`, password from the `keycloak-password` parameter shown in the Aspire dashboard.
 
-### Step 2 — Create the first PlatformAdmin user
+### Inviting team members
 
-`PlatformAdmin` is a **realm role** — assign it directly in Keycloak:
-
-1. Go to **Users → Add user**.
-2. Fill in username / email, set **Email Verified = On**, then **Save**.
-3. On the **Credentials** tab, set a temporary password and uncheck "Temporary".
-4. On the **Role Mappings** tab → **Realm Roles**, assign **`PlatformAdmin`**.
-
-The user can now log in and has global admin access to all tenants.
-
-### Step 3 — Create the first tenant group
-
-Each tenant is a **Keycloak Group** whose name is the tenant GUID:
-
-1. Go to **Groups → Create group**.
-2. Use a UUID as the group name (e.g. `550e8400-e29b-41d4-a716-446655440000`). This is the `tenantId` used in all API calls.
-3. Save the group.
-
-### Step 4 — Invite the first TenantOwner
-
-With the platform running, call the `TenantManagementService` invitation API (or use Scalar at `/scalar/v1`):
+Tenant roles are Keycloak groups at `/tenants/{tenantId}/{role}` — do not create tenant groups or user attributes by hand. A `TenantOwner` invites users through the Team page in the UI or the API (via Scalar at `/scalar/v1`):
 
 ```http
-POST /api/tenant-management/tenants/{tenantId}/invitations
-Authorization: Bearer {platformAdminJwt}
+POST /api/tenant-management/invitations
+Authorization: Bearer {tenantOwnerJwt}
+X-Tenant-Id: {tenantId}
 Content-Type: application/json
 
 {
-  "inviteeEmail": "owner@example.com",
-  "roles": ["TenantOwner"]
+  "inviteeEmail": "designer@example.com",
+  "roles": ["TemplateDesigner"]
 }
 ```
 
-This creates a shadow user in Keycloak and returns an invitation token. Share the acceptance link with the invitee:
+The service creates a Keycloak shadow user (`enabled = true`, `emailVerified = true`, `requiredActions = ["UPDATE_PASSWORD"]`), stores a 72-hour single-use token, and returns an acceptance link to share with the invitee:
 
 ```
 http://localhost:4200/auth/accept-invitation?token={invitationToken}
 ```
 
-### Step 5 — Accept the invitation
-
-The invitee opens the link, logs in (or registers) via Keycloak, and is redirected to the acceptance endpoint. The service:
-
-1. Validates the token (not expired, not consumed).
-2. Enables the Keycloak user.
-3. Adds them to the tenant group.
-4. Assigns the requested roles within that group.
-5. Marks the token as consumed.
-
-The user can now log in to InboxHero and will see their tenant in the tenant selector.
-
-### Inviting additional team members
-
-Once a `TenantOwner` is provisioned, they can invite other roles the same way — the API requires the `TenantOwner` role for the tenant:
+When the invitee opens the link, if password setup is needed, `POST /api/tenant-management/invitations/start-hosted-password-setup` triggers Keycloak's hosted `UPDATE_PASSWORD` email flow. On acceptance, the service validates the token (not expired, not consumed) and password setup, assigns the requested `/tenants/{tenantId}/{role}` group memberships in Keycloak, and marks the invitation as accepted. The user then sees the tenant in the tenant selector.
 
 | Role | Capabilities |
 |---|---|
 | `TenantOwner` | Full tenant control, invite/remove users, campaigns, analytics |
-| `CampaignManager` | Create, schedule, and manage campaigns |
+| `CampaignManager` | Create, schedule, pause, resume, and cancel campaigns; view analytics & generate AI executive summaries |
 | `TemplateDesigner` | Create and publish email templates |
 | `ContactManager` | Import and manage contact lists |
-| `Analyst` | View analytics dashboards (read-only) |
+| `Analyst` | View analytics dashboards and generate/regenerate AI campaign executive summaries |
 
 ---
 
 ## Kafka Topics
 
-Each domain has a primary topic and a dead-letter queue (DLQ):
+Topic names are defined in [`TopicNames.cs`](src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs) and created by the AppHost at startup. `*-dlq` topics receive messages that consumers fail to process.
 
 | Topic | Producer | Consumers |
 |---|---|---|
-| `contact-events` | Azure Functions (Cosmos trigger) | Segmentation, Contact (ES indexer) |
-| `contact-events-dlq` | Kafka (auto) | — |
-| `segment-events` | Azure Functions (Cosmos trigger) | — |
-| `segment-events-dlq` | Kafka (auto) | — |
-| `template-events` | Email Template Service | Campaign Service |
-| `template-events-dlq` | Kafka (auto) | — |
-| `campaign-events` | Campaign Azure Functions | Campaign Service, Email Sending |
-| `campaign-events-dlq` | Kafka (auto) | — |
-| `email-events` | Email Sending Service | Campaign Service, Analytics |
-| `email-events-dlq` | Kafka (auto) | — |
-| `analytics-events` | Analytics Service | — |
-| `analytics-events-dlq` | Kafka (auto) | — |
+| `contact-events` | Azure Functions (`PublishContactsEvents`, Cosmos change feed) | Contact Management (Elasticsearch indexer), Segmentation |
+| `contact-import-events` | Contact Management (CSV import job dispatcher) | Contact Management (import actors) |
+| `segment-events` | Azure Functions (`PublishSegmentEvents`, Cosmos change feed) | Segmentation |
+| `template-events` | Email Template Service (SQL outbox) | Email Template Service |
+| `campaigns-events` | Campaign Service (SQL outbox), Campaign Azure Functions (scheduler) | Campaign Service, Email Sending, Analytics (campaign snapshots) |
+| `email-events` | Email Sending Service | Campaign Service, Analytics, Engagement Projection |
+| `analytics-events` | Analytics Service (open/click tracking) | Analytics, Engagement Projection |
+| `email-dead-letter` | Reserved for Email Sending dead letters | — |
+| `contact-events-dlq`, `contact-import-events-dlq`, `segment-events-dlq`, `template-events-dlq`, `campaigns-events-dlq`, `email-events-dlq`, `analytics-events-dlq` | Consumers (on processing failure) | — |
 
 ---
 
 ## API Gateway & Documentation
 
-All client traffic flows through the YARP API Gateway on port **5000**. Routes:
+All client traffic flows through the YARP API Gateway on port **5000** (HTTP) / **5001** (HTTPS):
 
 | Prefix | Backend Service |
 |---|---|
 | `/api/contacts` | Contact Management API |
 | `/api/segments` | Segmentation Service |
-| `/api/templates`, `/api/images` | Email Template Service |
+| `/api/templates` | Email Template Service |
+| `/api/images` | Email Template Service (anonymous/public route used by the email editor and rendered emails) |
 | `/api/catalog` | Template Catalog Service |
 | `/api/campaigns` | Campaign Service |
 | `/api/analytics` | Analytics Service |
-| `/api/tenant-management` | Tenant Management Service |
+| `/api/tenant-management/invitations` | Tenant Management Service (anonymous route for invitation preview/password setup/accept; rewritten to `/api/invitations`) |
+| `/api/tenant-management` | Tenant Management Service (rewritten to `/api/*`) |
+| `/openapi/{service}` | Per-service OpenAPI documents (`contacts`, `segments`, `templates`, `catalog`, `campaigns`, `analytics`, `tenant-management`) |
 
-The gateway aggregates OpenAPI specs from every service. Visit `/scalar/v1` for an interactive playground with full request/response schemas.
+In `Development`, the gateway serves the aggregated OpenAPI document at `/openapi/v1.json` and the interactive Scalar UI at `/scalar/v1` with full request/response schemas. Tracking links (`/t/o/...`, `/t/c/...`) are served directly by the Analytics Service (`TrackingBaseUrl`), not through the gateway.
 
 ---
 
 ## Roadmap
 
-### Planned Features
-
-- [x] **Authentication & RBAC** — Keycloak 26 OIDC with tenant-scoped roles, user invitations, and tenant switcher (PRs #36-#56)
-- [x] **Contact Custom Fields** — Dynamic tenant-scoped metadata definitions and contact values (PR #60)
-- [x] **Template Catalog & Thumbnails** — Pre-built email templates and automated SVG/image thumbnail generation (PRs #58, #59, #61)
+- [x] **Authentication & RBAC** — Keycloak OIDC with tenant-scoped roles, user invitations, and tenant switcher (PRs #36–#56)
+- [x] **Contact Custom Fields** — Dynamic tenant-scoped field definitions and contact values (PR #60)
+- [x] **Template Catalog & Thumbnails** — Curated starter email templates and automated thumbnail generation (PRs #58, #59, #61)
 - [x] **High-Throughput Campaign Engine & Simulation** — 100k+ streaming, Redis multi-key optimizations, backpressure guards, and Azure App Configuration simulation rate controls (PR #62)
-- [x] **.NET 11 & Aspire 17.0 Modernization** — Solution upgraded to .NET 11 preview, `Azure.Functions.Sdk`, and .NET Aspire 17.0 (PR #75)
-- [x] **Real-Time Analytics Refresh** — Server-Sent Events (SSE) live dashboard metrics and PostgreSQL advisory-lock materialized view refresh (PR #68)
+- [x] **Real-Time Analytics Refresh** — SSE live dashboard metrics and PostgreSQL advisory-lock materialized view refresh (PR #68)
 - [x] **AI-Assisted CSV Contact Import** — Bulk CSV import with Azure Table Storage staging, PostgreSQL `pgvector` learned column mappings, Akka.NET actors, and SSE progress (PRs #73, #74)
+- [x] **.NET 11 & Aspire 17.0 Modernization** — Solution upgraded to .NET 11, `Azure.Functions.Sdk`, and .NET Aspire 17.0 (PR #75)
 - [x] **Automated Campaign Executive Summaries** — `Microsoft.Extensions.AI` (`IChatClient` + Google Gemini) campaign insights, recommendations, SSE live updates, and Angular AI Executive Summary card (Issue #70)
-- [x] **Engagement-Driven Segmentation** — Create dynamic segments from finished campaigns (`HasOpenedCampaign`, `HasNotOpenedCampaign`, `HasClickedLink` any/specific URL, `HasNotClickedLink`, `HasFailedCampaignDelivery`) directly from Campaign Analytics or the Segment Builder (Issue #69)
+- [x] **Engagement-Driven Segmentation** — Dynamic segments from finished campaigns (`HasOpenedCampaign`, `HasNotOpenedCampaign`, `HasClickedLink` any/specific URL, `HasNotClickedLink`, `HasFailedCampaignDelivery`) created from Campaign Analytics or the Segment Builder (Issue #69)
 - [ ] **Campaign A/B Testing** — Split audience between template variants and compare results
 - [ ] **Webhooks** — Notify external systems on campaign completion, bounces, or unsubscribes
-- [x] **Data Export** — CSV bulk export for contacts
+- [ ] **Data Export** — CSV bulk export for contacts (CSV import is shipped; no export endpoint yet)
 - [ ] **Subscription Preferences Center** — Self-service unsubscribe and topic preferences
 - [ ] **Campaign Approval Workflow** — Require a second reviewer before a campaign can be scheduled
 - [ ] **API Key Management** — Issue and revoke per-tenant API keys for programmatic access
 - [ ] **GDPR / CCPA Compliance** — Right-to-erasure, consent tracking, and data-export flows
 - [ ] **Predictive Send-Time Optimization** — ML model to recommend the best send time per contact
 - [ ] **AI-Powered Segmentation** — Natural language criteria builder backed by an LLM
-- [x] **Template Marketplace** — Shared library of community-contributed email templates
+- [ ] **Template Marketplace** — Community-contributed templates on top of the curated catalog
 - [ ] **Cost Reporting** — Per-tenant send volume and estimated cost dashboards
 - [ ] **Plugin System** — Extensible segmentation criteria via a plug-in interface

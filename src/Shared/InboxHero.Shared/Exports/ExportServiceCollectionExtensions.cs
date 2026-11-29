@@ -14,7 +14,8 @@ public static class ExportServiceCollectionExtensions
     public static IServiceCollection AddInboxHeroExports(
         this IServiceCollection services,
         IConfiguration configuration,
-        string area)
+        string area,
+        bool includeCleanupWorker = false)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
@@ -24,6 +25,35 @@ public static class ExportServiceCollectionExtensions
             throw new ArgumentException("Export area cannot be empty.", nameof(area));
         }
 
+        RegisterSharedExportCore(services, configuration, area);
+        services.TryAddSingleton<IExportJobCoordinator, ExportJobCoordinator>();
+
+        if (includeCleanupWorker)
+        {
+            services.AddHostedService<ExpiredExportCleanupWorker>();
+        }
+
+        return services;
+    }
+
+    public static IServiceCollection AddInboxHeroExportGateway(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        RegisterSharedExportCore(services, configuration, ExportBlobStorage.AllAreas);
+        services.AddHostedService<ExpiredExportCleanupWorker>();
+
+        return services;
+    }
+
+    private static void RegisterSharedExportCore(
+        IServiceCollection services,
+        IConfiguration configuration,
+        string area)
+    {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ExportDownloadSigner>();
         services.TryAddSingleton<IExportBlobStorage>(sp =>
@@ -32,10 +62,6 @@ public static class ExportServiceCollectionExtensions
             var timeProvider = sp.GetService<TimeProvider>() ?? TimeProvider.System;
             return new ExportBlobStorage(blobClient, area, timeProvider);
         });
-        services.TryAddSingleton<IExportJobCoordinator, ExportJobCoordinator>();
-        services.AddHostedService<ExpiredExportCleanupWorker>();
-
-        return services;
     }
 
     private static BlobServiceClient ResolveBlobServiceClient(

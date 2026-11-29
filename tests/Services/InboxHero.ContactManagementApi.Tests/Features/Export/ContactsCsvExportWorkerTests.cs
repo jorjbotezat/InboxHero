@@ -136,7 +136,7 @@ public sealed class ContactsCsvExportWorkerTests : IDisposable
         snapshot.ContentType.Should().Be(ContactsCsvExportWorker.CsvContentType);
         snapshot.FileName.Should().EndWith(".csv");
         snapshot.FileSizeBytes.Should().Be(capturedBytes.Length);
-        snapshot.DownloadUrl.Should().StartWith($"/api/contacts/exports/{job.JobId}/download?");
+        snapshot.DownloadUrl.Should().StartWith($"/api/exports/contacts/{job.JobId}/download?");
 
         // Verify signed download URL parameters
         var queryPart = snapshot.DownloadUrl.Split('?')[1];
@@ -144,7 +144,7 @@ public sealed class ContactsCsvExportWorkerTests : IDisposable
         parsedQuery["tenantId"].ToString().Should().Be(tenantId.ToString());
         var expiresUnix = long.Parse(parsedQuery["expires"].ToString(), CultureInfo.InvariantCulture);
         var sig = parsedQuery["sig"].ToString();
-        signer.Verify(tenantId, job.JobId, snapshot.FileName, expiresUnix, sig).Should().BeTrue();
+        signer.Verify("contacts", tenantId, job.JobId, snapshot.FileName, expiresUnix, sig).Should().BeTrue();
 
         // Verify UTF-8 BOM and CSV contents (sorted custom columns: active, joined_on, score, tier)
         var rawBytes = capturedBytes.ToArray();

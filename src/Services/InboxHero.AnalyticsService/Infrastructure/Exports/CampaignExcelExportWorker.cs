@@ -26,8 +26,7 @@ public sealed class CampaignExcelExportWorker(
                 onProgress: (processed, total) => coordinator.UpdateProgress(item.TenantId, item.JobId, processed, total),
                 cancellationToken: cancellationToken);
 
-            var queryString = signer.BuildQueryString(item.TenantId, item.JobId, result.FileName);
-            var downloadUrl = $"/api/analytics/exports/{item.JobId}/download?tenantId={item.TenantId}&{queryString}";
+            var downloadUrl = signer.BuildDownloadUrl("analytics", item.TenantId, item.JobId, result.FileName);
             var expiresAt = timeProvider.GetUtcNow().Add(ExportBlobStorage.DefaultRetention);
 
             coordinator.MarkCompleted(

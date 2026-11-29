@@ -98,13 +98,13 @@ public sealed class SegmentCsvExportWorkerTests
         snapshot.FileName.Should().StartWith("segment-vip-customers-").And.EndWith(".csv");
         snapshot.FileSizeBytes.Should().Be(writtenStream.Length);
         snapshot.ExpiresAt.Should().Be(FixedNow.Add(ExportBlobStorage.DefaultRetention));
-        snapshot.DownloadUrl.Should().StartWith($"/api/segments/exports/{job.JobId}/download?tenantId={tenantId}&expires=");
+        snapshot.DownloadUrl.Should().StartWith($"/api/exports/segments/{job.JobId}/download?tenantId={tenantId}&fileName=");
 
         // Verify signed query parameters
         var query = System.Web.HttpUtility.ParseQueryString(new Uri($"https://localhost{snapshot.DownloadUrl}").Query);
         var expiresUnix = long.Parse(query["expires"]!);
         var sig = query["sig"]!;
-        signer.Verify(tenantId, job.JobId, snapshot.FileName, expiresUnix, sig).Should().BeTrue();
+        signer.Verify("segments", tenantId, job.JobId, snapshot.FileName, expiresUnix, sig).Should().BeTrue();
 
         // Verify CSV content (UTF-8 BOM + header + formula neutralization + custom fields)
         var bytes = writtenStream.ToArray();

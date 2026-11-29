@@ -317,6 +317,7 @@ templateCatalogService
 
 // API Gateway - aggregates all services with YARP and Scalar UI
 apiGateway
+    .WithReference(exportBlobs)
     .WithReference(contactServices)
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
@@ -325,6 +326,7 @@ apiGateway
     .WithReference(tenantManagementService)
     .WithReference(templateCatalogService)
     .WithKeycloakAuth(keycloak)
+    .WaitFor(exportBlobs)
     .WaitFor(contactServices)
     .WaitFor(segmentationService)
     .WaitFor(emailTemplateService)

@@ -12,6 +12,7 @@ public sealed class ExportBlobStorage : IExportBlobStorage
 {
     public const string DefaultContainerName = "exports";
     public const string ExpiresAtMetadataKey = "ExpiresAtUtc";
+    public const string AllAreas = "*";
     public static readonly TimeSpan DefaultRetention = TimeSpan.FromHours(24);
 
     private readonly BlobContainerClient _containerClient;
@@ -45,21 +46,8 @@ public sealed class ExportBlobStorage : IExportBlobStorage
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public string BuildBlobPath(Guid tenantId, Guid jobId, string fileName)
-    {
-        if (tenantId == Guid.Empty)
-        {
-            throw new ArgumentException("TenantId cannot be empty.", nameof(tenantId));
-        }
-
-        if (jobId == Guid.Empty)
-        {
-            throw new ArgumentException("JobId cannot be empty.", nameof(jobId));
-        }
-
-        var sanitizedFileName = ValidateFileName(fileName);
-        return $"{tenantId:N}/{_area}/{jobId:N}/{sanitizedFileName}";
-    }
+    public string BuildBlobPath(Guid tenantId, Guid jobId, string fileName) =>
+        BuildBlobPath(_area, tenantId, jobId, fileName);
 
     public async Task<Stream> OpenWriteAsync(
         Guid tenantId,
@@ -104,13 +92,21 @@ public sealed class ExportBlobStorage : IExportBlobStorage
         await blobClient.UploadAsync(content, options, cancellationToken);
     }
 
+    public Task<Stream?> OpenReadAsync(
+        Guid tenantId,
+        Guid jobId,
+        string fileName,
+        CancellationToken cancellationToken = default) =>
+        OpenReadAsync(_area, tenantId, jobId, fileName, cancellationToken);
+
     public async Task<Stream?> OpenReadAsync(
+        string area,
         Guid tenantId,
         Guid jobId,
         string fileName,
         CancellationToken cancellationToken = default)
     {
-        var blobClient = _containerClient.GetBlobClient(BuildBlobPath(tenantId, jobId, fileName));
+        var blobClient = _containerClient.GetBlobClient(BuildBlobPath(area, tenantId, jobId, fileName));
         if (!await blobClient.ExistsAsync(cancellationToken))
         {
             return null;
@@ -147,6 +143,24 @@ public sealed class ExportBlobStorage : IExportBlobStorage
         return deletedCount;
     }
 
+    private static string BuildBlobPath(string area, Guid tenantId, Guid jobId, string fileName)
+    {
+        var sanitizedArea = ValidateArea(area);
+
+        if (tenantId == Guid.Empty)
+        {
+            throw new ArgumentException("TenantId cannot be empty.", nameof(tenantId));
+        }
+
+        if (jobId == Guid.Empty)
+        {
+            throw new ArgumentException("JobId cannot be empty.", nameof(jobId));
+        }
+
+        var sanitizedFileName = ValidateFileName(fileName);
+        return $"{tenantId:N}/{sanitizedArea}/{jobId:N}/{sanitizedFileName}";
+    }
+
     private Dictionary<string, string> BuildMetadata(TimeSpan? retention)
     {
         var effectiveRetention = retention ?? DefaultRetention;
@@ -165,7 +179,13 @@ public sealed class ExportBlobStorage : IExportBlobStorage
     private bool BelongsToArea(string blobName)
     {
         var segments = blobName.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return segments.Length >= 4 && string.Equals(segments[1], _area, StringComparison.OrdinalIgnoreCase);
+        if (segments.Length < 4)
+        {
+            return false;
+        }
+
+        return string.Equals(_area, AllAreas, StringComparison.Ordinal)
+            || string.Equals(segments[1], _area, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsExpired(IDictionary<string, string>? metadata, DateTimeOffset now)
@@ -180,6 +200,22 @@ public sealed class ExportBlobStorage : IExportBlobStorage
             CultureInfo.InvariantCulture,
             DateTimeStyles.RoundtripKind,
             out var expiresAt) && expiresAt <= now;
+    }
+
+    private static string ValidateArea(string area)
+    {
+        if (string.IsNullOrWhiteSpace(area))
+        {
+            throw new ArgumentException("Export area cannot be empty.", nameof(area));
+        }
+
+        var trimmed = area.Trim().Trim('/').ToLowerInvariant();
+        if (trimmed.Length == 0 || trimmed == AllAreas || trimmed.Contains('/') || trimmed.Contains('\\') || trimmed.Contains("..", StringComparison.Ordinal))
+        {
+            throw new ArgumentException("Export area must be a single valid path segment.", nameof(area));
+        }
+
+        return trimmed;
     }
 
     private static string ValidateFileName(string fileName)

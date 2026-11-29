@@ -68,13 +68,13 @@ public sealed class CampaignExcelExportWorkerTests
         snapshot.FileSizeBytes.Should().Be(4096);
         snapshot.ProcessedRows.Should().Be(25);
         snapshot.ExpiresAt.Should().NotBeNull();
-        snapshot.DownloadUrl.Should().StartWith($"/api/analytics/exports/{created.JobId}/download?tenantId={tenantId}&expires=");
+        snapshot.DownloadUrl.Should().StartWith($"/api/exports/analytics/{created.JobId}/download?tenantId={tenantId}&fileName=");
 
         var uri = new Uri($"https://localhost{snapshot.DownloadUrl}");
         var queryParams = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
         var expires = long.Parse(queryParams["expires"].ToString(), System.Globalization.CultureInfo.InvariantCulture);
         var sig = queryParams["sig"].ToString();
-        signer.Verify(tenantId, created.JobId, fileName, expires, sig).Should().BeTrue();
+        signer.Verify("analytics", tenantId, created.JobId, fileName, expires, sig).Should().BeTrue();
     }
 
     [Fact]

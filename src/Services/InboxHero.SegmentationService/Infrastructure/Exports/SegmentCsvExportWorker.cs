@@ -123,8 +123,7 @@ public sealed class SegmentCsvExportWorker(
             segment, item, fileName, totalRows, searchService, cancellationToken);
 
         var expiresAt = timeProvider.GetUtcNow().Add(ExportBlobStorage.DefaultRetention);
-        var queryString = signer.BuildQueryString(item.TenantId, item.JobId, fileName);
-        var downloadUrl = $"/api/segments/exports/{item.JobId}/download?tenantId={item.TenantId}&{queryString}";
+        var downloadUrl = signer.BuildDownloadUrl("segments", item.TenantId, item.JobId, fileName);
 
         coordinator.MarkCompleted(
             item.TenantId,

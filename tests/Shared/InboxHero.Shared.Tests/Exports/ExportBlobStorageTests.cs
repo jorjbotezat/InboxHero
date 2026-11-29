@@ -169,4 +169,65 @@ public sealed class ExportBlobStorageTests
         await container.DidNotReceive().DeleteBlobIfExistsAsync("t1/contacts/j2/new.csv", cancellationToken: Arg.Any<CancellationToken>());
         await container.DidNotReceive().DeleteBlobIfExistsAsync("t1/analytics/j3/old.xlsx", cancellationToken: Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task DeleteExpiredBlobsAsync_WithAllAreas_DeletesExpiredBlobsAcrossEveryArea()
+    {
+        var clock = new TestTimeProvider(BaseTime);
+        var container = Substitute.For<BlobContainerClient>();
+        container.ExistsAsync(Arg.Any<CancellationToken>())
+            .Returns(Response.FromValue(true, Substitute.For<Response>()));
+
+        var storage = new ExportBlobStorage(container, ExportBlobStorage.AllAreas, clock);
+
+        var expiredContacts = BlobsModelFactory.BlobItem(
+            name: "t1/contacts/j1/old.csv",
+            metadata: new Dictionary<string, string>
+            {
+                [ExportBlobStorage.ExpiresAtMetadataKey] = BaseTime.AddMinutes(-1).ToString("O", CultureInfo.InvariantCulture)
+            });
+        var expiredAnalytics = BlobsModelFactory.BlobItem(
+            name: "t1/analytics/j2/old.xlsx",
+            metadata: new Dictionary<string, string>
+            {
+                [ExportBlobStorage.ExpiresAtMetadataKey] = BaseTime.AddMinutes(-5).ToString("O", CultureInfo.InvariantCulture)
+            });
+
+        var page = Page<BlobItem>.FromValues(
+            [expiredContacts, expiredAnalytics],
+            continuationToken: null,
+            Substitute.For<Response>());
+
+        container.GetBlobsAsync(BlobTraits.Metadata, BlobStates.None, null, Arg.Any<CancellationToken>())
+            .Returns(AsyncPageable<BlobItem>.FromPages([page]));
+
+        var deleted = await storage.DeleteExpiredBlobsAsync();
+
+        deleted.Should().Be(2);
+        await container.Received(1).DeleteBlobIfExistsAsync("t1/contacts/j1/old.csv", cancellationToken: Arg.Any<CancellationToken>());
+        await container.Received(1).DeleteBlobIfExistsAsync("t1/analytics/j2/old.xlsx", cancellationToken: Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task OpenReadAsync_WithExplicitArea_ReadsFromRequestedArea()
+    {
+        var container = Substitute.For<BlobContainerClient>();
+        var blobClient = Substitute.For<BlobClient>();
+        var tenantId = Guid.NewGuid();
+        var jobId = Guid.NewGuid();
+        var expectedPath = $"{tenantId:N}/segments/{jobId:N}/vip.csv";
+
+        container.GetBlobClient(expectedPath).Returns(blobClient);
+        blobClient.ExistsAsync(Arg.Any<CancellationToken>())
+            .Returns(Response.FromValue(true, Substitute.For<Response>()));
+        blobClient.OpenReadAsync(cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(new MemoryStream([1, 2, 3]));
+
+        var storage = new ExportBlobStorage(container, ExportBlobStorage.AllAreas);
+
+        await using var stream = await storage.OpenReadAsync("segments", tenantId, jobId, "vip.csv");
+
+        stream.Should().NotBeNull();
+        container.Received(1).GetBlobClient(expectedPath);
+    }
 }

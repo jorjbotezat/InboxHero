@@ -20,11 +20,12 @@ public sealed class ExportDownloadSignerTests
         var tenantId = Guid.NewGuid();
         var jobId = Guid.NewGuid();
 
-        var (expiresUnix, signature) = signer.Sign(tenantId, jobId, "contacts.csv");
+        var (expiresUnix, signature) = signer.Sign("contacts", tenantId, jobId, "contacts.csv");
 
         expiresUnix.Should().Be(BaseTime.Add(ExportDownloadSigner.DefaultTtl).ToUnixTimeSeconds());
         signature.Should().NotBeNullOrWhiteSpace();
-        signer.Verify(tenantId, jobId, "contacts.csv", expiresUnix, signature).Should().BeTrue();
+        signer.Verify("contacts", tenantId, jobId, "contacts.csv", expiresUnix, signature).Should().BeTrue();
+        signer.Verify("CONTACTS", tenantId, jobId, "contacts.csv", expiresUnix, signature).Should().BeTrue();
     }
 
     [Fact]
@@ -35,10 +36,10 @@ public sealed class ExportDownloadSignerTests
         var tenantId = Guid.NewGuid();
         var jobId = Guid.NewGuid();
 
-        var (expiresUnix, signature) = signer.Sign(tenantId, jobId, "contacts.csv", TimeSpan.FromMinutes(5));
+        var (expiresUnix, signature) = signer.Sign("contacts", tenantId, jobId, "contacts.csv", TimeSpan.FromMinutes(5));
         clock.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
 
-        signer.Verify(tenantId, jobId, "contacts.csv", expiresUnix, signature).Should().BeFalse();
+        signer.Verify("contacts", tenantId, jobId, "contacts.csv", expiresUnix, signature).Should().BeFalse();
     }
 
     [Fact]
@@ -49,33 +50,38 @@ public sealed class ExportDownloadSignerTests
         var tenantId = Guid.NewGuid();
         var jobId = Guid.NewGuid();
 
-        var (expiresUnix, signature) = signer.Sign(tenantId, jobId, "contacts.csv");
+        var (expiresUnix, signature) = signer.Sign("contacts", tenantId, jobId, "contacts.csv");
 
-        signer.Verify(Guid.NewGuid(), jobId, "contacts.csv", expiresUnix, signature).Should().BeFalse();
-        signer.Verify(tenantId, Guid.NewGuid(), "contacts.csv", expiresUnix, signature).Should().BeFalse();
-        signer.Verify(tenantId, jobId, "other.csv", expiresUnix, signature).Should().BeFalse();
-        signer.Verify(tenantId, jobId, "contacts.csv", expiresUnix + 1, signature).Should().BeFalse();
-        signer.Verify(tenantId, jobId, "contacts.csv", expiresUnix, signature + "x").Should().BeFalse();
-        signer.Verify(Guid.Empty, jobId, "contacts.csv", expiresUnix, signature).Should().BeFalse();
-        signer.Verify(tenantId, jobId, "contacts.csv", expiresUnix, null).Should().BeFalse();
+        signer.Verify("segments", tenantId, jobId, "contacts.csv", expiresUnix, signature).Should().BeFalse();
+        signer.Verify("", tenantId, jobId, "contacts.csv", expiresUnix, signature).Should().BeFalse();
+        signer.Verify("contacts", Guid.NewGuid(), jobId, "contacts.csv", expiresUnix, signature).Should().BeFalse();
+        signer.Verify("contacts", tenantId, Guid.NewGuid(), "contacts.csv", expiresUnix, signature).Should().BeFalse();
+        signer.Verify("contacts", tenantId, jobId, "other.csv", expiresUnix, signature).Should().BeFalse();
+        signer.Verify("contacts", tenantId, jobId, "contacts.csv", expiresUnix + 1, signature).Should().BeFalse();
+        signer.Verify("contacts", tenantId, jobId, "contacts.csv", expiresUnix, signature + "x").Should().BeFalse();
+        signer.Verify("contacts", Guid.Empty, jobId, "contacts.csv", expiresUnix, signature).Should().BeFalse();
+        signer.Verify("contacts", tenantId, jobId, "contacts.csv", expiresUnix, null).Should().BeFalse();
     }
 
     [Fact]
-    public void BuildQueryString_ProducesVerifiableParameters_WithDevFallback()
+    public void BuildDownloadUrl_ProducesVerifiableGatewayUrl_WithDevFallback()
     {
         var clock = new TestTimeProvider(BaseTime);
         var signer = new ExportDownloadSigner(BuildConfig(null), clock);
         var tenantId = Guid.NewGuid();
         var jobId = Guid.NewGuid();
 
-        var query = signer.BuildQueryString(tenantId, jobId, "report.xlsx");
+        var url = signer.BuildDownloadUrl("analytics", tenantId, jobId, "campaign report.xlsx");
 
-        query.Should().StartWith("expires=").And.Contain("&sig=");
-        var parts = query.Split('&');
-        var expiresUnix = long.Parse(parts[0]["expires=".Length..]);
-        var signature = parts[1]["sig=".Length..];
+        url.Should().StartWith($"/api/exports/analytics/{jobId}/download?tenantId={tenantId}&fileName=campaign%20report.xlsx&expires=");
+        var query = url[(url.IndexOf('?') + 1)..];
+        var parts = query.Split('&').ToDictionary(p => p.Split('=')[0], p => p.Split('=')[1]);
 
-        signer.Verify(tenantId, jobId, "report.xlsx", expiresUnix, signature).Should().BeTrue();
+        var expiresUnix = long.Parse(parts["expires"]);
+        var signature = parts["sig"];
+        var decodedFileName = Uri.UnescapeDataString(parts["fileName"]);
+
+        signer.Verify("analytics", tenantId, jobId, decodedFileName, expiresUnix, signature).Should().BeTrue();
     }
 
     [Fact]
@@ -84,11 +90,15 @@ public sealed class ExportDownloadSignerTests
         var signer = new ExportDownloadSigner(BuildConfig("key"));
         var validId = Guid.NewGuid();
 
-        var emptyTenant = () => signer.Sign(Guid.Empty, validId, "a.csv");
-        var emptyJob = () => signer.Sign(validId, Guid.Empty, "a.csv");
-        var emptyFile = () => signer.Sign(validId, validId, " ");
-        var nonPositiveTtl = () => signer.Sign(validId, validId, "a.csv", TimeSpan.Zero);
+        var emptyArea = () => signer.Sign(" ", validId, validId, "a.csv");
+        var nestedArea = () => signer.Sign("a/b", validId, validId, "a.csv");
+        var emptyTenant = () => signer.Sign("contacts", Guid.Empty, validId, "a.csv");
+        var emptyJob = () => signer.Sign("contacts", validId, Guid.Empty, "a.csv");
+        var emptyFile = () => signer.Sign("contacts", validId, validId, " ");
+        var nonPositiveTtl = () => signer.Sign("contacts", validId, validId, "a.csv", TimeSpan.Zero);
 
+        emptyArea.Should().Throw<ArgumentException>();
+        nestedArea.Should().Throw<ArgumentException>();
         emptyTenant.Should().Throw<ArgumentException>();
         emptyJob.Should().Throw<ArgumentException>();
         emptyFile.Should().Throw<ArgumentException>();

@@ -1,7 +1,9 @@
 ﻿var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddKeyedAzureBlobServiceClient(ResourceNames.ExportStorage);
 
+builder.Services.AddInboxHeroExportGateway(builder.Configuration);
 builder.Services.AddMemoryCache();
 
 builder.Services.AddHttpClient();
@@ -74,6 +76,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGatewayEndpoints();
+app.MapExportDownloadEndpoints();
 
 if (app.Environment.IsDevelopment())
 {

@@ -30,5 +30,12 @@ public interface IExportBlobStorage
         string fileName,
         CancellationToken cancellationToken = default);
 
+    Task<Stream?> OpenReadAsync(
+        string area,
+        Guid tenantId,
+        Guid jobId,
+        string fileName,
+        CancellationToken cancellationToken = default);
+
     Task<int> DeleteExpiredBlobsAsync(CancellationToken cancellationToken = default);
 }

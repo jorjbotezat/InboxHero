@@ -54,8 +54,7 @@ public sealed class ContactsCsvExportWorker(
                 totalRows,
                 cancellationToken);
 
-            var signedQuery = downloadSigner.BuildQueryString(workItem.TenantId, workItem.JobId, fileName);
-            var downloadUrl = $"/api/contacts/exports/{workItem.JobId}/download?tenantId={workItem.TenantId}&{signedQuery}";
+            var downloadUrl = downloadSigner.BuildDownloadUrl("contacts", workItem.TenantId, workItem.JobId, fileName);
             var expiresAt = _timeProvider.GetUtcNow().Add(ExportBlobStorage.DefaultRetention);
 
             coordinator.MarkCompleted(

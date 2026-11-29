@@ -18,6 +18,7 @@ import { ContactFormDialogComponent } from '../form/contact-form-dialog.componen
 import { ContactSchemaDialogComponent } from '../schema-dialog/contact-schema-dialog.component';
 import { ContactCsvImportDialogComponent } from '../import-dialog/contact-csv-import-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { ExportRunnerService } from '../../../shared/exports/export-runner.service';
 
 @Component({
   selector: 'app-contact-list',
@@ -40,6 +41,7 @@ export class ContactListComponent implements OnInit {
   private contactsService = inject(ContactsService);
   private dialog = inject(MatDialog);
   private notifications = inject(NotificationService);
+  private exportRunner = inject(ExportRunnerService);
   private destroyRef = inject(DestroyRef);
 
   contacts = signal<Contact[]>([]);
@@ -102,6 +104,14 @@ export class ContactListComponent implements OnInit {
         this.loadContacts();
         this.notifications.success('CSV contact import finished');
       }
+    });
+  }
+
+  exportContactsCsv(): void {
+    this.exportRunner.startExport({
+      startUrl: '/api/contacts/export/csv',
+      streamUrlForJob: jobId => `/api/contacts/exports/${jobId}/stream`,
+      title: 'Export Contacts (CSV)'
     });
   }
 

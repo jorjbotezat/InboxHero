@@ -19,6 +19,7 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SegmentFormDialogComponent } from '../form/segment-form-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { ExportRunnerService } from '../../../shared/exports/export-runner.service';
 
 @Component({
   selector: 'app-segment-list',
@@ -42,6 +43,7 @@ export class SegmentListComponent implements OnInit {
   private campaignsService = inject(CampaignsService, { optional: true });
   private dialog = inject(MatDialog);
   private notifications = inject(NotificationService);
+  private exportRunner = inject(ExportRunnerService);
   private destroyRef = inject(DestroyRef);
 
   segments = signal<Segment[]>([]);
@@ -127,6 +129,14 @@ export class SegmentListComponent implements OnInit {
         this.loadSegments();
         this.notifications.success('Segment updated successfully');
       }
+    });
+  }
+
+  exportSegmentCsv(segment: Segment): void {
+    this.exportRunner.startExport({
+      startUrl: `/api/segments/${segment.id}/export/csv`,
+      streamUrlForJob: jobId => `/api/segments/exports/${jobId}/stream`,
+      title: `Export "${segment.name}" (CSV)`
     });
   }
 

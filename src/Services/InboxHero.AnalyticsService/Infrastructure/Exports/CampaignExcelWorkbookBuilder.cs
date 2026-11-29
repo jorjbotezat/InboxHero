@@ -78,7 +78,7 @@ public sealed class CampaignExcelWorkbookBuilder(
         var stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
         stylesPart.Stylesheet = ExcelWorkbookStyles.CreateStylesheet();
 
-        var sheetDescriptors = new List<(string Name, uint SheetId, string RelationshipId)>(5);
+        List<(string Name, uint SheetId, string RelationshipId)> sheetDescriptors = [with(capacity: 5)];
 
         sheetDescriptors.Add(AddWorksheetPart(workbookPart, OverviewSheetName, 1u, out var overviewPart));
         processedRows += WriteOverviewSheet(overviewPart, context);

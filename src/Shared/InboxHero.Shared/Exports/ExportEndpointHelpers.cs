@@ -15,12 +15,13 @@ public static class ExportEndpointHelpers
     public const string ExcelContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     public const string FallbackContentType = "application/octet-stream";
 
-    private static readonly HashSet<string> AllowedAreas = new(StringComparer.OrdinalIgnoreCase)
-    {
+    private static readonly HashSet<string> AllowedAreas =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
         "contacts",
         "segments",
         "analytics"
-    };
+    ];
 
     public static async IAsyncEnumerable<ExportJobSnapshot> StreamSnapshotsAsync(
         IExportJobCoordinator coordinator,

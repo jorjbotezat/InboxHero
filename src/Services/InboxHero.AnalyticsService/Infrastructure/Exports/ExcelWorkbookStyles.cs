@@ -96,15 +96,11 @@ internal static class ExcelWorkbookStyles
         writer.WriteEndElement();
     }
 
-    public static void WriteNumberCell(OpenXmlWriter writer, long value, uint styleIndex = DefaultStyleIndex)
-    {
+    public static void WriteNumberCell(OpenXmlWriter writer, long value, uint styleIndex = DefaultStyleIndex) =>
         WriteFormattedNumberCell(writer, value.ToString(CultureInfo.InvariantCulture), styleIndex);
-    }
 
-    public static void WriteNumberCell(OpenXmlWriter writer, double value, uint styleIndex = DefaultStyleIndex)
-    {
+    public static void WriteNumberCell(OpenXmlWriter writer, double value, uint styleIndex = DefaultStyleIndex) =>
         WriteFormattedNumberCell(writer, value.ToString("0.##", CultureInfo.InvariantCulture), styleIndex);
-    }
 
     private static void WriteFormattedNumberCell(OpenXmlWriter writer, string formattedValue, uint styleIndex)
     {

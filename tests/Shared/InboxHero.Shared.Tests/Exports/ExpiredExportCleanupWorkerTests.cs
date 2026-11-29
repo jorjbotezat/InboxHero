@@ -53,10 +53,15 @@ public sealed class ExpiredExportCleanupWorkerTests
             interval: TimeSpan.FromMilliseconds(20));
 
         await worker.StartAsync(CancellationToken.None);
-        var completed = await Task.WhenAny(secondCallSignal.Task, Task.Delay(TimeSpan.FromSeconds(5)));
-        await worker.StopAsync(CancellationToken.None);
+        try
+        {
+            await secondCallSignal.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
 
-        completed.Should().Be(secondCallSignal.Task);
         callCount.Should().BeGreaterThanOrEqualTo(2);
     }
 

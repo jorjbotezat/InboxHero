@@ -18,6 +18,7 @@ namespace InboxHero.Shared.Tests.Exports;
 public sealed class ExportEndpointHelpersTests
 {
     private static readonly DateTimeOffset BaseTime = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+    private static readonly JsonSerializerOptions WebJsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
     public async Task StreamSnapshotsAsync_YieldsAllSnapshotsFromCoordinator()
@@ -69,9 +70,8 @@ public sealed class ExportEndpointHelpersTests
     public void ExportJobSnapshot_SerializesStatusAsStringWithCamelCaseProperties()
     {
         var snapshot = CreateSnapshot(Guid.NewGuid(), Guid.NewGuid(), ExportJobStatus.Completed);
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
-        var json = JsonSerializer.Serialize(snapshot, options);
+        var json = JsonSerializer.Serialize(snapshot, WebJsonOptions);
 
         json.Should().Contain("\"status\":\"Completed\"");
         json.Should().Contain("\"jobId\":");

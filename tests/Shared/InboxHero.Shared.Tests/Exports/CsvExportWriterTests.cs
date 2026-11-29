@@ -42,10 +42,8 @@ public sealed class CsvExportWriterTests
     [InlineData("@HYPERLINK(\"http://evil\")", "\"'@HYPERLINK(\"\"http://evil\"\")\"")]
     [InlineData("\t1+1", "'\t1+1")]
     [InlineData("\r=1+1", "\"'\r=1+1\"")]
-    public void EscapeField_NeutralizesFormulaTriggers(string input, string expected)
-    {
+    public void EscapeField_NeutralizesFormulaTriggers(string input, string expected) =>
         CsvExportWriter.EscapeField(input).Should().Be(expected);
-    }
 
     [Theory]
     [InlineData(null, "")]
@@ -54,10 +52,8 @@ public sealed class CsvExportWriterTests
     [InlineData("has,comma", "\"has,comma\"")]
     [InlineData("has\"quote", "\"has\"\"quote\"")]
     [InlineData("line1\nline2", "\"line1\nline2\"")]
-    public void EscapeField_AppliesRfc4180Quoting(string? input, string expected)
-    {
+    public void EscapeField_AppliesRfc4180Quoting(string? input, string expected) =>
         CsvExportWriter.EscapeField(input).Should().Be(expected);
-    }
 
     [Fact]
     public async Task DisposeAsync_PreventsSubsequentWrites_AndIsIdempotent()

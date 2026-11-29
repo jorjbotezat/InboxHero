@@ -1,9 +1,13 @@
 using FluentAssertions;
+
 using InboxHero.SegmentationService.Features.Segments.Export.Stream;
 using InboxHero.Shared.Exports;
 using InboxHero.Shared.TenantContext;
+
 using Microsoft.AspNetCore.Http.HttpResults;
+
 using NSubstitute;
+
 using Xunit;
 
 namespace InboxHero.SegmentationService.Tests.Features.Export;

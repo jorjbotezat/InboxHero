@@ -1,13 +1,16 @@
 using System.Threading.Channels;
 
 using Akka.Hosting;
+
 using InboxHero.ContactManagementApi.Infrastructure.Export;
 using InboxHero.ContactManagementApi.Infrastructure.Import;
 using InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
 using InboxHero.Shared.AI;
 using InboxHero.Shared.Exports;
+
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.AI;
+
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);

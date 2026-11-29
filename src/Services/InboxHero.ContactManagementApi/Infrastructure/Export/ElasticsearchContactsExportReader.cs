@@ -134,7 +134,8 @@ public sealed class ElasticsearchContactsExportReader(
 
             if (searchAfterValues is { Count: > 0 })
             {
-                s.SearchAfter(searchAfterValues.ToArray());
+                List<FieldValue> searchAfter = [.. searchAfterValues];
+                s.SearchAfter(searchAfter);
             }
         }, cancellationToken);
 

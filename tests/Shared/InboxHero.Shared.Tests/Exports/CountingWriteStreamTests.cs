@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using FluentAssertions;
 
 using InboxHero.Shared.Exports;
@@ -42,6 +44,10 @@ public sealed class CountingWriteStreamTests
     }
 
     [Fact]
+    [SuppressMessage(
+        "Performance",
+        "CA1835:Prefer the 'Memory'-based overloads for 'ReadAsync' and 'WriteAsync'",
+        Justification = "Explicitly exercises CountingWriteStream.WriteAsync(byte[], int, int, CancellationToken) override.")]
     public async Task AsyncWrites_TrackBytesAndPreserveInnerWhenLeaveOpenIsTrue()
     {
         using var inner = new MemoryStream();

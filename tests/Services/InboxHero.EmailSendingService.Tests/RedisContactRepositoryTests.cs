@@ -1,11 +1,3 @@
-using System.Text.Json;
-using FluentAssertions;
-using InboxHero.EmailSendingService.Infrastructure;
-using InboxHero.Shared.Contracts.Contacts;
-using NSubstitute;
-using StackExchange.Redis;
-using Xunit;
-
 namespace InboxHero.EmailSendingService.Tests;
 
 public sealed class RedisContactRepositoryTests

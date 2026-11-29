@@ -1,16 +1,4 @@
-using FluentAssertions;
-using Grpc.Core;
-using InboxHero.AnalyticsService.Grpc;
-using InboxHero.EmailSendingService.Actors.Messages;
-using InboxHero.EmailSendingService.Infrastructure;
-using InboxHero.Shared.Contracts.Campaigns;
-using InboxHero.Shared.Contracts.Contacts;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using NSubstitute;
-using Xunit;
-
-namespace InboxHero.EmailSendingService.Tests;
+﻿namespace InboxHero.EmailSendingService.Tests;
 
 public sealed class SimulatedEngagementGeneratorTests
 {
@@ -46,7 +34,7 @@ public sealed class SimulatedEngagementGeneratorTests
         return new AsyncUnaryCall<TrackResponse>(
             Task.FromResult(response),
             Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
+            () => Grpc.Core.Status.DefaultSuccess,
             () => new Metadata(),
             () => { });
     }

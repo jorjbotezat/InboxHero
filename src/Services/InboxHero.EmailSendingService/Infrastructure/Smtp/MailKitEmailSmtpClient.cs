@@ -1,8 +1,3 @@
-using MailKit;
-using MailKit.Net.Smtp;
-using MailKit.Security;
-using MimeKit;
-
 namespace InboxHero.EmailSendingService.Infrastructure.Smtp;
 
 public sealed class MailKitEmailSmtpClient(int connectTimeoutMs) : IEmailSmtpClient

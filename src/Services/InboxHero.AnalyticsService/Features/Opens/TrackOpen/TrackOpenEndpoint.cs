@@ -1,9 +1,4 @@
-﻿using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.Shared.Contracts.Analytics;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
-
-namespace InboxHero.AnalyticsService.Features.Opens.TrackOpen;
+﻿namespace InboxHero.AnalyticsService.Features.Opens.TrackOpen;
 
 public sealed class TrackOpenEndpoint : IEndpoint
 {

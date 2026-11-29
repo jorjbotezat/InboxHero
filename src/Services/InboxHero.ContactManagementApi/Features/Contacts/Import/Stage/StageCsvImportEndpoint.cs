@@ -1,7 +1,3 @@
-using System.Text.Json.Serialization;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
-using Microsoft.AspNetCore.Mvc;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
 
 public sealed class StageCsvImportEndpoint : IEndpoint

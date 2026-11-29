@@ -1,8 +1,4 @@
-using Grpc.Core;
-using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.Shared.Contracts.Analytics;
-
-namespace InboxHero.AnalyticsService.Grpc.Services;
+﻿namespace InboxHero.AnalyticsService.Grpc.Services;
 
 public sealed class TrackingSimulationGrpcService(
     ITrackingMetadataCache trackingCache,

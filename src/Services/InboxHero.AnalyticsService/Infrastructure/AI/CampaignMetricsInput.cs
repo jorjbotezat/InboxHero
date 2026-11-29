@@ -1,5 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-
 namespace InboxHero.AnalyticsService.Infrastructure.AI;
 
 public sealed record CampaignMetricsInput(

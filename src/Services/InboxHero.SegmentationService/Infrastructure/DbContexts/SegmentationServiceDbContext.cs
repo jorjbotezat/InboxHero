@@ -1,6 +1,4 @@
-﻿using InboxHero.Shared.Aspire;
-
-namespace InboxHero.SegmentationService.Infrastructure.DbContexts;
+﻿namespace InboxHero.SegmentationService.Infrastructure.DbContexts;
 
 public sealed class SegmentationServiceDbContext(DbContextOptions<SegmentationServiceDbContext> options) : DbContext(options)
 {

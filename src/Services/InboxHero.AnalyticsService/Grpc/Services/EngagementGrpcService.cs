@@ -1,9 +1,4 @@
-﻿using Grpc.Core;
-using Google.Protobuf;
-using Google.Protobuf.WellKnownTypes;
-using Microsoft.EntityFrameworkCore;
-
-namespace InboxHero.AnalyticsService.Grpc.Services;
+﻿namespace InboxHero.AnalyticsService.Grpc.Services;
 
 public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : EngagementExport.EngagementExportBase
 {

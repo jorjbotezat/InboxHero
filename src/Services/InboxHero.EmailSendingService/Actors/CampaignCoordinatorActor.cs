@@ -1,8 +1,3 @@
-using InboxHero.AnalyticsService.Grpc;
-using Microsoft.Extensions.Configuration.AzureAppConfiguration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.FeatureManagement;
-
 namespace InboxHero.EmailSendingService.Actors;
 
 public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers

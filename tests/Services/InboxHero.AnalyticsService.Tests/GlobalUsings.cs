@@ -1,0 +1,49 @@
+﻿global using System.Text.Json;
+
+global using Confluent.Kafka;
+
+global using FluentAssertions;
+
+global using Grpc.Core;
+
+global using InboxHero.AnalyticsService.Domain;
+global using InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
+global using InboxHero.AnalyticsService.Features.Links.TrackClick;
+global using InboxHero.AnalyticsService.Features.Opens.TrackOpen;
+global using InboxHero.AnalyticsService.Features.Recipients.GetCampaignRecipients;
+global using InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
+global using InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
+global using InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
+global using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
+global using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
+global using InboxHero.AnalyticsService.Grpc;
+global using InboxHero.AnalyticsService.Grpc.Services;
+global using InboxHero.AnalyticsService.Infrastructure;
+global using InboxHero.AnalyticsService.Infrastructure.AI;
+global using InboxHero.AnalyticsService.Infrastructure.DbContexts;
+global using InboxHero.Shared.AI;
+global using InboxHero.Shared.Contracts.Analytics;
+global using InboxHero.Shared.Contracts.Campaigns;
+global using InboxHero.Shared.Contracts.Contacts;
+global using InboxHero.Shared.Contracts.Emails;
+global using InboxHero.Shared.Contracts.Messaging;
+
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.Http.HttpResults;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.AI;
+global using Microsoft.Extensions.Caching.Hybrid;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Hosting;
+global using Microsoft.Extensions.Logging.Abstractions;
+global using Microsoft.Extensions.Options;
+
+global using NSubstitute;
+global using NSubstitute.ExceptionExtensions;
+
+global using Xunit;
+
+global using GrpcMetadata = global::Grpc.Core.Metadata;
+global using GrpcStatus = global::Grpc.Core.Status;
+global using Timestamp = global::Google.Protobuf.WellKnownTypes.Timestamp;

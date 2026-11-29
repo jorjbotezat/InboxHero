@@ -1,5 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries;
-
 namespace InboxHero.AnalyticsService.Features.Summaries.StreamTenantCampaigns;
 
 public sealed class StreamTenantCampaignsEndpoint : IEndpoint

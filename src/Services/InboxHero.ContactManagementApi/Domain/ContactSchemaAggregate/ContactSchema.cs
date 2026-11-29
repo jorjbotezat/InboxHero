@@ -1,7 +1,4 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
-
-namespace InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
+﻿namespace InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
 
 public sealed class ContactSchema : AuditableEntity, IAggregateRoot
 {
@@ -209,7 +206,7 @@ public sealed class ContactSchema : AuditableEntity, IAggregateRoot
                 isMatch = Regex.IsMatch(
                     trimmed,
                     definition.ValidationRegex,
-                    RegexOptions.CultureInvariant,
+                    System.Text.RegularExpressions.RegexOptions.CultureInvariant,
                     TimeSpan.FromMilliseconds(100));
             }
             catch (RegexMatchTimeoutException)

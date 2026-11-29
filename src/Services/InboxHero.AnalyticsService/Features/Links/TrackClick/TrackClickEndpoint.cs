@@ -1,9 +1,4 @@
-﻿using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.Shared.Contracts.Analytics;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
-
-namespace InboxHero.AnalyticsService.Features.Links.TrackClick;
+﻿namespace InboxHero.AnalyticsService.Features.Links.TrackClick;
 
 public sealed class TrackClickEndpoint : IEndpoint
 {

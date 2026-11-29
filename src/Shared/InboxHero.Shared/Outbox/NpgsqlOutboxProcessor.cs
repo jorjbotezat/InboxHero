@@ -1,9 +1,4 @@
-﻿using Confluent.Kafka;
-
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.Shared.Outbox;
+﻿namespace InboxHero.Shared.Outbox;
 
 /// <summary>
 /// Background service that polls unprocessed <see cref="OutboxMessage"/> rows from a

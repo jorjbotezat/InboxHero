@@ -1,9 +1,3 @@
-using System.Globalization;
-using Aspire.Hosting;
-using InboxHero.ContactManagementApi.Grpc;
-using InboxHero.TenantManagementService.Grpc;
-using Microsoft.Extensions.Logging;
-
 namespace InboxHero.AppHost.Services;
 
 public static class SeedInteractionHelpers

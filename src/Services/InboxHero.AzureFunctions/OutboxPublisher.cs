@@ -1,14 +1,4 @@
-﻿using System.Diagnostics;
-using System.Text.Json;
-
-using Confluent.Kafka;
-
-using InboxHero.AzureFunctions.Models;
-using InboxHero.Shared.Contracts.Messaging;
-
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.AzureFunctions;
+﻿namespace InboxHero.AzureFunctions;
 
 /// <summary>
 /// Shared logic for Cosmos DB Change Feed → Kafka outbox processors.

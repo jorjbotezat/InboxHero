@@ -1,15 +1,3 @@
-using FluentAssertions;
-using Grpc.Core;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using InboxHero.SegmentationService.Domain;
-using InboxHero.SegmentationService.Grpc.Protos.Segments;
-using InboxHero.SegmentationService.Grpc.Services;
-using InboxHero.SegmentationService.Infrastructure.DbContexts;
-using InboxHero.Shared.Contracts.Contacts;
-using Xunit;
-
 namespace InboxHero.SegmentationService.Tests.Grpc;
 
 public sealed class SegmentContactsGrpcServiceTests

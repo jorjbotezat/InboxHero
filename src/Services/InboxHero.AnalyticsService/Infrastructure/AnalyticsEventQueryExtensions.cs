@@ -1,8 +1,4 @@
-﻿using InboxHero.AnalyticsService.Domain;
-
-using Microsoft.EntityFrameworkCore;
-
-namespace InboxHero.AnalyticsService.Infrastructure;
+﻿namespace InboxHero.AnalyticsService.Infrastructure;
 
 internal static class AnalyticsEventQueryExtensions
 {

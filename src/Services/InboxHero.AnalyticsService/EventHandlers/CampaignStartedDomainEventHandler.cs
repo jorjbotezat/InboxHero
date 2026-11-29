@@ -1,8 +1,4 @@
-﻿using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Contracts.Segments;
-
-namespace InboxHero.AnalyticsService.EventHandlers;
+﻿namespace InboxHero.AnalyticsService.EventHandlers;
 
 public sealed class CampaignStartedDomainEventHandler(
     AnalyticsDbContext db,

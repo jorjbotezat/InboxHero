@@ -1,9 +1,3 @@
-using FluentAssertions;
-
-using InboxHero.AnalyticsService.Domain;
-
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Domain;
 
 public sealed class CampaignExecutiveSummaryTests

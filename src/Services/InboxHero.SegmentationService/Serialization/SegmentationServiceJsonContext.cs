@@ -1,7 +1,3 @@
-using System.Text.Json.Serialization;
-
-using InboxHero.SegmentationService.Events;
-
 namespace InboxHero.SegmentationService.Serialization;
 
 /// <summary>

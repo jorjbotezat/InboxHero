@@ -1,9 +1,3 @@
-using System.Text.Json;
-using Confluent.Kafka;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Analytics;
-using InboxHero.Shared.Contracts.Messaging;
-
 namespace InboxHero.AnalyticsService.Infrastructure;
 
 public sealed class KafkaTrackingEventPublisher(

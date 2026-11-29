@@ -1,8 +1,3 @@
-using InboxHero.TemplateCatalogService.Features.Catalog.Get;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-
 namespace InboxHero.TemplateCatalogService.Features.Catalog.Create;
 
 public sealed class CreateCatalogTemplateEndpoint : IEndpoint

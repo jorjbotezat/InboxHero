@@ -1,6 +1,3 @@
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public interface ICsvImportRowProcessor

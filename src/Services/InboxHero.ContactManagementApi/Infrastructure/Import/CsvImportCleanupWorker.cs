@@ -1,7 +1,3 @@
-using Azure;
-using Azure.Data.Tables;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public sealed class CsvImportCleanupWorker(

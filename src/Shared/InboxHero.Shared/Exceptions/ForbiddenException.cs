@@ -1,9 +1,4 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.Shared.Exceptions;
+﻿namespace InboxHero.Shared.Exceptions;
 
 /// <summary>
 /// Exception thrown when access to a resource is forbidden

@@ -1,6 +1,3 @@
-using Azure;
-using Azure.Data.Tables;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public static class AzureTableBatchHelper

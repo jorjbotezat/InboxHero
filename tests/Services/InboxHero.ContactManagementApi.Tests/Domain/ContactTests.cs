@@ -1,13 +1,3 @@
-using FluentAssertions;
-
-using InboxHero.ContactManagement.Domain.ContactAggregate;
-using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
-using InboxHero.ContactManagementApi.Events;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Exceptions;
-
-using Xunit;
-
 namespace InboxHero.ContactManagementApi.Tests.Domain;
 
 public sealed class ContactTests

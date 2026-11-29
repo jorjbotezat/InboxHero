@@ -1,12 +1,3 @@
-using FluentAssertions;
-using InboxHero.TemplateCatalogService.Domain;
-using InboxHero.TemplateCatalogService.Features.Catalog.Seed;
-using InboxHero.TemplateCatalogService.Infrastructure.DbContexts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.TemplateCatalogService.Tests;
 
 public class SeedCatalogCommandHandlerTests

@@ -1,6 +1,3 @@
-using Azure;
-using Azure.Data.Tables;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
 
 public sealed class CsvImportJobEntity : ITableEntity

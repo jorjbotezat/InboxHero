@@ -1,7 +1,3 @@
-using InboxHero.Shared.Storage;
-
-using Microsoft.Extensions.Logging;
-
 namespace InboxHero.TemplateCatalogService.Infrastructure.Storage;
 
 public sealed class AzureBlobCatalogStorage(

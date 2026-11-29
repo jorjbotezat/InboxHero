@@ -1,10 +1,3 @@
-using System.Text.Json.Serialization;
-
-using InboxHero.EmailTemplateService.Domain;
-using InboxHero.Shared.Kernel.SeedWork;
-
-using MediatR;
-
 namespace InboxHero.EmailTemplateService.Events;
 
 public sealed record EmailTemplatePublishedDomainEvent(

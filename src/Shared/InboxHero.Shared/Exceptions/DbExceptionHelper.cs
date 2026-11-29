@@ -1,6 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-
-namespace InboxHero.Shared.Exceptions;
+﻿namespace InboxHero.Shared.Exceptions;
 
 public static class DbExceptionHelper
 {

@@ -1,9 +1,4 @@
-﻿using Microsoft.Azure.Functions.Worker.Builder;
-using Microsoft.Azure.Functions.Worker.OpenTelemetry;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.DependencyInjection;
-
-var builder = FunctionsApplication.CreateBuilder(args);
+﻿var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.ConfigureFunctionsWebApplication();

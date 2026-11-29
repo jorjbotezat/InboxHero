@@ -1,14 +1,3 @@
-using System.Diagnostics;
-using System.Text.Json;
-
-using Confluent.Kafka;
-
-using InboxHero.Shared.Contracts.Messaging;
-
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace InboxHero.Shared.Outbox;
 
 internal static class OutboxProcessorHelpers

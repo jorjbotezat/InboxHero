@@ -1,4 +1,3 @@
-
 namespace InboxHero.CampaignService.EventHandlers;
 
 public sealed class CampaignStartingDomainEventHandler(

@@ -1,10 +1,4 @@
-﻿using InboxHero.Shared.TenantContext;
-
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-
-namespace InboxHero.Shared.Extensions;
+﻿namespace InboxHero.Shared.Extensions;
 
 /// <summary>
 /// Extension methods for configuring tenant context services

@@ -1,6 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-
-namespace InboxHero.Shared.Outbox;
+﻿namespace InboxHero.Shared.Outbox;
 
 /// <summary>
 /// Marks a <see cref="DbContext"/> that contains an <see cref="OutboxMessage"/> table

@@ -1,6 +1,4 @@
-﻿using InboxHero.ContactManagementApi.Infrastructure.Import;
-
-namespace InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
 
 public sealed class StreamCsvImportProgressEndpoint : IEndpoint
 {

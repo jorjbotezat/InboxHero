@@ -1,8 +1,3 @@
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Hybrid;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace InboxHero.AnalyticsService.Infrastructure;
 
 public sealed class TrackingMetadataCache(

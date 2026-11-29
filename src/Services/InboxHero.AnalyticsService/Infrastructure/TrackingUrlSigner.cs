@@ -1,9 +1,4 @@
-﻿using System.Security.Cryptography;
-using System.Text;
-
-using Microsoft.Extensions.Hosting;
-
-namespace InboxHero.AnalyticsService.Infrastructure;
+﻿namespace InboxHero.AnalyticsService.Infrastructure;
 
 /// <summary>
 /// Computes and verifies HMAC-SHA256 signatures for tracking URLs to prevent forged analytics events.

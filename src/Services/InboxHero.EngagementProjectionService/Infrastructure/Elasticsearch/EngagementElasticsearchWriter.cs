@@ -1,7 +1,4 @@
-﻿using Elastic.Clients.Elasticsearch;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
+﻿namespace InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
 
 public sealed class EngagementElasticsearchWriter(
     ElasticsearchClient esClient,

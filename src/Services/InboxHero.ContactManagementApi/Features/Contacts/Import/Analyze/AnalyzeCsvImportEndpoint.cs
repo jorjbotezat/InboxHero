@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
 
 public sealed class AnalyzeCsvImportEndpoint : IEndpoint

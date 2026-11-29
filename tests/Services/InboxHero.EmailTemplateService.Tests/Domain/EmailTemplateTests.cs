@@ -1,10 +1,3 @@
-using FluentAssertions;
-using InboxHero.EmailTemplateService.Domain;
-using InboxHero.EmailTemplateService.Events;
-using InboxHero.EmailTemplateService.Features.Templates;
-using InboxHero.Shared.Exceptions;
-using Xunit;
-
 namespace InboxHero.EmailTemplateService.Tests.Domain;
 
 public sealed class EmailTemplateTests

@@ -1,10 +1,4 @@
-using System.Globalization;
-using Grpc.Core;
-using Google.Protobuf;
-using Microsoft.EntityFrameworkCore;
-using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
-
-namespace InboxHero.ContactManagementApi.Grpc.Services;
+﻿namespace InboxHero.ContactManagementApi.Grpc.Services;
 
 public sealed class ContactExportGrpcService(ContactManagementDbContext dbContext) : ContactExport.ContactExportBase
 {
@@ -32,7 +26,7 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
     {
         if (request.TenantId.Length != 16)
         {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "TenantId must be a 16-byte GUID."));
+            throw new RpcException(new GrpcStatus(StatusCode.InvalidArgument, "TenantId must be a 16-byte GUID."));
         }
 
         var tenantId = new Guid(request.TenantId.ToByteArray());

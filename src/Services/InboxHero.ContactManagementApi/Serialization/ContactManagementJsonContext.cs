@@ -1,17 +1,3 @@
-using System.Text.Json.Serialization;
-
-using InboxHero.ContactManagement.Features.Contacts.Create;
-using InboxHero.ContactManagement.Features.Contacts.Stats;
-using InboxHero.ContactManagementApi.Events;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.GetConflicts;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.ResolveConflicts;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
-using InboxHero.ContactManagementApi.Features.Contacts.Update;
-using InboxHero.ContactManagementApi.Features.Schema.Upsert;
-using InboxHero.Shared.Contracts.Contacts;
-
 namespace InboxHero.ContactManagementApi.Serialization;
 
 /// <summary>

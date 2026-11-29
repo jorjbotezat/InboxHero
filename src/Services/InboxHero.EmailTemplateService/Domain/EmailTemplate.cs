@@ -1,7 +1,3 @@
-using InboxHero.EmailTemplateService.Events;
-
-using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
-
 namespace InboxHero.EmailTemplateService.Domain;
 
 public sealed class EmailTemplate : AuditableEntity, IAggregateRoot

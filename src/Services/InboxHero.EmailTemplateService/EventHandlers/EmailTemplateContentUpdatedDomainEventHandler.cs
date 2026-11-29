@@ -1,6 +1,3 @@
-using InboxHero.EmailTemplateService.Domain;
-using InboxHero.EmailTemplateService.Events;
-
 namespace InboxHero.EmailTemplateService.EventHandlers;
 
 public sealed class EmailTemplateContentUpdatedDomainEventHandler(

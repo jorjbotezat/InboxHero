@@ -1,13 +1,3 @@
-using System.Net.Http;
-using System.Net.Security;
-using Aspire.Hosting;
-using Aspire.Hosting.ApplicationModel;
-using Microsoft.Extensions.DependencyInjection;
-using InboxHero.ContactManagementApi.Grpc;
-using InboxHero.SegmentationService.Grpc;
-using InboxHero.Shared.Aspire;
-using InboxHero.TenantManagementService.Grpc;
-
 namespace InboxHero.AppHost.Services;
 
 public static class SeedGrpcClientExtensions

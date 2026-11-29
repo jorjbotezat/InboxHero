@@ -1,8 +1,3 @@
-using System.Text;
-
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-
 namespace InboxHero.Shared.Storage;
 
 /// <summary>

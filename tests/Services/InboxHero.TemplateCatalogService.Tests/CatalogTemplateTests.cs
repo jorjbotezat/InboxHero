@@ -1,8 +1,3 @@
-using FluentAssertions;
-using InboxHero.TemplateCatalogService.Domain;
-using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
-using Xunit;
-
 namespace InboxHero.TemplateCatalogService.Tests;
 
 public class CatalogTemplateTests

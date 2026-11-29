@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace InboxHero.Shared.Contracts.Contacts;
 
 public sealed record ContactCustomFieldsDocument

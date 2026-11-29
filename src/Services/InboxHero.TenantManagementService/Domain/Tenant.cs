@@ -1,6 +1,3 @@
-using InboxHero.Shared.Kernel.SeedWork;
-using InboxHero.TenantManagementService.Domain.Events;
-
 namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>

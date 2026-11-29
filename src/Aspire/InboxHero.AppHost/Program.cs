@@ -1,9 +1,5 @@
 ﻿#pragma warning disable ASPIRERESOURCETRAITS001
 
-using InboxHero.AppHost;
-using InboxHero.AppHost.Services;
-using Microsoft.Extensions.Hosting;
-
 var builder = DistributedApplication.CreateBuilder(args);
 
 var contactServices = builder.AddDotnetProject(ResourceNames.Services.ContactManagementService, "../../Services/InboxHero.ContactManagementApi/InboxHero.ContactManagementApi.csproj")

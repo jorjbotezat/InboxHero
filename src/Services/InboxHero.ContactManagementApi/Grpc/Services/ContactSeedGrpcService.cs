@@ -1,20 +1,4 @@
-using System.Diagnostics;
-using System.Text.Json;
-using Elastic.Clients.Elasticsearch;
-using Grpc.Core;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Azure.Cosmos;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using InboxHero.ContactManagement.Domain.ContactAggregate;
-using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
-using InboxHero.ContactManagementApi.Infrastructure;
-using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Contacts;
-
-namespace InboxHero.ContactManagementApi.Grpc.Services;
+﻿namespace InboxHero.ContactManagementApi.Grpc.Services;
 
 /// <summary>
 /// Development-only gRPC service for seeding demo custom fields and contacts.
@@ -37,7 +21,7 @@ public sealed class ContactSeedGrpcService(
 
         if (!Guid.TryParse(request.TenantId, out var tenantId) || tenantId == Guid.Empty)
         {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "Valid TenantId is required."));
+            throw new RpcException(new GrpcStatus(StatusCode.InvalidArgument, "Valid TenantId is required."));
         }
 
         logger.LogInformation("Seeding custom fields for tenant {TenantId}...", tenantId);
@@ -99,7 +83,7 @@ public sealed class ContactSeedGrpcService(
 
         if (!Guid.TryParse(request.TenantId, out var tenantId) || tenantId == Guid.Empty)
         {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "Valid TenantId is required."));
+            throw new RpcException(new GrpcStatus(StatusCode.InvalidArgument, "Valid TenantId is required."));
         }
 
         logger.LogInformation("Seeding {Count} contacts for tenant {TenantId}...", request.Contacts.Count, tenantId);
@@ -393,7 +377,7 @@ public sealed class ContactSeedGrpcService(
     {
         if (environment is not null && !environment.IsDevelopment())
         {
-            throw new RpcException(new Status(StatusCode.PermissionDenied, "Seed gRPC endpoints are only available in the Development environment."));
+            throw new RpcException(new GrpcStatus(StatusCode.PermissionDenied, "Seed gRPC endpoints are only available in the Development environment."));
         }
     }
 }

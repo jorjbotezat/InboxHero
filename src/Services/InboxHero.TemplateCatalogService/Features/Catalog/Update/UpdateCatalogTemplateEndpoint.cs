@@ -1,7 +1,3 @@
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-
 namespace InboxHero.TemplateCatalogService.Features.Catalog.Update;
 
 public sealed class UpdateCatalogTemplateEndpoint : IEndpoint

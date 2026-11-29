@@ -15,23 +15,22 @@ global using Akka.DependencyInjection;
 global using Akka.Event;
 global using Akka.Hosting;
 global using Akka.Routing;
+
 global using Azure;
 global using Azure.Data.Tables;
+
 global using Confluent.Kafka;
+
 global using CsvHelper;
 global using CsvHelper.Configuration;
+
 global using Elastic.Clients.Elasticsearch;
-global using Elastic.Clients.Elasticsearch.Core.Search;
 global using Elastic.Clients.Elasticsearch.IndexManagement;
 global using Elastic.Clients.Elasticsearch.Mapping;
+
 global using Google.Protobuf;
+
 global using Grpc.Core;
-global using AkkaStatus = global::Akka.Actor.Status;
-global using GrpcStatus = global::Grpc.Core.Status;
-global using MediatR;
-global using Npgsql;
-global using Pgvector;
-global using Pgvector.EntityFrameworkCore;
 
 global using InboxHero.ContactManagement.Domain.ContactAggregate;
 global using InboxHero.ContactManagement.Features.Contacts.Create;
@@ -49,7 +48,6 @@ global using InboxHero.ContactManagementApi.Features.Contacts.Update;
 global using InboxHero.ContactManagementApi.Features.Schema.Upsert;
 global using InboxHero.ContactManagementApi.Infrastructure;
 global using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
-global using InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
 global using InboxHero.ContactManagementApi.Infrastructure.Import;
 global using InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
 global using InboxHero.ContactManagementApi.Infrastructure.Import.Actors.Messages;
@@ -73,6 +71,8 @@ global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.Realtime;
 global using InboxHero.Shared.TenantContext;
 
+global using MediatR;
+
 global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.AspNetCore.Mvc;
@@ -82,3 +82,11 @@ global using Microsoft.EntityFrameworkCore.Metadata.Builders;
 global using Microsoft.Extensions.AI;
 global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Logging;
+
+global using Npgsql;
+
+global using Pgvector;
+global using Pgvector.EntityFrameworkCore;
+
+global using AkkaStatus = global::Akka.Actor.Status;
+global using GrpcStatus = global::Grpc.Core.Status;

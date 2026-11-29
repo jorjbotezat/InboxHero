@@ -1,12 +1,12 @@
-global using System.ComponentModel.DataAnnotations;
+﻿global using System.ComponentModel.DataAnnotations;
 global using System.Text.Json;
 
 global using Elastic.Clients.Elasticsearch;
 global using Elastic.Clients.Elasticsearch.QueryDsl;
+
 global using FluentAssertions;
+
 global using Grpc.Core;
-global using NSubstitute;
-global using Xunit;
 
 global using InboxHero.SegmentationService.Domain;
 global using InboxHero.SegmentationService.Events;
@@ -21,3 +21,7 @@ global using InboxHero.Shared.Contracts.Contacts;
 
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.Logging.Abstractions;
+
+global using NSubstitute;
+
+global using Xunit;

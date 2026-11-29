@@ -17,13 +17,11 @@ global using System.Threading.Channels;
 
 global using Azure.Storage.Blobs;
 global using Azure.Storage.Blobs.Models;
+
 global using Confluent.Kafka;
+
 global using Elastic.Clients.Elasticsearch;
 global using Elastic.Clients.Elasticsearch.IndexManagement;
-global using Keycloak.AuthServices.Authentication;
-global using MediatR;
-global using Polly.CircuitBreaker;
-global using Polly.Timeout;
 
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Messaging;
@@ -32,6 +30,8 @@ global using InboxHero.Shared.Extensions;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.TenantContext;
+
+global using MediatR;
 
 global using Microsoft.AspNetCore.Authentication;
 global using Microsoft.AspNetCore.Authorization;
@@ -49,7 +49,9 @@ global using Microsoft.Extensions.Configuration;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.DependencyInjection.Extensions;
 global using Microsoft.Extensions.Hosting;
-global using Microsoft.Extensions.Http.Resilience;
 global using Microsoft.Extensions.Logging;
 global using Microsoft.Extensions.Options;
 global using Microsoft.Extensions.Primitives;
+
+global using Polly.CircuitBreaker;
+global using Polly.Timeout;

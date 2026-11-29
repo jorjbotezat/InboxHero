@@ -1,14 +1,15 @@
-global using System.Globalization;
+﻿global using System.Globalization;
 global using System.Net.Http;
 global using System.Net.Security;
 
 global using Aspire.Hosting;
 global using Aspire.Hosting.ApplicationModel;
+
 global using Bogus;
+
 global using Confluent.Kafka;
 global using Confluent.Kafka.Admin;
 
-global using InboxHero.AppHost;
 global using InboxHero.AppHost.Kafka;
 global using InboxHero.AppHost.Keycloak;
 global using InboxHero.AppHost.Services;

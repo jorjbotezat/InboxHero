@@ -1,4 +1,4 @@
-global using System.Diagnostics;
+﻿global using System.Diagnostics;
 global using System.Net;
 global using System.Reflection;
 global using System.Security.Claims;
@@ -8,10 +8,10 @@ global using System.Text.Json;
 global using Azure;
 global using Azure.Storage.Blobs;
 global using Azure.Storage.Blobs.Models;
+
 global using Confluent.Kafka;
+
 global using FluentAssertions;
-global using NSubstitute;
-global using Xunit;
 
 global using InboxHero.Shared.AI;
 global using InboxHero.Shared.Auth;
@@ -35,3 +35,7 @@ global using Microsoft.Extensions.Logging;
 global using Microsoft.Extensions.Logging.Abstractions;
 global using Microsoft.Extensions.Options;
 global using Microsoft.Extensions.Primitives;
+
+global using NSubstitute;
+
+global using Xunit;

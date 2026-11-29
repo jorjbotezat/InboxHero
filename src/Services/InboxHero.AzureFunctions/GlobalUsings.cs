@@ -1,11 +1,14 @@
-global using System.Diagnostics;
+﻿global using System.Diagnostics;
 global using System.Globalization;
 global using System.Text.Json;
 global using System.Text.Json.Serialization;
 
 global using Confluent.Kafka;
+
 global using Elastic.Clients.Elasticsearch;
+
 global using Google.Protobuf;
+
 global using Grpc.Core;
 
 global using InboxHero.AnalyticsService.Grpc;

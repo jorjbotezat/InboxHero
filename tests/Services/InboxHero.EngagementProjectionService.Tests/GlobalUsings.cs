@@ -1,10 +1,10 @@
-global using System.Text.Json;
+﻿global using System.Text.Json;
 
 global using Confluent.Kafka;
+
 global using Elastic.Clients.Elasticsearch;
+
 global using FluentAssertions;
-global using NSubstitute;
-global using Xunit;
 
 global using InboxHero.EngagementProjectionService.EventHandlers;
 global using InboxHero.EngagementProjectionService.Infrastructure;
@@ -15,3 +15,7 @@ global using InboxHero.Shared.Contracts.Emails;
 global using InboxHero.Shared.Contracts.Messaging;
 
 global using Microsoft.Extensions.Logging.Abstractions;
+
+global using NSubstitute;
+
+global using Xunit;

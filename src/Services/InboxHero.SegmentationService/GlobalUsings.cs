@@ -1,4 +1,4 @@
-global using System.ComponentModel;
+﻿global using System.ComponentModel;
 global using System.ComponentModel.DataAnnotations;
 global using System.Globalization;
 global using System.Runtime.CompilerServices;
@@ -6,10 +6,9 @@ global using System.Text.Json;
 global using System.Text.Json.Serialization;
 
 global using Elastic.Clients.Elasticsearch;
-global using Elastic.Clients.Elasticsearch.Core.Search;
 global using Elastic.Clients.Elasticsearch.QueryDsl;
+
 global using Grpc.Core;
-global using MediatR;
 
 global using InboxHero.SegmentationService;
 global using InboxHero.SegmentationService.Domain;
@@ -35,6 +34,8 @@ global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.TenantContext;
+
+global using MediatR;
 
 global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.Http.HttpResults;

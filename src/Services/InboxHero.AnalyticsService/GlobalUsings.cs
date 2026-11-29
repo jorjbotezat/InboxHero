@@ -13,14 +13,10 @@ global using System.Text.Json.Serialization;
 global using System.Threading.Channels;
 
 global using Confluent.Kafka;
+
 global using Google.Protobuf;
-global using Timestamp = Google.Protobuf.WellKnownTypes.Timestamp;
+
 global using Grpc.Core;
-global using MediatR;
-global using Npgsql;
-global using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-global using NpgsqlTypes;
-global using StackExchange.Redis;
 
 global using InboxHero.AnalyticsService;
 global using InboxHero.AnalyticsService.Domain;
@@ -53,6 +49,8 @@ global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.Realtime;
 global using InboxHero.Shared.TenantContext;
 
+global using MediatR;
+
 global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.AspNetCore.Mvc;
@@ -61,9 +59,16 @@ global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.Infrastructure;
 global using Microsoft.EntityFrameworkCore.Metadata.Builders;
 global using Microsoft.EntityFrameworkCore.Migrations;
-global using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 global using Microsoft.Extensions.AI;
 global using Microsoft.Extensions.Caching.Hybrid;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Options;
+
+global using Npgsql;
+
+global using NpgsqlTypes;
+
+global using StackExchange.Redis;
+
+global using Timestamp = Google.Protobuf.WellKnownTypes.Timestamp;

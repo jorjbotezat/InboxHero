@@ -1,15 +1,10 @@
 ﻿global using System.Text.Json;
 
 global using Confluent.Kafka;
+
 global using FluentAssertions;
-global using Google.Protobuf.WellKnownTypes;
+
 global using Grpc.Core;
-global using Timestamp = global::Google.Protobuf.WellKnownTypes.Timestamp;
-global using GrpcMetadata = global::Grpc.Core.Metadata;
-global using GrpcStatus = global::Grpc.Core.Status;
-global using NSubstitute;
-global using NSubstitute.ExceptionExtensions;
-global using Xunit;
 
 global using InboxHero.AnalyticsService.Domain;
 global using InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
@@ -17,7 +12,6 @@ global using InboxHero.AnalyticsService.Features.Links.TrackClick;
 global using InboxHero.AnalyticsService.Features.Opens.TrackOpen;
 global using InboxHero.AnalyticsService.Features.Recipients.GetCampaignRecipients;
 global using InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
-global using InboxHero.AnalyticsService.Features.Summaries;
 global using InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
 global using InboxHero.AnalyticsService.Features.Summaries.GetCampaignSummary;
 global using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
@@ -44,3 +38,12 @@ global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Logging.Abstractions;
 global using Microsoft.Extensions.Options;
+
+global using NSubstitute;
+global using NSubstitute.ExceptionExtensions;
+
+global using Xunit;
+
+global using GrpcMetadata = global::Grpc.Core.Metadata;
+global using GrpcStatus = global::Grpc.Core.Status;
+global using Timestamp = global::Google.Protobuf.WellKnownTypes.Timestamp;

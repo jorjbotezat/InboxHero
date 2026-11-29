@@ -7,18 +7,15 @@ global using System.Text.Json;
 
 global using Akka.Actor;
 global using Akka.DependencyInjection;
+
 global using Azure;
 global using Azure.Data.Tables;
+
 global using Elastic.Clients.Elasticsearch;
-global using Elastic.Clients.Elasticsearch.Core.Bulk;
-global using Elastic.Clients.Elasticsearch.Core.Search;
+
 global using FluentAssertions;
+
 global using Grpc.Core;
-global using GrpcMetadata = global::Grpc.Core.Metadata;
-global using GrpcStatus = global::Grpc.Core.Status;
-global using NSubstitute;
-global using Pgvector;
-global using Xunit;
 
 global using InboxHero.ContactManagement.Domain.ContactAggregate;
 global using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
@@ -52,3 +49,12 @@ global using Microsoft.Extensions.AI;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Logging.Abstractions;
+
+global using NSubstitute;
+
+global using Pgvector;
+
+global using Xunit;
+
+global using GrpcMetadata = global::Grpc.Core.Metadata;
+global using GrpcStatus = global::Grpc.Core.Status;

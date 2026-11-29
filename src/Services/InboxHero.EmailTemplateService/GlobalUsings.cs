@@ -2,15 +2,13 @@
 global using System.ComponentModel;
 global using System.ComponentModel.DataAnnotations;
 global using System.Text;
-global using System.Text.Json;
 global using System.Text.Json.Serialization;
 global using System.Text.RegularExpressions;
 
 global using Azure.Storage.Blobs;
 global using Azure.Storage.Blobs.Models;
+
 global using Grpc.Core;
-global using ValidationException = InboxHero.Shared.Exceptions.ValidationException;
-global using MediatR;
 
 global using InboxHero.EmailTemplateService;
 global using InboxHero.EmailTemplateService.Domain;
@@ -42,11 +40,13 @@ global using InboxHero.Shared.Storage;
 global using InboxHero.Shared.TenantContext;
 global using InboxHero.Shared.Validation;
 
+global using MediatR;
+
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.Infrastructure;
-global using Microsoft.EntityFrameworkCore.Metadata;
 global using Microsoft.EntityFrameworkCore.Migrations;
-global using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-global using IRequest = MediatR.IRequest;
 global using Microsoft.Playwright;
+
+global using IRequest = MediatR.IRequest;
+global using ValidationException = InboxHero.Shared.Exceptions.ValidationException;

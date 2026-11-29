@@ -1,7 +1,8 @@
-global using System.Diagnostics;
+﻿global using System.Diagnostics;
 global using System.Text.Json;
 
 global using Confluent.Kafka;
+
 global using Grpc.Core;
 
 global using InboxHero.CampaignService.AzureFunctions.Grpc.Protos.Campaign;

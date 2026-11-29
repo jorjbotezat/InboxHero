@@ -1,10 +1,8 @@
-global using System.Net;
-global using System.Text.Json;
+﻿global using System.Net;
 
 global using FluentAssertions;
+
 global using Grpc.Core;
-global using NSubstitute;
-global using Xunit;
 
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Exceptions;
@@ -28,3 +26,7 @@ global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.Logging;
 global using Microsoft.Extensions.Logging.Abstractions;
 global using Microsoft.Extensions.Options;
+
+global using NSubstitute;
+
+global using Xunit;

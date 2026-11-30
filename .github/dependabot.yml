@@ -66,6 +66,10 @@ updates:
       - dependency-name: "angular-auth-oidc-client"
         update-types:
           - "version-update:semver-major"
+      # TypeScript major upgrades are coupled to Angular major upgrades.
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "github-actions"
     directory: "/"

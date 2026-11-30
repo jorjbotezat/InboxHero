@@ -21,10 +21,6 @@ updates:
           - "minor"
           - "patch"
     ignore:
-      # CsvHelper 34.x introduces breaking API changes; upgrade deliberately.
-      - dependency-name: "CsvHelper"
-        versions:
-          - ">= 34.0.0"
       # Major .NET / EF Core / Aspire / Npgsql upgrades are tracked via GitHub Issues.
       - dependency-name: "Microsoft.EntityFrameworkCore*"
         update-types:

@@ -15,6 +15,16 @@ public sealed class StageCsvImportCommandHandler(
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    private static readonly CsvReaderOptions CsvOptions = new()
+    {
+        Separator = ',',
+        FormatProvider = CultureInfo.InvariantCulture,
+        TrimWhitespace = true,
+        MissingField = CsvMissingFieldHandling.ReturnEmpty,
+        MalformedData = CsvMalformedDataHandling.Recover,
+        FieldCountMismatch = CsvFieldCountHandling.Allow
+    };
+
     public async Task<CsvImportJobResponse> Handle(
         StageCsvImportCommand command,
         CancellationToken cancellationToken)
@@ -64,25 +74,21 @@ public sealed class StageCsvImportCommandHandler(
         CancellationToken cancellationToken)
     {
         var stagingPk = CsvImportEntityKeys.StagingPartitionKey(tenantId, jobId);
-        using var reader = new StreamReader(csvStream, leaveOpen: true);
-        using var csv = CreateCsvReader(reader);
+        await using var csv = CsvReader.Create(csvStream, CsvOptions, leaveOpen: true);
 
-        if (!await csv.ReadAsync() || !csv.ReadHeader()) // NOSONAR - CsvHelper.CsvReader has no CancellationToken overload or ReadHeaderAsync
+        await csv.ReadHeaderAsync(cancellationToken);
+        if (csv.Headers.Count == 0)
         {
             throw new BadRequestException("CSV file does not contain a header row.");
         }
 
-        var mappingByHeader = effectiveMappings
-            .Where(m => m.TargetKind != CsvTargetFieldKind.Ignore && !string.IsNullOrWhiteSpace(m.TargetFieldName))
-            .GroupBy(m => m.CsvHeader.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var mappedColumns = ResolveMappedColumns(csv, effectiveMappings);
 
         var rowNumber = 0;
         var batch = new List<CsvImportStagingEntity>(AzureTableBatchHelper.MaxBatchSize);
-        while (await csv.ReadAsync()) // NOSONAR - CsvHelper.CsvReader.ReadAsync has no CancellationToken overload
+        while (await csv.ReadAsync(cancellationToken))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var entity = BuildStagingEntity(tenantId, jobId, stagingPk, rowNumber + 1, csv, mappingByHeader);
+            var entity = BuildStagingEntity(tenantId, jobId, stagingPk, rowNumber + 1, csv, mappedColumns);
             if (entity is null)
             {
                 continue;
@@ -97,14 +103,29 @@ public sealed class StageCsvImportCommandHandler(
         return rowNumber > 0 ? rowNumber : throw new BadRequestException("CSV file does not contain any importable data rows.");
     }
 
-    private static CsvReader CreateCsvReader(StreamReader reader) =>
-        new(reader, new CsvConfiguration(CultureInfo.InvariantCulture)
+    private static List<(int FieldIndex, CsvColumnMappingItem Mapping)> ResolveMappedColumns(
+        CsvReader csv,
+        IReadOnlyList<CsvColumnMappingItem> effectiveMappings)
+    {
+        var seenHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var mappedColumns = new List<(int FieldIndex, CsvColumnMappingItem Mapping)>(effectiveMappings.Count);
+
+        foreach (var mapping in effectiveMappings)
         {
-            TrimOptions = TrimOptions.Trim,
-            MissingFieldFound = null,
-            HeaderValidated = null,
-            BadDataFound = null
-        });
+            if (mapping.TargetKind == CsvTargetFieldKind.Ignore || string.IsNullOrWhiteSpace(mapping.TargetFieldName))
+            {
+                continue;
+            }
+
+            var header = mapping.CsvHeader.Trim();
+            if (seenHeaders.Add(header) && csv.TryGetFieldIndex(header, out var fieldIndex))
+            {
+                mappedColumns.Add((fieldIndex, mapping));
+            }
+        }
+
+        return mappedColumns;
+    }
 
     private static async Task FlushBatchIfFullAsync(
         TableClient stagingTable,
@@ -231,14 +252,14 @@ public sealed class StageCsvImportCommandHandler(
         string partitionKey,
         int rowNumber,
         CsvReader csv,
-        IReadOnlyDictionary<string, CsvColumnMappingItem> mappingByHeader)
+        IReadOnlyList<(int FieldIndex, CsvColumnMappingItem Mapping)> mappedColumns)
     {
         var builder = new StagingRowBuilder();
         var hasAnyValue = false;
 
-        foreach (var (header, mapping) in mappingByHeader)
+        foreach (var (fieldIndex, mapping) in mappedColumns)
         {
-            var rawVal = csv.GetField(header)?.Trim();
+            var rawVal = csv.GetString(fieldIndex).Trim();
             if (string.IsNullOrWhiteSpace(rawVal))
             {
                 continue;

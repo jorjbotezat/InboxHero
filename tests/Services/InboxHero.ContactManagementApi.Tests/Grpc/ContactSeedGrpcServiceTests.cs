@@ -44,7 +44,7 @@ public sealed class ContactSeedGrpcServiceTests
         response.Success.Should().BeTrue();
         response.FieldsCreated.Should().Be(5);
 
-        var schema = await dbContext.ContactSchemas.FirstOrDefaultAsync(s => s.TenantId == tenantId);
+        var schema = await dbContext.ContactSchemas.FirstOrDefaultAsync(s => s.TenantId == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         schema.Should().NotBeNull();
         schema.Fields.Should().HaveCount(5);
         schema.Fields.Select(f => f.Name).Should().Contain([
@@ -114,7 +114,7 @@ public sealed class ContactSeedGrpcServiceTests
         response.Success.Should().BeTrue(response.Message);
         response.ContactsCreated.Should().Be(1);
 
-        var savedContact = await dbContext.Contacts.FirstOrDefaultAsync(c => c.TenantId == tenantId);
+        var savedContact = await dbContext.Contacts.FirstOrDefaultAsync(c => c.TenantId == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         savedContact.Should().NotBeNull();
         savedContact.Email.Value.Should().Be("john.doe@test.com");
         savedContact.CustomFields["subscription_tier"].Should().Be("Enterprise");
@@ -151,7 +151,7 @@ public sealed class ContactSeedGrpcServiceTests
         secondResponse.Success.Should().BeTrue(secondResponse.Message);
         secondResponse.ContactsCreated.Should().Be(0);
 
-        var totalContacts = await dbContext.Contacts.CountAsync(c => c.TenantId == tenantId);
+        var totalContacts = await dbContext.Contacts.CountAsync(c => c.TenantId == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         totalContacts.Should().Be(1);
     }
 

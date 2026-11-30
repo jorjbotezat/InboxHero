@@ -39,7 +39,7 @@ public sealed class TenantSeedGrpcServiceTests
         response.OwnerEmail.Should().Be("owner@inboxhero.local");
 
         var tenantGuid = Guid.Parse(response.TenantId);
-        var savedTenant = await dbContext.Tenants.Include(t => t.Memberships).FirstOrDefaultAsync(t => t.Id == tenantGuid);
+        var savedTenant = await dbContext.Tenants.Include(t => t.Memberships).FirstOrDefaultAsync(t => t.Id == tenantGuid, cancellationToken: TestContext.Current.CancellationToken);
         savedTenant.Should().NotBeNull();
         savedTenant.Name.Should().Be("Test Demo Tenant");
         savedTenant.Memberships.Should().HaveCount(1);
@@ -61,7 +61,7 @@ public sealed class TenantSeedGrpcServiceTests
         var tenant1 = Tenant.Create(Guid.NewGuid(), "Tenant One");
         var tenant2 = Tenant.Create(Guid.NewGuid(), "Tenant Two");
         dbContext.Tenants.AddRange(tenant1, tenant2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var service = new TenantSeedGrpcService(dbContext, keycloakService, NullLogger<TenantSeedGrpcService>.Instance);
         var context = CreateTestCallContext();

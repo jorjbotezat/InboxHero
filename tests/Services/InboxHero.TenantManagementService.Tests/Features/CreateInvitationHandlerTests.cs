@@ -17,7 +17,7 @@ public sealed class CreateInvitationHandlerTests
         var tenantId = Guid.NewGuid();
         var tenant = Tenant.Create(tenantId, "Acme");
         db.Tenants.Add(tenant);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var invitationLookup = new InvitationLookup(db);
@@ -33,7 +33,7 @@ public sealed class CreateInvitationHandlerTests
         response.InviteeEmail.Should().Be("invitee@acme.com");
         response.InvitationUrl.Should().StartWith("https://app.inboxhero.local/auth/accept-invitation?token=");
 
-        var stored = await db.Invitations.FirstOrDefaultAsync(i => i.Id == response.Id);
+        var stored = await db.Invitations.FirstOrDefaultAsync(i => i.Id == response.Id, cancellationToken: TestContext.Current.CancellationToken);
         stored.Should().NotBeNull();
         stored.TenantId.Should().Be(tenantId);
         stored.InviteeEmail.Should().Be("invitee@acme.com");
@@ -50,7 +50,7 @@ public sealed class CreateInvitationHandlerTests
         using var db = CreateDbContext();
         var tenantId = Guid.NewGuid();
         db.Tenants.Add(Tenant.Create(tenantId, "Acme"));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var invitationLookup = new InvitationLookup(db);
@@ -73,7 +73,7 @@ public sealed class CreateInvitationHandlerTests
         var tenant = Tenant.Create(tenantId, "Acme");
         tenant.AddMembership("u-1", "existing@acme.com", ["TenantOwner"]);
         db.Tenants.Add(tenant);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var invitationLookup = new InvitationLookup(db);
@@ -102,7 +102,7 @@ public sealed class CreateInvitationHandlerTests
             Token = "existing_hash",
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var invitationLookup = new InvitationLookup(db);

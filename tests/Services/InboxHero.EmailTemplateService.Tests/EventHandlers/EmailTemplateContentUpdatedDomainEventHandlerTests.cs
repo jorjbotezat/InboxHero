@@ -30,7 +30,7 @@ public sealed class EmailTemplateContentUpdatedDomainEventHandlerTests
         var template = EmailTemplate.CreateFromHtml(tenantId, "Campaign Template", "Subject", "Description");
         template.MarkContentUpdated();
         _dbContext.EmailTemplates.Add(template);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var html = "<html><body><h1>Hello World</h1></body></html>";
         var thumbnailBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }; // PNG header magic bytes
@@ -56,7 +56,7 @@ public sealed class EmailTemplateContentUpdatedDomainEventHandlerTests
         await _storageService.Received(1).SaveThumbnailAsync(tenantId, template.Id, thumbnailBytes, Arg.Any<CancellationToken>());
 
         var updatedTemplate = await _dbContext.EmailTemplates
-            .FirstOrDefaultAsync(t => t.Id == template.Id && t.TenantId == tenantId);
+            .FirstOrDefaultAsync(t => t.Id == template.Id && t.TenantId == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         updatedTemplate.Should().NotBeNull();
         updatedTemplate.ThumbnailBlobPath.Should().Be(expectedBlobPath);
     }
@@ -90,7 +90,7 @@ public sealed class EmailTemplateContentUpdatedDomainEventHandlerTests
         var tenantId = Guid.NewGuid();
         var template = EmailTemplate.CreateFromHtml(tenantId, "Empty Template");
         _dbContext.EmailTemplates.Add(template);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         _storageService.GetHtmlAsync(tenantId, template.Id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(string.Empty));
@@ -105,7 +105,7 @@ public sealed class EmailTemplateContentUpdatedDomainEventHandlerTests
         await _storageService.DidNotReceive().SaveThumbnailAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
 
         var dbTemplate = await _dbContext.EmailTemplates
-            .FirstOrDefaultAsync(t => t.Id == template.Id && t.TenantId == tenantId);
+            .FirstOrDefaultAsync(t => t.Id == template.Id && t.TenantId == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         dbTemplate!.ThumbnailBlobPath.Should().BeNull();
     }
 
@@ -116,7 +116,7 @@ public sealed class EmailTemplateContentUpdatedDomainEventHandlerTests
         var tenantId = Guid.NewGuid();
         var template = EmailTemplate.CreateFromHtml(tenantId, "Complex Template");
         _dbContext.EmailTemplates.Add(template);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var html = "<html><body>Some content</body></html>";
         _storageService.GetHtmlAsync(tenantId, template.Id, Arg.Any<CancellationToken>())
@@ -134,7 +134,7 @@ public sealed class EmailTemplateContentUpdatedDomainEventHandlerTests
         await _storageService.DidNotReceive().SaveThumbnailAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
 
         var dbTemplate = await _dbContext.EmailTemplates
-            .FirstOrDefaultAsync(t => t.Id == template.Id && t.TenantId == tenantId);
+            .FirstOrDefaultAsync(t => t.Id == template.Id && t.TenantId == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         dbTemplate!.ThumbnailBlobPath.Should().BeNull();
     }
 }

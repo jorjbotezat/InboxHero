@@ -26,7 +26,7 @@ public sealed class StartHostedPasswordSetupHandlerTests
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-1", "invitee@acme.com", "invitee@acme.com", true, true, []);
@@ -45,7 +45,7 @@ public sealed class StartHostedPasswordSetupHandlerTests
         response.Should().NotBeNull();
         response.Message.Should().Contain("Password setup instructions have been sent to your email.");
 
-        var updated = await db.Invitations.FindAsync(invite.Id);
+        var updated = await db.Invitations.FindAsync([invite.Id], TestContext.Current.CancellationToken);
         updated.Should().NotBeNull();
         updated.HostedSetupCompletionTokenHash.Should().NotBeNullOrWhiteSpace();
         updated.PasswordSetupStartedAt.Should().NotBeNull();
@@ -74,7 +74,7 @@ public sealed class StartHostedPasswordSetupHandlerTests
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-1", "invitee@acme.com", "invitee@acme.com", true, true, []);

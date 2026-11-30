@@ -34,7 +34,7 @@ public sealed class SegmentSeedGrpcServiceTests
         response.Success.Should().BeTrue();
         response.SegmentsCreated.Should().Be(3);
 
-        var savedSegments = await dbContext.Segments.Where(s => s.TenantId == tenantId).ToListAsync();
+        var savedSegments = await dbContext.Segments.Where(s => s.TenantId == tenantId).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         savedSegments.Should().HaveCount(3);
         savedSegments.Select(s => s.Name).Should().Contain([
             "Enterprise VIP Customers",

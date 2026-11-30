@@ -19,7 +19,7 @@ public sealed class RemoveMemberHandlerTests
         tenant.AddMembership("u-1", "user1@acme.com", ["TenantOwner"]);
         tenant.AddMembership("u-2", "user2@acme.com", ["TenantOwner"]);
         db.Tenants.Add(tenant);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var logger = Substitute.For<ILogger<RemoveMemberHandler>>();
@@ -29,7 +29,7 @@ public sealed class RemoveMemberHandlerTests
 
         await handler.Handle(command, CancellationToken.None);
 
-        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId);
+        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         updatedTenant.Memberships.Should().ContainSingle(m => m.UserId == "u-2");
 
         await keycloakService.Received(1).RemoveUserFromTenantAsync(
@@ -46,7 +46,7 @@ public sealed class RemoveMemberHandlerTests
         var tenant = Tenant.Create(tenantId, "Acme Corp");
         tenant.AddMembership("u-1", "user1@acme.com", ["TenantOwner"]);
         db.Tenants.Add(tenant);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var logger = Substitute.For<ILogger<RemoveMemberHandler>>();
@@ -67,7 +67,7 @@ public sealed class RemoveMemberHandlerTests
         var tenantId = Guid.NewGuid();
         var tenant = Tenant.Create(tenantId, "Acme Corp");
         db.Tenants.Add(tenant);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var logger = Substitute.For<ILogger<RemoveMemberHandler>>();

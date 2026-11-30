@@ -24,10 +24,10 @@ public sealed class InvitationLookupTests
             ExpiresAt = DateTime.UtcNow.AddHours(24)
         };
         db.Invitations.Add(invitation);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = new InvitationLookup(db);
-        var result = await lookup.GetByTokenHashAsync(tokenHash);
+        var result = await lookup.GetByTokenHashAsync(tokenHash, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result.Id.Should().Be(invitation.Id);
@@ -40,7 +40,7 @@ public sealed class InvitationLookupTests
         using var db = CreateDbContext(Guid.NewGuid().ToString());
         var lookup = new InvitationLookup(db);
 
-        var result = await lookup.GetByTokenHashAsync("nonexistent-hash");
+        var result = await lookup.GetByTokenHashAsync("nonexistent-hash", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -60,10 +60,10 @@ public sealed class InvitationLookupTests
         };
         invitation.MarkPasswordSetupStarted(completionHash);
         db.Invitations.Add(invitation);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = new InvitationLookup(db);
-        var result = await lookup.GetByCompletionTokenHashAsync(completionHash);
+        var result = await lookup.GetByCompletionTokenHashAsync(completionHash, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result.Id.Should().Be(invitation.Id);
@@ -86,17 +86,17 @@ public sealed class InvitationLookupTests
             ExpiresAt = DateTime.UtcNow.AddHours(24)
         };
         db.Invitations.Add(active);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = new InvitationLookup(db);
 
-        var hasActive = await lookup.HasActiveInvitationAsync(tenantId, email);
+        var hasActive = await lookup.HasActiveInvitationAsync(tenantId, email, TestContext.Current.CancellationToken);
         hasActive.Should().BeTrue();
 
-        var otherTenant = await lookup.HasActiveInvitationAsync(Guid.NewGuid(), email);
+        var otherTenant = await lookup.HasActiveInvitationAsync(Guid.NewGuid(), email, TestContext.Current.CancellationToken);
         otherTenant.Should().BeFalse();
 
-        var otherEmail = await lookup.HasActiveInvitationAsync(tenantId, "other@example.com");
+        var otherEmail = await lookup.HasActiveInvitationAsync(tenantId, "other@example.com", TestContext.Current.CancellationToken);
         otherEmail.Should().BeFalse();
     }
 
@@ -136,13 +136,13 @@ public sealed class InvitationLookupTests
         revoked.Revoke();
 
         db.Invitations.AddRange(expired, consumed, revoked);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = new InvitationLookup(db);
 
-        (await lookup.HasActiveInvitationAsync(tenantId, "expired@example.com")).Should().BeFalse();
-        (await lookup.HasActiveInvitationAsync(tenantId, "consumed@example.com")).Should().BeFalse();
-        (await lookup.HasActiveInvitationAsync(tenantId, "revoked@example.com")).Should().BeFalse();
+        (await lookup.HasActiveInvitationAsync(tenantId, "expired@example.com", TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await lookup.HasActiveInvitationAsync(tenantId, "consumed@example.com", TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await lookup.HasActiveInvitationAsync(tenantId, "revoked@example.com", TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -180,10 +180,10 @@ public sealed class InvitationLookupTests
         consumed.Accept();
 
         db.Invitations.AddRange(pending, expired, consumed);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = new InvitationLookup(db);
-        var results = await lookup.GetPendingAndExpiredByTenantIdAsync(tenantId);
+        var results = await lookup.GetPendingAndExpiredByTenantIdAsync(tenantId, TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(2);
         results.Select(r => r.InviteeEmail).Should().BeEquivalentTo("pending@example.com", "expired@example.com");

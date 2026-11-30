@@ -40,7 +40,7 @@ public sealed class AnalyticsQueryHandlersTests
             CreatedAt = createdAt
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetCampaignSnapshotQueryHandler(db);
 
@@ -115,7 +115,7 @@ public sealed class AnalyticsQueryHandlersTests
                 Url = "https://inboxhero.io/docs"
             });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetCampaignSummaryQueryHandler(db, NullLogger<GetCampaignSummaryQueryHandler>.Instance);
 
@@ -227,7 +227,7 @@ public sealed class AnalyticsQueryHandlersTests
                 Timestamp = now.AddMinutes(2)
             });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetCampaignRecipientsQueryHandler(db);
 
@@ -350,7 +350,7 @@ public sealed class AnalyticsQueryHandlersTests
                 Url = "https://inboxhero.io/spring"
             });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetContactCampaignsQueryHandler(db);
 
@@ -399,7 +399,7 @@ public sealed class AnalyticsQueryHandlersTests
             Url = clickedLink.OriginalUrl
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetLinkSummariesQueryHandler(db);
 

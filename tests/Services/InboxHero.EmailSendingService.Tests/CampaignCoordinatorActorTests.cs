@@ -39,9 +39,9 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
         });
     }
 
-    public Task InitializeAsync() => Task.CompletedTask;
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _meter.Dispose();
         _metrics.Dispose();
@@ -63,11 +63,11 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
         var allowEmptyClaim = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var repository = Substitute.For<IRedisContactRepository>();
-        repository.GetHtmlTemplateAsync("template-key")
+        repository.GetHtmlTemplateAsync("template-key", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<string?>("<p>Hello {{ contact.first_name }}</p>"));
-        repository.GetExtractedLinksAsync("links-key")
-            .Returns(Task.FromResult<IReadOnlyList<ExtractedLink>?>([]) );
-        repository.GetCampaignMetadataAsync("metadata-key")
+        repository.GetExtractedLinksAsync("links-key", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExtractedLink>?>([]));
+        repository.GetCampaignMetadataAsync("metadata-key", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<CachedCampaignMetadata?>(new CachedCampaignMetadata
             {
                 FromName = "Test",
@@ -167,16 +167,16 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "links-key"));
 
         // Wait until pool is created and first batch is claimed, then verify actual RoundRobinPool routee count
-        await firstClaimObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await firstClaimObserved.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         var poolSelection = _actorSystem.ActorSelection(coordinator.Path / "email-sender-pool");
-        var routees = await poolSelection.Ask<Routees>(GetRoutees.Instance, TimeSpan.FromSeconds(5));
+        var routees = await poolSelection.Ask<Routees>(GetRoutees.Instance, TimeSpan.FromSeconds(5), cancellationToken: TestContext.Current.CancellationToken);
         routees.Members.Should().HaveCount(expectedPoolSize);
 
         allowEmptyClaim.TrySetResult();
 
         // Wait for campaign completion
-        var completedEvent = await completionTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await deleteCacheTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var completedEvent = await completionTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await deleteCacheTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // Assert
         completedEvent.Should().NotBeNull();
@@ -223,11 +223,11 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
         repository.RequeueInFlightContactsAsync("pending-key", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(5L));
 
-        repository.GetHtmlTemplateAsync("template-key")
+        repository.GetHtmlTemplateAsync("template-key", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<string?>("<p>Hello {{ contact.first_name }}</p>"));
-        repository.GetExtractedLinksAsync("links-key")
-            .Returns(Task.FromResult<IReadOnlyList<ExtractedLink>?>([]) );
-        repository.GetCampaignMetadataAsync("metadata-key")
+        repository.GetExtractedLinksAsync("links-key", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExtractedLink>?>([]));
+        repository.GetCampaignMetadataAsync("metadata-key", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<CachedCampaignMetadata?>(new CachedCampaignMetadata
             {
                 FromName = "Test",
@@ -331,8 +331,8 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "links-key"));
 
         // Wait for campaign completion
-        var completedEvent = await completionTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await deleteCacheTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var completedEvent = await completionTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await deleteCacheTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // Assert
         completedEvent.Should().NotBeNull();

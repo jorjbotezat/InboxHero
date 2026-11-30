@@ -29,7 +29,7 @@ public sealed class CampaignExecutiveSummaryGeneratorTests
 
         outcome.Status.Should().Be(ExecutiveSummaryStatus.Unavailable);
         outcome.FailureReason.Should().Contain("API key");
-        await chatClient.DidNotReceiveWithAnyArgs().GetResponseAsync(default(IEnumerable<ChatMessage>)!, default, default);
+        await chatClient.DidNotReceiveWithAnyArgs().GetResponseAsync(default(IEnumerable<ChatMessage>)!, default, TestContext.Current.CancellationToken);
     }
 
     [Fact]

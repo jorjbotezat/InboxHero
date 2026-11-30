@@ -18,7 +18,7 @@ public sealed class UpdateMemberRolesHandlerTests
         var tenant = Tenant.Create(tenantId, "Acme Corp");
         tenant.AddMembership("u-1", "user1@acme.com", ["Analyst"]);
         db.Tenants.Add(tenant);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var logger = Substitute.For<ILogger<UpdateMemberRolesHandler>>();
@@ -32,7 +32,7 @@ public sealed class UpdateMemberRolesHandlerTests
         response.UserId.Should().Be("u-1");
         response.Roles.Should().BeEquivalentTo("TenantOwner", "CampaignManager");
 
-        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId);
+        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         updatedTenant.Memberships.Single(m => m.UserId == "u-1").Roles.Should().BeEquivalentTo("TenantOwner", "CampaignManager");
 
         await keycloakService.Received(1).SetUserTenantRolesAsync(
@@ -50,7 +50,7 @@ public sealed class UpdateMemberRolesHandlerTests
         var tenant = Tenant.Create(tenantId, "Acme Corp");
         tenant.AddMembership("u-1", "user1@acme.com", ["Analyst"]);
         db.Tenants.Add(tenant);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var logger = Substitute.For<ILogger<UpdateMemberRolesHandler>>();
@@ -70,7 +70,7 @@ public sealed class UpdateMemberRolesHandlerTests
         var tenantId = Guid.NewGuid();
         var tenant = Tenant.Create(tenantId, "Acme Corp");
         db.Tenants.Add(tenant);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var logger = Substitute.For<ILogger<UpdateMemberRolesHandler>>();
@@ -91,7 +91,7 @@ public sealed class UpdateMemberRolesHandlerTests
         var tenant = Tenant.Create(tenantId, "Acme Corp");
         tenant.AddMembership("u-1", "user1@acme.com", ["TenantOwner"]);
         db.Tenants.Add(tenant);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var logger = Substitute.For<ILogger<UpdateMemberRolesHandler>>();

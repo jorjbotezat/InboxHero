@@ -31,7 +31,7 @@ public sealed class AcceptInvitationHandlerTests
         };
         invite.MarkPasswordSetupStarted(completionHash);
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-123", "invitee@acme.com", "invitee@acme.com", true, true, []);
@@ -50,10 +50,10 @@ public sealed class AcceptInvitationHandlerTests
         response.TenantId.Should().Be(tenantId);
         response.Roles.Should().BeEquivalentTo("TenantOwner", "Analyst");
 
-        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId);
+        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         updatedTenant.Memberships.Should().ContainSingle(m => m.UserId == "u-123" && m.UserEmail == "invitee@acme.com");
 
-        var updatedInvite = await db.Invitations.FindAsync(invite.Id);
+        var updatedInvite = await db.Invitations.FindAsync([invite.Id], TestContext.Current.CancellationToken);
         updatedInvite!.IsConsumed.Should().BeTrue();
 
         await keycloakService.Received(1).SetUserTenantRolesAsync(
@@ -83,7 +83,7 @@ public sealed class AcceptInvitationHandlerTests
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-auth", "authuser@acme.com", "authuser@acme.com", true, true, []);
@@ -101,7 +101,7 @@ public sealed class AcceptInvitationHandlerTests
         response.TenantId.Should().Be(tenantId);
         response.Roles.Should().BeEquivalentTo("CampaignManager");
 
-        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId);
+        var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         updatedTenant.Memberships.Should().ContainSingle(m => m.UserId == "u-auth");
 
         await keycloakService.Received(1).SetUserTenantRolesAsync(
@@ -130,7 +130,7 @@ public sealed class AcceptInvitationHandlerTests
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-auth", "authuser@acme.com", "authuser@acme.com", true, true, []);
@@ -167,7 +167,7 @@ public sealed class AcceptInvitationHandlerTests
         };
         invite.MarkPasswordSetupStarted(completionHash);
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-123", "invitee@acme.com", "invitee@acme.com", true, true, []);
@@ -205,7 +205,7 @@ public sealed class AcceptInvitationHandlerTests
         };
         invite.MarkPasswordSetupStarted(completionHash);
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-real-invitee", "invitee@acme.com", "invitee@acme.com", true, true, []);

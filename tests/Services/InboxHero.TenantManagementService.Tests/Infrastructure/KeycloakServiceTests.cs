@@ -1,13 +1,3 @@
-using System.Net;
-using System.Text.Json;
-using FluentAssertions;
-using InboxHero.TenantManagementService.Infrastructure;
-using InboxHero.TenantManagementService.Infrastructure.Keycloak;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.TenantManagementService.Tests.Infrastructure;
 
 public sealed class KeycloakServiceTests

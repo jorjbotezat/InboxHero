@@ -1,16 +1,3 @@
-using System.Globalization;
-using Elastic.Clients.Elasticsearch;
-using Elastic.Clients.Elasticsearch.Core.Search;
-using FluentAssertions;
-using InboxHero.ContactManagement.Domain.ContactAggregate;
-using InboxHero.ContactManagementApi.Features.Contacts.List;
-using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
-using InboxHero.Shared.Contracts.Contacts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.ContactManagementApi.Tests.Features;
 
 public sealed class ListContactsQueryHandlerTests : IDisposable

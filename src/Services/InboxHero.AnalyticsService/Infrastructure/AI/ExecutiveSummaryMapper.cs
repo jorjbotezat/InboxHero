@@ -1,6 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Serialization;
-
 namespace InboxHero.AnalyticsService.Infrastructure.AI;
 
 internal static class ExecutiveSummaryMapper

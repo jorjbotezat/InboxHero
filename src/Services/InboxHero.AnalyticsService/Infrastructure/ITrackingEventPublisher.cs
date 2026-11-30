@@ -1,5 +1,3 @@
-using InboxHero.Shared.Contracts.Analytics;
-
 namespace InboxHero.AnalyticsService.Infrastructure;
 
 public interface ITrackingEventPublisher

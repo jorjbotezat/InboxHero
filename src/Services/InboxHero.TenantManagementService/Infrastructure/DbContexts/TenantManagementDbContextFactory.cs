@@ -1,6 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Design;
-
 namespace InboxHero.TenantManagementService.Infrastructure.DbContexts;
 
 public sealed class TenantManagementDbContextFactory : IDesignTimeDbContextFactory<TenantManagementDbContext>

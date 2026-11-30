@@ -1,9 +1,3 @@
-using System.Net.Http.Json;
-using System.Text.Json.Nodes;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-
 namespace InboxHero.Shared.AI;
 
 public sealed class GeminiEmbeddingGenerator(

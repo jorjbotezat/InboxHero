@@ -1,7 +1,3 @@
-using Confluent.Kafka;
-using InboxHero.Shared.Contracts.Analytics;
-using InboxHero.Shared.Contracts.Messaging;
-
 namespace InboxHero.EmailSendingService.Infrastructure;
 
 // Direct Kafka publish — approved exception to the Outbox rule (this service has no database).

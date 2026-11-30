@@ -1,15 +1,3 @@
-using FluentAssertions;
-using InboxHero.AnalyticsService.Domain;
-using InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.AnalyticsService.Infrastructure.AI;
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Features;
 
 public sealed class ExecutiveSummaryHandlersTests

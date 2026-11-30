@@ -1,17 +1,4 @@
-﻿using System.Diagnostics;
-using System.Text.Json;
-
-using Confluent.Kafka;
-
-using Grpc.Core;
-
-using InboxHero.CampaignService.AzureFunctions.Grpc.Protos.Campaign;
-using InboxHero.Shared.Contracts.Messaging;
-
-using Microsoft.Azure.Functions.Worker;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.CampaignService.AzureFunctions;
+﻿namespace InboxHero.CampaignService.AzureFunctions;
 
 public sealed class TriggerScheduledCampaigns(
     IProducer<string, string> producer,

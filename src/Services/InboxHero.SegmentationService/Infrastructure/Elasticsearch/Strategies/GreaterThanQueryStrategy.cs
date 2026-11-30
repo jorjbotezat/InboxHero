@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace InboxHero.SegmentationService.Infrastructure.Elasticsearch.Strategies;
 
 public sealed class GreaterThanQueryStrategy : ICriteriaQueryStrategy

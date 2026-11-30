@@ -1,12 +1,4 @@
-﻿using Confluent.Kafka;
-
-using InboxHero.AzureFunctions.Models;
-using InboxHero.Shared.Aspire;
-
-using Microsoft.Azure.Functions.Worker;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.AzureFunctions;
+﻿namespace InboxHero.AzureFunctions;
 
 public sealed class PublishContactsEvents(IProducer<string, string> producer, ILogger<PublishContactsEvents> logger)
 {

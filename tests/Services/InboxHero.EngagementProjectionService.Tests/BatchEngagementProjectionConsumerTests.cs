@@ -1,16 +1,3 @@
-using System.Text.Json;
-using Confluent.Kafka;
-using Elastic.Clients.Elasticsearch;
-using FluentAssertions;
-using InboxHero.EngagementProjectionService.Infrastructure;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Analytics;
-using InboxHero.Shared.Contracts.Emails;
-using InboxHero.Shared.Contracts.Messaging;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.EngagementProjectionService.Tests;
 
 public sealed class BatchEngagementProjectionConsumerTests

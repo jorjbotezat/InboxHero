@@ -1,7 +1,3 @@
-using InboxHero.Shared.Kernel.SeedWork;
-
-using MediatR;
-
 namespace InboxHero.Shared.Contracts.Emails;
 
 public sealed record EmailSentEvent(

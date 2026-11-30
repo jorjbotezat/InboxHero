@@ -1,8 +1,3 @@
-using Akka.Actor;
-using Akka.Hosting;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Actors.Messages;
-
 namespace InboxHero.ContactManagementApi.EventHandlers;
 
 public sealed class ContactImportJobQueuedEventHandler(

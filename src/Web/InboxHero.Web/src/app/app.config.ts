@@ -1,7 +1,6 @@
 import { APP_INITIALIZER, ApplicationConfig, inject, provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { OidcSecurityService, provideAuth } from 'angular-auth-oidc-client';
 import { take, tap } from 'rxjs';
 
@@ -18,7 +17,6 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideAuth(authConfig),
     provideHttpClient(withInterceptors([apiInterceptor, authInterceptor, errorInterceptor])),
-    provideAnimationsAsync(),
     // Bootstrap OIDC auth state before the router evaluates any guard.
     // Without this, isAuthenticated$ starts as false on page-refresh and the
     // auth guard's take(1) immediately redirects every protected route to /login.

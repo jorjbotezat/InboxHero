@@ -1,7 +1,3 @@
-using Akka.Hosting;
-using Confluent.Kafka;
-using Microsoft.Extensions.Options;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();

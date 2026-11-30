@@ -1,10 +1,4 @@
-﻿using System.Reflection;
-
-using InboxHero.Shared.Kernel.SeedWork;
-
-using MediatR;
-
-namespace InboxHero.Shared.Outbox;
+﻿namespace InboxHero.Shared.Outbox;
 
 public sealed class OutboxEventTypeResolver
 {

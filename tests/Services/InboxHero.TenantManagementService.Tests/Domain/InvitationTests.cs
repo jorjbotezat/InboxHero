@@ -1,8 +1,3 @@
-using FluentAssertions;
-using InboxHero.Shared.Exceptions;
-using InboxHero.TenantManagementService.Domain;
-using Xunit;
-
 namespace InboxHero.TenantManagementService.Tests.Domain;
 
 public sealed class InvitationTests

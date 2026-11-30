@@ -1,9 +1,4 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.Shared.Exceptions;
+﻿namespace InboxHero.Shared.Exceptions;
 
 public sealed class NotFoundException(string message) : Exception(message)
 {

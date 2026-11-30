@@ -1,8 +1,3 @@
-using Confluent.Kafka;
-using Elastic.Clients.Elasticsearch;
-using InboxHero.Shared.Contracts.Messaging;
-using Microsoft.Extensions.Logging;
-
 namespace InboxHero.EngagementProjectionService.Infrastructure;
 
 public sealed class BatchEngagementProjectionConsumer(

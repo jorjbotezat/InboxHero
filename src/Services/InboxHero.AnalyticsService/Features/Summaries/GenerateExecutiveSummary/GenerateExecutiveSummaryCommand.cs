@@ -1,6 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Infrastructure.AI;
-
 namespace InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
 
 public sealed record GenerateExecutiveSummaryCommand(

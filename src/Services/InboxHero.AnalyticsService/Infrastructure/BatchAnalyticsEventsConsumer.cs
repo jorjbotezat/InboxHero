@@ -1,10 +1,3 @@
-using System.Data;
-using System.Data.Common;
-using System.Text;
-using Confluent.Kafka;
-using InboxHero.AnalyticsService.Infrastructure.AI;
-using InboxHero.Shared.Contracts.Messaging;
-
 namespace InboxHero.AnalyticsService.Infrastructure;
 
 public sealed class BatchAnalyticsEventsConsumer(

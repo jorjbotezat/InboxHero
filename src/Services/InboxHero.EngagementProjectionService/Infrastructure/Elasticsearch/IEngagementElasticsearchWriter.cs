@@ -1,5 +1,3 @@
-using Elastic.Clients.Elasticsearch;
-
 namespace InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
 
 /// <summary>

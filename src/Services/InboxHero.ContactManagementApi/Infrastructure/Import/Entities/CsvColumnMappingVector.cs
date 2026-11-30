@@ -1,6 +1,3 @@
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
-using Pgvector;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
 
 public sealed class CsvColumnMappingVector

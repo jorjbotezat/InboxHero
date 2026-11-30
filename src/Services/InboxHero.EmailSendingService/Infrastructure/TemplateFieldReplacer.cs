@@ -1,6 +1,4 @@
-﻿using Fluid;
-
-namespace InboxHero.EmailSendingService.Infrastructure;
+﻿namespace InboxHero.EmailSendingService.Infrastructure;
 
 public sealed partial class TemplateFieldReplacer(IConfiguration configuration, TrackingUrlSigner signer)
 {

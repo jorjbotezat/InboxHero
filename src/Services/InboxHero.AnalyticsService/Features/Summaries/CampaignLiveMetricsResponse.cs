@@ -1,6 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
-
 namespace InboxHero.AnalyticsService.Features.Summaries;
 
 public sealed record CampaignLiveMetricsResponse(

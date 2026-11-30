@@ -1,9 +1,3 @@
-using System.Globalization;
-
-using CsvHelper;
-
-using InboxHero.ContactManagementApi.Infrastructure.Import;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
 
 public sealed record AnalyzeCsvImportCommand(

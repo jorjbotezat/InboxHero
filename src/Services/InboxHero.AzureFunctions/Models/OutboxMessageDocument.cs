@@ -1,6 +1,4 @@
-﻿using System.Text.Json.Serialization;
-
-namespace InboxHero.AzureFunctions.Models;
+﻿namespace InboxHero.AzureFunctions.Models;
 
 public sealed class OutboxMessageDocument
 {

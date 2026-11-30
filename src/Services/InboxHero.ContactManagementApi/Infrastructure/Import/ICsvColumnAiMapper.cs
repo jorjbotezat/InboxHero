@@ -1,5 +1,3 @@
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public interface ICsvColumnAiMapper

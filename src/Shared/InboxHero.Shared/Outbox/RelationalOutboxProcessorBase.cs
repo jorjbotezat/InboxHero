@@ -1,9 +1,3 @@
-using Confluent.Kafka;
-
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
 namespace InboxHero.Shared.Outbox;
 
 /// <summary>

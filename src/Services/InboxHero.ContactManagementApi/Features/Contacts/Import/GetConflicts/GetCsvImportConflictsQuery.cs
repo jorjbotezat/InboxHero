@@ -1,9 +1,3 @@
-using System.Text.Json;
-using Azure;
-using Azure.Data.Tables;
-using InboxHero.ContactManagementApi.Infrastructure.Import;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Import.GetConflicts;
 
 public sealed record GetCsvImportConflictsQuery(

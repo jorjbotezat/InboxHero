@@ -1,9 +1,3 @@
-using System.Text.Json.Serialization;
-
-using InboxHero.Shared.Contracts.Analytics;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Contracts.Messaging;
-
 namespace InboxHero.Shared.Contracts.Serialization;
 
 /// <summary>

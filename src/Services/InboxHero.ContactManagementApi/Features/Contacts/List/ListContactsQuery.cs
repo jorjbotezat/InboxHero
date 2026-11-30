@@ -1,15 +1,4 @@
-﻿using Elastic.Clients.Elasticsearch;
-using Elastic.Clients.Elasticsearch.Core.Search;
-using InboxHero.ContactManagement.Domain.ContactAggregate;
-using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Kernel.Results;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-
-namespace InboxHero.ContactManagementApi.Features.Contacts.List;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.List;
 
 public sealed record ListContactsQuery(Guid TenantId, int Page, int PageSize)
     : IRequest<PaginatedResult<Contact>>;

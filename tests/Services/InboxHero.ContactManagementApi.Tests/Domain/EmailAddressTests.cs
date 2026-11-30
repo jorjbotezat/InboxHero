@@ -1,11 +1,3 @@
-using System.Text.Json;
-
-using FluentAssertions;
-
-using InboxHero.ContactManagement.Domain.ContactAggregate;
-
-using Xunit;
-
 namespace InboxHero.ContactManagementApi.Tests.Domain;
 
 public sealed class EmailAddressTests

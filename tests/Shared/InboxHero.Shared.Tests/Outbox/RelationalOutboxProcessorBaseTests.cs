@@ -1,20 +1,3 @@
-using System.Reflection;
-
-using Confluent.Kafka;
-
-using FluentAssertions;
-
-using InboxHero.Shared.Outbox;
-
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-
-using NSubstitute;
-
-using Xunit;
-
 namespace InboxHero.Shared.Tests.Outbox;
 
 public sealed class RelationalOutboxProcessorBaseTests

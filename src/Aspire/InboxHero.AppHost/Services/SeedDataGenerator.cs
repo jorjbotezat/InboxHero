@@ -1,7 +1,3 @@
-using System.Globalization;
-using Bogus;
-using InboxHero.ContactManagementApi.Grpc;
-
 namespace InboxHero.AppHost.Services;
 
 public static class SeedDataGenerator

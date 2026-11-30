@@ -1,33 +1,4 @@
-using System.Collections.Concurrent;
-using System.Linq.Expressions;
-using System.Text;
-using Akka.Actor;
-using Akka.DependencyInjection;
-using Azure;
-using Azure.Data.Tables;
-using FluentAssertions;
-using InboxHero.ContactManagement.Domain.ContactAggregate;
-using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.ResolveConflicts;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
-using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
-using InboxHero.ContactManagementApi.Infrastructure.Import;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Actors.Messages;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Ef;
-using InboxHero.Shared.Outbox;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using Xunit;
-
-namespace InboxHero.ContactManagementApi.Tests.Features.Import;
+﻿namespace InboxHero.ContactManagementApi.Tests.Features.Import;
 
 public sealed class CsvContactImportTests
 {
@@ -61,11 +32,11 @@ public sealed class CsvContactImportTests
 
         jobsTable
             .CreateIfNotExistsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(Substitute.For<Response<Azure.Data.Tables.Models.TableItem>>()));
+            .Returns(Task.FromResult(Substitute.For<Azure.Response<Azure.Data.Tables.Models.TableItem>>()));
 
         stagingTable
             .CreateIfNotExistsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(Substitute.For<Response<Azure.Data.Tables.Models.TableItem>>()));
+            .Returns(Task.FromResult(Substitute.For<Azure.Response<Azure.Data.Tables.Models.TableItem>>()));
 
         jobsTable
             .UpsertEntityAsync(

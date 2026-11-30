@@ -1,11 +1,3 @@
-using FluentAssertions;
-
-using InboxHero.CampaignService.Domain;
-using InboxHero.Shared.Contracts.Campaigns;
-using InboxHero.Shared.Exceptions;
-
-using Xunit;
-
 namespace InboxHero.CampaignService.Tests.Domain;
 
 public sealed class CampaignTests

@@ -1,17 +1,4 @@
-using FluentAssertions;
-using Google.Protobuf.WellKnownTypes;
-using Grpc.Core;
-using InboxHero.AnalyticsService.Grpc;
-using InboxHero.AnalyticsService.Grpc.Services;
-using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.Shared.Contracts.Analytics;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using Xunit;
-
-namespace InboxHero.AnalyticsService.Tests.Grpc;
+﻿namespace InboxHero.AnalyticsService.Tests.Grpc;
 
 public sealed class TrackingSimulationGrpcServiceTests
 {
@@ -251,13 +238,13 @@ public sealed class TrackingSimulationGrpcServiceTests
         protected override string HostCore => "localhost";
         protected override string PeerCore => "127.0.0.1";
         protected override DateTime DeadlineCore => DateTime.MaxValue;
-        protected override Metadata RequestHeadersCore => [];
+        protected override GrpcMetadata RequestHeadersCore => [];
         protected override CancellationToken CancellationTokenCore => CancellationToken.None;
-        protected override Metadata ResponseTrailersCore => [];
-        protected override Status StatusCore { get; set; }
+        protected override GrpcMetadata ResponseTrailersCore => [];
+        protected override GrpcStatus StatusCore { get; set; }
         protected override WriteOptions? WriteOptionsCore { get; set; }
         protected override AuthContext AuthContextCore => new(null, new Dictionary<string, List<AuthProperty>>());
         protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) => throw new NotImplementedException();
-        protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) => Task.CompletedTask;
+        protected override Task WriteResponseHeadersAsyncCore(GrpcMetadata responseHeaders) => Task.CompletedTask;
     }
 }

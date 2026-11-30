@@ -1,13 +1,3 @@
-using System.Text.Json;
-using Elastic.Clients.Elasticsearch;
-using FluentAssertions;
-using InboxHero.EngagementProjectionService.EventHandlers;
-using InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Analytics;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.EngagementProjectionService.Tests;
 
 public class AnalyticsEventIngestedHandlerTests

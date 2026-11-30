@@ -1,18 +1,3 @@
-using System.Text.Json;
-using FluentAssertions;
-using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
-using InboxHero.ContactManagementApi.Infrastructure.Import;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-using InboxHero.Shared.Contracts.Contacts;
-using Microsoft.EntityFrameworkCore;
-using InboxHero.Shared.AI;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using Pgvector;
-using Xunit;
-
 namespace InboxHero.ContactManagementApi.Tests.Infrastructure.Import;
 
 public sealed class CsvColumnAiMapperTests

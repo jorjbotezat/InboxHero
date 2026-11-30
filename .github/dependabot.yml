@@ -20,6 +20,20 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # Major .NET / EF Core / Aspire / Npgsql upgrades are tracked via GitHub Issues.
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "Npgsql*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "Aspire*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "npm"
     directory: "/src/Web/InboxHero.Web"
@@ -37,6 +51,17 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # Major Angular upgrades are tracked via GitHub Issues (major-upgrade-watch.yml).
+      - dependency-name: "@angular/*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@angular-devkit/*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "angular-auth-oidc-client"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "github-actions"
     directory: "/"

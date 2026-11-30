@@ -1,9 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Serialization;
-using InboxHero.Shared.AI;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Options;
-
 namespace InboxHero.AnalyticsService.Infrastructure.AI;
 
 public sealed class CampaignExecutiveSummaryGenerator(

@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Hosting;
-
 namespace InboxHero.TemplateCatalogService.Features.Catalog.Seed;
 
 public sealed record SeedCatalogCommand : IRequest<SeedCatalogResponse>;

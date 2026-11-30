@@ -1,5 +1,4 @@
-﻿
-namespace InboxHero.SegmentationService.Domain;
+﻿namespace InboxHero.SegmentationService.Domain;
 
 [method: JsonConstructor]
 public sealed class Criteria(

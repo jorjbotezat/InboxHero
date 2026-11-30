@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Domain;
+﻿namespace InboxHero.AnalyticsService.Domain;
 
 public enum ExecutiveVerdict
 {

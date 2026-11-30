@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
+﻿namespace InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
 
 public sealed record GetCampaignSnapshotQuery(Guid CampaignId, Guid TenantId) : IRequest<CampaignSnapshotResponse?>;
 

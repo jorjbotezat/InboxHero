@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Infrastructure.DbContexts;
+﻿namespace InboxHero.TenantManagementService.Infrastructure.DbContexts;
 
 public sealed class TenantManagementDbContextFactory : IDesignTimeDbContextFactory<TenantManagementDbContext>
 {

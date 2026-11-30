@@ -20,8 +20,5 @@ public abstract class HasDomainEventsBase
         _domainEvents.Remove(domainEvent);
     }
 
-    public void ClearDomainEvents()
-    {
-        _domainEvents.Clear();
-    }
+    public void ClearDomainEvents() => _domainEvents.Clear();
 }

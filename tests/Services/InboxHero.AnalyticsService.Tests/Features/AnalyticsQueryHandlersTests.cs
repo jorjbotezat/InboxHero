@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Tests.Features;
+﻿namespace InboxHero.AnalyticsService.Tests.Features;
 
 public sealed class AnalyticsQueryHandlersTests
 {

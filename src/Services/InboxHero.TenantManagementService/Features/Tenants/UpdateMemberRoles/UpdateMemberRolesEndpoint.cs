@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Tenants.UpdateMemberRoles;
+﻿namespace InboxHero.TenantManagementService.Features.Tenants.UpdateMemberRoles;
 
 public sealed class UpdateMemberRolesEndpoint : IEndpoint
 {

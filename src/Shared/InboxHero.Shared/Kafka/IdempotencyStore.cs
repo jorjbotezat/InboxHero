@@ -20,10 +20,7 @@ public sealed class IdempotencyStore(TimeSpan? ttl = null)
         return _processed.ContainsKey(messageId);
     }
 
-    public void MarkProcessed(string messageId)
-    {
-        _processed[messageId] = DateTime.UtcNow;
-    }
+    public void MarkProcessed(string messageId) => _processed[messageId] = DateTime.UtcNow;
 
     private void EvictIfDue()
     {

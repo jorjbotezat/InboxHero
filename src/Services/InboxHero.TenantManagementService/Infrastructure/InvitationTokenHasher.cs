@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Infrastructure;
+﻿namespace InboxHero.TenantManagementService.Infrastructure;
 
 /// <summary>
 /// Cryptographic utilities for generating and hashing invitation and completion tokens.

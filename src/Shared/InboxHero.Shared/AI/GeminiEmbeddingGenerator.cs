@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.AI;
+﻿namespace InboxHero.Shared.AI;
 
 public sealed class GeminiEmbeddingGenerator(
     HttpClient httpClient,

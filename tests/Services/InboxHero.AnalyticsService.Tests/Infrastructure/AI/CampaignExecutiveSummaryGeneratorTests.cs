@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Tests.Infrastructure.AI;
+﻿namespace InboxHero.AnalyticsService.Tests.Infrastructure.AI;
 
 public sealed class CampaignExecutiveSummaryGeneratorTests
 {
@@ -29,7 +29,7 @@ public sealed class CampaignExecutiveSummaryGeneratorTests
 
         outcome.Status.Should().Be(ExecutiveSummaryStatus.Unavailable);
         outcome.FailureReason.Should().Contain("API key");
-        await chatClient.DidNotReceiveWithAnyArgs().GetResponseAsync(default(IEnumerable<ChatMessage>)!, default, TestContext.Current.CancellationToken);
+        await chatClient.DidNotReceiveWithAnyArgs().GetResponseAsync(default!, default, TestContext.Current.CancellationToken);
     }
 
     [Fact]

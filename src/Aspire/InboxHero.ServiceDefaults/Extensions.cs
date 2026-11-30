@@ -1,4 +1,4 @@
-namespace Microsoft.Extensions.Hosting;
+﻿namespace Microsoft.Extensions.Hosting;
 
 // Adds common .NET Aspire services: service discovery, resilience, health checks, and OpenTelemetry.
 // This project should be referenced by each service project in your solution.
@@ -118,7 +118,7 @@ public static class Extensions
         builder.Services.AddExceptionHandler<ForbiddenException.Handler>();
         builder.Services.AddExceptionHandler<DomainException.Handler>();
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>(); // Catch-all must be last
-        
+
         builder.Services.AddProblemDetails();
 
         return builder;

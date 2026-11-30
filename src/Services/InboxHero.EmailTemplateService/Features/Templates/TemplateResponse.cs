@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates;
 
 public sealed record TemplateResponse(
     Guid Id,

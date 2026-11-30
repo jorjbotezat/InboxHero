@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Admin.GetAllTenants;
+﻿namespace InboxHero.TenantManagementService.Features.Admin.GetAllTenants;
 
 public sealed class GetAllTenantsEndpoint : IEndpoint
 {

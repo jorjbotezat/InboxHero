@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Tests.Infrastructure.Import;
+﻿namespace InboxHero.ContactManagementApi.Tests.Infrastructure.Import;
 
 public sealed class CsvColumnAiMapperTests
 {

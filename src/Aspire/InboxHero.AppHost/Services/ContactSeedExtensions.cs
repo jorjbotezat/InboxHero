@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Services;
+﻿namespace InboxHero.AppHost.Services;
 
 public static class ContactSeedExtensions
 {
@@ -80,7 +80,7 @@ public static class ContactSeedExtensions
         }
 
         var summaryMessage = $"Successfully seeded {contactsCreated} contacts for tenant {selectedTenantId}!";
-        logger.LogInformation(summaryMessage);
+        logger.LogInformation("Successfully seeded {ContactsCreated} contacts for tenant {TenantId}!", contactsCreated, selectedTenantId);
 
         await SeedInteractionHelpers.NotifyCompletionAsync(
             interactionService, "Contact Seeding Complete", summaryMessage, ct);

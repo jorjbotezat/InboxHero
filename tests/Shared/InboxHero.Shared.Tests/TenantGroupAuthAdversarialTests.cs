@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests;
+﻿namespace InboxHero.Shared.Tests;
 
 public class TenantGroupAuthAdversarialTests
 {

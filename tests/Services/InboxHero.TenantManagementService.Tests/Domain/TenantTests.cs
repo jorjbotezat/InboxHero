@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Tests.Domain;
+﻿namespace InboxHero.TenantManagementService.Tests.Domain;
 
 public sealed class TenantTests
 {

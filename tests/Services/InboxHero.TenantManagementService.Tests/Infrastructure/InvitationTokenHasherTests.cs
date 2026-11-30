@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Tests.Infrastructure;
+﻿namespace InboxHero.TenantManagementService.Tests.Infrastructure;
 
 public sealed class InvitationTokenHasherTests
 {

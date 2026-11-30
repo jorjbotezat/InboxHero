@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
+﻿namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
 
 public sealed class AcceptInvitationEndpoint : IEndpoint
 {

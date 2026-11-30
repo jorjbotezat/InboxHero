@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Services;
+﻿namespace InboxHero.AppHost.Services;
 
 public static class SeedDataGenerator
 {

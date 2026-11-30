@@ -6,8 +6,5 @@
 /// </summary>
 public sealed class OutboxMessageEntityTypeConfiguration : IEntityTypeConfiguration<OutboxMessage>
 {
-    public void Configure(EntityTypeBuilder<OutboxMessage> builder)
-    {
-        new OutboxMessageEntitySqlTypeConfiguration().Configure(builder);
-    }
+    public void Configure(EntityTypeBuilder<OutboxMessage> builder) => new OutboxMessageEntitySqlTypeConfiguration().Configure(builder);
 }

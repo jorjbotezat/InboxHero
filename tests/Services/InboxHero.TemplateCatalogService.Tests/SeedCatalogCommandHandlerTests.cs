@@ -1,7 +1,16 @@
-namespace InboxHero.TemplateCatalogService.Tests;
+﻿namespace InboxHero.TemplateCatalogService.Tests;
 
 public class SeedCatalogCommandHandlerTests
 {
+    private static readonly string[] ExpectedTemplateSlugs =
+    [
+        "welcome-onboarding",
+        "product-launch",
+        "monthly-newsletter",
+        "seasonal-promotion",
+        "webinar-invitation"
+    ];
+
     private readonly ICatalogStorageService _storageService = Substitute.For<ICatalogStorageService>();
     private readonly IHostEnvironment _hostEnvironment = Substitute.For<IHostEnvironment>();
 
@@ -28,14 +37,7 @@ public class SeedCatalogCommandHandlerTests
 
         // Assert
         response.SeededCount.Should().Be(5);
-        response.Slugs.Should().Contain(new[]
-        {
-            "welcome-onboarding",
-            "product-launch",
-            "monthly-newsletter",
-            "seasonal-promotion",
-            "webinar-invitation"
-        });
+        response.Slugs.Should().Contain(ExpectedTemplateSlugs);
 
         var templates = await dbContext.CatalogTemplates.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         templates.Should().HaveCount(5);

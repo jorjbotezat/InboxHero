@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Validation;
+﻿namespace InboxHero.Shared.Validation;
 
 /// <summary>
 /// Validates that the content is well-formatted JSON

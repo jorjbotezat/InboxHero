@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests.AI;
+﻿namespace InboxHero.Shared.Tests.AI;
 
 public sealed class GeminiChatClientTests
 {

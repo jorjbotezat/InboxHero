@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Grpc.Services;
+﻿namespace InboxHero.TenantManagementService.Grpc.Services;
 
 /// <summary>
 /// Development-only gRPC service for seeding demo tenants in Keycloak and SQL Server.

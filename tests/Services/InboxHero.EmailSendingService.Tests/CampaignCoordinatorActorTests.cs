@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Tests;
+﻿namespace InboxHero.EmailSendingService.Tests;
 
 public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
 {

@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Tests;
+﻿namespace InboxHero.TemplateCatalogService.Tests;
 
 public class CatalogTemplateTests
 {

@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Features.Campaigns.Resume;
+﻿namespace InboxHero.CampaignService.Features.Campaigns.Resume;
 
 public sealed record ResumeCampaignCommand(Guid CampaignId, Guid TenantId) : IRequest<Campaign>;
 

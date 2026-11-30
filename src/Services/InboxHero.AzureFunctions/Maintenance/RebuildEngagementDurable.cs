@@ -29,10 +29,10 @@ public sealed class RebuildEngagementDurable(
 
     [Function(nameof(RebuildEngagementOrchestrator))]
     public async Task<string> RebuildEngagementOrchestrator(
-        [OrchestrationTrigger] TaskOrchestrationContext context)
+        [OrchestrationTrigger] TaskOrchestrationContext context,
+        string? requestedTenantId)
     {
         var logger = context.CreateReplaySafeLogger(nameof(RebuildEngagementOrchestrator));
-        var requestedTenantId = context.GetInput<string>();
 
         // 1. Discover campaigns — optionally scoped to a specific tenant
         var campaignIds = await context.CallActivityAsync<List<string>>(
@@ -91,7 +91,7 @@ public sealed class RebuildEngagementDurable(
                 ex);
         }
 
-        return campaignIds.ToList();
+        return [.. campaignIds];
     }
 
     [Function(nameof(RebuildSingleCampaignEngagementActivity))]

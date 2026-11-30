@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.EventHandlers;
+﻿namespace InboxHero.CampaignService.EventHandlers;
 
 public sealed class CampaignStartingDomainEventHandler(
     ILogger<CampaignStartingDomainEventHandler> logger,
@@ -54,7 +54,7 @@ public sealed class CampaignStartingDomainEventHandler(
     }
 
     private async Task CacheHtmlTemplate(Campaign campaign, TimeSpan ttl, CancellationToken cancellationToken)
-    {  
+    {
         var htmlContent = await getHtmlEmailTemplateClient.GetHtmlEmailTemplateAsync(
             new GetHtmlEmailTemplateRequest
             {

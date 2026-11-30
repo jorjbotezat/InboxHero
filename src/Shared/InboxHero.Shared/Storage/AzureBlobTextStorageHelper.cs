@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Storage;
+﻿namespace InboxHero.Shared.Storage;
 
 /// <summary>
 /// Shared Azure Blob Storage helpers for UTF-8 text blobs and prefix-based cleanup.

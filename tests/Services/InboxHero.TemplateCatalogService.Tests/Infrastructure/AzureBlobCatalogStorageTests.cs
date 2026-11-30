@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Tests.Infrastructure;
+﻿namespace InboxHero.TemplateCatalogService.Tests.Infrastructure;
 
 public sealed class AzureBlobCatalogStorageTests
 {

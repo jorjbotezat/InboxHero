@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Contracts.Emails;
+﻿namespace InboxHero.Shared.Contracts.Emails;
 
 public sealed record EmailSentEvent(
     Guid CampaignId,

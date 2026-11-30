@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Infrastructure.Elasticsearch.Strategies;
+﻿namespace InboxHero.SegmentationService.Infrastructure.Elasticsearch.Strategies;
 
 public sealed class HasNotOpenedCampaignQueryStrategy : ICriteriaQueryStrategy
 {

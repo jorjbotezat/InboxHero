@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Domain;
+﻿namespace InboxHero.SegmentationService.Domain;
 
 public static class CampaignEngagementValueParser
 {

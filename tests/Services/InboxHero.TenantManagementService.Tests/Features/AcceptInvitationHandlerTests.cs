@@ -1,7 +1,10 @@
-namespace InboxHero.TenantManagementService.Tests.Features;
+﻿namespace InboxHero.TenantManagementService.Tests.Features;
 
 public sealed class AcceptInvitationHandlerTests
 {
+    private static readonly string[] ExpectedOwnerAndAnalystRoles = ["TenantOwner", "Analyst"];
+    private static readonly string[] ExpectedCampaignManagerRoles = ["CampaignManager"];
+
     private static TenantManagementDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<TenantManagementDbContext>()
@@ -59,7 +62,7 @@ public sealed class AcceptInvitationHandlerTests
         await keycloakService.Received(1).SetUserTenantRolesAsync(
             "u-123",
             tenantId,
-            Arg.Is<IEnumerable<string>>(roles => roles != null && roles.SequenceEqual(new[] { "TenantOwner", "Analyst" })),
+            Arg.Is<IEnumerable<string>>(roles => roles != null && roles.SequenceEqual(ExpectedOwnerAndAnalystRoles)),
             Arg.Any<CancellationToken>());
     }
 
@@ -107,7 +110,7 @@ public sealed class AcceptInvitationHandlerTests
         await keycloakService.Received(1).SetUserTenantRolesAsync(
             "u-auth",
             tenantId,
-            Arg.Is<IEnumerable<string>>(roles => roles != null && roles.SequenceEqual(new[] { "CampaignManager" })),
+            Arg.Is<IEnumerable<string>>(roles => roles != null && roles.SequenceEqual(ExpectedCampaignManagerRoles)),
             Arg.Any<CancellationToken>());
     }
 

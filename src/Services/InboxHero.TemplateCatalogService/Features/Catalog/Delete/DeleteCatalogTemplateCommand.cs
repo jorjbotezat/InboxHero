@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Delete;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.Delete;
 
 public sealed record DeleteCatalogTemplateCommand(Guid TemplateId) : IRequest;
 
@@ -10,13 +10,7 @@ internal sealed class DeleteCatalogTemplateCommandHandler(
     public async Task Handle(DeleteCatalogTemplateCommand request, CancellationToken cancellationToken)
     {
         var template = await dbContext.CatalogTemplates
-            .FirstOrDefaultAsync(t => t.Id == request.TemplateId, cancellationToken);
-
-        if (template is null)
-        {
-            throw new NotFoundException($"Catalog template with ID {request.TemplateId} was not found.");
-        }
-
+            .FirstOrDefaultAsync(t => t.Id == request.TemplateId, cancellationToken) ?? throw new NotFoundException($"Catalog template with ID {request.TemplateId} was not found.");
         await storageService.DeleteTemplateFilesAsync(template.Id, cancellationToken);
         dbContext.CatalogTemplates.Remove(template);
         await dbContext.SaveChangesAsync(cancellationToken);

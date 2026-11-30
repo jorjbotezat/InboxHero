@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Tests.Infrastructure;
+﻿namespace InboxHero.TenantManagementService.Tests.Infrastructure;
 
 public sealed class KeycloakServiceTests
 {
@@ -11,10 +11,7 @@ public sealed class KeycloakServiceTests
 
     private sealed class MockHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> handler) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            return Task.FromResult(handler(request));
-        }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(handler(request));
     }
 
     private KeycloakService CreateService(Func<HttpRequestMessage, HttpResponseMessage> handler)

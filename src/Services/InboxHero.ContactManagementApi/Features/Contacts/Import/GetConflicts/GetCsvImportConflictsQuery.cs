@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Import.GetConflicts;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Import.GetConflicts;
 
 public sealed record GetCsvImportConflictsQuery(
     Guid TenantId,
@@ -69,9 +69,7 @@ public sealed class GetCsvImportConflictsQueryHandler(TableServiceClient tableSe
             conflictEntities.Add(entity);
         }
 
-        return conflictEntities
-            .OrderBy(c => c.RowNumber)
-            .ToList();
+        return [.. conflictEntities.OrderBy(c => c.RowNumber)];
     }
 
     private static CsvImportConflictRowItem MapToConflictRow(CsvImportStagingEntity entity)

@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Infrastructure.AI;
+﻿namespace InboxHero.AnalyticsService.Infrastructure.AI;
 
 public sealed class CampaignExecutiveSummaryGenerator(
     IChatClient chatClient,

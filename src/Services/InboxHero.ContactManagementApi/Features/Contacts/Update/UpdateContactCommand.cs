@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
 
 public sealed record UpdateContactCommand(
     Guid TenantId,

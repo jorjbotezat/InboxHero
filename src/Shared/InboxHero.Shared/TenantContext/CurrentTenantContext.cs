@@ -18,8 +18,5 @@ public sealed class CurrentTenantContext : ITenantContext
         TenantId = tenantId;
     }
 
-    public void SetRoles(IReadOnlyList<string> roles)
-    {
-        Roles = roles ?? [];
-    }
+    public void SetRoles(IReadOnlyList<string> roles) => Roles = roles ?? [];
 }

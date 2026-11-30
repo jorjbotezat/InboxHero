@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.ElasticSearch;
+﻿namespace InboxHero.Shared.ElasticSearch;
 
 public static class ElasticsearchIndexEnsurer
 {

@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Features.Campaigns.Cancel;
+﻿namespace InboxHero.CampaignService.Features.Campaigns.Cancel;
 
 public sealed record CancelCampaignCommand(Guid CampaignId, Guid TenantId) : IRequest<Campaign>;
 

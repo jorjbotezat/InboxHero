@@ -1,10 +1,10 @@
-namespace InboxHero.EmailTemplateService.Features.Images.List;
+﻿namespace InboxHero.EmailTemplateService.Features.Images.List;
 
 public sealed class ListImagesEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("/templates/images", 
+        app.MapGet("/templates/images",
             async ([AsParameters] PaginationRequest pagination, ISender sender, CancellationToken ct) =>
                 await Handle(pagination, sender, ct))
         .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)

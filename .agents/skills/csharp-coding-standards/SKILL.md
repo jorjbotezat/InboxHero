@@ -308,6 +308,14 @@ public readonly record struct OrderError(string Code, string Message);
 - Don't throw exceptions for expected business errors
 - Don't allocate large arrays repeatedly (use `ArrayPool`)
 
+### Roslyn & SonarCloud Maintainability Rules (Zero-Warnings Standard)
+- **Global Usings First**: Place standard namespace imports in each project's `GlobalUsings.cs` (grouped and sorted cleanly) rather than repeating file-level `using` directives.
+- **Concrete Types in Private/Internal Signatures (`CA1859`)**: Keep public APIs on interfaces (`IReadOnlyList<T>`, `IResult`), but use concrete types (`Dictionary<TKey, TValue>`, `List<T>`, `string?[]`, `ServerSentEventsResult<T>`) for `private` fields, parameters, and return types.
+- **Structured Logging Templates (`CA2254`)**: Always pass constant message templates with named placeholders (`logger.LogError("Failed: {ErrorMessage}", error)`) — never pass pre-interpolated string variables to `LogInformation`/`LogWarning`/`LogError`.
+- **Cache `JsonSerializerOptions` (`CA1869`) & Constant Arrays (`CA1861`)**: Hoist `JsonSerializerOptions` and constant `string[]` arguments into `private static readonly` fields.
+- **Durable Functions Input Parameters (`DURABLE0009`)**: Bind orchestration input as a typed parameter on the `[OrchestrationTrigger]` method (`string? requestedTenantId`) instead of calling `context.GetInput<T>()`.
+- **Modern Style & Formatting (`IDE0055`, `IDE0022`, `IDE0028`, `IDE0270`, `IDE0300`–`IDE0305`, `CA1852`)**: Prefer collection expressions (`[]`, `[.. items]`), expression-bodied single-statement members, `?? throw` null checks, `sealed` on internal/leaf classes, and run `dotnet format` before opening a PR.
+
 See [anti-patterns-and-reflection.md](anti-patterns-and-reflection.md) for detailed anti-pattern examples.
 
 ---

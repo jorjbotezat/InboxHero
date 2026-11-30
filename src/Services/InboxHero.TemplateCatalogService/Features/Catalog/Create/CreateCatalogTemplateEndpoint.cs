@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Create;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.Create;
 
 public sealed class CreateCatalogTemplateEndpoint : IEndpoint
 {

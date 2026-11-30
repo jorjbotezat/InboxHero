@@ -84,7 +84,7 @@ public static class KafkaTopicLifecycleHook
 
                 if (!topicsPerKafka.TryGetValue(kafkaResource, out var dict))
                 {
-                    dict = new Dictionary<string, TopicSpecification>(StringComparer.Ordinal);
+                    dict = [with(StringComparer.Ordinal)];
                     topicsPerKafka[kafkaResource] = dict;
                 }
 

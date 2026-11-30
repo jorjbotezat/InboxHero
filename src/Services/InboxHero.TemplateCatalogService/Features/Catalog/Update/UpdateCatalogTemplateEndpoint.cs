@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Update;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.Update;
 
 public sealed class UpdateCatalogTemplateEndpoint : IEndpoint
 {

@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagement.Features.Contacts.Create;
+﻿namespace InboxHero.ContactManagement.Features.Contacts.Create;
 
 public sealed record CreateContactCommand(
     Guid TenantId,

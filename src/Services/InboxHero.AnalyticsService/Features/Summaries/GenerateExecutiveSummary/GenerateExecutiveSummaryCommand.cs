@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
+﻿namespace InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
 
 public sealed record GenerateExecutiveSummaryCommand(
     Guid CampaignId,

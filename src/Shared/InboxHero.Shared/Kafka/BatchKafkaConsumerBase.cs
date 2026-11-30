@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Kafka;
+﻿namespace InboxHero.Shared.Kafka;
 
 public abstract class BatchKafkaConsumerBase(
     string bootstrapServers,

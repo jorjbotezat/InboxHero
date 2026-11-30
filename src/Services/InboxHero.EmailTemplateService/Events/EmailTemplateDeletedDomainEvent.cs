@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Events;
+﻿namespace InboxHero.EmailTemplateService.Events;
 
 public sealed record EmailTemplateDeletedDomainEvent(
     Guid TenantId,

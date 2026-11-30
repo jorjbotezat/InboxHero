@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Infrastructure.Keycloak;
+﻿namespace InboxHero.TenantManagementService.Infrastructure.Keycloak;
 
 public sealed class KeycloakService(
     IHttpClientFactory httpClientFactory,
@@ -38,12 +38,7 @@ public sealed class KeycloakService(
             await EnsureSuccessWithDetailsAsync(response, "create-user", ct);
         }
 
-        var createdUser = await GetUserByEmailAsync(email, ct);
-        if (createdUser == null)
-        {
-            throw new InvalidOperationException($"Failed to retrieve Keycloak user after creation for email: {email}");
-        }
-
+        var createdUser = await GetUserByEmailAsync(email, ct) ?? throw new InvalidOperationException($"Failed to retrieve Keycloak user after creation for email: {email}");
         return createdUser;
     }
 

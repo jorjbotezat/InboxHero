@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Infrastructure;
+﻿namespace InboxHero.EmailSendingService.Infrastructure;
 
 // Direct Kafka publish — approved exception to the Outbox rule (this service has no database).
 public sealed class KafkaEmailEventPublisher(

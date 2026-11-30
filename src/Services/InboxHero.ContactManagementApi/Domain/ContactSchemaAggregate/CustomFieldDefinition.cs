@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
+﻿namespace InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
 
 public sealed class CustomFieldDefinition : ValueObject
 {

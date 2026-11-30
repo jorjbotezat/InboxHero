@@ -1,4 +1,4 @@
-namespace InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
+﻿namespace InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
 
 public sealed class ContactCampaignInteractionIndex : IEventIndex
 {

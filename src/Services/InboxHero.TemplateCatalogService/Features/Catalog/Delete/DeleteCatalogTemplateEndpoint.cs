@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Delete;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.Delete;
 
 public sealed class DeleteCatalogTemplateEndpoint : IEndpoint
 {

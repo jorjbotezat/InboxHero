@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Domain;
+﻿namespace InboxHero.TemplateCatalogService.Domain;
 
 public interface ICatalogStorageService
 {

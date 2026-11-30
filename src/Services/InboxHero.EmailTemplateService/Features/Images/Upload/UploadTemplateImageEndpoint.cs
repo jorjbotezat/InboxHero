@@ -4,8 +4,8 @@ public sealed class UploadTemplateImageEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("/templates/images", 
-            async ( IFormFile file, ISender sender, CancellationToken ct) =>
+        app.MapPost("/templates/images",
+            async (IFormFile file, ISender sender, CancellationToken ct) =>
                 await Handle(file, sender, ct))
         .RequireAuthorization(InboxHeroPolicies.RequiresTemplateDesigner)
         .DisableAntiforgery()

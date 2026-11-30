@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Tests.Grpc;
+﻿namespace InboxHero.SegmentationService.Tests.Grpc;
 
 public sealed class SegmentSeedGrpcServiceTests
 {
@@ -84,7 +84,7 @@ public sealed class SegmentSeedGrpcServiceTests
         protected override Metadata ResponseTrailersCore => [];
         protected override Status StatusCore { get; set; }
         protected override WriteOptions? WriteOptionsCore { get; set; }
-        protected override AuthContext AuthContextCore => new(null, new Dictionary<string, List<AuthProperty>>());
+        protected override AuthContext AuthContextCore => new(null, []);
         protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) => throw new NotImplementedException();
         protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) => Task.CompletedTask;
     }

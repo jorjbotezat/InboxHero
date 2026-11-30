@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests;
+﻿namespace InboxHero.Shared.Tests;
 
 /// <summary>
 /// Empirical Challenger 2 Adversarial Stress Test Suite for Milestone M1.
@@ -424,15 +424,17 @@ public class Challenger2AdversarialSecurityTests
 
     #region Helper Methods
 
+    private static readonly JsonSerializerOptions CaseInsensitiveJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private static async Task<ProblemDetailsDto> ParseProblemDetailsAsync(HttpContext context)
     {
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         using var reader = new StreamReader(context.Response.Body);
         var json = await reader.ReadToEndAsync(context.RequestAborted);
-        return JsonSerializer.Deserialize<ProblemDetailsDto>(json, new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        })!;
+        return JsonSerializer.Deserialize<ProblemDetailsDto>(json, CaseInsensitiveJsonOptions)!;
     }
 
     private sealed record ProblemDetailsDto(

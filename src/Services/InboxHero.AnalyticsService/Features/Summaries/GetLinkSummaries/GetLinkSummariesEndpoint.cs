@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
+﻿namespace InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 
 public sealed class GetLinkSummariesEndpoint : IEndpoint
 {

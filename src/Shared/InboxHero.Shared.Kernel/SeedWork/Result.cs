@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Kernel.SeedWork;
+﻿namespace InboxHero.Shared.Kernel.SeedWork;
 
 public sealed record class Success<T>(T Value);
 public sealed record class Failure(string Error);

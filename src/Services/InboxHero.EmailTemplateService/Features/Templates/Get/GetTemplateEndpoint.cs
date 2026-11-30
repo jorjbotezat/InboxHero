@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.Get;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Get;
 
 public sealed class GetTemplateEndpoint : IEndpoint
 {

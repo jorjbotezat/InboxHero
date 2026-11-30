@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Auth;
+﻿namespace InboxHero.Shared.Auth;
 
 public static class AuthServiceCollectionExtensions
 {
@@ -29,17 +29,17 @@ public static class AuthServiceCollectionExtensions
             // KeycloakRolesClaimsTransformation maps realm_access.roles → ClaimTypes.Role.
             .AddPolicy(InboxHeroPolicies.RequiresPlatformAdmin, policy =>
                 policy.RequireRole(InboxHeroRoles.PlatformAdmin))
-            
+
             // Tenant-level roles - validated via TenantRoleHandler against ITenantContext.Roles
             .AddPolicy(InboxHeroPolicies.RequiresTenantOwner, policy =>
                 policy.AddRequirements(new TenantRoleRequirement(InboxHeroRoles.TenantOwner)))
-            
+
             // Campaign management - TenantOwner can manage campaigns
             .AddPolicy(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner, policy =>
                 policy.AddRequirements(new TenantRoleRequirement(
-                    InboxHeroRoles.CampaignManager, 
+                    InboxHeroRoles.CampaignManager,
                     InboxHeroRoles.TenantOwner)))
-            
+
             .AddPolicy(InboxHeroPolicies.RequiresTemplateDesigner, policy =>
                 policy.AddRequirements(new TenantRoleRequirement(
                     InboxHeroRoles.TemplateDesigner,
@@ -50,14 +50,14 @@ public static class AuthServiceCollectionExtensions
                     InboxHeroRoles.TemplateDesigner,
                     InboxHeroRoles.CampaignManager,
                     InboxHeroRoles.TenantOwner)))
-            
+
             // Analytics - TenantOwner and CampaignManager can view all analytics
             .AddPolicy(InboxHeroPolicies.RequiresAnalystOrTenantOwner, policy =>
                 policy.AddRequirements(new TenantRoleRequirement(
-                    InboxHeroRoles.Analyst, 
+                    InboxHeroRoles.Analyst,
                     InboxHeroRoles.CampaignManager,
                     InboxHeroRoles.TenantOwner)))
-            
+
             .AddPolicy(InboxHeroPolicies.RequiresContactManager, policy =>
                 policy.AddRequirements(new TenantRoleRequirement(
                     InboxHeroRoles.ContactManager,

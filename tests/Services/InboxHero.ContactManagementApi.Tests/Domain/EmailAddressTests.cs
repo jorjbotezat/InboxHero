@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Tests.Domain;
+﻿namespace InboxHero.ContactManagementApi.Tests.Domain;
 
 public sealed class EmailAddressTests
 {

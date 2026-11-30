@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Schema.Upsert;
+﻿namespace InboxHero.ContactManagementApi.Features.Schema.Upsert;
 
 public sealed class UpsertContactSchemaEndpoint : IEndpoint
 {

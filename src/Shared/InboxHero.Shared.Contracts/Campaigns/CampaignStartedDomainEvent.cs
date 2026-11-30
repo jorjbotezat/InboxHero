@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Contracts.Campaigns;
+﻿namespace InboxHero.Shared.Contracts.Campaigns;
 
 public sealed record CampaignStartedDomainEvent(
     Guid Id,

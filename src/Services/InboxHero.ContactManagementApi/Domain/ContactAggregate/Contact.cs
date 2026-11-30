@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagement.Domain.ContactAggregate;
+﻿namespace InboxHero.ContactManagement.Domain.ContactAggregate;
 
 public sealed class Contact : AuditableEntity, IAggregateRoot
 {
@@ -19,7 +19,7 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
 
     public string? JobTitle { get; private set; }
 
-    public Dictionary<string, string> CustomFields { get; private set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> CustomFields { get; private set; } = [with(StringComparer.Ordinal)];
 
     public Contact(
         Guid tenantId,
@@ -156,6 +156,6 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
             throw new BadRequestException("No custom fields schema is defined for this tenant.");
         }
 
-        return (new Dictionary<string, string>(StringComparer.Ordinal), null);
+        return ([with(StringComparer.Ordinal)], null);
     }
 }

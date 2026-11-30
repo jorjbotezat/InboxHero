@@ -41,10 +41,10 @@ public sealed class AnalyticsEventIngestedHandler(IEngagementElasticsearchWriter
                 )
                 .Upsert(new Dictionary<string, object>
                 {
-                    { "sentIds", fieldName == "sentIds" ? new[] { contactIdStr } : Array.Empty<string>() },
-                    { "failedIds", fieldName == "failedIds" ? new[] { contactIdStr } : Array.Empty<string>() },
-                    { "openerIds", fieldName == "openerIds" ? new[] { contactIdStr } : Array.Empty<string>() },
-                    { "clickerIds", fieldName == "clickerIds" ? new[] { contactIdStr } : Array.Empty<string>() }
+                    { "sentIds", fieldName == "sentIds" ? [contactIdStr] : Array.Empty<string>() },
+                    { "failedIds", fieldName == "failedIds" ? [contactIdStr] : Array.Empty<string>() },
+                    { "openerIds", fieldName == "openerIds" ? [contactIdStr] : Array.Empty<string>() },
+                    { "clickerIds", fieldName == "clickerIds" ? [contactIdStr] : Array.Empty<string>() }
                 }),
             ct);
     }

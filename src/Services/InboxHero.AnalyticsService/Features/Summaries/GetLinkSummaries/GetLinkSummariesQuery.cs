@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
+﻿namespace InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 
 public sealed record GetLinkSummariesQuery(
     Guid CampaignId,
@@ -119,7 +119,7 @@ public sealed class GetLinkSummariesQueryHandler(
         int offset,
         int pageSize)
     {
-        return links
+        return [.. links
             .Select(l =>
             {
                 clicksByLink.TryGetValue(l.Id, out var stats);
@@ -128,7 +128,6 @@ public sealed class GetLinkSummariesQueryHandler(
             .OrderByDescending(l => l.TotalClicks)
             .ThenBy(l => l.OriginalUrl, StringComparer.OrdinalIgnoreCase)
             .Skip(offset)
-            .Take(pageSize)
-            .ToList();
+            .Take(pageSize)];
     }
 }

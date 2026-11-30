@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Infrastructure.Thumbnails;
+﻿namespace InboxHero.EmailTemplateService.Infrastructure.Thumbnails;
 
 public sealed class PlaywrightTemplateThumbnailGenerator(
     IImageStorageService imageStorageService,

@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Auth;
+﻿namespace InboxHero.Shared.Auth;
 
 /// <summary>
 /// Defines the role names used in InboxHero for both realm-level (Keycloak global) and tenant-level roles.

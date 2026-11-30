@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Tenants.GetMembers;
+﻿namespace InboxHero.TenantManagementService.Features.Tenants.GetMembers;
 
 public sealed record GetMembersQuery(Guid TenantId) : IRequest<GetMembersResponse>;
 

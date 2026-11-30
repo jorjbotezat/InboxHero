@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Tests.Infrastructure;
+﻿namespace InboxHero.EmailTemplateService.Tests.Infrastructure;
 
 public sealed class AzureBlobTemplateStorageTests
 {

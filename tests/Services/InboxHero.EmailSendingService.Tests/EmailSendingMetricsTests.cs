@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Tests;
+﻿namespace InboxHero.EmailSendingService.Tests;
 
 public sealed class EmailSendingMetricsTests : IDisposable
 {
@@ -25,10 +25,7 @@ public sealed class EmailSendingMetricsTests : IDisposable
 
     private readonly StubMeterFactory _meterFactory = new();
 
-    public void Dispose()
-    {
-        _meterFactory.Dispose();
-    }
+    public void Dispose() => _meterFactory.Dispose();
 
     [Fact]
     public async Task Metrics_RecordSentAndFailed_EmitsCountersAndPerSecondRate()

@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Infrastructure;
+﻿namespace InboxHero.EmailSendingService.Infrastructure;
 
 public sealed class EmailSendingMetrics : IDisposable
 {
@@ -69,10 +69,7 @@ public sealed class EmailSendingMetrics : IDisposable
         _sendDuration.Record(durationMs, new KeyValuePair<string, object?>("delivery.mode", mode));
     }
 
-    public void RecordInFlight(int delta)
-    {
-        _inFlightEmails.Add(delta);
-    }
+    public void RecordInFlight(int delta) => _inFlightEmails.Add(delta);
 
     public void Dispose() => _meter.Dispose();
 

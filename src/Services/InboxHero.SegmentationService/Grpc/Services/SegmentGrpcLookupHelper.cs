@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Grpc.Services;
+﻿namespace InboxHero.SegmentationService.Grpc.Services;
 
 internal static class SegmentGrpcLookupHelper
 {

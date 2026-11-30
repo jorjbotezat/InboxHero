@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
 
 public sealed class CsvImportJobEntity : ITableEntity
 {

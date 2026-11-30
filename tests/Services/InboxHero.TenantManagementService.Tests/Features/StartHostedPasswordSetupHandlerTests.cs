@@ -58,7 +58,7 @@ public sealed class StartHostedPasswordSetupHandlerTests
         response.Should().NotBeNull();
         response.Message.Should().Contain("Password setup instructions have been sent to your email.");
 
-        var updated = await db.Invitations.FindAsync(new object?[] { invite.Id }, TestContext.Current.CancellationToken);
+        var updated = await db.Invitations.FindAsync([invite.Id], TestContext.Current.CancellationToken);
         updated.Should().NotBeNull();
         updated.HostedSetupCompletionTokenHash.Should().NotBeNullOrWhiteSpace();
         updated.PasswordSetupStartedAt.Should().NotBeNull();

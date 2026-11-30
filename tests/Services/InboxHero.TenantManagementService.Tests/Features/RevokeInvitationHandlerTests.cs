@@ -42,7 +42,7 @@ public sealed class RevokeInvitationHandlerTests
         var command = new RevokeInvitationCommand(invite.Id, tenantId, IsPlatformAdmin: false);
         await handler.Handle(command, CancellationToken.None);
 
-        var updated = await db.Invitations.FindAsync(new object?[] { invite.Id }, TestContext.Current.CancellationToken);
+        var updated = await db.Invitations.FindAsync([invite.Id], TestContext.Current.CancellationToken);
         updated!.IsRevoked.Should().BeTrue();
     }
 
@@ -93,7 +93,7 @@ public sealed class RevokeInvitationHandlerTests
         var command = new RevokeInvitationCommand(invite.Id, Guid.NewGuid(), IsPlatformAdmin: true);
         await handler.Handle(command, CancellationToken.None);
 
-        var updated = await db.Invitations.FindAsync(new object?[] { invite.Id }, TestContext.Current.CancellationToken);
+        var updated = await db.Invitations.FindAsync([invite.Id], TestContext.Current.CancellationToken);
         updated!.IsRevoked.Should().BeTrue();
     }
 }

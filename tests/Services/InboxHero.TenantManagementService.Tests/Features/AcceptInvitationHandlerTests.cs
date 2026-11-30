@@ -65,7 +65,7 @@ public sealed class AcceptInvitationHandlerTests
         var updatedTenant = await db.Tenants.Include(t => t.Memberships).FirstAsync(t => t.Id == tenantId, cancellationToken: TestContext.Current.CancellationToken);
         updatedTenant.Memberships.Should().ContainSingle(m => m.UserId == "u-123" && m.UserEmail == "invitee@acme.com");
 
-        var updatedInvite = await db.Invitations.FindAsync(new object?[] { invite.Id }, TestContext.Current.CancellationToken);
+        var updatedInvite = await db.Invitations.FindAsync([invite.Id], TestContext.Current.CancellationToken);
         updatedInvite!.IsConsumed.Should().BeTrue();
 
         await keycloakService.Received(1).SetUserTenantRolesAsync(

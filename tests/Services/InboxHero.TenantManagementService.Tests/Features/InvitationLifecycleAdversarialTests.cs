@@ -342,7 +342,7 @@ public sealed class InvitationLifecycleAdversarialTests
         response.Should().NotBeNull();
         response.InviteeEmail.Should().Be("reinvited@test.org");
 
-        var newInvite = await db.Invitations.FindAsync(new object?[] { response.Id }, TestContext.Current.CancellationToken);
+        var newInvite = await db.Invitations.FindAsync([response.Id], TestContext.Current.CancellationToken);
         newInvite.Should().NotBeNull();
         newInvite.IsValid.Should().BeTrue();
     }

@@ -1,5 +1,3 @@
-using InboxHero.AnalyticsService.Infrastructure.AI;
-
 namespace InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
 
 public sealed record GetExecutiveSummaryQuery(

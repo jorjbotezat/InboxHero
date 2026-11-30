@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace InboxHero.Shared.Contracts.Contacts;
 
 public static partial class ContactFieldPathResolver

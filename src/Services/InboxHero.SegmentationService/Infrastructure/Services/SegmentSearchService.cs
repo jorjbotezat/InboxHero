@@ -1,6 +1,3 @@
-using System.Runtime.CompilerServices;
-using Elastic.Clients.Elasticsearch.Core.Search;
-
 namespace InboxHero.SegmentationService.Infrastructure.Services;
 
 /// <summary>

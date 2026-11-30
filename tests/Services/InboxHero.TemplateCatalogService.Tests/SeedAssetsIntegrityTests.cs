@@ -1,10 +1,3 @@
-using System.Text.Json;
-using FluentAssertions;
-using InboxHero.TemplateCatalogService.Features.Catalog.Models;
-using InboxHero.Shared.Validation;
-using InboxHero.TemplateCatalogService.Serialization;
-using Xunit;
-
 namespace InboxHero.TemplateCatalogService.Tests;
 
 public class SeedAssetsIntegrityTests

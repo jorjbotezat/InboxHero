@@ -1,31 +1,8 @@
-using System.Globalization;
-using System.Runtime.CompilerServices;
-using System.Text;
-using System.Threading.Channels;
-
-using FluentAssertions;
-
-using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
-using InboxHero.ContactManagementApi.Infrastructure.DbContexts;
-using InboxHero.ContactManagementApi.Infrastructure.Export;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Exports;
-
-using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-
-using NSubstitute;
-
-using Xunit;
-
 namespace InboxHero.ContactManagementApi.Tests.Features.Export;
 
 public sealed class ContactsCsvExportWorkerTests : IDisposable
 {
-    private readonly ServiceProvider _serviceProvider;
+    private readonly Microsoft.Extensions.DependencyInjection.ServiceProvider _serviceProvider;
     private readonly string _databaseName = Guid.NewGuid().ToString();
 
     public ContactsCsvExportWorkerTests()

@@ -1,7 +1,3 @@
-using Azure.Storage.Blobs;
-
-using Microsoft.Extensions.DependencyInjection.Extensions;
-
 namespace InboxHero.Shared.Exports;
 
 /// <summary>

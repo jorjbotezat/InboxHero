@@ -1,9 +1,3 @@
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-using InboxHero.Shared.AI;
-using Microsoft.Extensions.AI;
-using Pgvector;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public static class CsvVectorSeedInitializer

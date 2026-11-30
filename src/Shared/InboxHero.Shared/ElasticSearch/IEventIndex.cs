@@ -1,5 +1,3 @@
-using Elastic.Clients.Elasticsearch.IndexManagement;
-
 namespace InboxHero.Shared.ElasticSearch;
 
 public interface IEventIndex

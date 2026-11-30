@@ -1,13 +1,3 @@
-using System.Security.Claims;
-using System.Text.Json;
-using FluentAssertions;
-using InboxHero.Shared.Auth;
-using InboxHero.Shared.TenantContext;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
-
 namespace InboxHero.Shared.Tests;
 
 public class TenantMiddlewareTests

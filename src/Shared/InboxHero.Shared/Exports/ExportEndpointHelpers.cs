@@ -1,8 +1,3 @@
-using System.Runtime.CompilerServices;
-
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
-
 namespace InboxHero.Shared.Exports;
 
 /// <summary>

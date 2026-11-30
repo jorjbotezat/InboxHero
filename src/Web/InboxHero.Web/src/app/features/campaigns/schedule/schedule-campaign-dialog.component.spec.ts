@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import {
   ScheduleCampaignDialogComponent,
   ScheduleCampaignDialogData
@@ -21,7 +20,6 @@ describe('ScheduleCampaignDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ScheduleCampaignDialogComponent],
       providers: [
-        provideNoopAnimations(),
         { provide: MatDialogRef, useValue: mockDialogRef },
         { provide: MAT_DIALOG_DATA, useValue: mockDialogData }
       ]

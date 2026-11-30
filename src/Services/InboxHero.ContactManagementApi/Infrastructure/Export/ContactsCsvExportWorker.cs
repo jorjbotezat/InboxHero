@@ -1,8 +1,3 @@
-using System.Globalization;
-using System.Threading.Channels;
-
-using InboxHero.Shared.Exports;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Export;
 
 /// <summary>

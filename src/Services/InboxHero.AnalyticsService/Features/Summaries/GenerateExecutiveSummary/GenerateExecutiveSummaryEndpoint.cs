@@ -1,6 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
-
 namespace InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
 
 public sealed class GenerateExecutiveSummaryEndpoint : IEndpoint

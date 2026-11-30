@@ -1,22 +1,3 @@
-using System.Threading.Channels;
-
-using FluentAssertions;
-
-using InboxHero.AnalyticsService.Features.Exports.StartCampaignExcel;
-using InboxHero.AnalyticsService.Features.Exports.StreamExport;
-using InboxHero.AnalyticsService.Infrastructure.Exports;
-using InboxHero.Shared.Exports;
-using InboxHero.Shared.TenantContext;
-
-using MediatR;
-
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
-
-using NSubstitute;
-
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Exports;
 
 public sealed class CampaignExcelExportEndpointsTests

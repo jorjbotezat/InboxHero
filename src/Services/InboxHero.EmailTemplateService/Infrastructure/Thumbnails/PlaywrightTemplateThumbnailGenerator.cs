@@ -1,6 +1,3 @@
-using System.Text.RegularExpressions;
-using Microsoft.Playwright;
-
 namespace InboxHero.EmailTemplateService.Infrastructure.Thumbnails;
 
 public sealed class PlaywrightTemplateThumbnailGenerator(

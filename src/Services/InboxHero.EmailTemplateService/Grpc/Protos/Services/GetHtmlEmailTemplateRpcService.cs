@@ -1,8 +1,4 @@
-﻿using Grpc.Core;
-
-using InboxHero.EmailTemplateService.Grpc.Protos.EmailTemplate;
-
-namespace InboxHero.EmailTemplateService.Grpc.Protos.Services;
+﻿namespace InboxHero.EmailTemplateService.Grpc.Protos.Services;
 
 public sealed class GetHtmlEmailTemplateRpcService(
     EmailTemplateDbContext dbContext,

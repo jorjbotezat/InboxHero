@@ -1,11 +1,3 @@
-using System.Text;
-using FluentAssertions;
-using InboxHero.EmailTemplateService.Domain;
-using InboxHero.EmailTemplateService.Infrastructure.Thumbnails;
-using Microsoft.Extensions.Logging;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.EmailTemplateService.Tests.Thumbnails;
 
 public sealed class PlaywrightTemplateThumbnailGeneratorTests

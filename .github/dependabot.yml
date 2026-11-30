@@ -1,0 +1,79 @@
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      aspire:
+        patterns:
+          - "Aspire.*"
+      efcore:
+        patterns:
+          - "Microsoft.EntityFrameworkCore*"
+      microsoft-extensions:
+        patterns:
+          - "Microsoft.Extensions.*"
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # CsvHelper 34.x introduces breaking API changes; upgrade deliberately.
+      - dependency-name: "CsvHelper"
+        versions:
+          - ">= 34.0.0"
+      # Major .NET / EF Core / Aspire / Npgsql upgrades are tracked via GitHub Issues.
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "Npgsql*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "Aspire*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types:
+          - "version-update:semver-major"
+
+  - package-ecosystem: "npm"
+    directory: "/src/Web/InboxHero.Web"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
+          - "@angular-devkit/*"
+          - "angular-*"
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Major Angular upgrades are tracked via GitHub Issues (major-upgrade-watch.yml).
+      - dependency-name: "@angular/*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@angular-devkit/*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "angular-auth-oidc-client"
+        update-types:
+          - "version-update:semver-major"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"

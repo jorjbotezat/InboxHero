@@ -1,5 +1,3 @@
-using System.Threading.Channels;
-
 namespace InboxHero.AnalyticsService.Infrastructure.Exports;
 
 public sealed class CampaignExcelExportWorker(

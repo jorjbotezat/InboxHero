@@ -1,6 +1,3 @@
-using System.Text;
-using System.Xml;
-
 namespace InboxHero.AnalyticsService.Infrastructure.Exports;
 
 public static class ExcelXmlSanitizer

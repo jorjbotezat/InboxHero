@@ -1,14 +1,4 @@
-﻿using System.Text.Json.Serialization;
-
-using InboxHero.EmailTemplateService.Events;
-using InboxHero.EmailTemplateService.Features.Templates;
-using InboxHero.EmailTemplateService.Features.Templates.Create;
-using InboxHero.EmailTemplateService.Features.Templates.GetContent;
-using InboxHero.EmailTemplateService.Features.Templates.Update;
-using InboxHero.EmailTemplateService.Features.Templates.UploadContent;
-using InboxHero.Shared.Kernel.Results;
-
-namespace InboxHero.EmailTemplateService.Serialization;
+﻿namespace InboxHero.EmailTemplateService.Serialization;
 
 /// <summary>
 /// Source-generated JSON context for EmailTemplateService domain events and DTOs.

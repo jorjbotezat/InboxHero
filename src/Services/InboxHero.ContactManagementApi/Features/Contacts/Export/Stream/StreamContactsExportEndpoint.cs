@@ -1,5 +1,3 @@
-using InboxHero.Shared.Exports;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Export.Stream;
 
 public sealed class StreamContactsExportEndpoint : IEndpoint

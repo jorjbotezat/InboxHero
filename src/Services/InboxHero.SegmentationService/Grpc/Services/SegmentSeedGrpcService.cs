@@ -1,10 +1,3 @@
-using Grpc.Core;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
-using InboxHero.SegmentationService.Domain;
-using InboxHero.SegmentationService.Infrastructure.DbContexts;
-
 namespace InboxHero.SegmentationService.Grpc.Services;
 
 /// <summary>

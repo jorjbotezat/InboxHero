@@ -1,5 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries;
-
 namespace InboxHero.AnalyticsService.Infrastructure;
 
 public interface ICampaignMetricsBroadcaster

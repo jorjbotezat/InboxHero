@@ -1,12 +1,3 @@
-using FluentAssertions;
-using InboxHero.AnalyticsService.Domain;
-using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Hybrid;
-using Microsoft.Extensions.DependencyInjection;
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Infrastructure;
 
 public sealed class TrackingMetadataCacheTests : IDisposable

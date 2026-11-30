@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Mvc;
-
 namespace InboxHero.ApiGateway.Extensions;
 
 /// <summary>

@@ -1,14 +1,4 @@
-using Akka.Actor;
-using Akka.Event;
-using Akka.Routing;
-using Azure;
-using Azure.Data.Tables;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Actors.Messages;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-
-namespace InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
 
 public sealed class CsvImportJobActor : ReceiveActor, IWithTimers
 {
@@ -68,7 +58,7 @@ public sealed class CsvImportJobActor : ReceiveActor, IWithTimers
             PublishProgress(done.FinalStatus);
             Context.Stop(Self);
         });
-        Receive<Status.Failure>(HandleFailure);
+        Receive<AkkaStatus.Failure>(HandleFailure);
     }
 
     protected override SupervisorStrategy SupervisorStrategy() =>
@@ -91,7 +81,7 @@ public sealed class CsvImportJobActor : ReceiveActor, IWithTimers
         LoadJobAndRowsAsync(msg.TenantId, msg.JobId)
             .PipeTo(Self,
                 success: data => data,
-                failure: ex => new Status.Failure(ex));
+                failure: ex => new AkkaStatus.Failure(ex));
     }
 
     private async Task<JobDataLoaded> LoadJobAndRowsAsync(Guid tenantId, Guid jobId)
@@ -177,7 +167,7 @@ public sealed class CsvImportJobActor : ReceiveActor, IWithTimers
     {
         var completedSnapshot = CreateJobSnapshot(CsvImportJobStatus.Completed, isComplete: true);
         CompleteJobAsync(completedSnapshot)
-            .PipeTo(Self, success: () => new FlushAndCompleteDone(CsvImportJobStatus.Completed), failure: ex => new Status.Failure(ex));
+            .PipeTo(Self, success: () => new FlushAndCompleteDone(CsvImportJobStatus.Completed), failure: ex => new AkkaStatus.Failure(ex));
     }
 
     private void StartRowProcessingPool(IReadOnlyList<CsvImportStagingEntity> pendingRows)
@@ -288,7 +278,7 @@ public sealed class CsvImportJobActor : ReceiveActor, IWithTimers
         _flushTask = FlushDeletesAndUpdateJobAsync(_flushTask, deletes, finalSnapshot);
         _flushTask.PipeTo(Self,
             success: () => new FlushAndCompleteDone(finalStatus),
-            failure: ex => new Status.Failure(ex));
+            failure: ex => new AkkaStatus.Failure(ex));
     }
 
     private void FlushBatchIfThresholdReached()
@@ -381,7 +371,7 @@ public sealed class CsvImportJobActor : ReceiveActor, IWithTimers
             errorMessage));
     }
 
-    private void HandleFailure(Status.Failure failure)
+    private void HandleFailure(Akka.Actor.Status.Failure failure)
     {
         _log.Error(failure.Cause, "CSV import job {JobId} failed.", _jobId);
         PublishProgress(CsvImportJobStatus.Failed, failure.Cause.Message);

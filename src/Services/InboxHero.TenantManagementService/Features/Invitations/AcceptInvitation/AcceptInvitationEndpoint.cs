@@ -1,5 +1,3 @@
-using System.Security.Claims;
-
 namespace InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
 
 public sealed class AcceptInvitationEndpoint : IEndpoint

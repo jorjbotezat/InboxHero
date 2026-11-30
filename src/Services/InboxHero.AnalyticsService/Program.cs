@@ -1,12 +1,3 @@
-using System.Threading.Channels;
-
-using Confluent.Kafka;
-
-using InboxHero.AnalyticsService.Infrastructure.AI;
-using InboxHero.AnalyticsService.Infrastructure.Exports;
-using InboxHero.AnalyticsService.Serialization;
-using InboxHero.Shared.AI;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();

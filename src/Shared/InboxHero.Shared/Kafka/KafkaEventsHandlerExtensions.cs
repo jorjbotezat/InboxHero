@@ -1,9 +1,4 @@
-﻿using Confluent.Kafka;
-
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-namespace InboxHero.Shared.Kafka;
+﻿namespace InboxHero.Shared.Kafka;
 
 public static class KafkaEventsHandlerExtensions
 {

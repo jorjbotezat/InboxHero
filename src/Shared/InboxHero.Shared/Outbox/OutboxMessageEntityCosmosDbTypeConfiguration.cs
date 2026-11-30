@@ -1,7 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
-namespace InboxHero.Shared.Outbox;
+﻿namespace InboxHero.Shared.Outbox;
 
 public class OutboxMessageEntityCosmosDbTypeConfiguration : IEntityTypeConfiguration<OutboxMessage>
 {

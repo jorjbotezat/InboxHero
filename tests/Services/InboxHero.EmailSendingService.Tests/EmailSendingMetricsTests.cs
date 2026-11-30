@@ -1,8 +1,3 @@
-using FluentAssertions;
-using InboxHero.EmailSendingService.Infrastructure;
-using System.Diagnostics.Metrics;
-using Xunit;
-
 namespace InboxHero.EmailSendingService.Tests;
 
 public sealed class EmailSendingMetricsTests : IDisposable

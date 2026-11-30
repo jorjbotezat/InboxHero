@@ -1,7 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Subject } from 'rxjs';
 import { ExportJobSnapshot, ExportProgressDialogData } from './export-job.model';
 import { ExportProgressDialogComponent } from './export-progress-dialog.component';
@@ -45,7 +44,6 @@ describe('ExportProgressDialogComponent', () => {
       imports: [ExportProgressDialogComponent],
       providers: [
         provideZonelessChangeDetection(),
-        provideNoopAnimations(),
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: { close: closeSpy } }
       ]

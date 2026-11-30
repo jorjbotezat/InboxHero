@@ -1,8 +1,3 @@
-using Azure;
-using Azure.Data.Tables;
-using InboxHero.ContactManagementApi.Infrastructure.Import;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
 
 public sealed record StreamCsvImportProgressQuery(Guid TenantId, Guid JobId)

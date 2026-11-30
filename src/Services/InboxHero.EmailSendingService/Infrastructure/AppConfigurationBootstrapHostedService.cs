@@ -1,9 +1,3 @@
-using Azure.Core;
-using Azure.Core.Pipeline;
-using Azure.Data.AppConfiguration;
-using Microsoft.Extensions.Configuration.AzureAppConfiguration;
-using Microsoft.Extensions.Logging;
-
 namespace InboxHero.EmailSendingService.Infrastructure;
 
 public sealed class AppConfigurationBootstrapHostedService(

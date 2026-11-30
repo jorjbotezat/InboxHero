@@ -1,17 +1,3 @@
-using Azure;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-
-using FluentAssertions;
-
-using InboxHero.EmailTemplateService.Infrastructure.Storage;
-
-using Microsoft.Extensions.Logging;
-
-using NSubstitute;
-
-using Xunit;
-
 namespace InboxHero.EmailTemplateService.Tests.Infrastructure;
 
 public sealed class AzureBlobTemplateStorageTests

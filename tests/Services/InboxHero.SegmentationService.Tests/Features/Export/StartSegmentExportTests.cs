@@ -1,24 +1,3 @@
-using System.Threading.Channels;
-
-using FluentAssertions;
-
-using InboxHero.SegmentationService.Domain;
-using InboxHero.SegmentationService.Features.Segments.Export.Start;
-using InboxHero.SegmentationService.Infrastructure.DbContexts;
-using InboxHero.SegmentationService.Infrastructure.Exports;
-using InboxHero.Shared.Exceptions;
-using InboxHero.Shared.Exports;
-using InboxHero.Shared.TenantContext;
-
-using MediatR;
-
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
-
-using NSubstitute;
-
-using Xunit;
-
 namespace InboxHero.SegmentationService.Tests.Features.Export;
 
 public sealed class StartSegmentExportTests

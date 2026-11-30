@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace InboxHero.AnalyticsService.Infrastructure;
 
 public static class ContactEngagementAggregator

@@ -1,19 +1,3 @@
-using System.Threading.Channels;
-
-using FluentAssertions;
-
-using InboxHero.AnalyticsService.Infrastructure.Exports;
-using InboxHero.Shared.Exports;
-
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-
-using NSubstitute;
-using NSubstitute.ExceptionExtensions;
-
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Exports;
 
 public sealed class CampaignExcelExportWorkerTests

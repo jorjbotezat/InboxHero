@@ -1,12 +1,3 @@
-using System.Net;
-using System.Text;
-using FluentAssertions;
-using InboxHero.Shared.AI;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using Xunit;
-
 namespace InboxHero.Shared.Tests.AI;
 
 public sealed class GeminiChatClientTests

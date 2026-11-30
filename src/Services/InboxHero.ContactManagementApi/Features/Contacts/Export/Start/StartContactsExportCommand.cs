@@ -1,8 +1,3 @@
-using System.Threading.Channels;
-
-using InboxHero.ContactManagementApi.Infrastructure.Export;
-using InboxHero.Shared.Exports;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Export.Start;
 
 public sealed record StartContactsExportCommand(Guid TenantId) : IRequest<StartContactsExportResponse>;

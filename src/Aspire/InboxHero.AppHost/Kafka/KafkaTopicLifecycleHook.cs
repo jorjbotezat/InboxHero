@@ -1,7 +1,4 @@
-﻿using Confluent.Kafka;
-using Confluent.Kafka.Admin;
-
-namespace InboxHero.AppHost.Kafka;
+﻿namespace InboxHero.AppHost.Kafka;
 
 public static class KafkaTopicLifecycleHook
 {

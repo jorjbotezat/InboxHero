@@ -1,23 +1,3 @@
-using System.Text;
-using System.Threading.Channels;
-
-using FluentAssertions;
-
-using InboxHero.SegmentationService.Domain;
-using InboxHero.SegmentationService.Infrastructure.DbContexts;
-using InboxHero.SegmentationService.Infrastructure.Exports;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Exports;
-
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-
-using NSubstitute;
-
-using Xunit;
-
 namespace InboxHero.SegmentationService.Tests.Features.Export;
 
 public sealed class SegmentCsvExportWorkerTests

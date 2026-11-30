@@ -1,13 +1,4 @@
-﻿using InboxHero.CampaignService.AzureFunctions.Grpc.Protos.Campaign;
-using InboxHero.Shared.Aspire;
-
-using Microsoft.Azure.Functions.Worker;
-using Microsoft.Azure.Functions.Worker.Builder;
-using Microsoft.Azure.Functions.Worker.OpenTelemetry;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-var builder = FunctionsApplication.CreateBuilder(args);
+﻿var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 

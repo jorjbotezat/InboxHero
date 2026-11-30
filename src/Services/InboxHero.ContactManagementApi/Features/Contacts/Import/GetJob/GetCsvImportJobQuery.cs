@@ -1,9 +1,3 @@
-using Azure;
-using Azure.Data.Tables;
-using InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
-using InboxHero.ContactManagementApi.Infrastructure.Import;
-using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
-
 namespace InboxHero.ContactManagementApi.Features.Contacts.Import.GetJob;
 
 public sealed record GetCsvImportJobQuery(Guid TenantId, Guid JobId) : IRequest<CsvImportJobResponse>;

@@ -1,9 +1,3 @@
-using FluentAssertions;
-using InboxHero.Shared.Auth;
-using InboxHero.Shared.Exceptions;
-using InboxHero.Shared.TenantContext;
-using Xunit;
-
 namespace InboxHero.Shared.Tests;
 
 public class CurrentTenantContextTests

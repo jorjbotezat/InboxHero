@@ -1,17 +1,3 @@
-using System.Text.Json;
-using Confluent.Kafka;
-using FluentAssertions;
-using InboxHero.AnalyticsService.Infrastructure;
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using InboxHero.Shared.Contracts.Analytics;
-using InboxHero.Shared.Contracts.Emails;
-using InboxHero.Shared.Contracts.Messaging;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Infrastructure;
 
 public sealed class BatchAnalyticsEventsConsumerTests

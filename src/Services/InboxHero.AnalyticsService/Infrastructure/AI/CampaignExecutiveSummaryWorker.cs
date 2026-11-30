@@ -1,5 +1,3 @@
-using InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
-
 namespace InboxHero.AnalyticsService.Infrastructure.AI;
 
 public sealed class CampaignExecutiveSummaryWorker(

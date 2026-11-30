@@ -1,25 +1,3 @@
-using System.Text.Json;
-
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-
-using FluentAssertions;
-
-using InboxHero.AnalyticsService.Domain;
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Infrastructure.AI;
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using InboxHero.AnalyticsService.Infrastructure.Exports;
-using InboxHero.Shared.Contracts.Analytics;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.Shared.Exports;
-
-using Microsoft.EntityFrameworkCore;
-
-using NSubstitute;
-
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Exports;
 
 public sealed class CampaignExcelWorkbookBuilderTests

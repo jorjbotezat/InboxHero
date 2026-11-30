@@ -1,8 +1,3 @@
-using System.Globalization;
-
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace InboxHero.AnalyticsService.Infrastructure.Exports;
 
 internal static class ExcelWorkbookStyles

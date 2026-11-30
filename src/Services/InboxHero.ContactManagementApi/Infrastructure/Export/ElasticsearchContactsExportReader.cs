@@ -1,7 +1,3 @@
-using System.Runtime.CompilerServices;
-
-using Elastic.Clients.Elasticsearch.Core.Search;
-
 namespace InboxHero.ContactManagementApi.Infrastructure.Export;
 
 /// <summary>

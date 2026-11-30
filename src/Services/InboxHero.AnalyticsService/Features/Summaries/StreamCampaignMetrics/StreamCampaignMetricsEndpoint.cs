@@ -1,6 +1,3 @@
-using System.Runtime.CompilerServices;
-using InboxHero.AnalyticsService.Features.Summaries;
-
 namespace InboxHero.AnalyticsService.Features.Summaries.StreamCampaignMetrics;
 
 public sealed class StreamCampaignMetricsEndpoint : IEndpoint

@@ -1,14 +1,3 @@
-using System.Collections.Concurrent;
-
-using InboxHero.AnalyticsService.Features.Summaries;
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
-using InboxHero.AnalyticsService.Infrastructure.AI;
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using InboxHero.Shared.Realtime;
-
-using Microsoft.EntityFrameworkCore;
-
 namespace InboxHero.AnalyticsService.Infrastructure;
 
 public sealed class CampaignMetricsBroadcaster(

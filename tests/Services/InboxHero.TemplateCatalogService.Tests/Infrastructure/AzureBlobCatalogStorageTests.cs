@@ -1,17 +1,3 @@
-using Azure;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-
-using FluentAssertions;
-
-using InboxHero.TemplateCatalogService.Infrastructure.Storage;
-
-using Microsoft.Extensions.Logging;
-
-using NSubstitute;
-
-using Xunit;
-
 namespace InboxHero.TemplateCatalogService.Tests.Infrastructure;
 
 public sealed class AzureBlobCatalogStorageTests

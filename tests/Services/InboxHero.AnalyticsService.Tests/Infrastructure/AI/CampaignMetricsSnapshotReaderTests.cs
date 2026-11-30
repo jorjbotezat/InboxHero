@@ -1,11 +1,3 @@
-using FluentAssertions;
-using InboxHero.AnalyticsService.Domain;
-using InboxHero.AnalyticsService.Infrastructure.AI;
-using InboxHero.AnalyticsService.Infrastructure.DbContexts;
-using InboxHero.Shared.Contracts.Analytics;
-using Microsoft.EntityFrameworkCore;
-using Xunit;
-
 namespace InboxHero.AnalyticsService.Tests.Infrastructure.AI;
 
 public sealed class CampaignMetricsSnapshotReaderTests

@@ -1,16 +1,3 @@
-using System.Globalization;
-using Grpc.Core;
-using Elastic.Clients.Elasticsearch;
-using InboxHero.Shared.Aspire;
-using InboxHero.Shared.Contracts.Contacts;
-using InboxHero.ContactManagementApi.Grpc;
-using Microsoft.Azure.Functions.Worker;
-using Microsoft.Azure.Functions.Worker.Http;
-using Microsoft.DurableTask;
-using Microsoft.DurableTask.Client;
-using Microsoft.Extensions.Logging;
-using Google.Protobuf;
-
 namespace InboxHero.AzureFunctions.Maintenance;
 
 public sealed class SyncContactsDurable(

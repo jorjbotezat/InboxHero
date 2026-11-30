@@ -1,7 +1,3 @@
-using System.Threading.Channels;
-
-using InboxHero.AnalyticsService.Infrastructure.Exports;
-
 namespace InboxHero.AnalyticsService.Features.Exports.StartCampaignExcel;
 
 public sealed record StartCampaignExcelExportCommand(

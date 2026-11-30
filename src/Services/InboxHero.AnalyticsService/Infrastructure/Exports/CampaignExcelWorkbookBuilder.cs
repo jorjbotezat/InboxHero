@@ -1,13 +1,3 @@
-using System.Globalization;
-
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-
-using InboxHero.AnalyticsService.Features.Summaries.GetExecutiveSummary;
-using InboxHero.AnalyticsService.Infrastructure.AI;
-using InboxHero.AnalyticsService.Serialization;
-
 namespace InboxHero.AnalyticsService.Infrastructure.Exports;
 
 public sealed class CampaignExcelWorkbookBuilder(

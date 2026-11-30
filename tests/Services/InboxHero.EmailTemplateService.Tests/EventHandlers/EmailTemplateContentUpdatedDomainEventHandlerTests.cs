@@ -1,13 +1,3 @@
-using FluentAssertions;
-using InboxHero.EmailTemplateService.Domain;
-using InboxHero.EmailTemplateService.EventHandlers;
-using InboxHero.EmailTemplateService.Events;
-using InboxHero.EmailTemplateService.Infrastructure.DbContexts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using NSubstitute;
-using Xunit;
-
 namespace InboxHero.EmailTemplateService.Tests.EventHandlers;
 
 public sealed class EmailTemplateContentUpdatedDomainEventHandlerTests

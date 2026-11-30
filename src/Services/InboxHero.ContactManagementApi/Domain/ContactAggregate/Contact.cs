@@ -1,6 +1,3 @@
-using System.Globalization;
-using InboxHero.Shared.Contracts.Contacts;
-
 namespace InboxHero.ContactManagement.Domain.ContactAggregate;
 
 public sealed class Contact : AuditableEntity, IAggregateRoot

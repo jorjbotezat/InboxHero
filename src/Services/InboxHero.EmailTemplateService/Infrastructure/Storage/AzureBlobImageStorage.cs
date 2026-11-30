@@ -1,6 +1,4 @@
-﻿using Azure.Storage.Blobs.Models;
-
-namespace InboxHero.EmailTemplateService.Infrastructure.Storage;
+﻿namespace InboxHero.EmailTemplateService.Infrastructure.Storage;
 
 public sealed class AzureBlobImageStorage(
     BlobServiceClient blobServiceClient,

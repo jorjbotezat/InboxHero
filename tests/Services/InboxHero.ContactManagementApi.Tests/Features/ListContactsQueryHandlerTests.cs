@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Tests.Features;
+﻿namespace InboxHero.ContactManagementApi.Tests.Features;
 
 public sealed class ListContactsQueryHandlerTests : IDisposable
 {
@@ -12,10 +12,7 @@ public sealed class ListContactsQueryHandlerTests : IDisposable
         _dbContext = new ContactManagementDbContext(options);
     }
 
-    public void Dispose()
-    {
-        _dbContext.Dispose();
-    }
+    public void Dispose() => _dbContext.Dispose();
 
     [Fact]
     public void FromSearchDocument_MapsAllFieldsAndCustomTypesCorrectly()

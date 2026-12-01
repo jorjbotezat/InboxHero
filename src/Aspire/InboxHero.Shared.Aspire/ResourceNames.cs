@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Aspire;
+﻿namespace InboxHero.Shared.Aspire;
 
 /// <summary>
 /// Aspire resource / connection string names shared between the AppHost and services.

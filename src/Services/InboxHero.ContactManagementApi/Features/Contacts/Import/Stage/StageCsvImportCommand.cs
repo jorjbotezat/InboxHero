@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
 
 public sealed record StageCsvImportCommand(
     Guid TenantId,
@@ -280,7 +280,7 @@ public sealed class StageCsvImportCommandHandler(
         private string? _phoneNumber;
         private string? _company;
         private string? _jobTitle;
-        private readonly Dictionary<string, string?> _customFields = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string?> _customFields = [with(StringComparer.Ordinal)];
 
         public void Apply(CsvColumnMappingItem mapping, string rawVal)
         {

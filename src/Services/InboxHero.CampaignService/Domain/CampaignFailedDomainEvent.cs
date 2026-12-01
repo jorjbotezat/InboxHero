@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Domain;
+﻿namespace InboxHero.CampaignService.Domain;
 
 public sealed record CampaignFailedDomainEvent(
     Guid Id,

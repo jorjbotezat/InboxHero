@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests.Storage;
+﻿namespace InboxHero.Shared.Tests.Storage;
 
 public sealed class AzureBlobTextStorageHelperTests
 {

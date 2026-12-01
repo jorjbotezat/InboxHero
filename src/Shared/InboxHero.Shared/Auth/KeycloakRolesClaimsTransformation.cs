@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Auth;
+﻿namespace InboxHero.Shared.Auth;
 
 /// <summary>
 /// Maps Keycloak realm roles from the nested <c>realm_access.roles</c> JWT claim

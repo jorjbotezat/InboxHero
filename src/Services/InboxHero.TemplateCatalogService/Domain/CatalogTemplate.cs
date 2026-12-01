@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Domain;
+﻿namespace InboxHero.TemplateCatalogService.Domain;
 
 public sealed partial class CatalogTemplate : AuditableEntity, IAggregateRoot
 {
@@ -44,10 +44,7 @@ public sealed partial class CatalogTemplate : AuditableEntity, IAggregateRoot
         string category,
         string? subject = null,
         string? description = null,
-        Guid? id = null)
-    {
-        return new CatalogTemplate(slug, name, category, subject, description, id);
-    }
+        Guid? id = null) => new CatalogTemplate(slug, name, category, subject, description, id);
 
     public void UpdateMetadata(string name, string category, string? subject, string? description)
     {
@@ -98,10 +95,7 @@ public sealed partial class CatalogTemplate : AuditableEntity, IAggregateRoot
         return normalized;
     }
 
-    private void SetSlug(string slug)
-    {
-        Slug = NormalizeSlug(slug);
-    }
+    private void SetSlug(string slug) => Slug = NormalizeSlug(slug);
 
     private void SetName(string name)
     {

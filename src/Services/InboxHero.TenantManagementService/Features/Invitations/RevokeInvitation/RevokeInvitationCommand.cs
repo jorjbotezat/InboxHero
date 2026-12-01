@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Invitations.RevokeInvitation;
+﻿namespace InboxHero.TenantManagementService.Features.Invitations.RevokeInvitation;
 
 public sealed record RevokeInvitationCommand(Guid InvitationId, Guid TenantId, bool IsPlatformAdmin) : IRequest;
 

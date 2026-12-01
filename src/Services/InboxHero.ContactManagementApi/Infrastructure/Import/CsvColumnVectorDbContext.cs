@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Infrastructure.Import;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public sealed class CsvColumnVectorDbContext(DbContextOptions<CsvColumnVectorDbContext> options) : DbContext(options)
 {

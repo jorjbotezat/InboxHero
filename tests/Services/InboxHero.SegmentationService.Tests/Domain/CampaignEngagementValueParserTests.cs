@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Tests.Domain;
+﻿namespace InboxHero.SegmentationService.Tests.Domain;
 
 public sealed class CampaignEngagementValueParserTests
 {

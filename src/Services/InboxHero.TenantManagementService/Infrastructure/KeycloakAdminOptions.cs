@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Infrastructure;
+﻿namespace InboxHero.TenantManagementService.Infrastructure;
 
 /// <summary>
 /// Configuration options for Keycloak Admin API client credentials.

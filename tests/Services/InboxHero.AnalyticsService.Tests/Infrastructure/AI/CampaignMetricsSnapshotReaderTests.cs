@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Tests.Infrastructure.AI;
+﻿namespace InboxHero.AnalyticsService.Tests.Infrastructure.AI;
 
 public sealed class CampaignMetricsSnapshotReaderTests
 {

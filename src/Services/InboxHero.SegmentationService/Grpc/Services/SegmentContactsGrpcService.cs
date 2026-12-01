@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Grpc.Services;
+﻿namespace InboxHero.SegmentationService.Grpc.Services;
 
 public sealed class SegmentContactsGrpcService(
     SegmentationServiceDbContext dbContext,
@@ -31,7 +31,7 @@ public sealed class SegmentContactsGrpcService(
 
         try
         {
-            contactStream: await foreach (var c in searchService.StreamContactsAsync(segment, batchSize: 1000, context.CancellationToken))
+contactStream: await foreach (var c in searchService.StreamContactsAsync(segment, batchSize: 1000, context.CancellationToken))
             {
                 if (context.CancellationToken.IsCancellationRequested)
                 {

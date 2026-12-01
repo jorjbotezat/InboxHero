@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Tests.Domain;
+﻿namespace InboxHero.CampaignService.Tests.Domain;
 
 public sealed class CampaignTests
 {

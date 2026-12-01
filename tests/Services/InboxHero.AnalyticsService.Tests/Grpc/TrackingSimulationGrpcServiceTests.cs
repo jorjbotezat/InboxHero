@@ -39,8 +39,9 @@ public sealed class TrackingSimulationGrpcServiceTests
         var tenantId = Guid.NewGuid();
         var validSignature = _signer.ComputeOpenSignature(campaignId, contactId);
 
-        _trackingCache.GetCampaignTenantIdAsync(campaignId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Guid>(tenantId));
+        SubstituteExtensions.Returns(
+            _trackingCache.GetCampaignTenantIdAsync(campaignId, Arg.Any<CancellationToken>()),
+            new ValueTask<Guid>(tenantId));
 
         var request = new TrackOpenRequest
         {
@@ -104,8 +105,9 @@ public sealed class TrackingSimulationGrpcServiceTests
         var contactId = Guid.NewGuid();
         var validSignature = _signer.ComputeOpenSignature(campaignId, contactId);
 
-        _trackingCache.GetCampaignTenantIdAsync(campaignId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Guid>(Guid.Empty));
+        SubstituteExtensions.Returns(
+            _trackingCache.GetCampaignTenantIdAsync(campaignId, Arg.Any<CancellationToken>()),
+            new ValueTask<Guid>(Guid.Empty));
 
         var request = new TrackOpenRequest
         {
@@ -137,8 +139,9 @@ public sealed class TrackingSimulationGrpcServiceTests
         var originalUrl = "https://example.com/promo-offer";
         var validSignature = _signer.ComputeClickSignature(linkId, campaignId, contactId);
 
-        _trackingCache.GetLinkInfoAsync(linkId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<CachedLinkInfo?>(new CachedLinkInfo(linkId, campaignId, tenantId, originalUrl)));
+        SubstituteExtensions.Returns(
+            _trackingCache.GetLinkInfoAsync(linkId, Arg.Any<CancellationToken>()),
+            new ValueTask<CachedLinkInfo?>(new CachedLinkInfo(linkId, campaignId, tenantId, originalUrl)));
 
         var request = new TrackClickRequest
         {
@@ -209,8 +212,9 @@ public sealed class TrackingSimulationGrpcServiceTests
         var validSignature = _signer.ComputeClickSignature(linkId, campaignId, contactId);
 
         // Link exists but belongs to a different campaign
-        _trackingCache.GetLinkInfoAsync(linkId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<CachedLinkInfo?>(new CachedLinkInfo(linkId, anotherCampaignId, tenantId, "https://example.com")));
+        SubstituteExtensions.Returns(
+            _trackingCache.GetLinkInfoAsync(linkId, Arg.Any<CancellationToken>()),
+            new ValueTask<CachedLinkInfo?>(new CachedLinkInfo(linkId, anotherCampaignId, tenantId, "https://example.com")));
 
         var request = new TrackClickRequest
         {
@@ -243,7 +247,7 @@ public sealed class TrackingSimulationGrpcServiceTests
         protected override GrpcMetadata ResponseTrailersCore => [];
         protected override GrpcStatus StatusCore { get; set; }
         protected override WriteOptions? WriteOptionsCore { get; set; }
-        protected override AuthContext AuthContextCore => new(null, new Dictionary<string, List<AuthProperty>>());
+        protected override AuthContext AuthContextCore => new(null, []);
         protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) => throw new NotImplementedException();
         protected override Task WriteResponseHeadersAsyncCore(GrpcMetadata responseHeaders) => Task.CompletedTask;
     }

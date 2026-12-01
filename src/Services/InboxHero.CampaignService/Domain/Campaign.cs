@@ -157,7 +157,7 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
 
     public void Cancel()
     {
-        if (Status == CampaignStatus.Completed || Status == CampaignStatus.Cancelled)
+        if (Status is CampaignStatus.Completed or CampaignStatus.Cancelled)
         {
             throw new BadRequestException($"Cannot cancel campaign with status {Status}.");
         }

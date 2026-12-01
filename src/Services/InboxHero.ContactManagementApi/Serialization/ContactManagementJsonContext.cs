@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Serialization;
+﻿namespace InboxHero.ContactManagementApi.Serialization;
 
 /// <summary>
 /// Source-generated JSON context for ContactManagementApi domain events and contracts.

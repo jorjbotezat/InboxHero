@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Grpc.Services;
+﻿namespace InboxHero.SegmentationService.Grpc.Services;
 
 /// <summary>
 /// Development-only gRPC service for seeding demo segments.

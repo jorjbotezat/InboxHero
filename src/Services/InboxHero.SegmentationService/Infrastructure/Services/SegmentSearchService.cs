@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Infrastructure.Services;
+﻿namespace InboxHero.SegmentationService.Infrastructure.Services;
 
 /// <summary>
 /// Domain service that coordinates Elasticsearch contact searches based on segment criteria.
@@ -192,7 +192,8 @@ public sealed class SegmentSearchService(
 
             if (searchAfterValues is { Count: > 0 })
             {
-                s.SearchAfter(searchAfterValues.ToArray());
+                List<FieldValue> searchAfterList = [.. searchAfterValues];
+                s.SearchAfter(searchAfterList);
             }
         }, cancellationToken);
 

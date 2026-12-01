@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.EventHandlers;
+﻿namespace InboxHero.AnalyticsService.EventHandlers;
 
 public sealed class EmailSentEventHandler(
     AnalyticsDbContext dbContext,

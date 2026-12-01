@@ -11,7 +11,7 @@ public sealed class CampaignSnapshotEntityTypeConfiguration
             .HasMaxLength(200)
             .IsRequired();
 
-        builder.Property(t=>t.FromName)
+        builder.Property(t => t.FromName)
             .HasMaxLength(100)
             .IsRequired();
 
@@ -27,7 +27,7 @@ public sealed class CampaignSnapshotEntityTypeConfiguration
             .HasMaxLength(200)
             .IsRequired();
 
-        builder.Property(t=>t.SegmentId)
+        builder.Property(t => t.SegmentId)
             .IsRequired();
 
         builder.Property(t => t.SegmentCriteriaJson)

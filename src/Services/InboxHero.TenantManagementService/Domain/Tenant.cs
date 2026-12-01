@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Domain;
+﻿namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
 /// Represents a tenant (organisation) in InboxHero.
@@ -39,7 +39,7 @@ public sealed class Tenant : AuditableEntity, IAggregateRoot
     public TenantMembership AddMembership(string userId, string email, IReadOnlyList<string> roles)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
-        var membership = TenantMembership.Create(Id, userId, email.Trim().ToLowerInvariant(), [..roles]);
+        var membership = TenantMembership.Create(Id, userId, email.Trim().ToLowerInvariant(), [.. roles]);
         _memberships.Add(membership);
         return membership;
     }
@@ -69,7 +69,7 @@ public sealed class Tenant : AuditableEntity, IAggregateRoot
             }
         }
 
-        membership.UpdateRoles([..roles]);
+        membership.UpdateRoles([.. roles]);
         return membership;
     }
 

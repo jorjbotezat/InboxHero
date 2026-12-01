@@ -281,7 +281,7 @@ public sealed class ContactSeedGrpcServiceTests
         deserializedFields["subscription_tier"].Should().Be("Pro");
     }
 
-    private static ServerCallContext CreateTestCallContext() => new TestServerCallContext();
+    private static TestServerCallContext CreateTestCallContext() => new();
 
     private sealed class TestServerCallContext : ServerCallContext
     {
@@ -294,7 +294,7 @@ public sealed class ContactSeedGrpcServiceTests
         protected override GrpcMetadata ResponseTrailersCore => [];
         protected override GrpcStatus StatusCore { get; set; }
         protected override WriteOptions? WriteOptionsCore { get; set; }
-        protected override AuthContext AuthContextCore => new(null, new Dictionary<string, List<AuthProperty>>());
+        protected override AuthContext AuthContextCore => new(null, []);
         protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) => throw new NotImplementedException();
         protected override Task WriteResponseHeadersAsyncCore(GrpcMetadata responseHeaders) => Task.CompletedTask;
     }

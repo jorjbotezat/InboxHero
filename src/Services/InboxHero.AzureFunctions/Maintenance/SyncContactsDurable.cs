@@ -1,4 +1,4 @@
-namespace InboxHero.AzureFunctions.Maintenance;
+﻿namespace InboxHero.AzureFunctions.Maintenance;
 
 public sealed class SyncContactsDurable(
     ContactExport.ContactExportClient contactClient,
@@ -29,9 +29,9 @@ public sealed class SyncContactsDurable(
 
     [Function(nameof(SyncContactsOrchestrator))]
     public async Task<string> SyncContactsOrchestrator(
-        [OrchestrationTrigger] TaskOrchestrationContext context)
+        [OrchestrationTrigger] TaskOrchestrationContext context,
+        string? requestedTenantId)
     {
-        var requestedTenantId = context.GetInput<string>();
         var logger = context.CreateReplaySafeLogger(nameof(SyncContactsOrchestrator));
 
         var tenantsToSync = new List<string>();
@@ -65,7 +65,7 @@ public sealed class SyncContactsDurable(
         var response = await contactClient.GetTenantsAsync(
             new GetTenantsRequest(),
             cancellationToken: executionContext.CancellationToken);
-        return response.TenantIds.Select(id => new Guid(id.ToByteArray()).ToString()).ToList();
+        return [.. response.TenantIds.Select(id => new Guid(id.ToByteArray()).ToString())];
     }
 
     [Function(nameof(SyncSingleTenantContactsGrpcActivity))]

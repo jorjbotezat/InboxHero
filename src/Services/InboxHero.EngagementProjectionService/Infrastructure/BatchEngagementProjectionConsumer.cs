@@ -1,4 +1,4 @@
-namespace InboxHero.EngagementProjectionService.Infrastructure;
+﻿namespace InboxHero.EngagementProjectionService.Infrastructure;
 
 public sealed class BatchEngagementProjectionConsumer(
     string bootstrapServers,

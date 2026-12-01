@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Models;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.Models;
 
 public sealed record CatalogTemplateResponse(
     Guid Id,

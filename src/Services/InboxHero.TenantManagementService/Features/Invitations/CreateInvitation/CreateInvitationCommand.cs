@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitation;
+﻿namespace InboxHero.TenantManagementService.Features.Invitations.CreateInvitation;
 
 public sealed record CreateInvitationCommand(
     Guid TenantId,
@@ -18,14 +18,15 @@ public sealed class CreateInvitationHandler(
     IOptions<TenantManagementOptions> serviceOptions,
     ILogger<CreateInvitationHandler> logger) : IRequestHandler<CreateInvitationCommand, CreateInvitationResponse>
 {
-    private static readonly HashSet<string> AllowedRoles = new(StringComparer.OrdinalIgnoreCase)
-    {
+    private static readonly HashSet<string> AllowedRoles =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
         InboxHeroRoles.TenantOwner,
         InboxHeroRoles.CampaignManager,
         InboxHeroRoles.TemplateDesigner,
         InboxHeroRoles.ContactManager,
         InboxHeroRoles.Analyst
-    };
+    ];
 
     public async Task<CreateInvitationResponse> Handle(CreateInvitationCommand request, CancellationToken cancellationToken)
     {

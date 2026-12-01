@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Contracts.Serialization;
+﻿namespace InboxHero.Shared.Contracts.Serialization;
 
 /// <summary>
 /// Source-generated JSON context for shared contract types serialized across services.

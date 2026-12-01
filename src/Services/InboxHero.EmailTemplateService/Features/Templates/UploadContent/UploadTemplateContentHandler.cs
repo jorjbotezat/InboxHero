@@ -18,12 +18,7 @@ internal sealed class UploadTemplateContentHandler(
         var template = await dbContext.EmailTemplates
             .FirstOrDefaultAsync(
                 t => t.Id == request.TemplateId && t.TenantId == request.TenantId,
-                cancellationToken);
-
-        if (template is null)
-        {
-            throw new NotFoundException($"Template with ID {request.TemplateId} not found");
-        }
+                cancellationToken) ?? throw new NotFoundException($"Template with ID {request.TemplateId} not found");
 
         // 2. Upload HTML to blob storage
         await storageService.SaveHtmlAsync(

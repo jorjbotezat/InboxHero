@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Import.ResolveConflicts;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Import.ResolveConflicts;
 
 public sealed class ResolveCsvImportConflictsEndpoint : IEndpoint
 {

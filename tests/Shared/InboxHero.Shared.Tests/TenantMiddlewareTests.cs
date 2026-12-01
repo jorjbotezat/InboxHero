@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests;
+﻿namespace InboxHero.Shared.Tests;
 
 public class TenantMiddlewareTests
 {
@@ -424,15 +424,17 @@ public class TenantMiddlewareTests
         problem.Detail.Should().Be($"User does not have access to tenant {UnknownTenant}");
     }
 
+    private static readonly JsonSerializerOptions CaseInsensitiveJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private static async Task<ProblemResponseDto> ReadProblemResponseAsync(HttpContext context)
     {
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         using var reader = new StreamReader(context.Response.Body);
         var json = await reader.ReadToEndAsync(context.RequestAborted);
-        return JsonSerializer.Deserialize<ProblemResponseDto>(json, new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        })!;
+        return JsonSerializer.Deserialize<ProblemResponseDto>(json, CaseInsensitiveJsonOptions)!;
     }
 
     private sealed record ProblemResponseDto(

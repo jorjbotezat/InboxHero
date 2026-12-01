@@ -35,7 +35,7 @@ public sealed class SimulatedEngagementGeneratorTests
             Task.FromResult(response),
             Task.FromResult(new Metadata()),
             () => Grpc.Core.Status.DefaultSuccess,
-            () => new Metadata(),
+            () => [],
             () => { });
     }
 

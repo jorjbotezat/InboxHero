@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Tenants.RemoveMember;
+﻿namespace InboxHero.TenantManagementService.Features.Tenants.RemoveMember;
 
 public sealed class RemoveMemberEndpoint : IEndpoint
 {

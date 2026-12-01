@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.AI;
+﻿namespace InboxHero.Shared.AI;
 
 /// <summary>
 /// Deterministic L2-normalized character n-gram &amp; token feature-hashing vectors

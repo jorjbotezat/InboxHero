@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Infrastructure.DbContexts;
+﻿namespace InboxHero.AnalyticsService.Infrastructure.DbContexts;
 
 public sealed class AnalyticsEventEntityTypeConfiguration : IEntityTypeConfiguration<AnalyticsEvent>
 {

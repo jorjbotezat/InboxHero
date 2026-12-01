@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Seed;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.Seed;
 
 public sealed record SeedCatalogCommand : IRequest<SeedCatalogResponse>;
 

@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Services;
+﻿namespace InboxHero.AppHost.Services;
 
 public static class TenantManagementSeedExtensions
 {
@@ -80,7 +80,7 @@ public static class TenantManagementSeedExtensions
         if (!seedSuccess)
         {
             var errMsg = $"Failed to seed contacts: {seedMessage}";
-            logger.LogError(errMsg);
+            logger.LogError("Failed to seed contacts: {ErrorMessage}", seedMessage);
             return CommandResults.Failure(errMsg);
         }
 
@@ -91,7 +91,7 @@ public static class TenantManagementSeedExtensions
         }
 
         var summaryMessage = $"Successfully seeded tenant {tenantId} with {fieldsCreated} custom fields, {contactsCreated} contacts, and {segmentsCreated} segments!";
-        logger.LogInformation(summaryMessage);
+        logger.LogInformation("Successfully seeded tenant {TenantId} with {FieldsCreated} custom fields, {ContactsCreated} contacts, and {SegmentsCreated} segments!", tenantId, fieldsCreated, contactsCreated, segmentsCreated);
 
         await SeedInteractionHelpers.NotifyCompletionAsync(
             interactionService, "Demo Tenant Seeding Complete", summaryMessage, ct);
@@ -113,7 +113,7 @@ public static class TenantManagementSeedExtensions
         if (!response.Success)
         {
             var errMsg = $"Failed to create demo tenant: {response.Message}";
-            logger.LogError(errMsg);
+            logger.LogError("Failed to create demo tenant: {ErrorMessage}", response.Message);
             return (false, null, errMsg);
         }
 
@@ -135,7 +135,7 @@ public static class TenantManagementSeedExtensions
         if (!response.Success)
         {
             var errMsg = $"Failed to seed segments: {response.Message}";
-            logger.LogError(errMsg);
+            logger.LogError("Failed to seed segments: {ErrorMessage}", response.Message);
             return (false, 0, errMsg);
         }
 

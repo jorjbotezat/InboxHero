@@ -4,21 +4,21 @@ public sealed class CampaignStartedDomainEventHandler(IRequiredActor<TenantCoord
     : IRequestHandler<CampaignStartedDomainEvent>
 {
     // Prefixes as defined by CampaignService.CampaignStartingDomainEventHandler
-    private const string ContactsPrefix     = "campaign:contacts";
-    private const string PendingPrefix      = "campaign:contacts:pending";
+    private const string ContactsPrefix = "campaign:contacts";
+    private const string PendingPrefix = "campaign:contacts:pending";
     private const string HtmlTemplatePrefix = "campaign:htmltemplate";
-    private const string MetadataPrefix     = "campaign:metadata";
-    private const string LinksPrefix        = "campaign:links";
+    private const string MetadataPrefix = "campaign:metadata";
+    private const string LinksPrefix = "campaign:links";
 
     public Task Handle(CampaignStartedDomainEvent notification, CancellationToken cancellationToken)
     {
         // Defence-in-depth: verify every cache key embeds the declared tenant and campaign.
         // A crafted event with a mismatched key would otherwise read another tenant's data.
-        ValidateCacheKey(notification.CacheContactsKey,     ContactsPrefix,     notification.TenantId, notification.Id);
-        ValidateCacheKey(notification.CacheContactsPendingKey, PendingPrefix,   notification.TenantId, notification.Id);
+        ValidateCacheKey(notification.CacheContactsKey, ContactsPrefix, notification.TenantId, notification.Id);
+        ValidateCacheKey(notification.CacheContactsPendingKey, PendingPrefix, notification.TenantId, notification.Id);
         ValidateCacheKey(notification.CacheHtmlTemplateKey, HtmlTemplatePrefix, notification.TenantId, notification.Id);
-        ValidateCacheKey(notification.CacheMetadataKey,     MetadataPrefix,     notification.TenantId, notification.Id);
-        ValidateCacheKey(notification.CacheLinksKey,        LinksPrefix,        notification.TenantId, notification.Id);
+        ValidateCacheKey(notification.CacheMetadataKey, MetadataPrefix, notification.TenantId, notification.Id);
+        ValidateCacheKey(notification.CacheLinksKey, LinksPrefix, notification.TenantId, notification.Id);
 
         actor.ActorRef.Tell(new StartCampaignProcessing(
             notification.Id,

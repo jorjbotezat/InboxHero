@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.Elasticsearch;
 
 public sealed class ContactEventIndex : IEventIndexTemplate
 {

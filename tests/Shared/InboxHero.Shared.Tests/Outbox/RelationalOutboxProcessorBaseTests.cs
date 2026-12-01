@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests.Outbox;
+﻿namespace InboxHero.Shared.Tests.Outbox;
 
 public sealed class RelationalOutboxProcessorBaseTests
 {

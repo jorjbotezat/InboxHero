@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Tests.Features;
+﻿namespace InboxHero.TenantManagementService.Tests.Features;
 
 public sealed class StartHostedPasswordSetupHandlerTests
 {

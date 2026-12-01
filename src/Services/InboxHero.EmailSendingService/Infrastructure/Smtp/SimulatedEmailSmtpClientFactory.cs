@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Infrastructure.Smtp;
+﻿namespace InboxHero.EmailSendingService.Infrastructure.Smtp;
 
 public sealed class SimulatedEmailSmtpClientFactory(EmailSimulationSettings settings) : IEmailSmtpClientFactory
 {

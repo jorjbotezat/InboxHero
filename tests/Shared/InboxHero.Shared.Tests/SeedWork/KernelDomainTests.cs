@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests.SeedWork;
+﻿namespace InboxHero.Shared.Tests.SeedWork;
 
 public sealed class KernelDomainTests
 {

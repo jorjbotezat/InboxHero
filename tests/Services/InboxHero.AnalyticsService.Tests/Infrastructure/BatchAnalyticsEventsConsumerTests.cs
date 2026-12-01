@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Tests.Infrastructure;
+﻿namespace InboxHero.AnalyticsService.Tests.Infrastructure;
 
 public sealed class BatchAnalyticsEventsConsumerTests
 {

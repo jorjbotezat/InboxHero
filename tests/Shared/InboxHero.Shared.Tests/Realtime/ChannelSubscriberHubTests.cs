@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests.Realtime;
+﻿namespace InboxHero.Shared.Tests.Realtime;
 
 public sealed class ChannelSubscriberHubTests
 {

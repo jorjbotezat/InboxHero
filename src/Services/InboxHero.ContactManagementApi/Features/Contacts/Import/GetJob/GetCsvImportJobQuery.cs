@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Import.GetJob;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Import.GetJob;
 
 public sealed record GetCsvImportJobQuery(Guid TenantId, Guid JobId) : IRequest<CsvImportJobResponse>;
 

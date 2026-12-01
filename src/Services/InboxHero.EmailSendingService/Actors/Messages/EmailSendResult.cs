@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Actors.Messages;
+﻿namespace InboxHero.EmailSendingService.Actors.Messages;
 
 public sealed record EmailSendResult(
     Guid CampaignId,

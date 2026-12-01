@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Tests.Features;
+﻿namespace InboxHero.AnalyticsService.Tests.Features;
 
 public sealed class TrackEndpointsTests
 {
@@ -32,8 +32,9 @@ public sealed class TrackEndpointsTests
         var tenantId = Guid.NewGuid();
         var sig = _signer.ComputeOpenSignature(campaignId, contactId);
 
-        _trackingCache.GetCampaignTenantIdAsync(campaignId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Guid>(tenantId));
+        SubstituteExtensions.Returns(
+            _trackingCache.GetCampaignTenantIdAsync(campaignId, Arg.Any<CancellationToken>()),
+            new ValueTask<Guid>(tenantId));
 
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Headers.UserAgent = "Mozilla/5.0";
@@ -101,8 +102,9 @@ public sealed class TrackEndpointsTests
         var originalUrl = "https://myshop.example.com/item/123";
         var sig = _signer.ComputeClickSignature(linkId, campaignId, contactId);
 
-        _trackingCache.GetLinkInfoAsync(linkId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<CachedLinkInfo?>(new CachedLinkInfo(linkId, campaignId, tenantId, originalUrl)));
+        SubstituteExtensions.Returns(
+            _trackingCache.GetLinkInfoAsync(linkId, Arg.Any<CancellationToken>()),
+            new ValueTask<CachedLinkInfo?>(new CachedLinkInfo(linkId, campaignId, tenantId, originalUrl)));
 
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Headers.UserAgent = "Safari/605";

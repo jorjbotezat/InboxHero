@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.List;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.List;
 
 public sealed class ListTemplatesEndpoint : IEndpoint
 {

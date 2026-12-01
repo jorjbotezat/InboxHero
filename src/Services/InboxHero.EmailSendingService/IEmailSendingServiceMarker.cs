@@ -1,3 +1,3 @@
-namespace InboxHero.EmailSendingService;
+﻿namespace InboxHero.EmailSendingService;
 
 public interface IEmailSendingServiceMarker;

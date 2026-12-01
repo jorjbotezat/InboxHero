@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Tests.Domain;
+﻿namespace InboxHero.EmailTemplateService.Tests.Domain;
 
 public sealed class EmailTemplateTests
 {

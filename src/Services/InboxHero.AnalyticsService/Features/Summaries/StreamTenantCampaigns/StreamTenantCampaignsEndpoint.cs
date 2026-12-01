@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Summaries.StreamTenantCampaigns;
+﻿namespace InboxHero.AnalyticsService.Features.Summaries.StreamTenantCampaigns;
 
 public sealed class StreamTenantCampaignsEndpoint : IEndpoint
 {
@@ -17,7 +17,7 @@ public sealed class StreamTenantCampaignsEndpoint : IEndpoint
             .WithDescription("Server-Sent Events endpoint streaming real-time status and sending progress for any active campaign in the tenant.");
     }
 
-    private static IResult Handle(
+    private static Microsoft.AspNetCore.Http.HttpResults.ServerSentEventsResult<CampaignLiveMetricsResponse> Handle(
         ICampaignMetricsBroadcaster broadcaster,
         ITenantContext tenantContext,
         CancellationToken cancellationToken)

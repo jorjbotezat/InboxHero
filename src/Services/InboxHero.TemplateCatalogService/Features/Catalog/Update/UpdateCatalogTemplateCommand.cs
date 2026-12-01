@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Update;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.Update;
 
 public sealed record UpdateCatalogTemplateCommand(
     Guid TemplateId,
@@ -13,13 +13,7 @@ internal sealed class UpdateCatalogTemplateCommandHandler(TemplateCatalogDbConte
     public async Task<CatalogTemplateResponse> Handle(UpdateCatalogTemplateCommand request, CancellationToken cancellationToken)
     {
         var template = await dbContext.CatalogTemplates
-            .FirstOrDefaultAsync(t => t.Id == request.TemplateId, cancellationToken);
-
-        if (template is null)
-        {
-            throw new NotFoundException($"Catalog template with ID {request.TemplateId} was not found.");
-        }
-
+            .FirstOrDefaultAsync(t => t.Id == request.TemplateId, cancellationToken) ?? throw new NotFoundException($"Catalog template with ID {request.TemplateId} was not found.");
         template.UpdateMetadata(request.Name, request.Category, request.Subject, request.Description);
         await dbContext.SaveChangesAsync(cancellationToken);
 

@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
+﻿namespace InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
 
 public sealed class GetCampaignSnapshotEndpoint : IEndpoint
 {

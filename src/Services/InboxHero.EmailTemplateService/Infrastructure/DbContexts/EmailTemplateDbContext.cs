@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Infrastructure.DbContexts;
+﻿namespace InboxHero.EmailTemplateService.Infrastructure.DbContexts;
 
 public sealed class EmailTemplateDbContext(DbContextOptions<EmailTemplateDbContext> options) : DbContext(options), IOutboxDbContext
 {

@@ -12,13 +12,7 @@ internal sealed class GetTemplateContentQueryHandler(
             .AsNoTracking()
             .FirstOrDefaultAsync(
                 t => t.Id == request.TemplateId && t.TenantId == request.TenantId,
-                cancellationToken);
-
-        if (template is null)
-        {
-            throw new NotFoundException($"Template with ID {request.TemplateId} not found");
-        }
-
+                cancellationToken) ?? throw new NotFoundException($"Template with ID {request.TemplateId} not found");
         var html = await storageService.GetHtmlAsync(
             template.TenantId,
             template.Id,

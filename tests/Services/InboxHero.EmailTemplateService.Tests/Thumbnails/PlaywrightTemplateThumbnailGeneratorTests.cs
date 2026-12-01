@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Tests.Thumbnails;
+﻿namespace InboxHero.EmailTemplateService.Tests.Thumbnails;
 
 public sealed class PlaywrightTemplateThumbnailGeneratorTests
 {

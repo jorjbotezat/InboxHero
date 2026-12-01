@@ -16,8 +16,8 @@ public sealed class AzureBlobImageStorage(
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["image/jpeg"] = ".jpg",
-            ["image/png"]  = ".png",
-            ["image/gif"]  = ".gif",
+            ["image/png"] = ".png",
+            ["image/gif"] = ".gif",
             ["image/webp"] = ".webp"
         };
 
@@ -63,7 +63,7 @@ public sealed class AzureBlobImageStorage(
                 break;
             }
 
-            var relativeName = blobItem.Name.Substring(prefix.Length);
+            var relativeName = blobItem.Name[prefix.Length..];
             var blobName = Path.GetFileNameWithoutExtension(relativeName);
             var fileName = Path.GetFileName(relativeName);
 

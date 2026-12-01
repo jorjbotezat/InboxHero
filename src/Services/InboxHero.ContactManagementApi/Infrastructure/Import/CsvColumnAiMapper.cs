@@ -14,10 +14,10 @@ public sealed class CsvColumnAiMapper(
         Converters = { new JsonStringEnumConverter() }
     };
 
-    private static readonly HashSet<string> StandardFieldNames = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "email", "firstName", "lastName", "phoneNumber", "company", "jobTitle"
-    };
+    private static readonly HashSet<string> StandardFieldNames =
+    [
+with(StringComparer.OrdinalIgnoreCase),         "email", "firstName", "lastName", "phoneNumber", "company", "jobTitle"
+    ];
 
     public async Task<IReadOnlyList<CsvColumnMappingItem>> ProposeMappingsAsync(
         Guid tenantId,

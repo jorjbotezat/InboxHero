@@ -1,4 +1,4 @@
-namespace InboxHero.EngagementProjectionService.Tests;
+﻿namespace InboxHero.EngagementProjectionService.Tests;
 
 public class AnalyticsEventIngestedHandlerTests
 {

@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Outbox;
+﻿namespace InboxHero.Shared.Outbox;
 
 /// <summary>
 /// Base background service that polls unprocessed <see cref="OutboxMessage"/> rows from a

@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Features.Segments.Create;
+﻿namespace InboxHero.SegmentationService.Features.Segments.Create;
 
 public class CreateSegmentEndpoint : IEndpoint
 {

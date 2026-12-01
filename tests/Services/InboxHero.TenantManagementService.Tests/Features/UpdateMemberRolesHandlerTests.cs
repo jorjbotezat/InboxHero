@@ -1,7 +1,9 @@
-namespace InboxHero.TenantManagementService.Tests.Features;
+﻿namespace InboxHero.TenantManagementService.Tests.Features;
 
 public sealed class UpdateMemberRolesHandlerTests
 {
+    private static readonly string[] ExpectedUpdatedRoles = ["TenantOwner", "CampaignManager"];
+
     private static TenantManagementDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<TenantManagementDbContext>()
@@ -38,7 +40,7 @@ public sealed class UpdateMemberRolesHandlerTests
         await keycloakService.Received(1).SetUserTenantRolesAsync(
             "u-1",
             tenantId,
-            Arg.Is<IEnumerable<string>>(roles => roles != null && roles.SequenceEqual(new[] { "TenantOwner", "CampaignManager" })),
+            Arg.Is<IEnumerable<string>>(roles => roles != null && roles.SequenceEqual(ExpectedUpdatedRoles)),
             Arg.Any<CancellationToken>());
     }
 

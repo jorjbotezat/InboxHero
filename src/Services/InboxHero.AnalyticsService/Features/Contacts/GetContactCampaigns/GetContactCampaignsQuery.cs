@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
+﻿namespace InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
 
 public sealed record GetContactCampaignsQuery(
     Guid ContactId,
@@ -100,7 +100,7 @@ public sealed class GetContactCampaignsQueryHandler(
             group.Add(click);
         }
 
-        return byUrl
+        return [.. byUrl
             .Select(kvp => new ContactCampaignLinkClickResponse(
                 LinkId: kvp.Value[0].LinkId,
                 Url: kvp.Key,
@@ -108,7 +108,6 @@ public sealed class GetContactCampaignsQueryHandler(
                 FirstClickedAt: kvp.Value[0].Timestamp,
                 LastClickedAt: kvp.Value[^1].Timestamp,
                 ClickTimestamps: kvp.Value.Select(x => x.Timestamp).ToList()))
-            .OrderByDescending(l => l.LastClickedAt)
-            .ToList();
+            .OrderByDescending(l => l.LastClickedAt)];
     }
 }

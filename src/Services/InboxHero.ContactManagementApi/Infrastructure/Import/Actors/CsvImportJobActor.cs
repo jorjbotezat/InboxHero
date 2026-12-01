@@ -26,8 +26,8 @@ public sealed class CsvImportJobActor : ReceiveActor, IWithTimers
     private int _conflictCount;
     private int _failedCount;
 
-    private readonly HashSet<string> _inFlightEmails = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, Queue<CsvImportStagingEntity>> _deferredByEmail = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _inFlightEmails = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly Dictionary<string, Queue<CsvImportStagingEntity>> _deferredByEmail = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly List<(string PartitionKey, string RowKey, ETag ETag)> _pendingDeletes = [];
     private Task _flushTask = Task.CompletedTask;
 

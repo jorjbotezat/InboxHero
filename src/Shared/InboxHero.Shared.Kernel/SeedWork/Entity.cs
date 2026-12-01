@@ -1,4 +1,5 @@
 ﻿namespace InboxHero.Shared.Kernel.SeedWork;
+
 public abstract class Entity : HasDomainEventsBase
 {
     public Guid TenantId { get; init; }

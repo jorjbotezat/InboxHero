@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
 
 public sealed class ImportCoordinatorActor : ReceiveActor
 {

@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Tests.EventHandlers;
+﻿namespace InboxHero.EmailTemplateService.Tests.EventHandlers;
 
 public sealed class EmailTemplateContentUpdatedDomainEventHandlerTests
 {

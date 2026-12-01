@@ -119,7 +119,7 @@ public sealed class CsvContactImportTests
                     }
                 }
 
-                IReadOnlyList<Response> emptyResponses = Array.Empty<Response>();
+                IReadOnlyList<Response> emptyResponses = [];
                 return Task.FromResult(Response.FromValue(emptyResponses, Substitute.For<Response>()));
             });
 

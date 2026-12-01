@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Contracts.Analytics;
+﻿namespace InboxHero.Shared.Contracts.Analytics;
 
 public enum AnalyticsEventType
 {

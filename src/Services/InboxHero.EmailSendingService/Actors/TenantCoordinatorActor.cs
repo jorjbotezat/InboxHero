@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Actors;
+﻿namespace InboxHero.EmailSendingService.Actors;
 
 public sealed class TenantCoordinatorActor : ReceiveActor
 {

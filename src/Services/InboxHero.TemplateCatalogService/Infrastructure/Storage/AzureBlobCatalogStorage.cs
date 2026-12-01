@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Infrastructure.Storage;
+﻿namespace InboxHero.TemplateCatalogService.Infrastructure.Storage;
 
 public sealed class AzureBlobCatalogStorage(
     BlobServiceClient blobServiceClient,

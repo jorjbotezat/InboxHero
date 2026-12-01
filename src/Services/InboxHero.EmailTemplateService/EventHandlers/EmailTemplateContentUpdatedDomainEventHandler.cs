@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.EventHandlers;
+﻿namespace InboxHero.EmailTemplateService.EventHandlers;
 
 public sealed class EmailTemplateContentUpdatedDomainEventHandler(
     EmailTemplateDbContext dbContext,

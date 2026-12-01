@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Analyze;
 
 public sealed record AnalyzeCsvImportCommand(
     Guid TenantId,

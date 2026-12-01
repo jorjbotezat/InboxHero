@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.AI;
+﻿namespace InboxHero.Shared.AI;
 
 public sealed class GeminiChatClient(
     HttpClient httpClient,
@@ -80,7 +80,7 @@ public sealed class GeminiChatClient(
         try
         {
             var (statusCode, responseJson) = await SendGenerateContentAsync(model, messages, chatOptions, cancellationToken);
-            if ((int)statusCode >= 200 && (int)statusCode < 300)
+            if ((int)statusCode is >= 200 and < 300)
             {
                 return new ChatResponse(new ChatMessage(ChatRole.Assistant, ExtractCandidateText(responseJson)))
                 {

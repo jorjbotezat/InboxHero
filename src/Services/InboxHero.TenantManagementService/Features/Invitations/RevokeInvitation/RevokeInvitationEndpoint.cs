@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Invitations.RevokeInvitation;
+﻿namespace InboxHero.TenantManagementService.Features.Invitations.RevokeInvitation;
 
 public sealed class RevokeInvitationEndpoint : IEndpoint
 {

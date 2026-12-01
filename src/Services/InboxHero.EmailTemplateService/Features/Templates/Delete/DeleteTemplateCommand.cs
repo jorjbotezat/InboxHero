@@ -11,13 +11,7 @@ internal sealed class DeleteTemplateCommandHandler(
         var template = await dbContext.EmailTemplates
             .FirstOrDefaultAsync(
                 t => t.Id == request.TemplateId && t.TenantId == request.TenantId,
-                cancellationToken);
-
-        if (template is null)
-        {
-            throw new NotFoundException($"Template with ID {request.TemplateId} not found");
-        }
-
+                cancellationToken) ?? throw new NotFoundException($"Template with ID {request.TemplateId} not found");
         template.Delete();
         await dbContext.SaveChangesAsync(cancellationToken);
 

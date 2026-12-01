@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Tests;
+﻿namespace InboxHero.TemplateCatalogService.Tests;
 
 public class SeedAssetsIntegrityTests
 {
@@ -29,20 +29,22 @@ public class SeedAssetsIntegrityTests
         throw new DirectoryNotFoundException($"Could not locate SeedData/Templates directory from {AppContext.BaseDirectory}");
     }
 
+    private static readonly string[] ExpectedTemplateSlugs =
+    [
+        "welcome-onboarding",
+        "product-launch",
+        "monthly-newsletter",
+        "seasonal-promotion",
+        "webinar-invitation"
+    ];
+
     [Fact]
     public void SeedDirectory_ContainsAllFiveExpectedTemplateFolders()
     {
         var seedDir = GetSeedTemplatesDirectory();
         var folders = Directory.GetDirectories(seedDir).Select(Path.GetFileName).ToList();
 
-        folders.Should().Contain(new[]
-        {
-            "welcome-onboarding",
-            "product-launch",
-            "monthly-newsletter",
-            "seasonal-promotion",
-            "webinar-invitation"
-        });
+        folders.Should().Contain(ExpectedTemplateSlugs);
     }
 
     [Theory]

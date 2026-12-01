@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService;
+﻿namespace InboxHero.TemplateCatalogService;
 
 public interface ITemplateCatalogServiceApiMarker
 {

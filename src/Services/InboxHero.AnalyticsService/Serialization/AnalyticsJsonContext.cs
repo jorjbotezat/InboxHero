@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Serialization;
+﻿namespace InboxHero.AnalyticsService.Serialization;
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

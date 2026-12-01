@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.List;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.List;
 
 public sealed record ListCatalogTemplatesQuery(
     int Page,

@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Domain;
+﻿namespace InboxHero.EmailTemplateService.Domain;
 
 public sealed class EmailTemplate : AuditableEntity, IAggregateRoot
 {

@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Services;
+﻿namespace InboxHero.AppHost.Services;
 
 public static class SeedInteractionHelpers
 {
@@ -199,9 +199,7 @@ public static class SeedInteractionHelpers
     {
         var response = await client.GetTenantsAsync(new GetTenantsRequest(), cancellationToken: ct);
 
-        return response.Tenants
-            .Select(t => new KeyValuePair<string, string>(t.TenantId, $"{t.Name} ({t.TenantId})"))
-            .ToList();
+        return [.. response.Tenants.Select(t => new KeyValuePair<string, string>(t.TenantId, $"{t.Name} ({t.TenantId})"))];
     }
 
     public static async Task<(bool Success, int FieldsCreated, string? ErrorMessage)> SeedCustomFieldsAsync(
@@ -218,7 +216,7 @@ public static class SeedInteractionHelpers
         if (!fieldsResponse.Success)
         {
             var errMsg = $"Failed to seed custom fields: {fieldsResponse.Message}";
-            logger.LogError(errMsg);
+            logger.LogError("Failed to seed custom fields: {ErrorMessage}", fieldsResponse.Message);
             return (false, 0, errMsg);
         }
 

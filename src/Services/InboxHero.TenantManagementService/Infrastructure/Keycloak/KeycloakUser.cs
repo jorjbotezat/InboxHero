@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Infrastructure.Keycloak;
+﻿namespace InboxHero.TenantManagementService.Infrastructure.Keycloak;
 
 public sealed record KeycloakUser(
     string Id,

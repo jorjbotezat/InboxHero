@@ -180,7 +180,7 @@ public sealed class CampaignExcelWorkbookBuilderTests
             CreatedAt = DateTimeOffset.UtcNow
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         byte[]? uploadedBytes = null;
         var blobStorage = Substitute.For<IExportBlobStorage>();
@@ -203,7 +203,7 @@ public sealed class CampaignExcelWorkbookBuilderTests
         var builder = new CampaignExcelWorkbookBuilder(db, new CampaignMetricsSnapshotReader(db), blobStorage);
 
         // Act
-        await builder.BuildAndUploadAsync(tenantId, campaignId, jobId);
+        await builder.BuildAndUploadAsync(tenantId, campaignId, jobId, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         uploadedBytes.Should().NotBeNull();
@@ -250,7 +250,7 @@ public sealed class CampaignExcelWorkbookBuilderTests
         var builder = new CampaignExcelWorkbookBuilder(db, new CampaignMetricsSnapshotReader(db), blobStorage);
 
         // Act
-        var result = await builder.BuildAndUploadAsync(tenantId, campaignId, jobId);
+        var result = await builder.BuildAndUploadAsync(tenantId, campaignId, jobId, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.FileSizeBytes.Should().BeGreaterThan(0);

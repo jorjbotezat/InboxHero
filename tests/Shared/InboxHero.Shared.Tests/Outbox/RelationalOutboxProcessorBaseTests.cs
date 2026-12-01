@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests.Outbox;
+﻿namespace InboxHero.Shared.Tests.Outbox;
 
 public sealed class RelationalOutboxProcessorBaseTests
 {
@@ -24,7 +24,7 @@ public sealed class RelationalOutboxProcessorBaseTests
 
         using var cts = new CancellationTokenSource();
         await processor.StartAsync(cts.Token);
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         await cts.CancelAsync();
         await processor.StopAsync(CancellationToken.None);
 

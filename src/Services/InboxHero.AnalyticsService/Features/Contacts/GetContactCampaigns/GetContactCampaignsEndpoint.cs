@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
+﻿namespace InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
 
 public sealed class GetContactCampaignsEndpoint : IEndpoint
 {

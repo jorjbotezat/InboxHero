@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Infrastructure;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure;
 
 public sealed class ContactSeedMetrics : IDisposable
 {

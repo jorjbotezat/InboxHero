@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Tests.Features;
+﻿namespace InboxHero.TenantManagementService.Tests.Features;
 
 public sealed class RevokeInvitationHandlerTests
 {
@@ -24,7 +24,7 @@ public sealed class RevokeInvitationHandlerTests
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var logger = Substitute.For<ILogger<RevokeInvitationHandler>>();
         var handler = new RevokeInvitationHandler(db, logger);
@@ -32,7 +32,7 @@ public sealed class RevokeInvitationHandlerTests
         var command = new RevokeInvitationCommand(invite.Id, tenantId, IsPlatformAdmin: false);
         await handler.Handle(command, CancellationToken.None);
 
-        var updated = await db.Invitations.FindAsync(invite.Id);
+        var updated = await db.Invitations.FindAsync([invite.Id], TestContext.Current.CancellationToken);
         updated!.IsRevoked.Should().BeTrue();
     }
 
@@ -50,7 +50,7 @@ public sealed class RevokeInvitationHandlerTests
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var logger = Substitute.For<ILogger<RevokeInvitationHandler>>();
         var handler = new RevokeInvitationHandler(db, logger);
@@ -75,7 +75,7 @@ public sealed class RevokeInvitationHandlerTests
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         };
         db.Invitations.Add(invite);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var logger = Substitute.For<ILogger<RevokeInvitationHandler>>();
         var handler = new RevokeInvitationHandler(db, logger);
@@ -83,7 +83,7 @@ public sealed class RevokeInvitationHandlerTests
         var command = new RevokeInvitationCommand(invite.Id, Guid.NewGuid(), IsPlatformAdmin: true);
         await handler.Handle(command, CancellationToken.None);
 
-        var updated = await db.Invitations.FindAsync(invite.Id);
+        var updated = await db.Invitations.FindAsync([invite.Id], TestContext.Current.CancellationToken);
         updated!.IsRevoked.Should().BeTrue();
     }
 }

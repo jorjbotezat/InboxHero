@@ -274,7 +274,7 @@ public sealed class SegmentCsvExportWorkerTests
 
         // Act
         await worker.StartAsync(CancellationToken.None);
-        await channel.Writer.WriteAsync(new SegmentExportWorkItem(job.JobId, tenantId, segment.Id));
+        await channel.Writer.WriteAsync(new SegmentExportWorkItem(job.JobId, tenantId, segment.Id), TestContext.Current.CancellationToken);
         channel.Writer.Complete();
 
         var completed = await WaitForTerminalAsync(coordinator, tenantId, job.JobId);

@@ -1,4 +1,4 @@
-namespace InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
+﻿namespace InboxHero.EngagementProjectionService.Infrastructure.Elasticsearch;
 
 /// <summary>
 /// Thin abstraction over ElasticsearchClient scoped to engagement projection writes.

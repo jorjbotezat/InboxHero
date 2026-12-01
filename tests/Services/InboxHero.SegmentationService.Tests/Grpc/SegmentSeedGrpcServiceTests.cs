@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Tests.Grpc;
+﻿namespace InboxHero.SegmentationService.Tests.Grpc;
 
 public sealed class SegmentSeedGrpcServiceTests
 {
@@ -34,7 +34,7 @@ public sealed class SegmentSeedGrpcServiceTests
         response.Success.Should().BeTrue();
         response.SegmentsCreated.Should().Be(3);
 
-        var savedSegments = await dbContext.Segments.Where(s => s.TenantId == tenantId).ToListAsync();
+        var savedSegments = await dbContext.Segments.Where(s => s.TenantId == tenantId).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         savedSegments.Should().HaveCount(3);
         savedSegments.Select(s => s.Name).Should().Contain([
             "Enterprise VIP Customers",
@@ -84,7 +84,7 @@ public sealed class SegmentSeedGrpcServiceTests
         protected override Metadata ResponseTrailersCore => [];
         protected override Status StatusCore { get; set; }
         protected override WriteOptions? WriteOptionsCore { get; set; }
-        protected override AuthContext AuthContextCore => new(null, new Dictionary<string, List<AuthProperty>>());
+        protected override AuthContext AuthContextCore => new(null, []);
         protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) => throw new NotImplementedException();
         protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) => Task.CompletedTask;
     }

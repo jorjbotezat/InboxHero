@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Infrastructure;
+﻿namespace InboxHero.EmailSendingService.Infrastructure;
 
 public sealed class SimulatedEngagementGenerator(
     TrackingSimulation.TrackingSimulationClient trackingClient,

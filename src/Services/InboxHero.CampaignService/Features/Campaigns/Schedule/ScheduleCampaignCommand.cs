@@ -22,7 +22,7 @@ public sealed class ScheduleCampaignCommandHandler(
         dbContext.Campaigns.Update(campaign);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation("Campaign scheduled. CampaignId={CampaignId}, ScheduledAt={ScheduledAt}", 
+        logger.LogInformation("Campaign scheduled. CampaignId={CampaignId}, ScheduledAt={ScheduledAt}",
             campaign.Id, request.ScheduledAt);
 
         return campaign;

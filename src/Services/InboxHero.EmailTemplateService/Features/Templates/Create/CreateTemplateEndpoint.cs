@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Templates.Create;
+﻿namespace InboxHero.EmailTemplateService.Features.Templates.Create;
 
 public sealed class CreateTemplateEndpoint : IEndpoint
 {

@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Update;
 
 public class UpdateContactEndpoint : IEndpoint
 {

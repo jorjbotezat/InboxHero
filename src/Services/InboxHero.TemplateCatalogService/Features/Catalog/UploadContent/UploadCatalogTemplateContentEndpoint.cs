@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.UploadContent;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.UploadContent;
 
 public sealed class UploadCatalogTemplateContentEndpoint : IEndpoint
 {

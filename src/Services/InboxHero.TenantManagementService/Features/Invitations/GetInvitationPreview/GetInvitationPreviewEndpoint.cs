@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Invitations.GetInvitationPreview;
+﻿namespace InboxHero.TenantManagementService.Features.Invitations.GetInvitationPreview;
 
 public sealed class GetInvitationPreviewEndpoint : IEndpoint
 {

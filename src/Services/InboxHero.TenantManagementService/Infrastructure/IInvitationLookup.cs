@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Infrastructure;
+﻿namespace InboxHero.TenantManagementService.Infrastructure;
 
 public interface IInvitationLookup
 {

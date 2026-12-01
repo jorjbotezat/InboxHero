@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.Get;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.Get;
 
 public sealed class GetCatalogTemplateEndpoint : IEndpoint
 {

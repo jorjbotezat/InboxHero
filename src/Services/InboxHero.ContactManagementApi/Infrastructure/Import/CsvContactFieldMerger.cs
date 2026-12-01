@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Infrastructure.Import;
+﻿namespace InboxHero.ContactManagementApi.Infrastructure.Import;
 
 public static class CsvContactFieldMerger
 {
@@ -8,12 +8,12 @@ public static class CsvContactFieldMerger
     {
         if (string.IsNullOrWhiteSpace(json))
         {
-            return new Dictionary<string, string?>(StringComparer.Ordinal);
+            return [with(StringComparer.Ordinal)];
         }
 
         var parsed = JsonSerializer.Deserialize<Dictionary<string, string?>>(json, JsonOptions);
         return parsed is null
-            ? new Dictionary<string, string?>(StringComparer.Ordinal)
+            ? [with(StringComparer.Ordinal)]
             : new Dictionary<string, string?>(parsed, StringComparer.Ordinal);
     }
 

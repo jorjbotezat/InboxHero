@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Schema.Get;
+﻿namespace InboxHero.ContactManagementApi.Features.Schema.Get;
 
 public sealed record GetContactSchemaQuery(Guid TenantId) : IRequest<ContactSchema>;
 

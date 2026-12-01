@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Tests.Infrastructure;
+﻿namespace InboxHero.SegmentationService.Tests.Infrastructure;
 
 public sealed class ElasticQueryFactoryTests
 {

@@ -72,10 +72,10 @@ public sealed class StreamSegmentExportEndpointTests
             {
                 snapshots.Add(item);
             }
-        });
+        }, TestContext.Current.CancellationToken);
 
         // Give subscriber a brief moment to attach, then publish updates
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         coordinator.UpdateProgress(tenantId, job.JobId, 5, 10);
         coordinator.MarkCompleted(
             tenantId,
@@ -87,7 +87,7 @@ public sealed class StreamSegmentExportEndpointTests
             DateTimeOffset.UtcNow.AddHours(24),
             10);
 
-        await streamTask.WaitAsync(TimeSpan.FromSeconds(5));
+        await streamTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         snapshots.Should().Contain(s => s.Status == ExportJobStatus.Queued);
         snapshots.Should().Contain(s => s.Status == ExportJobStatus.Completed && s.ProcessedRows == 10);

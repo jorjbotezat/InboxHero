@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Domain;
+﻿namespace InboxHero.CampaignService.Domain;
 
 // Events consumed only within CampaignService — not shared across services.
 // Cross-service events (CampaignStartedDomainEvent, CampaignPausedDomainEvent,

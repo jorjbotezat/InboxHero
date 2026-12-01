@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Tests.Infrastructure;
+﻿namespace InboxHero.ContactManagementApi.Tests.Infrastructure;
 
 public sealed class ContactEventIndexTests
 {

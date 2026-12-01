@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Auth;
+﻿namespace InboxHero.Shared.Auth;
 
 /// <summary>
 /// Validates that the current user has at least one of the required tenant-level roles.
@@ -19,7 +19,7 @@ public sealed class TenantRoleHandler(ITenantContext tenantContext)
         }
 
         // Succeed if the user has ANY of the required roles for the current tenant
-        if (requirement.Roles.Any(role => 
+        if (requirement.Roles.Any(role =>
             tenantContext.Roles.Contains(role, StringComparer.OrdinalIgnoreCase)))
         {
             context.Succeed(requirement);

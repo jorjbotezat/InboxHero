@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Features.Images.Serve;
+﻿namespace InboxHero.EmailTemplateService.Features.Images.Serve;
 
 public sealed class ServeTemplateThumbnailEndpoint : IEndpoint
 {

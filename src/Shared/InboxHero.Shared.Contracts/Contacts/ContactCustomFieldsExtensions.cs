@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Contracts.Contacts;
+﻿namespace InboxHero.Shared.Contracts.Contacts;
 
 public static class ContactCustomFieldsExtensions
 {

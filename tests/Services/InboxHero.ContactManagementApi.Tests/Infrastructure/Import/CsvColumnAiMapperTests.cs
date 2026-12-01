@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Tests.Infrastructure.Import;
+﻿namespace InboxHero.ContactManagementApi.Tests.Infrastructure.Import;
 
 public sealed class CsvColumnAiMapperTests
 {
@@ -67,7 +67,7 @@ public sealed class CsvColumnAiMapperTests
             UpdatedAt = DateTimeOffset.UtcNow
         });
 
-        await vectorDb.SaveChangesAsync();
+        await vectorDb.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var schema = new ContactSchema(
             tenantId,
@@ -82,7 +82,7 @@ public sealed class CsvColumnAiMapperTests
             new Dictionary<string, string> { [header] = "ada@work.io" }
         };
 
-        var result = await mapper.ProposeMappingsAsync(tenantId, [header], samples, schema);
+        var result = await mapper.ProposeMappingsAsync(tenantId, [header], samples, schema, TestContext.Current.CancellationToken);
 
         result.Should().ContainSingle();
         result[0].CsvHeader.Should().Be(header);
@@ -91,8 +91,7 @@ public sealed class CsvColumnAiMapperTests
         result[0].TargetFieldName.Should().Be("work_mail_custom");
         result[0].Confidence.Should().BeGreaterThanOrEqualTo(0.95);
 
-        await chatClient.DidNotReceiveWithAnyArgs().GetResponseAsync(
-            default!, default, default);
+        await chatClient.DidNotReceiveWithAnyArgs().GetResponseAsync(default!, default, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -148,7 +147,7 @@ public sealed class CsvColumnAiMapperTests
             }
         };
 
-        var proposed = await mapper.ProposeMappingsAsync(tenantId, headers, samples, schema: null);
+        var proposed = await mapper.ProposeMappingsAsync(tenantId, headers, samples, schema: null, cancellationToken: TestContext.Current.CancellationToken);
 
         proposed.Should().HaveCount(2);
         proposed[0].TargetKind.Should().Be(CsvTargetFieldKind.StandardField);
@@ -159,19 +158,19 @@ public sealed class CsvColumnAiMapperTests
 
         var learnedRows = await vectorDb.CsvColumnMappingVectors
             .Where(v => v.TenantId == tenantId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         learnedRows.Should().HaveCount(2);
         learnedRows.Should().OnlyContain(v => !v.IsUserConfirmed);
 
         // Subsequent import for the same tenant resolves directly via pgvector without calling Gemini again.
         chatClient.ClearReceivedCalls();
-        var secondPass = await mapper.ProposeMappingsAsync(tenantId, headers, samples, schema: null);
+        var secondPass = await mapper.ProposeMappingsAsync(tenantId, headers, samples, schema: null, cancellationToken: TestContext.Current.CancellationToken);
 
         secondPass.Should().HaveCount(2);
         secondPass[0].TargetFieldName.Should().Be("email");
         secondPass[1].TargetFieldName.Should().Be("client_tier");
-        await chatClient.DidNotReceiveWithAnyArgs().GetResponseAsync(default!, default, default);
+        await chatClient.DidNotReceiveWithAnyArgs().GetResponseAsync(default!, default, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -204,7 +203,7 @@ public sealed class CsvColumnAiMapperTests
             }
         };
 
-        var result = await mapper.ProposeMappingsAsync(tenantId, headers, samples, schema: null);
+        var result = await mapper.ProposeMappingsAsync(tenantId, headers, samples, schema: null, cancellationToken: TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(5);
         result[0].TargetKind.Should().Be(CsvTargetFieldKind.StandardField);
@@ -248,7 +247,7 @@ public sealed class CsvColumnAiMapperTests
             IsUserConfirmed = false,
             UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(-10)
         });
-        await vectorDb.SaveChangesAsync();
+        await vectorDb.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var mapper = new CsvColumnAiMapper(
             vectorDb,
@@ -256,9 +255,7 @@ public sealed class CsvColumnAiMapperTests
             CreateDeterministicEmbeddingGenerator(),
             NullLogger<CsvColumnAiMapper>.Instance);
 
-        await mapper.LearnUserMappingsAsync(
-            tenantId,
-            [
+        await mapper.LearnUserMappingsAsync(tenantId, [
                 new CsvColumnMappingItem(
                     header,
                     "+1-555-0100",
@@ -273,11 +270,11 @@ public sealed class CsvColumnAiMapperTests
                     null,
                     null,
                     1.0)
-            ]);
+            ], TestContext.Current.CancellationToken);
 
         var persisted = await vectorDb.CsvColumnMappingVectors
             .Where(v => v.TenantId == tenantId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         persisted.Should().ContainSingle();
         persisted[0].NormalizedHeader.Should().Be(normalized);

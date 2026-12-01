@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Features.Catalog.GetContent;
+﻿namespace InboxHero.TemplateCatalogService.Features.Catalog.GetContent;
 
 public sealed record GetCatalogTemplateContentQuery(Guid TemplateId) : IRequest<CatalogTemplateContentResponse>;
 

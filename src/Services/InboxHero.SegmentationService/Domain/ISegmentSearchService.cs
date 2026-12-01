@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Domain;
+﻿namespace InboxHero.SegmentationService.Domain;
 
 /// <summary>
 /// Domain service for searching contacts within segments using Elasticsearch.

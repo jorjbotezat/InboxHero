@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Validation;
+﻿namespace InboxHero.Shared.Validation;
 
 /// <summary>
 /// Validates that the content is valid HTML without script tags
@@ -50,25 +50,13 @@ public sealed partial class ValidHtmlAttribute : ValidationAttribute
         return ValidationResult.Success;
     }
 
-    private static bool ContainsScriptTag(string html)
-    {
-        return ScriptTagRegex().IsMatch(html);
-    }
+    private static bool ContainsScriptTag(string html) => ScriptTagRegex().IsMatch(html);
 
-    private static bool ContainsInlineEventHandler(string html)
-    {
-        return InlineEventHandlerRegex().IsMatch(html);
-    }
+    private static bool ContainsInlineEventHandler(string html) => InlineEventHandlerRegex().IsMatch(html);
 
-    private static bool ContainsJavaScriptProtocol(string html)
-    {
-        return JavaScriptProtocolRegex().IsMatch(html);
-    }
+    private static bool ContainsJavaScriptProtocol(string html) => JavaScriptProtocolRegex().IsMatch(html);
 
-    private static bool ContainsHtmlTags(string html)
-    {
-        return HtmlTagRegex().IsMatch(html);
-    }
+    private static bool ContainsHtmlTags(string html) => HtmlTagRegex().IsMatch(html);
 
     [GeneratedRegex(@"<script[\s>].*?</script>", RegexOptions.IgnoreCase | RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ScriptTagRegex();

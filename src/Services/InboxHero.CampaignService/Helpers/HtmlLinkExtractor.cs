@@ -2,7 +2,7 @@
 
 public static class HtmlLinkExtractor
 {
-    private static readonly IHtmlParser _htmlParser = new HtmlParser();
+    private static readonly HtmlParser _htmlParser = new();
     private static readonly HtmlMarkupFormatter _htmlMarkupFormatter = new();
 
     public static (string Html, IReadOnlyList<ExtractedLink> extractedLinks) ExtractAndReplace(string html)

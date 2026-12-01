@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Summaries.StreamCampaignMetrics;
+﻿namespace InboxHero.AnalyticsService.Features.Summaries.StreamCampaignMetrics;
 
 public sealed class StreamCampaignMetricsEndpoint : IEndpoint
 {
@@ -18,7 +18,7 @@ public sealed class StreamCampaignMetricsEndpoint : IEndpoint
             .WithDescription("Server-Sent Events endpoint streaming real-time send/open/click metrics for an active campaign.");
     }
 
-    private static IResult Handle(
+    private static Microsoft.AspNetCore.Http.HttpResults.ServerSentEventsResult<CampaignLiveMetricsResponse> Handle(
         Guid campaignId,
         ICampaignMetricsBroadcaster broadcaster,
         ITenantContext tenantContext,

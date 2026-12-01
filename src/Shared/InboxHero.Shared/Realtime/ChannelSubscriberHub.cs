@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Realtime;
+﻿namespace InboxHero.Shared.Realtime;
 
 /// <summary>
 /// Thread-safe bounded-channel pub/sub hub for SSE fan-out streams keyed by <typeparamref name="TKey"/>.

@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Events;
+﻿namespace InboxHero.ContactManagementApi.Events;
 
 public sealed record ContactImportJobQueuedEvent(
     Guid TenantId,

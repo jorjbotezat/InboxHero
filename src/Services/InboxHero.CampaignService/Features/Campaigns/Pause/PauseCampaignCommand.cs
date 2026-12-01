@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Features.Campaigns.Pause;
+﻿namespace InboxHero.CampaignService.Features.Campaigns.Pause;
 
 public sealed record PauseCampaignCommand(Guid CampaignId, Guid TenantId) : IRequest<Campaign>;
 

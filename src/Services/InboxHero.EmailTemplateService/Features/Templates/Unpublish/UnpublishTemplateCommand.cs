@@ -11,13 +11,7 @@ internal sealed class UnpublishTemplateCommandHandler(
         var template = await dbContext.EmailTemplates
             .FirstOrDefaultAsync(
                 t => t.Id == request.TemplateId && t.TenantId == request.TenantId,
-                cancellationToken);
-
-        if (template is null)
-        {
-            throw new NotFoundException($"Template with ID {request.TemplateId} not found");
-        }
-
+                cancellationToken) ?? throw new NotFoundException($"Template with ID {request.TemplateId} not found");
         template.Unpublish();
         await dbContext.SaveChangesAsync(cancellationToken);
 

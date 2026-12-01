@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.EventHandlers;
+﻿namespace InboxHero.CampaignService.EventHandlers;
 
 public sealed class CampaignEmailsCompletedEventHandler(
     CampaignDbContext dbContext,

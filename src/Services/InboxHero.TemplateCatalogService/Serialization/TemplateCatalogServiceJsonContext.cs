@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Serialization;
+﻿namespace InboxHero.TemplateCatalogService.Serialization;
 
 /// <summary>
 /// Source-generated JSON context for TemplateCatalogService DTOs and models.

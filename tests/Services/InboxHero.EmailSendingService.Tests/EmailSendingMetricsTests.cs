@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Tests;
+﻿namespace InboxHero.EmailSendingService.Tests;
 
 public sealed class EmailSendingMetricsTests : IDisposable
 {
@@ -25,10 +25,7 @@ public sealed class EmailSendingMetricsTests : IDisposable
 
     private readonly StubMeterFactory _meterFactory = new();
 
-    public void Dispose()
-    {
-        _meterFactory.Dispose();
-    }
+    public void Dispose() => _meterFactory.Dispose();
 
     [Fact]
     public async Task Metrics_RecordSentAndFailed_EmitsCountersAndPerSecondRate()
@@ -80,7 +77,7 @@ public sealed class EmailSendingMetricsTests : IDisposable
         failedMeasurements.Should().Contain(1);
 
         // Wait >= 0.25s for the gauge rate calculation window to pass
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
 
         metrics.RecordSent("simulated", 10.0);
         listener.RecordObservableInstruments();

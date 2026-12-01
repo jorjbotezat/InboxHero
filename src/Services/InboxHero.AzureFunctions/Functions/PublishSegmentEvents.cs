@@ -16,8 +16,5 @@ public sealed class PublishSegmentEvents(IProducer<string, string> producer, ILo
             LeaseContainerName = "leases",
             CreateLeaseContainerIfNotExists = true)]
         IReadOnlyList<OutboxMessageDocument> changes,
-        CancellationToken cancellationToken)
-    {
-        return OutboxPublisher.PublishBatch(changes, TopicNames.SegmentEvents, producer, logger, cancellationToken);
-    }
+        CancellationToken cancellationToken) => OutboxPublisher.PublishBatch(changes, TopicNames.SegmentEvents, producer, logger, cancellationToken);
 }

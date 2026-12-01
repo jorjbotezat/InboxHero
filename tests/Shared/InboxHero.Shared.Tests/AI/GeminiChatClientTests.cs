@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Tests.AI;
+﻿namespace InboxHero.Shared.Tests.AI;
 
 public sealed class GeminiChatClientTests
 {
@@ -41,12 +41,10 @@ public sealed class GeminiChatClientTests
             Options.Create(new GeminiOptions { ApiKey = "test-key", Model = "gemini-3.8-flash" }),
             NullLogger<GeminiChatClient>.Instance);
 
-        var response = await client.GetResponseAsync(
-            [
+        var response = await client.GetResponseAsync([
                 new ChatMessage(ChatRole.System, "Be concise"),
                 new ChatMessage(ChatRole.User, "Summarize campaign")
-            ],
-            new ChatOptions { Temperature = 0.2f, ResponseFormat = ChatResponseFormat.Json });
+            ], new ChatOptions { Temperature = 0.2f, ResponseFormat = ChatResponseFormat.Json }, TestContext.Current.CancellationToken);
 
         response.Text.Should().Be("""{"verdict":"Strong"}""");
         response.ModelId.Should().Be("gemini-3.8-flash");
@@ -76,7 +74,7 @@ public sealed class GeminiChatClientTests
             Options.Create(new GeminiOptions { ApiKey = "test-key", Model = "gemini-3.8-flash" }),
             NullLogger<GeminiChatClient>.Instance);
 
-        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Summarize")]);
+        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Summarize")], cancellationToken: TestContext.Current.CancellationToken);
 
         response.Text.Should().Be("""{"verdict":"Healthy"}""");
     }
@@ -116,7 +114,7 @@ public sealed class GeminiChatClientTests
             }),
             NullLogger<GeminiChatClient>.Instance);
 
-        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Summarize")]);
+        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Summarize")], cancellationToken: TestContext.Current.CancellationToken);
 
         response.ModelId.Should().Be("gemini-3.8-flash-lite");
         response.Text.Should().Be("""{"verdict":"Strong"}""");

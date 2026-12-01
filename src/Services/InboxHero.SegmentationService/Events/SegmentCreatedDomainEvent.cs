@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Events;
+﻿namespace InboxHero.SegmentationService.Events;
 
 public sealed record SegmentCreatedDomainEvent(
     Guid TenantId,

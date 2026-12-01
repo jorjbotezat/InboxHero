@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Tenants.UpdateMemberRoles;
+﻿namespace InboxHero.TenantManagementService.Features.Tenants.UpdateMemberRoles;
 
 public sealed record UpdateMemberRolesCommand(
     Guid TenantId,
@@ -19,14 +19,15 @@ public sealed class UpdateMemberRolesHandler(
     IKeycloakService keycloakService,
     ILogger<UpdateMemberRolesHandler> logger) : IRequestHandler<UpdateMemberRolesCommand, UpdateMemberRolesResponse>
 {
-    private static readonly HashSet<string> AllowedRoles = new(StringComparer.OrdinalIgnoreCase)
-    {
+    private static readonly HashSet<string> AllowedRoles =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
         InboxHeroRoles.TenantOwner,
         InboxHeroRoles.CampaignManager,
         InboxHeroRoles.TemplateDesigner,
         InboxHeroRoles.ContactManager,
         InboxHeroRoles.Analyst
-    };
+    ];
 
     public async Task<UpdateMemberRolesResponse> Handle(UpdateMemberRolesCommand request, CancellationToken cancellationToken)
     {

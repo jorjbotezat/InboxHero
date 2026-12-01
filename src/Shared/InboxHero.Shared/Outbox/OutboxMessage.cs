@@ -1,4 +1,5 @@
 ﻿namespace InboxHero.Shared.Outbox;
+
 public sealed class OutboxMessage
 {
     /// <summary>

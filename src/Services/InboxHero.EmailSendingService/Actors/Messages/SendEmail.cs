@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Actors.Messages;
+﻿namespace InboxHero.EmailSendingService.Actors.Messages;
 
 // IFluidTemplate is the parsed Fluid AST — immutable and thread-safe.
 // Parse once per campaign in CampaignCoordinatorActor; pass to all EmailSenderActor instances.

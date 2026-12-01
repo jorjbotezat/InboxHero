@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.EventHandlers;
+﻿namespace InboxHero.EmailSendingService.EventHandlers;
 
 public sealed class CampaignCancelledEventHandler(IRequiredActor<TenantCoordinatorActor> actor)
     : IRequestHandler<CampaignCancelledDomainEvent>

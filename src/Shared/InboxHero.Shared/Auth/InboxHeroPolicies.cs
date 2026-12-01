@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Auth;
+﻿namespace InboxHero.Shared.Auth;
 
 /// <summary>
 /// Defines the authorization policy names used for endpoint-level authorization.

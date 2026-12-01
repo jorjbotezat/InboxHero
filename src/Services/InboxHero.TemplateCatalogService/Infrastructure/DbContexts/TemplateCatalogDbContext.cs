@@ -1,4 +1,4 @@
-namespace InboxHero.TemplateCatalogService.Infrastructure.DbContexts;
+﻿namespace InboxHero.TemplateCatalogService.Infrastructure.DbContexts;
 
 public class TemplateCatalogDbContext(DbContextOptions<TemplateCatalogDbContext> options) : DbContext(options)
 {

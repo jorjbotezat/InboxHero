@@ -1,4 +1,5 @@
 ﻿namespace InboxHero.Shared.Kernel.Results;
+
 public sealed record PaginatedResult<T>(
     IReadOnlyCollection<T> Items,
     int Page,

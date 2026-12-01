@@ -1,7 +1,16 @@
-namespace InboxHero.TemplateCatalogService.Tests;
+﻿namespace InboxHero.TemplateCatalogService.Tests;
 
 public class SeedCatalogCommandHandlerTests
 {
+    private static readonly string[] ExpectedTemplateSlugs =
+    [
+        "welcome-onboarding",
+        "product-launch",
+        "monthly-newsletter",
+        "seasonal-promotion",
+        "webinar-invitation"
+    ];
+
     private readonly ICatalogStorageService _storageService = Substitute.For<ICatalogStorageService>();
     private readonly IHostEnvironment _hostEnvironment = Substitute.For<IHostEnvironment>();
 
@@ -28,16 +37,9 @@ public class SeedCatalogCommandHandlerTests
 
         // Assert
         response.SeededCount.Should().Be(5);
-        response.Slugs.Should().Contain(new[]
-        {
-            "welcome-onboarding",
-            "product-launch",
-            "monthly-newsletter",
-            "seasonal-promotion",
-            "webinar-invitation"
-        });
+        response.Slugs.Should().Contain(ExpectedTemplateSlugs);
 
-        var templates = await dbContext.CatalogTemplates.ToListAsync();
+        var templates = await dbContext.CatalogTemplates.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         templates.Should().HaveCount(5);
         templates.Should().OnlyContain(t => t.HasContent && t.IsActive);
 
@@ -65,7 +67,7 @@ public class SeedCatalogCommandHandlerTests
         firstResponse.SeededCount.Should().Be(5);
         secondResponse.SeededCount.Should().Be(5);
 
-        var totalCount = await dbContext.CatalogTemplates.CountAsync();
+        var totalCount = await dbContext.CatalogTemplates.CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         totalCount.Should().Be(5, "repeated seed execution must not insert duplicate records");
     }
 }

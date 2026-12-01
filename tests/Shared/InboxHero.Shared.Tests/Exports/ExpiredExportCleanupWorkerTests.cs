@@ -44,7 +44,7 @@ public sealed class ExpiredExportCleanupWorkerTests
         await worker.StartAsync(CancellationToken.None);
         try
         {
-            await secondCallSignal.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await secondCallSignal.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         }
         finally
         {

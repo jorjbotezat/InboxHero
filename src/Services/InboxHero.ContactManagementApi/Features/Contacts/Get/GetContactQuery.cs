@@ -8,12 +8,7 @@ public sealed class GetContactQueryHandler(ContactManagementDbContext dbContext)
     {
         var contact = await dbContext.Contacts
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == request.Id && c.TenantId == request.TenantId, cancellationToken);
-
-        if (contact is null)
-        {
-            throw new NotFoundException($"Contact with ID {request.Id} not found.");
-        }
+            .FirstOrDefaultAsync(c => c.Id == request.Id && c.TenantId == request.TenantId, cancellationToken) ?? throw new NotFoundException($"Contact with ID {request.Id} not found.");
         return contact;
     }
 }

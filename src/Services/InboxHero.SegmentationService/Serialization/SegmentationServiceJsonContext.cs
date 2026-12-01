@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Serialization;
+﻿namespace InboxHero.SegmentationService.Serialization;
 
 /// <summary>
 /// Source-generated JSON context for SegmentationService domain events and contracts.

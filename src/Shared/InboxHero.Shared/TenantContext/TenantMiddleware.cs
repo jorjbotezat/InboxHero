@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.TenantContext;
+﻿namespace InboxHero.Shared.TenantContext;
 
 public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddleware> logger)
 {
@@ -138,7 +138,7 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         return (false, null, false);
     }
 
-    private static IReadOnlyDictionary<Guid, IReadOnlyList<string>> TryParseLegacyMemberships(HttpContext context)
+    private static Dictionary<Guid, IReadOnlyList<string>> TryParseLegacyMemberships(HttpContext context)
     {
         var claimValue = context.User.FindFirst("memberships")?.Value;
         if (string.IsNullOrWhiteSpace(claimValue))
@@ -175,10 +175,9 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
                 .GroupBy(membership => membership.TenantId)
                 .ToDictionary(
                     group => group.Key,
-                    group => (IReadOnlyList<string>)group
+                    group => (IReadOnlyList<string>)[.. group
                         .SelectMany(membership => membership.Roles)
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .ToArray());
+                        .Distinct(StringComparer.OrdinalIgnoreCase)]);
         }
         catch (JsonException)
         {
@@ -225,7 +224,7 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         return (true, tenantId);
     }
 
-    private static IReadOnlyList<string?> GetGroupPaths(HttpContext context) =>
+    private static string?[] GetGroupPaths(HttpContext context) =>
         context.User.FindAll("groups").Select(claim => (string?)claim.Value).ToArray();
 
     private static async Task WriteUnauthorizedAsync(HttpContext context, string detail)

@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Keycloak;
+﻿namespace InboxHero.AppHost.Keycloak;
 
 public static class KeycloakExtensions
 {
@@ -27,8 +27,5 @@ public static class KeycloakExtensions
     public static IResourceBuilder<TResource> WithKeycloakAdminApi<TResource>(
         this IResourceBuilder<TResource> builder,
         IResourceBuilder<KeycloakResource> keycloak)
-        where TResource : IResourceWithEnvironment
-    {
-        return builder.WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"));
-    }
+        where TResource : IResourceWithEnvironment => builder.WithEnvironment("KeycloakAdmin__AuthServerUrl", keycloak.GetEndpoint("http"));
 }

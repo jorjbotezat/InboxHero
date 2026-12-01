@@ -53,7 +53,7 @@ public sealed class ExportBlobStorageTests
             });
 
         using var payload = new MemoryStream(Encoding.UTF8.GetBytes("a,b\r\n1,2\r\n"));
-        await storage.UploadFileAsync(tenantId, jobId, "members.csv", "text/csv", payload);
+        await storage.UploadFileAsync(tenantId, jobId, "members.csv", "text/csv", payload, cancellationToken: TestContext.Current.CancellationToken);
 
         await container.Received(1).CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: Arg.Any<CancellationToken>());
         capturedOptions.Should().NotBeNull();
@@ -77,8 +77,7 @@ public sealed class ExportBlobStorageTests
         blobClient.OpenWriteAsync(true, Arg.Any<BlobOpenWriteOptions>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<Stream>(backing));
 
-        var stream = await storage.OpenWriteAsync(
-            tenantId, jobId, "report.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        var stream = await storage.OpenWriteAsync(tenantId, jobId, "report.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", cancellationToken: TestContext.Current.CancellationToken);
 
         stream.Should().BeSameAs(backing);
         await container.Received(1).CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: Arg.Any<CancellationToken>());
@@ -107,8 +106,8 @@ public sealed class ExportBlobStorageTests
         existingBlob.OpenReadAsync(cancellationToken: Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<Stream>(expectedStream));
 
-        (await storage.OpenReadAsync(tenantId, missingJob, "a.csv")).Should().BeNull();
-        (await storage.OpenReadAsync(tenantId, existingJob, "b.csv")).Should().BeSameAs(expectedStream);
+        (await storage.OpenReadAsync(tenantId, missingJob, "a.csv", TestContext.Current.CancellationToken)).Should().BeNull();
+        (await storage.OpenReadAsync(tenantId, existingJob, "b.csv", TestContext.Current.CancellationToken)).Should().BeSameAs(expectedStream);
     }
 
     [Fact]
@@ -147,7 +146,7 @@ public sealed class ExportBlobStorageTests
         container.GetBlobsAsync(BlobTraits.Metadata, BlobStates.None, null, Arg.Any<CancellationToken>())
             .Returns(AsyncPageable<BlobItem>.FromPages([page]));
 
-        var deleted = await storage.DeleteExpiredBlobsAsync();
+        var deleted = await storage.DeleteExpiredBlobsAsync(TestContext.Current.CancellationToken);
 
         deleted.Should().Be(1);
         await container.Received(1).DeleteBlobIfExistsAsync("t1/contacts/j1/old.csv", cancellationToken: Arg.Any<CancellationToken>());
@@ -186,7 +185,7 @@ public sealed class ExportBlobStorageTests
         container.GetBlobsAsync(BlobTraits.Metadata, BlobStates.None, null, Arg.Any<CancellationToken>())
             .Returns(AsyncPageable<BlobItem>.FromPages([page]));
 
-        var deleted = await storage.DeleteExpiredBlobsAsync();
+        var deleted = await storage.DeleteExpiredBlobsAsync(TestContext.Current.CancellationToken);
 
         deleted.Should().Be(2);
         await container.Received(1).DeleteBlobIfExistsAsync("t1/contacts/j1/old.csv", cancellationToken: Arg.Any<CancellationToken>());
@@ -210,7 +209,7 @@ public sealed class ExportBlobStorageTests
 
         var storage = new ExportBlobStorage(container, ExportBlobStorage.AllAreas);
 
-        await using var stream = await storage.OpenReadAsync("segments", tenantId, jobId, "vip.csv");
+        await using var stream = await storage.OpenReadAsync("segments", tenantId, jobId, "vip.csv", TestContext.Current.CancellationToken);
 
         stream.Should().NotBeNull();
         container.Received(1).GetBlobClient(expectedPath);

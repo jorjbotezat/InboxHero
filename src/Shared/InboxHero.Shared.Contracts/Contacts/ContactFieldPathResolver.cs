@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Contracts.Contacts;
+﻿namespace InboxHero.Shared.Contracts.Contacts;
 
 public static partial class ContactFieldPathResolver
 {
@@ -7,7 +7,7 @@ public static partial class ContactFieldPathResolver
     public const string CustomDatePrefix = "customFields.date.";
     public const string CustomBooleanPrefix = "customFields.boolean.";
 
-    private static readonly IReadOnlyDictionary<string, ContactFieldType> StandardFields =
+    private static readonly Dictionary<string, ContactFieldType> StandardFields =
         new Dictionary<string, ContactFieldType>(StringComparer.Ordinal)
         {
             ["email"] = ContactFieldType.String,
@@ -20,8 +20,9 @@ public static partial class ContactFieldPathResolver
             ["lastModifiedAt"] = ContactFieldType.Date
         };
 
-    private static readonly HashSet<string> ReservedFieldNames = new(StringComparer.OrdinalIgnoreCase)
-    {
+    private static readonly HashSet<string> ReservedFieldNames =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
         "id",
         "tenantId",
         "email",
@@ -41,7 +42,7 @@ public static partial class ContactFieldPathResolver
         "last_modified_at",
         "custom_fields",
         "tenant_id"
-    };
+    ];
 
     public static bool IsValidCustomFieldKey(string? key) =>
         !string.IsNullOrWhiteSpace(key) && CustomFieldKeyRegex().IsMatch(key);

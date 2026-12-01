@@ -8,10 +8,10 @@ public sealed class CsvExportWriterTests
         using var stream = new MemoryStream();
         await using (var writer = new CsvExportWriter(stream, leaveOpen: true))
         {
-            await writer.WriteHeaderAsync(["Email", "Name", "Notes"]);
-            await writer.WriteRowAsync(["alice@example.com", "Alice, Jr.", "Said \"hello\"\nworld"]);
-            await writer.WriteRowAsync(["bob@example.com", null, "plain"]);
-            await writer.FlushAsync();
+            await writer.WriteHeaderAsync(["Email", "Name", "Notes"], TestContext.Current.CancellationToken);
+            await writer.WriteRowAsync(["alice@example.com", "Alice, Jr.", "Said \"hello\"\nworld"], TestContext.Current.CancellationToken);
+            await writer.WriteRowAsync(["bob@example.com", null, "plain"], TestContext.Current.CancellationToken);
+            await writer.FlushAsync(TestContext.Current.CancellationToken);
 
             writer.RowsWritten.Should().Be(2);
         }

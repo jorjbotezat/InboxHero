@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Tests.Features;
+﻿namespace InboxHero.ContactManagementApi.Tests.Features;
 
 public sealed class ListContactsQueryHandlerTests : IDisposable
 {
@@ -12,10 +12,7 @@ public sealed class ListContactsQueryHandlerTests : IDisposable
         _dbContext = new ContactManagementDbContext(options);
     }
 
-    public void Dispose()
-    {
-        _dbContext.Dispose();
-    }
+    public void Dispose() => _dbContext.Dispose();
 
     [Fact]
     public void FromSearchDocument_MapsAllFieldsAndCustomTypesCorrectly()
@@ -74,7 +71,7 @@ public sealed class ListContactsQueryHandlerTests : IDisposable
         var tenantId = Guid.NewGuid();
         var contact = new Contact(tenantId, new EmailAddress("user@example.com"), "John", "Doe");
         _dbContext.Contacts.Add(contact);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var esClient = Substitute.For<ElasticsearchClient>();
         // Mock Elasticsearch to throw an exception to exercise fallback

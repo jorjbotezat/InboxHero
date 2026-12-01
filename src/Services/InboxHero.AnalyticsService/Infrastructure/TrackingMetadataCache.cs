@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Infrastructure;
+﻿namespace InboxHero.AnalyticsService.Infrastructure;
 
 public sealed class TrackingMetadataCache(
     HybridCache hybridCache,

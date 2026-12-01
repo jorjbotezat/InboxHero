@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Domain;
+﻿namespace InboxHero.TenantManagementService.Domain;
 
 /// <summary>
 /// Represents a user's membership in a tenant with associated roles.

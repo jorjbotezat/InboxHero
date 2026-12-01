@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Tests.Infrastructure.AI;
+﻿namespace InboxHero.AnalyticsService.Tests.Infrastructure.AI;
 
 public sealed class CampaignMetricsSnapshotReaderTests
 {
@@ -72,7 +72,7 @@ public sealed class CampaignMetricsSnapshotReaderTests
             // Other tenant event should be ignored
             CreateEvent("other-sent", AnalyticsEventType.EmailSent, otherTenantId, campaignId, Guid.NewGuid(), now));
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var reader = new CampaignMetricsSnapshotReader(db);
         var result = await reader.ReadAsync(tenantId, campaignId, CancellationToken.None);
@@ -128,7 +128,7 @@ public sealed class CampaignMetricsSnapshotReaderTests
         var contactId = Guid.NewGuid();
 
         db.AnalyticsEvents.Add(CreateEvent("e-1", AnalyticsEventType.EmailSent, tenantId, campaignId, contactId, DateTimeOffset.UtcNow));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var reader = new CampaignMetricsSnapshotReader(db);
         var result = await reader.ReadAsync(tenantId, campaignId, CancellationToken.None);

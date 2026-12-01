@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Import.GetJob;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Import.GetJob;
 
 public sealed class GetCsvImportJobEndpoint : IEndpoint
 {

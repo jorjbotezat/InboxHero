@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Tests.Features;
+﻿namespace InboxHero.AnalyticsService.Tests.Features;
 
 public sealed class ExecutiveSummaryHandlersTests
 {
@@ -52,7 +52,7 @@ public sealed class ExecutiveSummaryHandlersTests
             DateTimeOffset.UtcNow);
 
         db.CampaignExecutiveSummaries.Add(entity);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var reader = Substitute.For<ICampaignMetricsSnapshotReader>();
         var handler = new GetExecutiveSummaryQueryHandler(db, reader);
@@ -67,7 +67,7 @@ public sealed class ExecutiveSummaryHandlersTests
         result.LinkTakeaways.Should().ContainSingle();
         result.Recommendations.Should().ContainSingle();
         result.Metrics.EmailsSent.Should().Be(48);
-        await reader.DidNotReceiveWithAnyArgs().ReadAsync(Guid.Empty, Guid.Empty, default);
+        await reader.DidNotReceiveWithAnyArgs().ReadAsync(Guid.Empty, Guid.Empty, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class ExecutiveSummaryHandlersTests
         result.Status.Should().Be(ExecutiveSummaryStatus.Completed);
         result.Verdict.Should().Be(ExecutiveVerdict.Strong);
 
-        var persisted = await db.CampaignExecutiveSummaries.SingleAsync();
+        var persisted = await db.CampaignExecutiveSummaries.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         persisted.CampaignId.Should().Be(campaignId);
         persisted.TenantId.Should().Be(tenantId);
         persisted.Status.Should().Be(ExecutiveSummaryStatus.Completed);
@@ -156,7 +156,7 @@ public sealed class ExecutiveSummaryHandlersTests
             "gemini-2.5-flash",
             DateTimeOffset.UtcNow);
         db.CampaignExecutiveSummaries.Add(existing);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var mvRefresher = Substitute.For<IMaterializedViewRefresher>();
         var reader = Substitute.For<ICampaignMetricsSnapshotReader>();
@@ -172,7 +172,7 @@ public sealed class ExecutiveSummaryHandlersTests
 
         result.Should().NotBeNull();
         result.Headline.Should().Be("Original headline");
-        await generator.DidNotReceiveWithAnyArgs().GenerateAsync(default!, default);
+        await generator.DidNotReceiveWithAnyArgs().GenerateAsync(default!, TestContext.Current.CancellationToken);
         broadcaster.DidNotReceiveWithAnyArgs().NotifyExecutiveSummaryUpdated(Guid.Empty, Guid.Empty, default);
     }
 
@@ -193,7 +193,7 @@ public sealed class ExecutiveSummaryHandlersTests
             "gemini-2.5-flash",
             DateTimeOffset.UtcNow);
         db.CampaignExecutiveSummaries.Add(existing);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var mvRefresher = Substitute.For<IMaterializedViewRefresher>();
         var reader = Substitute.For<ICampaignMetricsSnapshotReader>();
@@ -216,7 +216,7 @@ public sealed class ExecutiveSummaryHandlersTests
         result.Status.Should().Be(ExecutiveSummaryStatus.Failed);
         result.FailureReason.Should().Contain("quota exceeded");
 
-        var persisted = await db.CampaignExecutiveSummaries.SingleAsync();
+        var persisted = await db.CampaignExecutiveSummaries.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         persisted.Status.Should().Be(ExecutiveSummaryStatus.Completed);
         persisted.Headline.Should().Be("Preserved headline");
     }

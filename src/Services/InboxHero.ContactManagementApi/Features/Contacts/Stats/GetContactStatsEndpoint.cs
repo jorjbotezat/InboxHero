@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagement.Features.Contacts.Stats;
+﻿namespace InboxHero.ContactManagement.Features.Contacts.Stats;
 
 public sealed class GetContactStatsEndpoint : IEndpoint
 {

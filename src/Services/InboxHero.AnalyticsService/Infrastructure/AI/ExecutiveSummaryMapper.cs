@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Infrastructure.AI;
+﻿namespace InboxHero.AnalyticsService.Infrastructure.AI;
 
 internal static class ExecutiveSummaryMapper
 {

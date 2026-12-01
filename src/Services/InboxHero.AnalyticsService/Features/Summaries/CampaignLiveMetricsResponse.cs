@@ -1,4 +1,4 @@
-namespace InboxHero.AnalyticsService.Features.Summaries;
+﻿namespace InboxHero.AnalyticsService.Features.Summaries;
 
 public sealed record CampaignLiveMetricsResponse(
     Guid CampaignId,

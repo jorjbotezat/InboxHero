@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Kernel.Results;
+﻿namespace InboxHero.Shared.Kernel.Results;
 
 /// <summary>
 /// Shared pagination query parameters for list endpoints.

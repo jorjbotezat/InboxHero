@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Tests.Features;
+﻿namespace InboxHero.TenantManagementService.Tests.Features;
 
 public sealed class GetMembersHandlerTests
 {
@@ -38,7 +38,7 @@ public sealed class GetMembersHandlerTests
             ExpiresAt = DateTime.UtcNow.AddDays(-2)
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = new InvitationLookup(db);
         var logger = Substitute.For<ILogger<GetMembersHandler>>();

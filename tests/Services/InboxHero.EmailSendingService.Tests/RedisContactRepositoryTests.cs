@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Tests;
+﻿namespace InboxHero.EmailSendingService.Tests;
 
 public sealed class RedisContactRepositoryTests
 {
@@ -28,8 +28,7 @@ public sealed class RedisContactRepositoryTests
         const string linksKey = "campaign:123:links";
 
         // Act
-        await repository.DeleteCampaignCacheAsync(
-            contactsKey, pendingKey, htmlTemplateKey, metadataKey, linksKey);
+        await repository.DeleteCampaignCacheAsync(contactsKey, pendingKey, htmlTemplateKey, metadataKey, linksKey, TestContext.Current.CancellationToken);
 
         // Assert - pendingKey and inflightKey deleted immediately
         await db.Received(1).KeyDeleteAsync(
@@ -99,7 +98,7 @@ public sealed class RedisContactRepositoryTests
         var repository = new RedisContactRepository(redis);
 
         // Act
-        var result = await repository.ClaimNextBatchAsync(contactsKey, pendingKey, batchSize);
+        var result = await repository.ClaimNextBatchAsync(contactsKey, pendingKey, batchSize, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().HaveCount(1);
@@ -154,7 +153,7 @@ public sealed class RedisContactRepositoryTests
         var repository = new RedisContactRepository(redis);
 
         // Act
-        var result = await repository.ClaimNextBatchAsync(contactsKey, pendingKey, 250);
+        var result = await repository.ClaimNextBatchAsync(contactsKey, pendingKey, 250, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().ContainSingle(c => c.Id == validId);
@@ -185,7 +184,7 @@ public sealed class RedisContactRepositoryTests
         var repository = new RedisContactRepository(redis);
 
         // Act
-        var result = await repository.ClaimNextBatchAsync(contactsKey, pendingKey, 100);
+        var result = await repository.ClaimNextBatchAsync(contactsKey, pendingKey, 100, TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().BeEmpty();
@@ -208,7 +207,7 @@ public sealed class RedisContactRepositoryTests
         var repository = new RedisContactRepository(redis);
 
         // Act
-        await repository.AcknowledgeContactsAsync(pendingKey, [id1, id2]);
+        await repository.AcknowledgeContactsAsync(pendingKey, [id1, id2], TestContext.Current.CancellationToken);
 
         // Assert
         await db.Received(1).SetRemoveAsync(
@@ -228,7 +227,7 @@ public sealed class RedisContactRepositoryTests
         var repository = new RedisContactRepository(redis);
 
         // Act
-        await repository.AcknowledgeContactsAsync("campaign:123:pending", []);
+        await repository.AcknowledgeContactsAsync("campaign:123:pending", [], TestContext.Current.CancellationToken);
 
         // Assert
         await db.DidNotReceive().SetRemoveAsync(
@@ -258,7 +257,7 @@ public sealed class RedisContactRepositoryTests
         var repository = new RedisContactRepository(redis);
 
         // Act
-        var requeued = await repository.RequeueInFlightContactsAsync(pendingKey);
+        var requeued = await repository.RequeueInFlightContactsAsync(pendingKey, TestContext.Current.CancellationToken);
 
         // Assert
         requeued.Should().Be(42L);

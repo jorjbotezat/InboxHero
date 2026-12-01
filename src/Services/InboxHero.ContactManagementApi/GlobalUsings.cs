@@ -24,7 +24,6 @@ global using Azure.Data.Tables;
 global using Confluent.Kafka;
 
 global using CsvHelper;
-global using CsvHelper.Configuration;
 
 global using Elastic.Clients.Elasticsearch;
 global using Elastic.Clients.Elasticsearch.Core.Search;

@@ -1,4 +1,4 @@
-namespace InboxHero.EmailTemplateService.Tests.Infrastructure;
+﻿namespace InboxHero.EmailTemplateService.Tests.Infrastructure;
 
 public sealed class AzureBlobTemplateStorageTests
 {
@@ -22,10 +22,10 @@ public sealed class AzureBlobTemplateStorageTests
         blobClient.ExistsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(Response.FromValue(false, Substitute.For<Response>())));
 
-        var htmlPath = await _sut.SaveHtmlAsync(tenantId, templateId, "<p>Hi</p>");
-        var jsonPath = await _sut.SaveDesignJsonAsync(tenantId, templateId, "{}");
-        var html = await _sut.GetHtmlAsync(tenantId, templateId);
-        var json = await _sut.GetDesignJsonAsync(tenantId, templateId);
+        var htmlPath = await _sut.SaveHtmlAsync(tenantId, templateId, "<p>Hi</p>", TestContext.Current.CancellationToken);
+        var jsonPath = await _sut.SaveDesignJsonAsync(tenantId, templateId, "{}", TestContext.Current.CancellationToken);
+        var html = await _sut.GetHtmlAsync(tenantId, templateId, TestContext.Current.CancellationToken);
+        var json = await _sut.GetDesignJsonAsync(tenantId, templateId, TestContext.Current.CancellationToken);
 
         htmlPath.Should().Be($"{tenantId}/{templateId}/template.html");
         jsonPath.Should().Be($"{tenantId}/{templateId}/template.json");
@@ -44,7 +44,7 @@ public sealed class AzureBlobTemplateStorageTests
             .GetBlobsAsync(BlobTraits.None, BlobStates.None, $"{tenantId}/{templateId}/", Arg.Any<CancellationToken>())
             .Returns(AsyncPageable<BlobItem>.FromPages([page]));
 
-        await _sut.DeleteTemplateFilesAsync(tenantId, templateId);
+        await _sut.DeleteTemplateFilesAsync(tenantId, templateId, TestContext.Current.CancellationToken);
 
         await _containerClient.Received(1)
             .DeleteBlobIfExistsAsync($"{tenantId}/{templateId}/template.html", cancellationToken: Arg.Any<CancellationToken>());

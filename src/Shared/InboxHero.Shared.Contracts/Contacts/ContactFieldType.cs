@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Contracts.Contacts;
+﻿namespace InboxHero.Shared.Contracts.Contacts;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ContactFieldType>))]
 public enum ContactFieldType

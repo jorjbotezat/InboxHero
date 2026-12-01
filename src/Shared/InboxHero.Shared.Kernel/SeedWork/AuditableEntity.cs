@@ -1,4 +1,5 @@
 ﻿namespace InboxHero.Shared.Kernel.SeedWork;
+
 public abstract class AuditableEntity : Entity
 {
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

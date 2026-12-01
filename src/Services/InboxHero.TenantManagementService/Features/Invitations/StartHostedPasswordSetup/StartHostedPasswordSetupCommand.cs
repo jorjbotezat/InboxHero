@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Features.Invitations.StartHostedPasswordSetup;
+﻿namespace InboxHero.TenantManagementService.Features.Invitations.StartHostedPasswordSetup;
 
 public sealed record StartHostedPasswordSetupCommand(string Token) : IRequest<StartHostedPasswordSetupResponse>;
 

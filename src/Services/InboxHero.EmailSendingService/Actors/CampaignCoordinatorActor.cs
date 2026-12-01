@@ -1,4 +1,4 @@
-namespace InboxHero.EmailSendingService.Actors;
+﻿namespace InboxHero.EmailSendingService.Actors;
 
 public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 {
@@ -165,9 +165,9 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         var currentSettings = _optionsMonitor.CurrentValue;
 
         // Requeue any orphaned in-flight contacts alongside fetching template, links, and metadata.
-        var requeueTask  = _repository.RequeueInFlightContactsAsync(_cachePendingKey!);
-        var htmlTask     = _repository.GetHtmlTemplateAsync(_cacheHtmlTemplateKey!);
-        var linksTask    = _repository.GetExtractedLinksAsync(_cacheLinksKey!);
+        var requeueTask = _repository.RequeueInFlightContactsAsync(_cachePendingKey!);
+        var htmlTask = _repository.GetHtmlTemplateAsync(_cacheHtmlTemplateKey!);
+        var linksTask = _repository.GetExtractedLinksAsync(_cacheLinksKey!);
         var metadataTask = _repository.GetCampaignMetadataAsync(_cacheMetadataKey!);
 
         await Task.WhenAll(requeueTask, htmlTask, linksTask, metadataTask);

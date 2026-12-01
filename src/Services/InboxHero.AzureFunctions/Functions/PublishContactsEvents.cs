@@ -16,8 +16,5 @@ public sealed class PublishContactsEvents(IProducer<string, string> producer, IL
             LeaseContainerName = "leases",
             CreateLeaseContainerIfNotExists = true)]
         IReadOnlyList<OutboxMessageDocument> changes,
-        CancellationToken cancellationToken)
-    {
-        return OutboxPublisher.PublishBatch(changes, TopicNames.ContactEvents, producer, logger, cancellationToken);
-    }
+        CancellationToken cancellationToken) => OutboxPublisher.PublishBatch(changes, TopicNames.ContactEvents, producer, logger, cancellationToken);
 }

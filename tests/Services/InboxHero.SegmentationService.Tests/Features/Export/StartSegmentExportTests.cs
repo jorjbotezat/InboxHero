@@ -11,7 +11,7 @@ public sealed class StartSegmentExportTests
         var segment = new Segment(tenantId, "VIP Contacts", new Criteria("email", "@vip.com", CriteriaOperation.Contains));
         segment.SetContactCount(250);
         dbContext.Segments.Add(segment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var coordinator = new ExportJobCoordinator();
         var channel = Channel.CreateBounded<SegmentExportWorkItem>(10);
@@ -40,7 +40,7 @@ public sealed class StartSegmentExportTests
         var tenantId = Guid.NewGuid();
         var segment = new Segment(tenantId, "Empty Segment", new Criteria("email", "@none.com", CriteriaOperation.Contains));
         dbContext.Segments.Add(segment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var coordinator = new ExportJobCoordinator();
         var channel = Channel.CreateBounded<SegmentExportWorkItem>(10);
@@ -81,7 +81,7 @@ public sealed class StartSegmentExportTests
         var otherTenantId = Guid.NewGuid();
         var segment = new Segment(ownerTenantId, "Private Segment", new Criteria("email", "@owner.com", CriteriaOperation.Contains));
         dbContext.Segments.Add(segment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var coordinator = new ExportJobCoordinator();
         var channel = Channel.CreateBounded<SegmentExportWorkItem>(10);

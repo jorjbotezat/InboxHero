@@ -1,4 +1,4 @@
-namespace InboxHero.SegmentationService.Tests.Grpc;
+﻿namespace InboxHero.SegmentationService.Tests.Grpc;
 
 public sealed class SegmentContactsGrpcServiceTests
 {
@@ -19,7 +19,7 @@ public sealed class SegmentContactsGrpcServiceTests
         var criteria = new Criteria(field: "email", value: "@example.com", operation: CriteriaOperation.Contains);
         var segment = new Segment(tenantId, "Test Segment", criteria);
         dbContext.Segments.Add(segment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var contacts = new List<ContactSearchDocument>
         {
@@ -103,7 +103,7 @@ public sealed class SegmentContactsGrpcServiceTests
         protected override Metadata ResponseTrailersCore => [];
         protected override Status StatusCore { get; set; }
         protected override WriteOptions? WriteOptionsCore { get; set; }
-        protected override AuthContext AuthContextCore => new(null, new Dictionary<string, List<AuthProperty>>());
+        protected override AuthContext AuthContextCore => new(null, []);
         protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) => throw new NotImplementedException();
         protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) => Task.CompletedTask;
     }

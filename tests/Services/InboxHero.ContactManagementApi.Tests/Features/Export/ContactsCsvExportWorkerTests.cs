@@ -74,7 +74,7 @@ public sealed class ContactsCsvExportWorkerTests : IDisposable
         var reader = Substitute.For<IContactsExportReader>();
         reader.CountContactsAsync(tenantId, Arg.Any<CancellationToken>()).Returns(2L);
         reader.StreamContactBatchesAsync(tenantId, ContactsCsvExportWorker.BatchSize, Arg.Any<CancellationToken>())
-            .Returns(ToAsyncEnumerable([batch1, batch2]));
+            .Returns(ToAsyncEnumerable([batch1, batch2], TestContext.Current.CancellationToken));
 
         var capturedBytes = new MemoryStream();
         var nonDisposingStream = new NonDisposingMemoryStream(capturedBytes);
@@ -145,7 +145,7 @@ public sealed class ContactsCsvExportWorkerTests : IDisposable
         var reader = Substitute.For<IContactsExportReader>();
         reader.CountContactsAsync(tenantId, Arg.Any<CancellationToken>()).Returns(0L);
         reader.StreamContactBatchesAsync(tenantId, ContactsCsvExportWorker.BatchSize, Arg.Any<CancellationToken>())
-            .Returns(ToAsyncEnumerable([]));
+            .Returns(ToAsyncEnumerable([], TestContext.Current.CancellationToken));
 
         var capturedBytes = new MemoryStream();
         var blobStorage = Substitute.For<IExportBlobStorage>();
@@ -258,7 +258,7 @@ public sealed class ContactsCsvExportWorkerTests : IDisposable
         var reader = Substitute.For<IContactsExportReader>();
         reader.CountContactsAsync(tenantId, Arg.Any<CancellationToken>()).Returns(0L);
         reader.StreamContactBatchesAsync(tenantId, ContactsCsvExportWorker.BatchSize, Arg.Any<CancellationToken>())
-            .Returns(ToAsyncEnumerable([]));
+            .Returns(ToAsyncEnumerable([], TestContext.Current.CancellationToken));
 
         var blobStorage = Substitute.For<IExportBlobStorage>();
         blobStorage.OpenWriteAsync(
@@ -282,7 +282,7 @@ public sealed class ContactsCsvExportWorkerTests : IDisposable
             NullLogger<ContactsCsvExportWorker>.Instance);
 
         var job = coordinator.CreateJob(tenantId);
-        await channel.Writer.WriteAsync(new ContactsExportWorkItem(tenantId, job.JobId));
+        await channel.Writer.WriteAsync(new ContactsExportWorkItem(tenantId, job.JobId), TestContext.Current.CancellationToken);
         channel.Writer.Complete();
 
         // Act
@@ -290,7 +290,7 @@ public sealed class ContactsCsvExportWorkerTests : IDisposable
         var deadline = DateTime.UtcNow.AddSeconds(5);
         while (coordinator.GetSnapshot(tenantId, job.JobId)!.Status != ExportJobStatus.Completed && DateTime.UtcNow < deadline)
         {
-            await Task.Delay(25);
+            await Task.Delay(25, TestContext.Current.CancellationToken);
         }
 
         await worker.StopAsync(CancellationToken.None);

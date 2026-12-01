@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
 
 public sealed record StreamCsvImportProgressQuery(Guid TenantId, Guid JobId)
     : IRequest<CsvImportProgressResponse?>;

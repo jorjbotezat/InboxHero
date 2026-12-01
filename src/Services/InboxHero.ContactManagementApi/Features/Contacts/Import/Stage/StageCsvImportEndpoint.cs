@@ -1,4 +1,4 @@
-namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
+﻿namespace InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
 
 public sealed class StageCsvImportEndpoint : IEndpoint
 {

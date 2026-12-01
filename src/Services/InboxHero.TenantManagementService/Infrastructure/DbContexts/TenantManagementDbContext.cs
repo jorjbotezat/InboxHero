@@ -1,4 +1,4 @@
-namespace InboxHero.TenantManagementService.Infrastructure.DbContexts;
+﻿namespace InboxHero.TenantManagementService.Infrastructure.DbContexts;
 
 public sealed class TenantManagementDbContext(DbContextOptions<TenantManagementDbContext> options) : DbContext(options)
 {

@@ -1,4 +1,4 @@
-namespace InboxHero.Shared.Outbox;
+﻿namespace InboxHero.Shared.Outbox;
 
 internal static class OutboxProcessorHelpers
 {
@@ -53,7 +53,7 @@ internal static class OutboxProcessorHelpers
     private static async Task<int> CompleteBatchAsync<TContext>(
         TContext dbContext,
         IDbContextTransaction transaction,
-        IReadOnlyList<OutboxMessage> messages,
+        List<OutboxMessage> messages,
         HashSet<string> failed,
         CancellationToken ct)
         where TContext : DbContext, IOutboxDbContext

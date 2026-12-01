@@ -17,15 +17,10 @@ public sealed class GetHtmlEmailTemplateRpcService(
             throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid tenant ID format"));
         }
 
-        var emailTemplate = await dbContext.EmailTemplates
+        _ = await dbContext.EmailTemplates
             .AsNoTracking()
-            .FirstOrDefaultAsync(et => et.Id == templateId && et.TenantId == tenantId, context.CancellationToken);
-
-        if (emailTemplate is null)
-        {
-            throw new RpcException(new Status(StatusCode.NotFound, "Email template not found"));
-        }
-
+            .FirstOrDefaultAsync(et => et.Id == templateId && et.TenantId == tenantId, context.CancellationToken)
+            ?? throw new RpcException(new Status(StatusCode.NotFound, "Email template not found"));
         var html = await storageService.GetHtmlAsync(tenantId, templateId, context.CancellationToken);
 
         return new GetHtmlEmailTemplateResponse

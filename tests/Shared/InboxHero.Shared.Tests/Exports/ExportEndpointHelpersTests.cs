@@ -15,7 +15,7 @@ public sealed class ExportEndpointHelpersTests
 
         var coordinator = Substitute.For<IExportJobCoordinator>();
         coordinator.SubscribeAsync(tenantId, jobId, Arg.Any<CancellationToken>())
-            .Returns(YieldItemsAsync([queued, completed]));
+            .Returns(YieldItemsAsync([queued, completed], TestContext.Current.CancellationToken));
 
         var received = new List<ExportJobSnapshot>();
         await foreach (var snapshot in ExportEndpointHelpers.StreamSnapshotsAsync(

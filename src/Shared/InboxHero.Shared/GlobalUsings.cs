@@ -1,7 +1,10 @@
-﻿global using System.Collections.Concurrent;
+﻿global using System.Buffers;
+global using System.Buffers.Text;
+global using System.Collections.Concurrent;
 global using System.Collections.Immutable;
 global using System.ComponentModel.DataAnnotations;
 global using System.Diagnostics;
+global using System.Globalization;
 global using System.Net;
 global using System.Net.Http.Json;
 global using System.Reflection;
@@ -12,6 +15,7 @@ global using System.Security.Cryptography;
 global using System.Text;
 global using System.Text.Json;
 global using System.Text.Json.Nodes;
+global using System.Text.Json.Serialization;
 global using System.Text.RegularExpressions;
 global using System.Threading.Channels;
 
@@ -29,6 +33,7 @@ global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Extensions;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Outbox;
+global using InboxHero.Shared.Realtime;
 global using InboxHero.Shared.TenantContext;
 
 global using MediatR;
@@ -38,6 +43,7 @@ global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Diagnostics;
 global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.AspNetCore.Mvc;
 global using Microsoft.AspNetCore.Routing;
 global using Microsoft.EntityFrameworkCore;

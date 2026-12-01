@@ -38,6 +38,7 @@ import {
   SegmentFormDialogData
 } from '../../segments/form/segment-form-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { ExportRunnerService } from '../../../shared/exports/export-runner.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { bindRouteIdAndReturnUrl, navigateBackOrDefault } from '../../../shared/utils/route-navigation.util';
@@ -82,6 +83,7 @@ export class CampaignAnalyticsComponent implements OnInit {
   private segmentsService = inject(SegmentsService);
   private dialog = inject(MatDialog);
   private notifications = inject(NotificationService);
+  private exportRunner = inject(ExportRunnerService);
   private destroyRef = inject(DestroyRef);
 
   campaignId = signal('');
@@ -177,6 +179,18 @@ export class CampaignAnalyticsComponent implements OnInit {
 
   goBack(): void {
     navigateBackOrDefault(this.router, this.returnUrl(), ['/campaigns']);
+  }
+
+  exportCampaignExcel(): void {
+    const id = this.campaignId();
+    if (!id) return;
+
+    const name = this.campaign()?.name || this.snapshot()?.campaignName;
+    this.exportRunner.startExport({
+      startUrl: `/api/analytics/campaigns/${id}/export/excel`,
+      streamUrlForJob: jobId => `/api/analytics/exports/${jobId}/stream`,
+      title: name ? `Export "${name}" (Excel)` : 'Export Campaign Analytics (Excel)'
+    });
   }
 
   loadAnalytics(campaignId: string): void {

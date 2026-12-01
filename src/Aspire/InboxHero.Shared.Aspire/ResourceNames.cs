@@ -20,6 +20,7 @@ public static class ResourceNames
     public const string TenantManagementDb = "inboxhero-TenantManagementDb";
     public const string TemplateCatalogDb = "inboxHero-TemplateCatalogDb";
     public const string TemplateStorage = "inboxHero-template-storage";
+    public const string ExportStorage = "inboxHero-export-storage";
     public const string ContactImportTables = "inboxHero-contact-import-tables";
     public const string ContactImportVectorDb = "inboxHero-ContactImportVectorDb";
 

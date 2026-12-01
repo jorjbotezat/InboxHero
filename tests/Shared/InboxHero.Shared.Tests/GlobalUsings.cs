@@ -1,6 +1,9 @@
 ﻿global using System.Diagnostics;
+global using System.Diagnostics.CodeAnalysis;
+global using System.Globalization;
 global using System.Net;
 global using System.Reflection;
+global using System.Runtime.CompilerServices;
 global using System.Security.Claims;
 global using System.Text;
 global using System.Text.Json;
@@ -17,6 +20,7 @@ global using InboxHero.Shared.AI;
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Exceptions;
+global using InboxHero.Shared.Exports;
 global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Kernel.Serialization;
@@ -27,8 +31,10 @@ global using InboxHero.Shared.TenantContext;
 
 global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.AI;
+global using Microsoft.Extensions.Configuration;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Logging;
@@ -37,5 +43,6 @@ global using Microsoft.Extensions.Options;
 global using Microsoft.Extensions.Primitives;
 
 global using NSubstitute;
+global using NSubstitute.ExceptionExtensions;
 
 global using Xunit;

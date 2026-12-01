@@ -66,6 +66,16 @@
         </button>
       </mat-menu>
 
+      <button
+        mat-stroked-button
+        type="button"
+        color="primary"
+        [disabled]="!campaignId() || isLoading()"
+        (click)="exportCampaignExcel()">
+        <mat-icon>download</mat-icon>
+        Export Excel
+      </button>
+
       <button mat-stroked-button (click)="loadAnalytics(campaignId())" [disabled]="isLoading()">
         <mat-icon>refresh</mat-icon>
         Refresh

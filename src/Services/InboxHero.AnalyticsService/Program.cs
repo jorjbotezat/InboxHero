@@ -3,6 +3,7 @@
 builder.AddServiceDefaults();
 
 builder.AddRedisDistributedCache(ResourceNames.Redis);
+builder.AddKeyedAzureBlobServiceClient(ResourceNames.ExportStorage);
 builder.Services.AddHybridCache();
 
 // Authentication & Authorization
@@ -70,6 +71,16 @@ builder.Services.AddScoped<ICampaignExecutiveSummaryGenerator, CampaignExecutive
 builder.Services.AddSingleton<ICampaignExecutiveSummaryQueue, CampaignExecutiveSummaryQueue>();
 builder.Services.AddHostedService<CampaignExecutiveSummaryWorker>();
 builder.Services.AddHostedService<MaterializedViewRefreshService>();
+
+builder.Services.AddInboxHeroExports(builder.Configuration, "analytics");
+builder.Services.AddSingleton(Channel.CreateBounded<CampaignExcelExportWorkItem>(
+    new BoundedChannelOptions(64)
+    {
+        FullMode = BoundedChannelFullMode.Wait,
+        SingleReader = true
+    }));
+builder.Services.AddScoped<ICampaignExcelWorkbookBuilder, CampaignExcelWorkbookBuilder>();
+builder.Services.AddHostedService<CampaignExcelExportWorker>();
 
 var kafkaConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka)!;
 

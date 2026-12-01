@@ -10,6 +10,15 @@
       </button>
       <h1 class="page-title">Segment Contacts</h1>
     </div>
+    <button
+      mat-stroked-button
+      color="primary"
+      type="button"
+      [disabled]="!segmentId()"
+      (click)="exportSegmentCsv()">
+      <mat-icon>download</mat-icon>
+      Export CSV
+    </button>
   </div>
 
   <mat-card>

@@ -46,6 +46,30 @@ else
     builder.Services.AddSingleton(_ => new Azure.Data.Tables.TableServiceClient("UseDevelopmentStorage=true"));
 }
 
+// Azure Blob Storage & asynchronous contacts CSV export pipeline
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString(ResourceNames.ExportStorage)))
+{
+    builder.AddKeyedAzureBlobServiceClient(ResourceNames.ExportStorage);
+}
+else
+{
+    builder.Services.AddKeyedSingleton(
+        ResourceNames.ExportStorage,
+        static (_, _) => new Azure.Storage.Blobs.BlobServiceClient("UseDevelopmentStorage=true"));
+}
+
+builder.Services.AddInboxHeroExports(builder.Configuration, "contacts");
+builder.Services.AddSingleton(Channel.CreateBounded<ContactsExportWorkItem>(new BoundedChannelOptions(128)
+{
+    FullMode = BoundedChannelFullMode.Wait,
+    SingleReader = true,
+    SingleWriter = false
+}));
+builder.Services.AddSingleton(sp => sp.GetRequiredService<Channel<ContactsExportWorkItem>>().Reader);
+builder.Services.AddSingleton(sp => sp.GetRequiredService<Channel<ContactsExportWorkItem>>().Writer);
+builder.Services.AddSingleton<IContactsExportReader, ElasticsearchContactsExportReader>();
+builder.Services.AddHostedService<ContactsCsvExportWorker>();
+
 // Google Gemini AI (IChatClient + IEmbeddingGenerator) & CSV import pipeline services
 builder.Services.AddGeminiAi(builder.Configuration);
 builder.Services.AddScoped<ICsvColumnAiMapper, CsvColumnAiMapper>();

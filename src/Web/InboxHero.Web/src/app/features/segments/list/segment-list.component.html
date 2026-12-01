@@ -54,6 +54,9 @@
             <button mat-icon-button color="primary" [routerLink]="[segment.id, 'contacts']" matTooltip="View Contacts" aria-label="View Contacts">
               <mat-icon>people</mat-icon>
             </button>
+            <button mat-icon-button color="primary" type="button" (click)="exportSegmentCsv(segment)" matTooltip="Export CSV" aria-label="Export CSV">
+              <mat-icon>download</mat-icon>
+            </button>
             <button mat-icon-button color="primary" (click)="openEditDialog(segment)" matTooltip="Edit">
               <mat-icon>edit</mat-icon>
             </button>

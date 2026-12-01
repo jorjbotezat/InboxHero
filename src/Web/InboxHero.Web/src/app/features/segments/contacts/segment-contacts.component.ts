@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SegmentsService, SegmentContact } from '../segments.service';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { loadPaginatedIntoSignals } from '../../../shared/utils/pagination.util';
+import { ExportRunnerService } from '../../../shared/exports/export-runner.service';
 
 @Component({
   selector: 'app-segment-contacts',
@@ -29,6 +30,7 @@ import { loadPaginatedIntoSignals } from '../../../shared/utils/pagination.util'
 })
 export class SegmentContactsComponent implements OnInit {
   private segmentsService = inject(SegmentsService);
+  private exportRunner = inject(ExportRunnerService);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
 
@@ -76,5 +78,16 @@ export class SegmentContactsComponent implements OnInit {
 
   onPageSizeChange(size: number): void {
     this.pageSize.set(size);
+  }
+
+  exportSegmentCsv(): void {
+    const id = this.segmentId();
+    if (!id) return;
+
+    this.exportRunner.startExport({
+      startUrl: `/api/segments/${id}/export/csv`,
+      streamUrlForJob: jobId => `/api/segments/exports/${jobId}/stream`,
+      title: 'Export Segment Contacts (CSV)'
+    });
   }
 }

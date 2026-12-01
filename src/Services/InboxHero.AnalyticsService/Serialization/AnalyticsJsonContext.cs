@@ -31,4 +31,7 @@
 [JsonSerializable(typeof(AiExecutiveSummaryOutput))]
 [JsonSerializable(typeof(AiEngagementHighlightOutput))]
 [JsonSerializable(typeof(AiRecommendationOutput))]
+[JsonSerializable(typeof(ExportJobSnapshot))]
+[JsonSerializable(typeof(ExportJobStatus))]
+[JsonSerializable(typeof(StartCampaignExcelExportResponse))]
 internal sealed partial class AnalyticsJsonContext : JsonSerializerContext;

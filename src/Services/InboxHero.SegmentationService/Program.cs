@@ -42,6 +42,17 @@ builder.Services.AddSingleton<CriteriaQueryStrategyResolver>();
 builder.Services.AddSingleton<ElasticQueryFactory>();
 
 builder.AddElasticsearchClient("elasticsearch");
+builder.AddKeyedAzureBlobServiceClient(ResourceNames.ExportStorage);
+
+builder.Services.AddInboxHeroExports(builder.Configuration, "segments");
+builder.Services.AddSingleton(_ => Channel.CreateBounded<SegmentExportWorkItem>(
+    new BoundedChannelOptions(100)
+    {
+        FullMode = BoundedChannelFullMode.Wait,
+        SingleReader = true,
+        SingleWriter = false
+    }));
+builder.Services.AddHostedService<SegmentCsvExportWorker>();
 
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, b =>
 {

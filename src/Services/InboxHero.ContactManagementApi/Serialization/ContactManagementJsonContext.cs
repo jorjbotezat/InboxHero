@@ -32,6 +32,9 @@
 [JsonSerializable(typeof(CsvConflictDecisionItem))]
 [JsonSerializable(typeof(CsvConflictResolutionAction))]
 [JsonSerializable(typeof(CsvImportProgressResponse))]
+[JsonSerializable(typeof(StartContactsExportResponse))]
+[JsonSerializable(typeof(ExportJobSnapshot))]
+[JsonSerializable(typeof(ExportJobStatus))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

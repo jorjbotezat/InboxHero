@@ -1,0 +1,82 @@
+<div class="export-dialog">
+  <div class="export-header" mat-dialog-title>
+    <div class="title-group">
+      <mat-icon class="title-icon">download</mat-icon>
+      <h2>{{ data.title }}</h2>
+    </div>
+    <mat-chip [class]="statusChipClass()" [disableRipple]="true">
+      {{ status() }}
+    </mat-chip>
+  </div>
+
+  <mat-dialog-content class="export-content">
+    @if (isFailed()) {
+      <div class="error-banner" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <div class="error-details">
+          <strong>Export failed</strong>
+          <p>{{ errorMessage() }}</p>
+        </div>
+      </div>
+    } @else {
+      <div class="progress-section">
+        <mat-progress-bar
+          [mode]="progressMode()"
+          [value]="progressPercent() ?? 0">
+        </mat-progress-bar>
+
+        <div class="progress-meta">
+          @if (snapshot(); as current) {
+            @if (current.totalRows !== null && current.totalRows > 0) {
+              <span>
+                {{ current.processedRows | number }} / {{ current.totalRows | number }} rows
+              </span>
+              @if (progressPercent() !== null) {
+                <span class="progress-percent">{{ progressPercent() }}%</span>
+              }
+            } @else if (current.processedRows > 0) {
+              <span>{{ current.processedRows | number }} rows processed</span>
+            } @else if (isCompleted()) {
+              <span>Export complete</span>
+            } @else {
+              <span>Preparing export...</span>
+            }
+          } @else {
+            <span>Queued &mdash; preparing export...</span>
+          }
+        </div>
+      </div>
+
+      @if (isCompleted()) {
+        <div class="completed-banner">
+          <mat-icon>check_circle</mat-icon>
+          <div class="completed-details">
+            <strong>Your file is ready</strong>
+            <p>
+              @if (snapshot()?.fileName) {
+                {{ snapshot()?.fileName }}
+                @if (formattedFileSize()) {
+                  ({{ formattedFileSize() }})
+                }
+              } @else {
+                Your download should start automatically.
+              }
+            </p>
+          </div>
+        </div>
+      }
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    @if (isCompleted() && snapshot()?.downloadUrl) {
+      <button mat-flat-button color="primary" type="button" (click)="downloadAgain()">
+        <mat-icon>download</mat-icon>
+        Download Again
+      </button>
+    }
+    <button mat-stroked-button type="button" (click)="close()">
+      Close
+    </button>
+  </mat-dialog-actions>
+</div>

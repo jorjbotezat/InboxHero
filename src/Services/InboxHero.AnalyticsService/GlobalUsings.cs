@@ -4,6 +4,7 @@ global using System.ComponentModel;
 global using System.Data;
 global using System.Data.Common;
 global using System.Diagnostics;
+global using System.Globalization;
 global using System.Runtime.CompilerServices;
 global using System.Runtime.InteropServices;
 global using System.Security.Cryptography;
@@ -11,8 +12,13 @@ global using System.Text;
 global using System.Text.Json;
 global using System.Text.Json.Serialization;
 global using System.Threading.Channels;
+global using System.Xml;
 
 global using Confluent.Kafka;
+
+global using DocumentFormat.OpenXml;
+global using DocumentFormat.OpenXml.Packaging;
+global using DocumentFormat.OpenXml.Spreadsheet;
 
 global using Google.Protobuf;
 
@@ -20,6 +26,7 @@ global using Grpc.Core;
 
 global using InboxHero.AnalyticsService;
 global using InboxHero.AnalyticsService.Domain;
+global using InboxHero.AnalyticsService.Features.Exports.StartCampaignExcel;
 global using InboxHero.AnalyticsService.Features.Snapshots.GetCampaignSnapshot;
 global using InboxHero.AnalyticsService.Features.Summaries;
 global using InboxHero.AnalyticsService.Features.Summaries.GenerateExecutiveSummary;
@@ -29,6 +36,7 @@ global using InboxHero.AnalyticsService.Features.Summaries.GetLinkSummaries;
 global using InboxHero.AnalyticsService.Infrastructure;
 global using InboxHero.AnalyticsService.Infrastructure.AI;
 global using InboxHero.AnalyticsService.Infrastructure.DbContexts;
+global using InboxHero.AnalyticsService.Infrastructure.Exports;
 global using InboxHero.AnalyticsService.Serialization;
 global using InboxHero.Shared.AI;
 global using InboxHero.Shared.Aspire;
@@ -41,6 +49,7 @@ global using InboxHero.Shared.Contracts.Messaging;
 global using InboxHero.Shared.Contracts.Segments;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
+global using InboxHero.Shared.Exports;
 global using InboxHero.Shared.Extensions;
 global using InboxHero.Shared.Kafka;
 global using InboxHero.Shared.Kernel.Results;

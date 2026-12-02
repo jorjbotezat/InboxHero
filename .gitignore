@@ -367,3 +367,6 @@ FodyWeavers.xsd
 .squad/decisions/inbox/
 .squad/sessions/
 .squad-workstream
+
+# Local SonarQube CLI working directory
+.sonar-secrets-cli-workdir/

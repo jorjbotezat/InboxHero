@@ -1,6 +1,0 @@
-@InboxHero.EmailTemplateService_HostAddress = http://localhost:5162
-
-GET {{InboxHero.EmailTemplateService_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

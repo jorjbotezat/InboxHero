@@ -169,8 +169,7 @@ keycloak/themes/inboxhero/login/
     ├── css/
     │   └── login.css          # Customized gradients, card, inputs, buttons
     └── img/
-        ├── logo.svg           # Vector mail brand logo
-        └── logo.png           # InboxHero logo
+        └── logo.svg           # Vector mail brand logo
 ```
 
 ### Aspire Orchestration Mount
@@ -193,5 +192,4 @@ The `realm-export.json` specifies `"loginTheme": "inboxhero"`. If running agains
 ## References
 
 - [Keycloak Documentation](https://www.keycloak.org/documentation.html)
-- [InboxHero Auth Architecture](../docs/auth-architecture.md)
 - [.NET Aspire Keycloak Hosting](https://learn.microsoft.com/en-us/dotnet/aspire/authentication/keycloak-component)

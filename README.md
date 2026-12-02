@@ -226,7 +226,7 @@ Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `g
 | `ContactManager` | Tenant | Import and manage contact lists |
 | `Analyst` | Tenant | View analytics dashboards and generate/regenerate AI campaign executive summaries |
 
-> **Note**: [`keycloak/README.md`](keycloak/README.md) is authoritative for the current `/tenants/{tenantId}/{role}` `groups` claim model; [`docs/auth-architecture.md`](docs/auth-architecture.md) covers background on the initial `memberships` claim design.
+> **Note**: [`keycloak/README.md`](keycloak/README.md) is authoritative for the current `/tenants/{tenantId}/{role}` `groups` claim model.
 
 ### Observability & Dev Tooling
 
@@ -245,7 +245,6 @@ Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `g
 ```
 InboxHero/
 ├── .github/workflows/sonarcloud.yml   # CI: build, test, coverage & SonarCloud scan
-├── docs/                              # Architecture, auth, and feature design docs
 ├── keycloak/                          # Realm export, login theme, Keycloak docs
 ├── src/
 │   ├── Aspire/

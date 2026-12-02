@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -70,6 +70,7 @@ export type CampaignSegmentPreset =
     PaginationComponent
   ],
   templateUrl: './campaign-analytics.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './campaign-analytics.component.scss'
 })
 export class CampaignAnalyticsComponent implements OnInit {

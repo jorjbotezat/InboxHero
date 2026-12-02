@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { NgClass, DecimalPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
@@ -38,6 +38,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
     PaginationComponent
   ],
   templateUrl: './campaign-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './campaign-list.component.scss'
 })
 export class CampaignListComponent implements OnInit {

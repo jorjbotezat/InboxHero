@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
@@ -34,6 +34,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
     PaginationComponent
   ],
   templateUrl: './contact-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contact-list.component.scss'
 })
 export class ContactListComponent implements OnInit {

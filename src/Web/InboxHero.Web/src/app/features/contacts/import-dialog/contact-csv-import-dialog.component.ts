@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -52,6 +52,7 @@ interface StandardFieldOption {
     MatButtonToggleModule
   ],
   templateUrl: './contact-csv-import-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contact-csv-import-dialog.component.scss'
 })
 export class ContactCsvImportDialogComponent {

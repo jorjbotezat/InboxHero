@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -28,6 +28,7 @@ export interface ScheduleCampaignDialogData {
   ],
   providers: [provideNativeDateAdapter()],
   templateUrl: './schedule-campaign-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './schedule-campaign-dialog.component.scss'
 })
 export class ScheduleCampaignDialogComponent {

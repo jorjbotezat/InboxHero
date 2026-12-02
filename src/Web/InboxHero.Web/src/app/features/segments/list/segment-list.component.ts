@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,6 +35,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
     PaginationComponent
   ],
   templateUrl: './segment-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './segment-list.component.scss'
 })
 export class SegmentListComponent implements OnInit {

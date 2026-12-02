@@ -2,7 +2,7 @@
 
 ## 1. Architecture Overview
 
-InboxHero is a distributed email-marketing platform orchestrated by **.NET Aspire** (`src/Aspire/InboxHero.AppHost/Program.cs`) targeting **.NET 11 (`net11.0`)** and **Angular 21**:
+InboxHero is a distributed email-marketing platform orchestrated by **.NET Aspire** (`src/Aspire/InboxHero.AppHost/Program.cs`) targeting **.NET 11 (`net11.0`)** and **Angular 22**:
 
 - **`InboxHero.ApiGateway`** (`5000`/`5001`) — YARP reverse proxy + Scalar OpenAPI UI + Keycloak authentication.
 - **`InboxHero.ContactManagementApi`** (`5100`/`5101`) — Contacts & custom field schemas (Cosmos DB, Azure Table Storage for CSV import staging, PostgreSQL `pgvector` for learned column mappings, Akka.NET actors, Kafka, Elasticsearch).
@@ -14,7 +14,7 @@ InboxHero is a distributed email-marketing platform orchestrated by **.NET Aspir
 - **`InboxHero.EngagementProjectionService`** (`5112`/`5113`) — Projects open/click events from Kafka into Elasticsearch indices.
 - **`InboxHero.TenantManagementService`** (`5114`/`5115`) — Tenants, invitations, and role management (SQL Server, Keycloak Admin API).
 - **`InboxHero.TemplateCatalogService`** (`5116`/`5117`) — Global starter email template catalog (PostgreSQL, Azure Blob Storage).
-- **`InboxHero.Web`** (`4200`) — Angular 21 standalone-component SPA using signals (`signal`, `computed`) and Angular Material.
+- **`InboxHero.Web`** (`4200`) — Angular 22 standalone-component SPA using signals (`signal`, `computed`) and Angular Material.
 
 ---
 
@@ -48,7 +48,7 @@ Before creating any GitHub Pull Request (`gh pr create`), the reviewer agent (or
    - Secrets scan: `& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" analyze secrets --base master`
    - File quality analysis: Run `sonar-analyze` (`mcp__sonarqube__analyze_code_snippet` with `SONARQUBE_FORCE_LOCAL_ANALYSIS=true`) on each changed file (`git diff --name-only master...HEAD`), and check `& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" list issues -p jorjbotezat_InboxHero`.
 2. **Fix Before PR**: Resolve all reported SonarQube issues and convention checks, verify `dotnet test` and `npm --prefix src/Web/InboxHero.Web run build`, and only then create the PR.
-3. **Zero-Warnings PR Gate (`.agents/rules/sonarcloud-maintainability.md`)**: Every PR must resolve **ALL** SonarCloud findings — including **INFO / Maintainability / Roslyn `IDE*` & `CA*` / TypeScript / GitHub Actions** warnings (`& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" api get "/api/issues/search?componentKeys=jorjbotezat_InboxHero&pullRequest=<PR>&resolved=false&ps=100"`), not just Quality Gate blockers. Target **0 open issues**, Maintainability **A**, **0.0%** new duplication, **`>= 80%`** new coverage, concise methods (`<= 25` lines target, `<= 50` hard limit via `S138`), low cognitive complexity (`S3776`), shared abstraction reuse, and modern C# 15 / Angular 21 idioms.
+3. **Zero-Warnings PR Gate (`.agents/rules/sonarcloud-maintainability.md`)**: Every PR must resolve **ALL** SonarCloud findings — including **INFO / Maintainability / Roslyn `IDE*` & `CA*` / TypeScript / GitHub Actions** warnings (`& "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" api get "/api/issues/search?componentKeys=jorjbotezat_InboxHero&pullRequest=<PR>&resolved=false&ps=100"`), not just Quality Gate blockers. Target **0 open issues**, Maintainability **A**, **0.0%** new duplication, **`>= 80%`** new coverage, concise methods (`<= 25` lines target, `<= 50` hard limit via `S138`), low cognitive complexity (`S3776`), shared abstraction reuse, and modern C# 15 / Angular 22 idioms.
 
 ---
 

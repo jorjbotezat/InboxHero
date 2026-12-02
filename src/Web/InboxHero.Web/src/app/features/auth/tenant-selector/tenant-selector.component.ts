@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -22,6 +22,7 @@ import { AdminService, TenantSummary } from '../../../core/services/admin.servic
     MatBadgeModule
   ],
   templateUrl: './tenant-selector.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './tenant-selector.component.scss'
 })
 export class TenantSelectorComponent implements OnInit {

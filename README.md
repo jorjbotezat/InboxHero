@@ -1,6 +1,6 @@
 # InboxHero
 
-**InboxHero** is a cloud-native, distributed **Email Marketing Platform** built with **.NET 11**, **.NET Aspire 17**, and **Angular 21**. It lets teams manage contacts, build dynamic and engagement-driven segments, design email templates with a visual editor, run campaigns at scale, and track results in real time — all backed by an event-driven microservices architecture.
+**InboxHero** is a cloud-native, distributed **Email Marketing Platform** built with **.NET 11**, **.NET Aspire 17**, and **Angular 22**. It lets teams manage contacts, build dynamic and engagement-driven segments, design email templates with a visual editor, run campaigns at scale, and track results in real time — all backed by an event-driven microservices architecture.
 
 ---
 
@@ -46,7 +46,7 @@ InboxHero is an **event-driven microservices** application following **Domain-Dr
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                 Angular 21 Web UI (Port 4200)                       │
+│                 Angular 22 Web UI (Port 4200)                       │
 └────────────────────────────────┬────────────────────────────────────┘
                                  │ OIDC (login redirect)
                      ┌───────────┴──────────┐
@@ -198,14 +198,14 @@ Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `g
 
 | Technology | Version |
 |---|---|
-| Angular (standalone components, signals, zoneless change detection) | 21.2 |
-| Angular Material / CDK | 21.2 |
-| Angular CLI / `@angular/build` | 21.2 |
-| TypeScript | 5.9 |
+| Angular (standalone components, signals, zoneless change detection) | 22.3 |
+| Angular Material / CDK | 22.3 |
+| Angular CLI / `@angular/build` | 22.3 |
+| TypeScript | 6.0 |
 | RxJS | 7.8 |
 | Unit testing | Vitest 4 + jsdom via `@angular/build:unit-test` |
 | Email Editor | `angular-email-editor` 15 (Unlayer) |
-| OIDC Client | `angular-auth-oidc-client` 21 |
+| OIDC Client | `angular-auth-oidc-client` 22 |
 
 ### Identity & Security
 
@@ -270,7 +270,7 @@ InboxHero/
 │   │   ├── InboxHero.Shared.Contracts  # Domain events and inter-service contracts
 │   │   └── InboxHero.Shared.Kernel     # DDD base classes (Entity, AggregateRoot, DomainEvent, etc.)
 │   └── Web/
-│       └── InboxHero.Web               # Angular 21 SPA
+│       └── InboxHero.Web               # Angular 22 SPA
 ├── tests/
 │   ├── Services/                       # One xUnit test project per service (9 projects)
 │   └── Shared/InboxHero.Shared.Tests   # Shared infrastructure & kernel tests

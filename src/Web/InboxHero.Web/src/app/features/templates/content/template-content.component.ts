@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -31,6 +31,7 @@ import { confirmAndUnpublishTemplate, saveAndPublishTemplate } from '../template
     MatTooltipModule
   ],
   templateUrl: './template-content.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './template-content.component.scss'
 })
 export class TemplateContentComponent implements OnInit {

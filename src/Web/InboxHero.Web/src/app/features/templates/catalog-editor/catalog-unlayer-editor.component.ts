@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EmailEditorComponent, EmailEditorModule } from 'angular-email-editor';
 import { MatButtonModule } from '@angular/material/button';
@@ -36,6 +36,7 @@ const BLANK_DESIGN = {
     MatTooltipModule
   ],
   templateUrl: './catalog-unlayer-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './catalog-unlayer-editor.component.scss'
 })
 export class CatalogUnlayerEditorComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, ViewChild, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EmailEditorComponent, EmailEditorModule } from 'angular-email-editor';
@@ -42,6 +42,7 @@ const BLANK_DESIGN = {
     MatTooltipModule
   ],
   templateUrl: './unlayer-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './unlayer-editor.component.scss'
 })
 export class UnlayerEditorComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -31,6 +31,7 @@ import { EditRolesDialogComponent, EditRolesDialogData } from '../edit-roles/edi
     DatePipe
   ],
   templateUrl: './team-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './team-list.component.scss'
 })
 export class TeamListComponent implements OnInit {

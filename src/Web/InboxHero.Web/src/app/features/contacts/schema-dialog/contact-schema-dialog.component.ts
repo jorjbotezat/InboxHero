@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -54,6 +54,7 @@ function reservedFieldNameValidator(control: AbstractControl): ValidationErrors 
     MatProgressSpinnerModule
   ],
   templateUrl: './contact-schema-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contact-schema-dialog.component.scss'
 })
 export class ContactSchemaDialogComponent implements OnInit {

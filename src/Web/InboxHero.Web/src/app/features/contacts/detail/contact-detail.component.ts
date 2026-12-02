@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, DecimalPipe, KeyValuePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -40,6 +40,7 @@ export type ContactCampaignFilter = 'all' | 'opened' | 'clicked' | 'unopened';
     StatCardComponent
   ],
   templateUrl: './contact-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './contact-detail.component.scss'
 })
 export class ContactDetailComponent implements OnInit {

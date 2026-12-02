@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,6 +26,7 @@ import { ExportRunnerService } from '../../../shared/exports/export-runner.servi
     PaginationComponent
   ],
   templateUrl: './segment-contacts.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './segment-contacts.component.scss'
 })
 export class SegmentContactsComponent implements OnInit {

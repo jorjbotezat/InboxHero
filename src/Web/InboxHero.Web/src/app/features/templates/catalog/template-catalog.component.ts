@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef, ViewChild, inject, signal, computed, DestroyRef } from '@angular/core';
+import { Component, OnInit, TemplateRef, ViewChild, inject, signal, computed, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,6 +33,7 @@ import { CatalogTemplateFormDialogComponent } from '../catalog-form/catalog-temp
     PaginationComponent
   ],
   templateUrl: './template-catalog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './template-catalog.component.scss'
 })
 export class TemplateCatalogComponent implements OnInit {

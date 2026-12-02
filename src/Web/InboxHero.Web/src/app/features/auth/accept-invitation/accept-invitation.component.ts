@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
@@ -24,6 +24,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
     DatePipe
   ],
   templateUrl: './accept-invitation.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './accept-invitation.component.scss'
 })
 export class AcceptInvitationComponent implements OnInit {

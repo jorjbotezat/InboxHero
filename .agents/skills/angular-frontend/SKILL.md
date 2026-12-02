@@ -1,7 +1,7 @@
 ---
 name: angular-frontend
 description: >-
-  Guides Angular 21 frontend development in InboxHero (`src/Web/InboxHero.Web`) using
+  Guides Angular 22 frontend development in InboxHero (`src/Web/InboxHero.Web`) using
   standalone components, zoneless change detection, signals (`signal`, `computed`),
   Angular Material, shared utilities, Sonar `typescript:S9383` compliance (`void` on
   unawaited Promises), and Vitest (`@angular/build:unit-test`) unit testing. Use whenever
@@ -14,8 +14,8 @@ Follow these conventions whenever creating or editing UI features in `src/Web/In
 
 ## 1. Architecture & Core Stack
 
-- **Angular 21** with **standalone components** (no `NgModule`) and **zoneless change detection** (`provideZonelessChangeDetection()` in `src/app/app.config.ts`).
-- **Angular Material 21** (MDC-based components) + component-scoped **SCSS**.
+- **Angular 22** with **standalone components** (no `NgModule`) and **zoneless change detection** (`provideZonelessChangeDetection()` in `src/app/app.config.ts`).
+- **Angular Material 22** (MDC-based components) + component-scoped **SCSS**.
 - **Signals** (`signal`, `computed`) for local and derived state; RxJS 7 (`HttpClient`, `takeUntilDestroyed`) for async streams.
 - **OIDC Auth** via `angular-auth-oidc-client` (`provideAuth(authConfig)` + `authInterceptor`).
 - **DI via `inject()`** — never use constructor parameter injection.
@@ -47,7 +47,7 @@ src/app/
 ## 2. Component & Template Conventions
 
 - Always declare `standalone: true` and import only what the template uses.
-- **Never import `CommonModule`** — use Angular 21 built-in control flow (`@if`, `@for`, `@switch`, `@defer`).
+- **Never import `CommonModule`** — use Angular 22 built-in control flow (`@if`, `@for`, `@switch`, `@defer`).
 - Use `signal()` and `computed()` for component state; use `DestroyRef` + `takeUntilDestroyed(this.destroyRef)` for subscriptions.
 - Models are TypeScript `interface` types (never classes) in `features/<name>/models/<name>.model.ts`. Never use `any` in filter/map callbacks.
 

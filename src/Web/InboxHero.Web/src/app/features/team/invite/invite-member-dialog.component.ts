@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,6 +32,7 @@ interface RoleOption {
     ReactiveFormsModule
   ],
   templateUrl: './invite-member-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './invite-member-dialog.component.scss'
 })
 export class InviteMemberDialogComponent {

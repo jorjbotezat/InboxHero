@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -31,6 +31,7 @@ import { resolveTemplateImageUrl } from '../template-image-url.util';
     PaginationComponent
   ],
   templateUrl: './template-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './template-list.component.scss'
 })
 export class TemplateListComponent implements OnInit {

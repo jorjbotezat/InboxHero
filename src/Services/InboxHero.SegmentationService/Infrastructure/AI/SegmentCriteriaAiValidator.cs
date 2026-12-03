@@ -38,7 +38,7 @@ public static class SegmentCriteriaAiValidator
     private static Dictionary<string, ResolvedCustomFieldItem> BuildCustomFieldLookup(
         IReadOnlyList<ResolvedCustomFieldItem> allowedCustomFields)
     {
-        Dictionary<string, ResolvedCustomFieldItem> lookup = new(StringComparer.Ordinal);
+        Dictionary<string, ResolvedCustomFieldItem> lookup = [with(StringComparer.Ordinal)];
         foreach (var field in allowedCustomFields)
         {
             lookup.TryAdd(field.FieldPath, field);

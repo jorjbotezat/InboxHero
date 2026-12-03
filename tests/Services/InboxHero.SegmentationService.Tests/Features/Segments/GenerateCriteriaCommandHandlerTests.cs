@@ -289,12 +289,13 @@ public sealed class GenerateCriteriaCommandHandlerTests
 
     private static IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(float[] vector)
     {
+        GeneratedEmbeddings<Embedding<float>> embeddings = [new Embedding<float>(vector)];
         var generator = Substitute.For<IEmbeddingGenerator<string, Embedding<float>>>();
         generator.GenerateAsync(
                 Arg.Any<IEnumerable<string>>(),
                 Arg.Any<EmbeddingGenerationOptions?>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new GeneratedEmbeddings<Embedding<float>>([new Embedding<float>(vector)]));
+            .Returns(embeddings);
         return generator;
     }
 

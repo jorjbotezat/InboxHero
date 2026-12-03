@@ -43,7 +43,8 @@ public sealed class CampaignStartedDomainEventHandlerTests
             .Returns(callInfo =>
             {
                 capturedEmbeddingInput = callInfo.ArgAt<IEnumerable<string>>(0).First();
-                return new GeneratedEmbeddings<Embedding<float>>([new Embedding<float>(expectedVector)]);
+                GeneratedEmbeddings<Embedding<float>> embeddings = [new Embedding<float>(expectedVector)];
+                return embeddings;
             });
 
         var handler = new CampaignStartedDomainEventHandler(

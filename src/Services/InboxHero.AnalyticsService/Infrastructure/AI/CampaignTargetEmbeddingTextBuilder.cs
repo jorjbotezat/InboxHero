@@ -53,7 +53,7 @@ public static class CampaignTargetEmbeddingTextBuilder
 
     private static void AppendCleanedLinks(List<string> parts, IEnumerable<string> linkUrls)
     {
-        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seen = [with(StringComparer.OrdinalIgnoreCase)];
 
         foreach (var rawUrl in linkUrls)
         {

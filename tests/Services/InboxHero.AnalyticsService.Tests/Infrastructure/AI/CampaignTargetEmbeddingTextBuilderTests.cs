@@ -2,6 +2,7 @@ namespace InboxHero.AnalyticsService.Tests.Infrastructure.AI;
 
 public sealed class CampaignTargetEmbeddingTextBuilderTests
 {
+    private static readonly float[] WrongDimensionVector = [1f, 2f];
     [Fact]
     public void Build_CombinesNameSubjectAndCleanedUrls_StrippingQueryAndFragment()
     {
@@ -50,12 +51,13 @@ public sealed class CampaignTargetEmbeddingTextBuilderTests
             .Select(i => (i + 1) * 0.001f)
             .ToArray();
 
+        GeneratedEmbeddings<Embedding<float>> generated = [new Embedding<float>(expected)];
         var generator = Substitute.For<IEmbeddingGenerator<string, Embedding<float>>>();
         generator.GenerateAsync(
                 Arg.Any<IEnumerable<string>>(),
                 Arg.Any<EmbeddingGenerationOptions?>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new GeneratedEmbeddings<Embedding<float>>([new Embedding<float>(expected)]));
+            .Returns(generated);
 
         var vector = await CampaignTargetEmbeddingTextBuilder.GenerateSafeVectorAsync(
             generator,
@@ -109,12 +111,13 @@ public sealed class CampaignTargetEmbeddingTextBuilderTests
         const string text = "newsletter digest";
         var expected = DeterministicEmbeddingHelper.GenerateDeterministicVector(text);
 
+        GeneratedEmbeddings<Embedding<float>> wrongDimEmbeddings = [new Embedding<float>(WrongDimensionVector)];
         var generator = Substitute.For<IEmbeddingGenerator<string, Embedding<float>>>();
         generator.GenerateAsync(
                 Arg.Any<IEnumerable<string>>(),
                 Arg.Any<EmbeddingGenerationOptions?>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new GeneratedEmbeddings<Embedding<float>>([new Embedding<float>(new float[] { 1f, 2f })]));
+            .Returns(wrongDimEmbeddings);
 
         var vector = await CampaignTargetEmbeddingTextBuilder.GenerateSafeVectorAsync(
             generator,

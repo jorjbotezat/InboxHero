@@ -1,0 +1,18 @@
+---
+id: campaigns-events-dlq
+name: Campaign Events DLQ
+version: 1.0.0
+summary: Dead-letter Kafka topic for campaigns-events messages that failed processing after retries.
+owners:
+  - messaging-team
+address: campaigns-events-dlq
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+---
+
+<ChannelInformation />
+
+## Overview
+
+Receives unprocessable messages routed from `campaigns-events`.

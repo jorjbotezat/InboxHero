@@ -1,0 +1,62 @@
+---
+id: InboxHeroEmailTemplateService
+name: Email Template Service
+version: 1.0.0
+summary: Manages tenant Unlayer email templates, publish/unpublish lifecycle, Azure Blob HTML storage, Playwright thumbnail generation, and gRPC HTML retrieval.
+owners:
+  - messaging-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.EmailTemplateService
+specifications:
+  - type: generic
+    path: specs/getHtmlEmailTemplate.proto
+    name: GetHtmlEmailTemplate gRPC Contract
+readsFrom:
+  - id: email-templates-sql-db
+  - id: template-blob-storage
+writesTo:
+  - id: email-templates-sql-db
+  - id: template-blob-storage
+sends:
+  - id: EmailTemplateCreatedDomainEvent
+    to:
+      - id: template-events
+  - id: EmailTemplateUpdatedDomainEvent
+    to:
+      - id: template-events
+  - id: EmailTemplateContentUpdatedDomainEvent
+    to:
+      - id: template-events
+  - id: EmailTemplatePublishedDomainEvent
+    to:
+      - id: template-events
+  - id: EmailTemplateDeletedDomainEvent
+    to:
+      - id: template-events
+receives:
+  - id: EmailTemplateContentUpdatedDomainEvent
+    from:
+      - id: template-events
+badges:
+  - content: .NET 11 / SQL Server
+    backgroundColor: purple
+    textColor: purple
+  - content: Ports 5104 / 5105
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Stores tenant template metadata and `OutboxMessage` records in **Email Templates SQL DB**, paired with compiled HTML, Unlayer design JSON, images, and Playwright-rendered thumbnails in **Template Blob Storage**. Relays template events to `template-events` via `SqlOutboxProcessor` and exposes `GetHtmlEmailTemplateService` over gRPC to **InboxHero.CampaignService**.
+
+## Live OpenAPI (Local Development)
+
+- Direct OpenAPI: `https://localhost:5105/openapi/v1.json` (also aggregated in Scalar at `https://localhost:5001/scalar/v1`)
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)

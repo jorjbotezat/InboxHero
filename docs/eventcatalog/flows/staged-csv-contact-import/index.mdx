@@ -1,0 +1,101 @@
+---
+id: staged-csv-contact-import
+name: Staged CSV Contact Import, pgvector Mapping & Elasticsearch Sync
+version: 1.0.0
+summary: End-to-end bulk CSV contact import using pgvector learned column mappings, Gemini fallback, Azure Table Storage staging, Akka.NET row processing, Cosmos DB outbox relay, and Elasticsearch indexing.
+owners:
+  - audience-team
+badges:
+  - content: Core Flow
+    backgroundColor: green
+    textColor: green
+steps:
+  - id: user_uploads_csv
+    title: Contact Manager Uploads CSV
+    actor:
+      name: Contact Manager
+      summary: Uploads CSV file and confirms AI-suggested column mappings in InboxHero.Web.
+    next_step:
+      id: contact_api_analyze
+      label: Analyze headers & sample rows
+
+  - id: contact_api_analyze
+    service:
+      id: InboxHeroContactManagementApi
+    summary: Queries pgvector learned column embeddings (with Gemini fallback) and stages confirmed rows in Azure Table Storage.
+    next_steps:
+      - id: vector_db
+        label: Recalls & saves learned mappings
+      - id: import_tables
+        label: Stages validated CSV rows
+      - id: import_job_queued_event
+        label: Dispatches import job
+
+  - id: vector_db
+    container:
+      id: contact-vector-pg-db
+
+  - id: import_tables
+    container:
+      id: contact-import-tables
+
+  - id: import_job_queued_event
+    message:
+      id: ContactImportJobQueuedEvent
+    next_step:
+      id: contact_import_channel
+
+  - id: contact_import_channel
+    channel:
+      id: contact-import-events
+    next_step:
+      id: akka_import_processing
+      label: Triggers Akka.NET ImportCoordinatorActor
+
+  - id: akka_import_processing
+    title: Akka.NET Row Processing & Conflict Resolution
+    custom:
+      title: Akka.NET ImportCoordinatorActor
+      summary: Processes staged rows in batches, persists contacts + outbox docs to Cosmos DB, and streams SSE progress.
+      color: orange
+    next_step:
+      id: contacts_cosmos
+      label: Upserts contacts & outbox docs
+
+  - id: contacts_cosmos
+    container:
+      id: contacts-cosmos-db
+    next_step:
+      id: azure_functions_relay
+      label: Cosmos DB Change Feed
+
+  - id: azure_functions_relay
+    service:
+      id: InboxHeroAzureFunctions
+    next_step:
+      id: contact_created_event
+      label: Relays outbox documents
+
+  - id: contact_created_event
+    message:
+      id: ContactCreatedDomainEvent
+    next_step:
+      id: contact_events_channel
+
+  - id: contact_events_channel
+    channel:
+      id: contact-events
+    next_step:
+      id: es_contacts
+      label: Indexed by ContactManagementApi consumer
+
+  - id: es_contacts
+    container:
+      id: elasticsearch-contacts
+---
+
+<NodeGraph />
+
+## Overview
+
+Illustrates the asynchronous CSV import pipeline combining PostgreSQL `pgvector` RAG column mapping, Azure Table Storage staging, Akka.NET row processing with SSE progress, Cosmos DB Change Feed outbox relaying, and Elasticsearch indexing (see [ADR 0004](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0004-akka-net-actor-workflows-email-dispatch-and-csv-import.md) and [ADR 0006](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md)).

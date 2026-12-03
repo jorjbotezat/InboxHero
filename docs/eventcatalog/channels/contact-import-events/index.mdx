@@ -1,0 +1,20 @@
+---
+id: contact-import-events
+name: Contact Import Events
+version: 1.0.0
+summary: Kafka topic carrying bulk CSV contact import job lifecycle and batch progress events.
+owners:
+  - audience-team
+address: contact-import-events
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+routes:
+  - id: contact-import-events-dlq
+---
+
+<ChannelInformation />
+
+## Overview
+
+Coordinates asynchronous bulk CSV contact import jobs processed by Akka.NET actors in **InboxHero.ContactManagementApi**.

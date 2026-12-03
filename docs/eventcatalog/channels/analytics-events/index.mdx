@@ -1,0 +1,20 @@
+---
+id: analytics-events
+name: Analytics Events
+version: 1.0.0
+summary: High-throughput Kafka topic for open and click tracking events ingested via HMAC-verified tracking endpoints.
+owners:
+  - analytics-team
+address: analytics-events
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+routes:
+  - id: analytics-events-dlq
+---
+
+<ChannelInformation />
+
+## Overview
+
+Carries real-time email open and link-click tracking events published by **InboxHero.AnalyticsService** and consumed by both **InboxHero.AnalyticsService** (PostgreSQL `COPY` micro-batches + SSE fan-out) and **InboxHero.EngagementProjectionService** (Elasticsearch `campaign-engagements` projection).

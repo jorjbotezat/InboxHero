@@ -1,0 +1,31 @@
+---
+id: adr-0008-modern-frontend-vertical-slices-and-source-gen-serialization
+name: "ADR-0008: Minimal API Vertical Slices, Source-Gen Serialization & Zoneless Angular 22"
+version: 1.0.0
+summary: Standardizes Minimal API IEndpoint + MediatR two-file vertical slices, STJ JsonSerializerContext + Protobuf gRPC, zoneless signals-based Angular 22, Vitest, and zero-warnings SonarCloud gates.
+status: accepted
+date: 2026-04-01
+owners:
+  - platform-team
+decisionMakers:
+  - jorjbotezat
+appliesTo:
+  - type: domain
+    id: PlatformEdge
+  - type: service
+    id: InboxHeroWeb
+badges:
+  - content: Architecture Standards
+    backgroundColor: gray
+    textColor: gray
+---
+
+## Overview
+
+Full Architecture Decision Record: [`docs/adr/0008-modern-frontend-vertical-slices-and-source-gen-serialization.md`](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0008-modern-frontend-vertical-slices-and-source-gen-serialization.md).
+
+## Key Decisions
+
+- **Backend**: Two-file Minimal API + MediatR vertical slices, `JsonSerializerContext` source generation for HTTP/Kafka, and Protobuf for internal gRPC.
+- **Frontend**: Zoneless Angular 22 standalone components with signals and Vitest unit tests.
+- **Quality Gate**: Zero SonarCloud warnings, `>= 80%` new coverage, and SHA-pinned GitHub Actions.

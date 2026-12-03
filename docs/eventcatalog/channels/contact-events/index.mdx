@@ -1,0 +1,20 @@
+---
+id: contact-events
+name: Contact Events
+version: 1.0.0
+summary: Primary Kafka topic for contact lifecycle events (created, updated, deleted) relayed from Cosmos DB outbox.
+owners:
+  - audience-team
+address: contact-events
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+routes:
+  - id: contact-events-dlq
+---
+
+<ChannelInformation />
+
+## Overview
+
+Carries contact lifecycle domain events (`ContactCreated`, `ContactUpdated`, `ContactDeleted`) relayed from Cosmos DB outbox documents by **InboxHero.AzureFunctions** and consumed by **InboxHero.ContactManagementApi** to keep per-tenant Elasticsearch `contacts-{tenantId}` indices synchronized.

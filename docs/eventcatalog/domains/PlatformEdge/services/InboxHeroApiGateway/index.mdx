@@ -1,0 +1,37 @@
+---
+id: InboxHeroApiGateway
+name: InboxHero API Gateway
+version: 1.0.0
+summary: YARP reverse proxy entry point with Keycloak JWT validation, Scalar OpenAPI aggregation, and HMAC-signed async export downloads.
+owners:
+  - platform-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.ApiGateway
+readsFrom:
+  - id: export-blob-storage
+writesTo:
+  - id: export-blob-storage
+badges:
+  - content: .NET 11 / YARP
+    backgroundColor: blue
+    textColor: blue
+  - content: Ports 5000 / 5001
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Single edge entry point for **InboxHero.Web** and external API consumers. Validates Keycloak JWT Bearer tokens, forwards `/api/*` requests to backend microservices via YARP, aggregates per-service OpenAPI specs in **Scalar UI** (`/scalar/v1`), streams 15-minute HMAC-signed async export downloads from Azure Blob Storage, and runs hourly TTL cleanup on expired export blobs.
+
+## Live OpenAPI (Local Development)
+
+- Aggregated Scalar UI: `https://localhost:5001/scalar/v1`
+
+## Related ADRs
+
+- [ADR 0001 — .NET Aspire, YARP Gateway & Multi-Tenant Auth](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0001-aspire-gateway-and-multitenant-auth.md)
+- [ADR 0007 — Asynchronous Streaming Data Exports (CSV & Excel)](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0007-async-streaming-data-exports-csv-and-excel.md)

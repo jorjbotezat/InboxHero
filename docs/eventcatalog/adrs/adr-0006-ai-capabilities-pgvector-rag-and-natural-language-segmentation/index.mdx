@@ -1,0 +1,33 @@
+---
+id: adr-0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation
+name: "ADR-0006: AI Capabilities, pgvector RAG & Natural-Language Segmentation"
+version: 1.0.0
+summary: Unifies Gemini multi-model fallback, offline deterministic vectors, learned CSV mapping, async executive summaries, and #78 gRPC-grounded natural-language segmentation.
+status: accepted
+date: 2026-04-01
+owners:
+  - audience-team
+decisionMakers:
+  - jorjbotezat
+appliesTo:
+  - type: service
+    id: InboxHeroContactManagementApi
+  - type: service
+    id: InboxHeroSegmentationService
+  - type: service
+    id: InboxHeroAnalyticsService
+badges:
+  - content: AI & RAG
+    backgroundColor: indigo
+    textColor: indigo
+---
+
+## Overview
+
+Full Architecture Decision Record: [`docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md`](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md).
+
+## Key Decisions
+
+- **Unified AI Stack**: `Microsoft.Extensions.AI` (`IChatClient`) with Google Gemini multi-model fallback and deterministic offline vector fallback.
+- **Learned CSV Mapping**: `pgvector` embeddings recall tenant-specific CSV header mappings.
+- **AI Executive Summaries & NL Segmentation (`#78`)**: Async campaign executive summaries in `AnalyticsService` and planned cross-service gRPC-grounded NL segmentation in `SegmentationService`.

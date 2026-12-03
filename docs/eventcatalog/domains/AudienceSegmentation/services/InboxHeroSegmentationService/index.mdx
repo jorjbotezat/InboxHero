@@ -1,0 +1,53 @@
+---
+id: InboxHeroSegmentationService
+name: Segmentation Service
+version: 1.0.0
+summary: Evaluates dynamic AND/OR audience criteria trees against Elasticsearch contacts and engagement TermsLookup indices, exposing gRPC recipient streaming.
+owners:
+  - audience-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.SegmentationService
+specifications:
+  - type: generic
+    path: specs/getSegment.proto
+    name: GetSegment gRPC Contract
+  - type: generic
+    path: specs/listSegmentContacts.proto
+    name: ListSegmentContacts gRPC Contract
+readsFrom:
+  - id: segments-cosmos-db
+  - id: elasticsearch-contacts
+  - id: elasticsearch-engagements
+writesTo:
+  - id: segments-cosmos-db
+  - id: export-blob-storage
+flows:
+  - id: ai-nl-segmentation-grounding
+badges:
+  - content: .NET 11 / Cosmos DB + ES
+    backgroundColor: green
+    textColor: green
+  - content: Ports 5102 / 5103
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Persists segment definitions in **Segments Cosmos DB** (with outbox documents relayed to `segment-events` by **InboxHero.AzureFunctions**) and evaluates complex nested AND/OR audience criteria against Elasticsearch (`contacts-{tenantId}` joined via server-side `TermsLookup` to `campaign-engagements`).
+
+Exposes `GetSegmentService` and `ListSegmentContactsService` gRPC contracts consumed by **InboxHero.CampaignService** to stream target recipients during campaign staging.
+
+## Live OpenAPI (Local Development)
+
+- Direct OpenAPI: `https://localhost:5103/openapi/v1.json` (also aggregated in Scalar at `https://localhost:5001/scalar/v1`)
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)
+- [ADR 0003 — Elasticsearch Segmentation & Engagement Terms Lookup](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md)
+- [ADR 0006 — AI Capabilities, pgvector RAG & Natural-Language Segmentation](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md)
+- [ADR 0007 — Asynchronous Streaming Data Exports (CSV & Excel)](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0007-async-streaming-data-exports-csv-and-excel.md)

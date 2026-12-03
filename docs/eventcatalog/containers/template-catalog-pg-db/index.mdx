@@ -1,0 +1,19 @@
+---
+id: template-catalog-pg-db
+name: Template Catalog PostgreSQL DB
+version: 1.0.0
+container_type: database
+technology: postgres@17
+authoritative: true
+access_mode: readWrite
+classification: public
+owners:
+  - messaging-team
+summary: PostgreSQL database storing global curated starter Unlayer email template metadata, categories, and marketing objectives.
+---
+
+<NodeGraph />
+
+## Overview
+
+Owned exclusively by **InboxHero.TemplateCatalogService** for platform-wide starter templates seeded from the repository (see [ADR 0002](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)).

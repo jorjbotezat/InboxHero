@@ -1,0 +1,18 @@
+---
+id: contact-import-events-dlq
+name: Contact Import Events DLQ
+version: 1.0.0
+summary: Dead-letter Kafka topic for contact-import-events messages that failed processing after retries.
+owners:
+  - audience-team
+address: contact-import-events-dlq
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+---
+
+<ChannelInformation />
+
+## Overview
+
+Receives unprocessable messages routed from `contact-import-events`.

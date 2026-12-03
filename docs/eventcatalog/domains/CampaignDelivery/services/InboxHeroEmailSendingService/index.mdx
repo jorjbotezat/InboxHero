@@ -1,0 +1,60 @@
+---
+id: InboxHeroEmailSendingService
+name: Email Sending Service
+version: 1.0.0
+summary: High-throughput Akka.NET actor-based email dispatch engine with Fluid template rendering, Redis staging, Azure App Configuration throttling, and SMTP/simulated delivery.
+owners:
+  - messaging-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.EmailSendingService
+readsFrom:
+  - id: redis-cache
+writesTo:
+  - id: redis-cache
+sends:
+  - id: EmailSentEvent
+    to:
+      - id: email-events
+  - id: EmailFailedEvent
+    to:
+      - id: email-events
+  - id: CampaignEmailsCompletedEvent
+    to:
+      - id: email-events
+receives:
+  - id: CampaignStartedDomainEvent
+    from:
+      - id: campaigns-events
+  - id: CampaignPausedDomainEvent
+    from:
+      - id: campaigns-events
+  - id: CampaignResumedDomainEvent
+    from:
+      - id: campaigns-events
+  - id: CampaignCancelledDomainEvent
+    from:
+      - id: campaigns-events
+flows:
+  - id: campaign-launch-delivery-analytics
+badges:
+  - content: .NET 11 / Akka.NET
+    backgroundColor: orange
+    textColor: orange
+  - content: Ports 5110 / 5111
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Consumes campaign control events from `campaigns-events` and coordinates per-tenant and per-campaign Akka.NET actor hierarchies backed by a round-robin `EmailSenderActor` worker pool (50 workers for SMTP, 250 in simulation mode) with single-flight backpressure.
+
+Renders personalized HTML using **Fluid**, injects HMAC-signed open/click tracking URLs, delivers via SMTP (Mailpit locally) or simulated mode (calling `TrackingSimulation` gRPC on **InboxHero.AnalyticsService**), and publishes `EmailSentEvent`, `EmailFailedEvent`, and `CampaignEmailsCompletedEvent` to `email-events`.
+
+## Related ADRs
+
+- [ADR 0004 — Akka.NET Actor Workflows: Email Dispatch & CSV Import](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0004-akka-net-actor-workflows-email-dispatch-and-csv-import.md)
+- [ADR 0005 — Real-Time Analytics, HMAC Tracking Security & SSE](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0005-realtime-analytics-hmac-tracking-and-sse.md)

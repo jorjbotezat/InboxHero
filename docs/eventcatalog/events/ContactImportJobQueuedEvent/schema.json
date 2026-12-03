@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ContactImportJobQueuedEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "jobId",
+    "occurredOnUtc"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredOnUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredOn": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

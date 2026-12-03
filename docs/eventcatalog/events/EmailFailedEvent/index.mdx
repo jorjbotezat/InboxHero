@@ -1,0 +1,26 @@
+---
+id: EmailFailedEvent
+name: Email Failed
+version: 1.0.0
+summary: Emitted by EmailSendingService when delivering an email to a recipient fails.
+owners:
+  - messaging-team
+schemaPath: schema.json
+badges:
+  - content: 'Kafka: email-events'
+    backgroundColor: yellow
+    textColor: yellow
+---
+
+## Overview
+
+Emitted by EmailSendingService when delivering an email to a recipient fails.
+
+- **Kafka Topic**: `email-events`
+- **C# Contract**: [`src/Shared/InboxHero.Shared.Contracts/Emails/EmailFailedEvent.cs`](https://github.com/jorjbotezat/InboxHero/blob/master/src/Shared/InboxHero.Shared.Contracts/Emails/EmailFailedEvent.cs)
+
+<NodeGraph />
+
+## Payload Schema
+
+<SchemaViewer file="schema.json" title="EmailFailedEvent JSON Schema" maxHeight="500" />

@@ -1,0 +1,30 @@
+---
+id: adr-0004-akka-net-actor-workflows-email-dispatch-and-csv-import
+name: "ADR-0004: Akka.NET Actor Workflows for Email Dispatch & CSV Import"
+version: 1.0.0
+summary: Uses stateful Akka.NET actor hierarchies with DI-per-message scopes for fault-isolated campaign dispatch and staged Azure Table Storage CSV imports.
+status: accepted
+date: 2026-04-01
+owners:
+  - messaging-team
+decisionMakers:
+  - jorjbotezat
+appliesTo:
+  - type: service
+    id: InboxHeroEmailSendingService
+  - type: service
+    id: InboxHeroContactManagementApi
+badges:
+  - content: Concurrency & Actors
+    backgroundColor: orange
+    textColor: orange
+---
+
+## Overview
+
+Full Architecture Decision Record: [`docs/adr/0004-akka-net-actor-workflows-email-dispatch-and-csv-import.md`](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0004-akka-net-actor-workflows-email-dispatch-and-csv-import.md).
+
+## Key Decisions
+
+- **Email Dispatch**: Tenant/campaign coordinators + round-robin `EmailSenderActor` pool (50 SMTP / 250 simulation) with single-flight backpressure and Fluid template rendering.
+- **CSV Import**: Staged Azure Table Storage rows processed by per-job Akka.NET actors with conflict tracking and live SSE progress updates.

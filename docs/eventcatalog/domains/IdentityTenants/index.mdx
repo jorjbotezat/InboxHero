@@ -1,0 +1,24 @@
+---
+id: IdentityTenants
+name: Identity & Tenants
+version: 1.0.0
+summary: Multi-tenant provisioning, Keycloak group-based RBAC, and 72-hour single-use user invitation workflows.
+owners:
+  - platform-team
+services:
+  - id: InboxHeroTenantManagementService
+badges:
+  - content: Multi-Tenancy
+    backgroundColor: indigo
+    textColor: indigo
+---
+
+<NodeGraph />
+
+## Overview
+
+The **Identity & Tenants** domain manages tenant lifecycles, role assignments (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`, `PlatformAdmin`), and user invitations backed by SQL Server and the Keycloak Admin API.
+
+## Related ADRs
+
+- [ADR 0001 — .NET Aspire, YARP Gateway & Multi-Tenant Auth](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0001-aspire-gateway-and-multitenant-auth.md)

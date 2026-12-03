@@ -1,0 +1,19 @@
+---
+id: tenant-management-sql-db
+name: Tenant Management SQL DB
+version: 1.0.0
+container_type: database
+technology: sqlserver
+authoritative: true
+access_mode: readWrite
+classification: confidential
+owners:
+  - platform-team
+summary: SQL Server database storing tenant records, user memberships, and 72-hour single-use invitation tokens.
+---
+
+<NodeGraph />
+
+## Overview
+
+Owned exclusively by **InboxHero.TenantManagementService** alongside Keycloak Admin API group provisioning (see [ADR 0001](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0001-aspire-gateway-and-multitenant-auth.md)).

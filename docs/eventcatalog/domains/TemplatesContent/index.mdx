@@ -1,0 +1,25 @@
+---
+id: TemplatesContent
+name: Templates & Content
+version: 1.0.0
+summary: Tenant email template authoring (Unlayer visual editor), publish lifecycle, Azure Blob HTML storage, and the global starter template catalog.
+owners:
+  - messaging-team
+services:
+  - id: InboxHeroEmailTemplateService
+  - id: InboxHeroTemplateCatalogService
+badges:
+  - content: Content
+    backgroundColor: purple
+    textColor: purple
+---
+
+<NodeGraph />
+
+## Overview
+
+The **Templates & Content** domain manages both tenant-specific email templates (SQL Server + Azure Blob Storage + gRPC HTML retrieval) and the curated platform-wide starter template catalog (PostgreSQL + Azure Blob Storage).
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)

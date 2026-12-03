@@ -1,0 +1,27 @@
+---
+id: PlatformEdge
+name: Platform & Edge
+version: 1.0.0
+summary: Single entry point, OIDC authentication edge, Scalar OpenAPI aggregation, async export downloads, and the zoneless Angular 22 SPA.
+owners:
+  - platform-team
+services:
+  - id: InboxHeroApiGateway
+  - id: InboxHeroWeb
+badges:
+  - content: Edge & UI
+    backgroundColor: blue
+    textColor: blue
+---
+
+<NodeGraph />
+
+## Overview
+
+The **Platform & Edge** domain exposes InboxHero to end users and external clients. All browser traffic flows from **InboxHero.Web** (Angular 22) through **InboxHero.ApiGateway** (YARP), which validates Keycloak JWT tokens, enforces tenant headers, aggregates OpenAPI specs into Scalar, and serves 15-minute HMAC-signed async export downloads.
+
+## Related ADRs
+
+- [ADR 0001 — .NET Aspire, YARP Gateway & Multi-Tenant Auth](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0001-aspire-gateway-and-multitenant-auth.md)
+- [ADR 0007 — Asynchronous Streaming Data Exports (CSV & Excel)](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0007-async-streaming-data-exports-csv-and-excel.md)
+- [ADR 0008 — Minimal API Vertical Slices, Source-Gen Serialization & Zoneless Angular 22](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0008-modern-frontend-vertical-slices-and-source-gen-serialization.md)

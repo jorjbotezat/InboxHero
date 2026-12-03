@@ -1,0 +1,20 @@
+﻿syntax = "proto3";
+
+option csharp_namespace = "InboxHero.SegmentationService.Grpc.Protos.Segments";
+
+package Segments;
+
+service ListSegmentContactsService {
+    rpc StreamSegmentContacts (StreamSegmentContactsRequest) returns (stream ContactContent);
+}
+
+message StreamSegmentContactsRequest {
+    string segmentId = 1;
+    string tenantId = 2;
+}
+
+message ContactContent {
+    string id = 1;
+    string tenantId = 2;
+    string contentJson = 3;
+}

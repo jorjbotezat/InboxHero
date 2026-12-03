@@ -1,0 +1,34 @@
+---
+id: InboxHeroCampaignServiceAzureFunctions
+name: Campaign Scheduler Azure Functions
+version: 1.0.0
+summary: Timer-triggered Azure Function polling due scheduled campaigns over gRPC and publishing CampaignStartingDomainEvent to Kafka.
+owners:
+  - messaging-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.CampaignService.AzureFunctions
+sends:
+  - id: CampaignStartingDomainEvent
+    to:
+      - id: campaigns-events
+flows:
+  - id: campaign-launch-delivery-analytics
+badges:
+  - content: Azure Functions (.NET 11)
+    backgroundColor: blue
+    textColor: blue
+  - content: Port 7072
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Runs a 1-minute timer trigger (`TriggerScheduledCampaigns`) that streams due scheduled campaigns from **InboxHero.CampaignService** via `ListCampaignsService` gRPC and emits `CampaignStartingDomainEvent` onto `campaigns-events`.
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)

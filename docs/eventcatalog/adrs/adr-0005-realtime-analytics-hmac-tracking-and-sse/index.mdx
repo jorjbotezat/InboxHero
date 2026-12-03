@@ -1,0 +1,30 @@
+---
+id: adr-0005-realtime-analytics-hmac-tracking-and-sse
+name: "ADR-0005: Real-Time Analytics, HMAC Tracking Security & SSE"
+version: 1.0.0
+summary: Protects public /t/o and /t/c tracking with HMAC-SHA256 + IP hashing, ingests via HybridCache -> Kafka -> PostgreSQL COPY micro-batches, and streams 1s live updates via SSE.
+status: accepted
+date: 2026-04-01
+owners:
+  - analytics-team
+decisionMakers:
+  - jorjbotezat
+appliesTo:
+  - type: domain
+    id: AnalyticsProjections
+  - type: service
+    id: InboxHeroAnalyticsService
+badges:
+  - content: Analytics & Security
+    backgroundColor: red
+    textColor: red
+---
+
+## Overview
+
+Full Architecture Decision Record: [`docs/adr/0005-realtime-analytics-hmac-tracking-and-sse.md`](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0005-realtime-analytics-hmac-tracking-and-sse.md).
+
+## Key Decisions
+
+- **Tracking Security**: Public open pixel (`/t/o`) and click redirect (`/t/c`) endpoints verify `HMAC-SHA256` signatures and hash client IPs before storage.
+- **High-Throughput Ingestion**: Events publish to `analytics-events`, micro-batch into PostgreSQL via `COPY`, refresh materialized views under advisory locks, and fan out over `ChannelSubscriberHub` SSE.

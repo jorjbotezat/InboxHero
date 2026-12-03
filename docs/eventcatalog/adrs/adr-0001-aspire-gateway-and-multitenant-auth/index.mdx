@@ -1,0 +1,35 @@
+---
+id: adr-0001-aspire-gateway-and-multitenant-auth
+name: "ADR-0001: .NET Aspire, YARP Gateway & Multi-Tenant Auth"
+version: 1.0.0
+summary: Orchestrates local/cloud topology via InboxHero.AppHost, routes edge traffic through InboxHero.ApiGateway, and enforces Keycloak JWT + X-Tenant-Id multi-tenant RBAC.
+status: accepted
+date: 2026-04-01
+owners:
+  - platform-team
+decisionMakers:
+  - jorjbotezat
+appliesTo:
+  - type: domain
+    id: PlatformEdge
+  - type: domain
+    id: IdentityTenants
+  - type: service
+    id: InboxHeroApiGateway
+  - type: service
+    id: InboxHeroTenantManagementService
+badges:
+  - content: Platform
+    backgroundColor: blue
+    textColor: blue
+---
+
+## Overview
+
+Full Architecture Decision Record: [`docs/adr/0001-aspire-gateway-and-multitenant-auth.md`](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0001-aspire-gateway-and-multitenant-auth.md).
+
+## Key Decisions
+
+- **Orchestration**: `.NET Aspire` (`InboxHero.AppHost`) manages all microservices, databases, emulators, Kafka topics, and local developer tools.
+- **Single Edge Entry Point**: `InboxHero.ApiGateway` validates Keycloak JWTs, routes `/api/*` via YARP, and aggregates OpenAPI into Scalar UI (`/scalar/v1`).
+- **Multi-Tenant Isolation**: Keycloak group paths (`/tenants/{tenantId}/{role}`) + `X-Tenant-Id` header enforced by `TenantMiddleware` and `TenantRoleHandler`.

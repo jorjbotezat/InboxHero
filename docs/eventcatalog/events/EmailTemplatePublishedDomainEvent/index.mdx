@@ -1,0 +1,26 @@
+---
+id: EmailTemplatePublishedDomainEvent
+name: Email Template Published
+version: 1.0.0
+summary: Emitted when a tenant publishes an email template for use in campaigns.
+owners:
+  - messaging-team
+schemaPath: schema.json
+badges:
+  - content: 'Kafka: template-events'
+    backgroundColor: yellow
+    textColor: yellow
+---
+
+## Overview
+
+Emitted when a tenant publishes an email template for use in campaigns.
+
+- **Kafka Topic**: `template-events`
+- **C# Contract**: [`src/Services/InboxHero.EmailTemplateService/Events/EmailTemplatePublishedDomainEvent.cs`](https://github.com/jorjbotezat/InboxHero/blob/master/src/Services/InboxHero.EmailTemplateService/Events/EmailTemplatePublishedDomainEvent.cs)
+
+<NodeGraph />
+
+## Payload Schema
+
+<SchemaViewer file="schema.json" title="EmailTemplatePublishedDomainEvent JSON Schema" maxHeight="500" />

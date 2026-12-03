@@ -1,0 +1,73 @@
+---
+id: InboxHeroContactManagementApi
+name: Contact Management API
+version: 1.0.0
+summary: Manages multi-tenant contacts, custom field schemas, AI-assisted CSV imports (pgvector + Gemini + Akka.NET), async CSV exports, and Elasticsearch indexing.
+owners:
+  - audience-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.ContactManagementApi
+specifications:
+  - type: generic
+    path: specs/contact_export.proto
+    name: ContactExport gRPC Contract
+readsFrom:
+  - id: contacts-cosmos-db
+  - id: contact-import-tables
+  - id: contact-vector-pg-db
+  - id: elasticsearch-contacts
+writesTo:
+  - id: contacts-cosmos-db
+  - id: contact-import-tables
+  - id: contact-vector-pg-db
+  - id: elasticsearch-contacts
+  - id: export-blob-storage
+sends:
+  - id: ContactImportJobQueuedEvent
+    to:
+      - id: contact-import-events
+receives:
+  - id: ContactCreatedDomainEvent
+    from:
+      - id: contact-events
+  - id: ContactUpdatedDomainEvent
+    from:
+      - id: contact-events
+  - id: ContactDeletedDomainEvent
+    from:
+      - id: contact-events
+  - id: ContactImportJobQueuedEvent
+    from:
+      - id: contact-import-events
+flows:
+  - id: staged-csv-contact-import
+  - id: ai-nl-segmentation-grounding
+badges:
+  - content: .NET 11 / Cosmos DB + ES
+    backgroundColor: green
+    textColor: green
+  - content: Ports 5100 / 5101
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Owns tenant contact records and custom field schemas in **Contacts Cosmos DB**. Outbox documents written alongside contact mutations are relayed to `contact-events` by **InboxHero.AzureFunctions**, and consumed back by this service's Kafka indexer (`contact-events-indexer`) to maintain per-tenant Elasticsearch `contacts-{tenantId}` indices.
+
+Also hosts the AI-assisted CSV import pipeline (PostgreSQL `pgvector` learned column mappings + Gemini + Azure Table Storage staging + Akka.NET row processing actors) and exposes the `ContactExport` gRPC service for index rebuilds.
+
+## Live OpenAPI (Local Development)
+
+- Direct OpenAPI: `https://localhost:5101/openapi/v1.json` (also aggregated in Scalar at `https://localhost:5001/scalar/v1`)
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)
+- [ADR 0003 — Elasticsearch Segmentation & Engagement Terms Lookup](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md)
+- [ADR 0004 — Akka.NET Actor Workflows: Email Dispatch & CSV Import](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0004-akka-net-actor-workflows-email-dispatch-and-csv-import.md)
+- [ADR 0006 — AI Capabilities, pgvector RAG & Natural-Language Segmentation](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md)
+- [ADR 0007 — Asynchronous Streaming Data Exports (CSV & Excel)](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0007-async-streaming-data-exports-csv-and-excel.md)

@@ -1,0 +1,33 @@
+---
+id: AudienceSegmentation
+name: Audience & Segmentation
+version: 1.0.0
+summary: Contact profiles, per-tenant custom field schemas, AI-assisted CSV imports, dynamic Elasticsearch segmentation, and Cosmos DB outbox relays.
+owners:
+  - audience-team
+services:
+  - id: InboxHeroContactManagementApi
+  - id: InboxHeroSegmentationService
+  - id: InboxHeroAzureFunctions
+flows:
+  - id: staged-csv-contact-import
+  - id: ai-nl-segmentation-grounding
+badges:
+  - content: Core Audience
+    backgroundColor: green
+    textColor: green
+---
+
+<NodeGraph />
+
+## Overview
+
+The **Audience & Segmentation** domain owns contact data, dynamic per-tenant custom fields, AI-assisted bulk CSV imports (`pgvector` + Gemini + Akka.NET), and dynamic/engagement-driven audience segmentation powered by Elasticsearch `TermsLookup` and Point-in-Time queries.
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)
+- [ADR 0003 — Elasticsearch Segmentation & Engagement Terms Lookup](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md)
+- [ADR 0004 — Akka.NET Actor Workflows: Email Dispatch & CSV Import](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0004-akka-net-actor-workflows-email-dispatch-and-csv-import.md)
+- [ADR 0006 — AI Capabilities, pgvector RAG & Natural-Language Segmentation](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md)
+- [ADR 0007 — Asynchronous Streaming Data Exports (CSV & Excel)](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0007-async-streaming-data-exports-csv-and-excel.md)

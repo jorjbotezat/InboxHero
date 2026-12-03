@@ -1,0 +1,153 @@
+---
+id: campaign-launch-delivery-analytics
+name: Campaign Launch, Akka.NET Dispatch, Tracking & Analytics Projection
+version: 1.0.0
+summary: End-to-end flow from campaign scheduling/launch through Akka.NET email dispatch, HMAC tracking, PostgreSQL analytics, SSE live metrics, and Elasticsearch engagement projection.
+owners:
+  - messaging-team
+  - analytics-team
+badges:
+  - content: Core Flow
+    backgroundColor: orange
+    textColor: orange
+steps:
+  - id: marketer_launches_campaign
+    title: Marketer Launches or Schedules Campaign
+    actor:
+      name: Campaign Manager
+      summary: Launches immediately or schedules a campaign via InboxHero.Web.
+    next_steps:
+      - id: scheduler_function
+        label: Scheduled trigger (1m timer)
+      - id: campaign_service
+        label: Immediate launch via API Gateway
+
+  - id: scheduler_function
+    service:
+      id: InboxHeroCampaignServiceAzureFunctions
+    next_step:
+      id: campaign_starting_event
+      label: Emits due scheduled campaign
+
+  - id: campaign_starting_event
+    message:
+      id: CampaignStartingDomainEvent
+    next_step:
+      id: campaign_service
+      label: Consumed via campaigns-events
+
+  - id: campaign_service
+    service:
+      id: InboxHeroCampaignService
+    summary: Resolves segment recipients & HTML template over gRPC, stages into Redis, and persists outbox event.
+    next_step:
+      id: campaign_started_event
+      label: Publishes via SQL Outbox
+
+  - id: campaign_started_event
+    message:
+      id: CampaignStartedDomainEvent
+    next_step:
+      id: campaigns_events_channel
+      label: Routed through Kafka
+
+  - id: campaigns_events_channel
+    channel:
+      id: campaigns-events
+    next_steps:
+      - id: email_sending_service
+        label: Starts Akka.NET campaign coordinator
+      - id: analytics_service
+        label: Captures campaign snapshot
+
+  - id: email_sending_service
+    service:
+      id: InboxHeroEmailSendingService
+    summary: Renders Fluid HTML, injects HMAC tracking URLs, and delivers via SMTP or simulation pool.
+    next_steps:
+      - id: email_sent_event
+        label: Delivery succeeded
+      - id: email_failed_event
+        label: Delivery failed
+      - id: campaign_emails_completed_event
+        label: All recipients processed
+
+  - id: email_sent_event
+    message:
+      id: EmailSentEvent
+    next_step:
+      id: email_events_channel
+
+  - id: email_failed_event
+    message:
+      id: EmailFailedEvent
+    next_step:
+      id: email_events_channel
+
+  - id: campaign_emails_completed_event
+    message:
+      id: CampaignEmailsCompletedEvent
+    next_step:
+      id: email_events_channel
+
+  - id: email_events_channel
+    channel:
+      id: email-events
+    next_steps:
+      - id: analytics_service
+        label: Micro-batched PostgreSQL COPY + SSE
+      - id: engagement_projection_service
+        label: Projects delivery status to ES
+
+  - id: recipient_engages
+    title: Recipient Opens or Clicks Email
+    actor:
+      name: Email Recipient
+      summary: Loads /t/o open pixel or clicks /t/c HMAC-signed link.
+    next_step:
+      id: analytics_service
+      label: HMAC-SHA256 verified tracking
+
+  - id: analytics_service
+    service:
+      id: InboxHeroAnalyticsService
+    next_step:
+      id: analytics_event_ingested
+      label: Publishes validated open/click
+
+  - id: analytics_event_ingested
+    message:
+      id: AnalyticsEventIngested
+    next_step:
+      id: analytics_events_channel
+
+  - id: analytics_events_channel
+    channel:
+      id: analytics-events
+    next_steps:
+      - id: analytics_db
+        label: PostgreSQL COPY + Materialized Views + SSE
+      - id: engagement_projection_service
+        label: Bulk upserts campaign-engagements
+
+  - id: analytics_db
+    container:
+      id: analytics-pg-db
+
+  - id: engagement_projection_service
+    service:
+      id: InboxHeroEngagementProjectionService
+    next_step:
+      id: es_engagements
+      label: Enables TermsLookup segmentation
+
+  - id: es_engagements
+    container:
+      id: elasticsearch-engagements
+---
+
+<NodeGraph />
+
+## Overview
+
+End-to-end messaging pipeline from campaign launch through Akka.NET email dispatch, public HMAC open/click tracking, real-time PostgreSQL + SSE analytics, and Elasticsearch engagement projection (see [ADR 0004](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0004-akka-net-actor-workflows-email-dispatch-and-csv-import.md) and [ADR 0005](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0005-realtime-analytics-hmac-tracking-and-sse.md)).

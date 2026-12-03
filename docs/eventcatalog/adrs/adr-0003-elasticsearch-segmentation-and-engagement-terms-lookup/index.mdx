@@ -1,0 +1,35 @@
+---
+id: adr-0003-elasticsearch-segmentation-and-engagement-terms-lookup
+name: "ADR-0003: Elasticsearch Segmentation & Engagement Terms Lookup"
+version: 1.0.0
+summary: Executes fast multi-tenant audience queries over contacts-{tenantId} using server-side TermsLookup joins against campaign-engagements projected from Kafka.
+status: accepted
+date: 2026-04-01
+owners:
+  - audience-team
+decisionMakers:
+  - jorjbotezat
+appliesTo:
+  - type: domain
+    id: AudienceSegmentation
+  - type: domain
+    id: AnalyticsProjections
+  - type: service
+    id: InboxHeroSegmentationService
+  - type: service
+    id: InboxHeroEngagementProjectionService
+badges:
+  - content: Search & Segmentation
+    backgroundColor: green
+    textColor: green
+---
+
+## Overview
+
+Full Architecture Decision Record: [`docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md`](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md).
+
+## Key Decisions
+
+- **Per-Tenant Contact Indices**: `contacts-{tenantId:N}` indexed asynchronously from `contact-events`.
+- **Engagement Projection**: `InboxHero.EngagementProjectionService` projects open/click/delivery failures into `campaign-engagements`.
+- **Server-Side Joins**: `InboxHero.SegmentationService` evaluates engagement criteria using Elasticsearch `TermsLookup` and Point-in-Time (PIT) pagination without cross-service fan-out.

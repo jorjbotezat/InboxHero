@@ -1,0 +1,15 @@
+---
+dictionary:
+  - id: Contact
+    name: Contact
+    summary: Tenant-scoped email recipient with standard attributes and dynamic custom fields stored in Cosmos DB and indexed in Elasticsearch.
+  - id: Custom Field Schema
+    name: Custom Field Schema
+    summary: Per-tenant metadata defining typed custom attributes (string, number, date, boolean) attached to contacts.
+  - id: Dynamic Segment
+    name: Dynamic Segment
+    summary: Reusable AND/OR criteria tree evaluated against Elasticsearch contact and engagement indices to resolve target recipients.
+  - id: TermsLookup Join
+    name: Elasticsearch TermsLookup Join
+    summary: Server-side Elasticsearch join correlating contacts-{tenantId} documents with campaign-engagements without cross-service fan-out.
+---

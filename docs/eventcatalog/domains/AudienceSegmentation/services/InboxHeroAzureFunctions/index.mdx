@@ -1,0 +1,56 @@
+---
+id: InboxHeroAzureFunctions
+name: InboxHero Azure Functions
+version: 1.0.0
+summary: Serverless Cosmos DB Change Feed outbox relays (contact-events and segment-events) and Durable Functions Elasticsearch index rebuild orchestrations.
+owners:
+  - audience-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.AzureFunctions
+readsFrom:
+  - id: contacts-cosmos-db
+  - id: segments-cosmos-db
+writesTo:
+  - id: elasticsearch-contacts
+  - id: elasticsearch-engagements
+sends:
+  - id: ContactCreatedDomainEvent
+    to:
+      - id: contact-events
+  - id: ContactUpdatedDomainEvent
+    to:
+      - id: contact-events
+  - id: ContactDeletedDomainEvent
+    to:
+      - id: contact-events
+  - id: SegmentCreatedDomainEvent
+    to:
+      - id: segment-events
+  - id: SegmentUpdatedDomainEvent
+    to:
+      - id: segment-events
+  - id: SegmentDeletedDomainEvent
+    to:
+      - id: segment-events
+flows:
+  - id: staged-csv-contact-import
+badges:
+  - content: Azure Functions (.NET 11)
+    backgroundColor: blue
+    textColor: blue
+  - content: Port 7071
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Watches Cosmos DB Change Feeds on the **Contacts** and **Segments** containers to relay outbox documents onto Kafka (`contact-events` and `segment-events`). Also runs Durable Functions orchestrations (`SyncContactsDurable` and `RebuildEngagementDurable`) calling `ContactExport` and `EngagementExport` over gRPC to rebuild Elasticsearch indices on demand.
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)
+- [ADR 0003 — Elasticsearch Segmentation & Engagement Terms Lookup](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md)

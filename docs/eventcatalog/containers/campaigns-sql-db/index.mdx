@@ -1,0 +1,19 @@
+---
+id: campaigns-sql-db
+name: Campaigns SQL DB
+version: 1.0.0
+container_type: database
+technology: sqlserver
+authoritative: true
+access_mode: readWrite
+classification: internal
+owners:
+  - messaging-team
+summary: SQL Server database storing campaign lifecycle state, schedules, target segment references, and transactional outbox messages.
+---
+
+<NodeGraph />
+
+## Overview
+
+Owned exclusively by **InboxHero.CampaignService**. Persists campaign aggregates and atomic `OutboxMessage` rows relayed to Kafka (see [ADR 0002](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)).

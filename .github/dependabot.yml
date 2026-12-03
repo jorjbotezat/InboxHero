@@ -67,6 +67,21 @@ updates:
         update-types:
           - "version-update:semver-major"
 
+  - package-ecosystem: "npm"
+    directory: "/docs/eventcatalog"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      eventcatalog:
+        patterns:
+          - "@eventcatalog/*"
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

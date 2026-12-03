@@ -1,0 +1,18 @@
+---
+id: template-events-dlq
+name: Template Events DLQ
+version: 1.0.0
+summary: Dead-letter Kafka topic for template-events messages that failed processing after retries.
+owners:
+  - messaging-team
+address: template-events-dlq
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+---
+
+<ChannelInformation />
+
+## Overview
+
+Receives unprocessable messages routed from `template-events`.

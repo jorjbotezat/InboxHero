@@ -1,0 +1,71 @@
+---
+id: InboxHeroAnalyticsService
+name: Analytics Service
+version: 1.0.0
+summary: Captures HMAC-signed open/click tracking, ingests micro-batched PostgreSQL COPY analytics, refreshes materialized views, streams live SSE metrics, and generates AI executive summaries.
+owners:
+  - analytics-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.AnalyticsService
+specifications:
+  - type: generic
+    path: specs/engagement.proto
+    name: EngagementExport gRPC Contract
+  - type: generic
+    path: specs/tracking.proto
+    name: TrackingSimulation gRPC Contract
+readsFrom:
+  - id: analytics-pg-db
+  - id: redis-cache
+writesTo:
+  - id: analytics-pg-db
+  - id: redis-cache
+  - id: export-blob-storage
+sends:
+  - id: AnalyticsEventIngested
+    to:
+      - id: analytics-events
+receives:
+  - id: CampaignStartedDomainEvent
+    from:
+      - id: campaigns-events
+  - id: EmailSentEvent
+    from:
+      - id: email-events
+  - id: EmailFailedEvent
+    from:
+      - id: email-events
+  - id: CampaignEmailsCompletedEvent
+    from:
+      - id: email-events
+  - id: AnalyticsEventIngested
+    from:
+      - id: analytics-events
+flows:
+  - id: campaign-launch-delivery-analytics
+  - id: ai-nl-segmentation-grounding
+badges:
+  - content: .NET 11 / PostgreSQL + SSE
+    backgroundColor: red
+    textColor: red
+  - content: Ports 5106 / 5107
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Hosts public HMAC-SHA256-protected open pixel (`/t/o`) and link-click redirect (`/t/c`) endpoints plus the `TrackingSimulation` gRPC service, publishing validated events onto `analytics-events`. Consumes `email-events`, `analytics-events`, and `campaigns-events` in micro-batches into **Analytics PostgreSQL DB** via `COPY`, refreshes materialized views under advisory locks, streams 1-second live campaign metrics via SSE, generates Gemini AI executive summaries, and produces multi-sheet async Excel exports.
+
+## Live OpenAPI (Local Development)
+
+- Direct OpenAPI: `https://localhost:5107/openapi/v1.json` (also aggregated in Scalar at `https://localhost:5001/scalar/v1`)
+
+## Related ADRs
+
+- [ADR 0005 — Real-Time Analytics, HMAC Tracking Security & SSE](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0005-realtime-analytics-hmac-tracking-and-sse.md)
+- [ADR 0006 — AI Capabilities, pgvector RAG & Natural-Language Segmentation](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md)
+- [ADR 0007 — Asynchronous Streaming Data Exports (CSV & Excel)](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0007-async-streaming-data-exports-csv-and-excel.md)

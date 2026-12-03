@@ -1,0 +1,42 @@
+---
+id: InboxHeroEngagementProjectionService
+name: Engagement Projection Service
+version: 1.0.0
+summary: Batch Kafka consumer projecting email delivery, open, and link-click events into Elasticsearch engagement indices for fast TermsLookup segmentation.
+owners:
+  - analytics-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.EngagementProjectionService
+writesTo:
+  - id: elasticsearch-engagements
+receives:
+  - id: EmailSentEvent
+    from:
+      - id: email-events
+  - id: EmailFailedEvent
+    from:
+      - id: email-events
+  - id: AnalyticsEventIngested
+    from:
+      - id: analytics-events
+flows:
+  - id: campaign-launch-delivery-analytics
+badges:
+  - content: .NET 11 / Elasticsearch
+    backgroundColor: red
+    textColor: red
+  - content: Ports 5112 / 5113
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Stateless projection worker consuming `email-events` and `analytics-events` via `BatchEngagementProjectionConsumer` and bulk-upserting per-campaign and per-link engagement documents into **Elasticsearch Campaign Engagements Index** (`campaign-engagements`, `contact-campaign-interactions`, `contact-link-clicks`) so **InboxHero.SegmentationService** can execute server-side `TermsLookup` joins.
+
+## Related ADRs
+
+- [ADR 0003 — Elasticsearch Segmentation & Engagement Terms Lookup](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md)

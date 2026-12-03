@@ -1,0 +1,40 @@
+---
+id: adr-0002-polyglot-persistence-and-transactional-outbox-kafka
+name: "ADR-0002: Polyglot Persistence & Transactional Outbox over Kafka"
+version: 1.0.0
+summary: Pairs SQL Server, PostgreSQL, Cosmos DB, and Azure Storage per workload with atomic OutboxMessage persistence and reliable Kafka event distribution.
+status: accepted
+date: 2026-04-01
+owners:
+  - platform-team
+decisionMakers:
+  - jorjbotezat
+appliesTo:
+  - type: domain
+    id: AudienceSegmentation
+  - type: domain
+    id: TemplatesContent
+  - type: domain
+    id: CampaignDelivery
+  - type: service
+    id: InboxHeroContactManagementApi
+  - type: service
+    id: InboxHeroSegmentationService
+  - type: service
+    id: InboxHeroEmailTemplateService
+  - type: service
+    id: InboxHeroCampaignService
+badges:
+  - content: Persistence & Messaging
+    backgroundColor: purple
+    textColor: purple
+---
+
+## Overview
+
+Full Architecture Decision Record: [`docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md`](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md).
+
+## Key Decisions
+
+- **Database-per-Service**: Each microservice owns its authoritative database (Cosmos DB for schema-flexible contacts/segments, SQL Server for relational templates/campaigns/tenants, PostgreSQL for analytics/catalog/pgvector).
+- **Transactional Outbox**: Domain events are persisted atomically with aggregate changes and relayed to Kafka via `RelationalOutboxProcessorBase` (SQL Server) or Cosmos DB Change Feed (`InboxHero.AzureFunctions`).

@@ -1,0 +1,19 @@
+---
+id: elasticsearch-engagements
+name: Elasticsearch Campaign Engagements Index
+version: 1.0.0
+container_type: searchIndex
+technology: elasticsearch@8
+authoritative: false
+access_mode: readWrite
+classification: internal
+owners:
+  - analytics-team
+summary: Elasticsearch campaign-engagements index projected from Kafka events for server-side TermsLookup segmentation joins.
+---
+
+<NodeGraph />
+
+## Overview
+
+Maintained by **InboxHero.EngagementProjectionService** from `email-events` and `analytics-events`, and queried server-side via Elasticsearch `TermsLookup` by **InboxHero.SegmentationService** (see [ADR 0003](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md)).

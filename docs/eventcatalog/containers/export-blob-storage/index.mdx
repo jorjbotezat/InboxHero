@@ -1,0 +1,19 @@
+---
+id: export-blob-storage
+name: Async Export Blob Storage
+version: 1.0.0
+container_type: objectStore
+technology: azure-blob-storage
+authoritative: false
+access_mode: readWrite
+classification: confidential
+owners:
+  - platform-team
+summary: Azure Blob Storage container for streamed CSV and Excel export artifacts downloaded via 15-minute HMAC-signed URLs and purged hourly.
+---
+
+<NodeGraph />
+
+## Overview
+
+Shared export artifact store written by **InboxHero.ContactManagementApi**, **InboxHero.SegmentationService**, and **InboxHero.AnalyticsService**, and streamed to clients / cleaned up hourly by **InboxHero.ApiGateway** (see [ADR 0007](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0007-async-streaming-data-exports-csv-and-excel.md)).

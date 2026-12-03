@@ -1,0 +1,19 @@
+---
+id: template-blob-storage
+name: Template Blob Storage
+version: 1.0.0
+container_type: objectStore
+technology: azure-blob-storage
+authoritative: true
+access_mode: readWrite
+classification: internal
+owners:
+  - messaging-team
+summary: Azure Blob Storage container storing compiled HTML, Unlayer design JSON, images, and thumbnails for tenant and catalog templates.
+---
+
+<NodeGraph />
+
+## Overview
+
+Object store shared by **InboxHero.EmailTemplateService** and **InboxHero.TemplateCatalogService** for large template HTML/JSON payloads and thumbnails.

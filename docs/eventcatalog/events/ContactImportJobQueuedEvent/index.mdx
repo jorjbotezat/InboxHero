@@ -1,0 +1,26 @@
+---
+id: ContactImportJobQueuedEvent
+name: Contact Import Job Queued
+version: 1.0.0
+summary: Dispatched when CSV rows have been staged in Azure Table Storage and are ready for Akka.NET row processing.
+owners:
+  - audience-team
+schemaPath: schema.json
+badges:
+  - content: 'Kafka: contact-import-events'
+    backgroundColor: yellow
+    textColor: yellow
+---
+
+## Overview
+
+Dispatched when CSV rows have been staged in Azure Table Storage and are ready for Akka.NET row processing.
+
+- **Kafka Topic**: `contact-import-events`
+- **C# Contract**: [`src/Services/InboxHero.ContactManagementApi/Events/ContactImportJobQueuedEvent.cs`](https://github.com/jorjbotezat/InboxHero/blob/master/src/Services/InboxHero.ContactManagementApi/Events/ContactImportJobQueuedEvent.cs)
+
+<NodeGraph />
+
+## Payload Schema
+
+<SchemaViewer file="schema.json" title="ContactImportJobQueuedEvent JSON Schema" maxHeight="500" />

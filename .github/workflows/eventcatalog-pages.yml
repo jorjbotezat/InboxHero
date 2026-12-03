@@ -43,7 +43,7 @@ jobs:
 
       - name: Install EventCatalog dependencies
         working-directory: docs/eventcatalog
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Check Kafka topic and Protobuf schema drift
         working-directory: docs/eventcatalog

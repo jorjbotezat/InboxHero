@@ -81,7 +81,7 @@ jobs:
             /d:sonar.token="${{ steps.auth.outputs.sonar-token }}" \
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.exclusions="**/*.esproj,**/*.njsproj,**/Migrations/**,**/node_modules/**,**/dist/**,docs/eventcatalog/**" \
-            /d:sonar.coverage.exclusions="src/Web/**" \
+            /d:sonar.coverage.exclusions="src/Web/**,src/Aspire/InboxHero.AppHost/Program.cs" \
             /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
 
       - name: Restore & Build backend solution filter

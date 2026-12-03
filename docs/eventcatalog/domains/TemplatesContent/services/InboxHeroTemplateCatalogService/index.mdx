@@ -1,0 +1,38 @@
+---
+id: InboxHeroTemplateCatalogService
+name: Template Catalog Service
+version: 1.0.0
+summary: Global catalog of curated starter Unlayer email templates categorized by industry and marketing objective.
+owners:
+  - messaging-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.TemplateCatalogService
+readsFrom:
+  - id: template-catalog-pg-db
+  - id: template-blob-storage
+writesTo:
+  - id: template-catalog-pg-db
+  - id: template-blob-storage
+badges:
+  - content: .NET 11 / PostgreSQL
+    backgroundColor: purple
+    textColor: purple
+  - content: Ports 5116 / 5117
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Hosts the platform-wide library of curated starter email templates (HTML, Unlayer design JSON, and thumbnails). Templates are seeded on demand via the Aspire Dashboard command (`POST /api/catalog/seed`) and can be cloned into any tenant's workspace.
+
+## Live OpenAPI (Local Development)
+
+- Direct OpenAPI: `https://localhost:5117/openapi/v1.json` (also aggregated in Scalar at `https://localhost:5001/scalar/v1`)
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)

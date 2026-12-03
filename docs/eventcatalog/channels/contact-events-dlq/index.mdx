@@ -1,0 +1,18 @@
+---
+id: contact-events-dlq
+name: Contact Events DLQ
+version: 1.0.0
+summary: Dead-letter Kafka topic for contact-events messages that failed deserialization or Elasticsearch indexing after retries.
+owners:
+  - audience-team
+address: contact-events-dlq
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+---
+
+<ChannelInformation />
+
+## Overview
+
+Receives poisoned or repeatedly failing messages routed from `contact-events` for inspection and replay.

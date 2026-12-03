@@ -345,6 +345,18 @@ ui
     .WithExternalHttpEndpoints()
     .PublishAsDockerFile();
 
+// Interactive Architecture & Event Catalog (explicit on-demand local preview)
+builder.AddJavaScriptApp("eventcatalog", "../../../docs/eventcatalog", "dev")
+    .WithHttpEndpoint(port: 3000, env: "PORT")
+    .WithUrlForEndpoint("http", url =>
+    {
+        url.DisplayText = "EventCatalog";
+        url.Url = "/InboxHero";
+    })
+    .WithExternalHttpEndpoints()
+    .WithExplicitStart()
+    .WithIconName("BookOpen", IconVariant.Filled);
+
 var uiHttpEndpoint = ui.GetEndpoint("http");
 apiGateway.WithEnvironment("Cors__AllowedOrigins", uiHttpEndpoint.BrowserOrigins);
 tenantManagementService.WithEnvironment("TenantManagement__FrontendBaseUrl", uiHttpEndpoint.PrimaryBrowserOrigin);

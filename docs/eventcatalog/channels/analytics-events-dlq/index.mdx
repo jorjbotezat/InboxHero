@@ -1,0 +1,18 @@
+---
+id: analytics-events-dlq
+name: Analytics Events DLQ
+version: 1.0.0
+summary: Dead-letter Kafka topic for analytics-events messages that failed PostgreSQL ingestion or Elasticsearch projection.
+owners:
+  - analytics-team
+address: analytics-events-dlq
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+---
+
+<ChannelInformation />
+
+## Overview
+
+Receives unprocessable tracking events routed from `analytics-events`.

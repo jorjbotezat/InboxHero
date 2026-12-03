@@ -1,0 +1,93 @@
+name: EventCatalog CI & GitHub Pages
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'docs/eventcatalog/**'
+      - 'docs/adr/**'
+      - 'src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs'
+      - 'src/Services/**/Grpc/Protos/**/*.proto'
+      - '.github/workflows/eventcatalog-pages.yml'
+  pull_request:
+    paths:
+      - 'docs/eventcatalog/**'
+      - 'docs/adr/**'
+      - 'src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs'
+      - 'src/Services/**/Grpc/Protos/**/*.proto'
+      - '.github/workflows/eventcatalog-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Validate, Check Fitness & Build EventCatalog
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: docs/eventcatalog/package-lock.json
+
+      - name: Install EventCatalog dependencies
+        working-directory: docs/eventcatalog
+        run: npm ci
+
+      - name: Check Kafka topic and Protobuf schema drift
+        working-directory: docs/eventcatalog
+        run: npm run check:drift
+
+      - name: Run EventCatalog architecture fitness functions
+        working-directory: docs/eventcatalog
+        run: npm run fitness
+
+      - name: Configure EventCatalog license (if secret is set)
+        env:
+          EC_LICENSE_JWT: ${{ secrets.EC_LICENSE_JWT }}
+        run: |
+          if [ -n "$EC_LICENSE_JWT" ]; then
+            printf '%s' "$EC_LICENSE_JWT" > "${{ runner.temp }}/license.jwt"
+            echo "EC_LICENSE=${{ runner.temp }}/license.jwt" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build static EventCatalog site
+        working-directory: docs/eventcatalog
+        run: npm run build
+
+      - name: Setup GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: docs/eventcatalog/dist
+
+  deploy:
+    name: Deploy EventCatalog to GitHub Pages
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

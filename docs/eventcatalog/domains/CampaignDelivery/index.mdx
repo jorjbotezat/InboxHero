@@ -1,0 +1,29 @@
+---
+id: CampaignDelivery
+name: Campaign Orchestration & Delivery
+version: 1.0.0
+summary: End-to-end campaign lifecycle management, scheduled campaign triggers, and high-throughput Akka.NET email rendering and SMTP/simulated dispatch.
+owners:
+  - messaging-team
+services:
+  - id: InboxHeroCampaignService
+  - id: InboxHeroCampaignServiceAzureFunctions
+  - id: InboxHeroEmailSendingService
+flows:
+  - id: campaign-launch-delivery-analytics
+badges:
+  - content: Messaging Engine
+    backgroundColor: orange
+    textColor: orange
+---
+
+<NodeGraph />
+
+## Overview
+
+The **Campaign Orchestration & Delivery** domain coordinates campaign state transitions (`Draft -> Scheduled -> Starting -> Running -> Completed`), triggers scheduled launches via Azure Functions, and dispatches 100k+ personalized emails through Akka.NET actor pools with Fluid template rendering and single-flight backpressure.
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)
+- [ADR 0004 — Akka.NET Actor Workflows: Email Dispatch & CSV Import](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0004-akka-net-actor-workflows-email-dispatch-and-csv-import.md)

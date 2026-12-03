@@ -1,0 +1,19 @@
+---
+id: redis-cache
+name: Redis Cache & Staging
+version: 1.0.0
+container_type: cache
+technology: redis@7
+authoritative: false
+access_mode: readWrite
+classification: internal
+owners:
+  - platform-team
+summary: Distributed Redis cache backing AnalyticsService HybridCache tracking lookups and EmailSendingService / CampaignService dispatch staging.
+---
+
+<NodeGraph />
+
+## Overview
+
+Shared low-latency cache used by **InboxHero.AnalyticsService** (`HybridCache` for HMAC tracking deduplication), **InboxHero.CampaignService**, and **InboxHero.EmailSendingService** (bulk multi-key recipient/campaign state).

@@ -1,0 +1,18 @@
+---
+id: email-events-dlq
+name: Email Events DLQ
+version: 1.0.0
+summary: Dead-letter Kafka topic for email-events consumer failures in downstream services.
+owners:
+  - messaging-team
+address: email-events-dlq
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+---
+
+<ChannelInformation />
+
+## Overview
+
+Receives consumer-side failed messages routed from `email-events`.

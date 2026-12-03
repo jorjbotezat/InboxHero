@@ -1,0 +1,26 @@
+---
+id: EmailTemplateUpdatedDomainEvent
+name: Email Template Updated
+version: 1.0.0
+summary: Emitted when an email template metadata (name, subject, description) is updated.
+owners:
+  - messaging-team
+schemaPath: schema.json
+badges:
+  - content: 'Kafka: template-events'
+    backgroundColor: yellow
+    textColor: yellow
+---
+
+## Overview
+
+Emitted when an email template metadata (name, subject, description) is updated.
+
+- **Kafka Topic**: `template-events`
+- **C# Contract**: [`src/Services/InboxHero.EmailTemplateService/Events/EmailTemplateUpdatedDomainEvent.cs`](https://github.com/jorjbotezat/InboxHero/blob/master/src/Services/InboxHero.EmailTemplateService/Events/EmailTemplateUpdatedDomainEvent.cs)
+
+<NodeGraph />
+
+## Payload Schema
+
+<SchemaViewer file="schema.json" title="EmailTemplateUpdatedDomainEvent JSON Schema" maxHeight="500" />

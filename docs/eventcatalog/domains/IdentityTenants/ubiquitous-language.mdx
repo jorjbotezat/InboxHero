@@ -1,0 +1,12 @@
+---
+dictionary:
+  - id: Tenant
+    name: Tenant
+    summary: Isolated customer workspace identified by a Guid partition key and enforced via X-Tenant-Id header and Keycloak group claims.
+  - id: Tenant Invitation
+    name: Tenant Invitation
+    summary: Single-use 72-hour onboarding token issued by a TenantOwner to provision a new user into Keycloak and a tenant role.
+  - id: Tenant Role
+    name: Tenant Role
+    summary: Scoped RBAC role (/tenants/{tenantId}/{role}) such as TenantOwner, CampaignManager, TemplateDesigner, ContactManager, or Analyst.
+---

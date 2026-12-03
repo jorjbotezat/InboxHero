@@ -1,0 +1,18 @@
+---
+id: email-dead-letter
+name: Email Dead Letter
+version: 1.0.0
+summary: Dedicated dead-letter Kafka topic for permanently undeliverable emails exhausted by EmailSendingService Akka.NET retries.
+owners:
+  - messaging-team
+address: email-dead-letter
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+---
+
+<ChannelInformation />
+
+## Overview
+
+Stores permanently undeliverable email dispatch payloads after Akka.NET sender retry budgets are exhausted in **InboxHero.EmailSendingService**.

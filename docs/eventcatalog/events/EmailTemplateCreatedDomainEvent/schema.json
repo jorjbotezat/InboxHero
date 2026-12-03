@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EmailTemplateCreatedDomainEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "id",
+    "name",
+    "isDraft",
+    "createdAt",
+    "occurredOnUtc"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "name": {
+      "type": "string"
+    },
+    "subject": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isDraft": {
+      "type": "boolean"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredOnUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredOn": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

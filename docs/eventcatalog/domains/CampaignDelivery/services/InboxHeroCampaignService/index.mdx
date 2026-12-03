@@ -1,0 +1,76 @@
+---
+id: InboxHeroCampaignService
+name: Campaign Service
+version: 1.0.0
+summary: Orchestrates email campaign lifecycle (Draft, Scheduled, Starting, Running, Paused, Completed, Cancelled), stages recipients/HTML into Redis, and exposes ListCampaigns gRPC.
+owners:
+  - messaging-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.CampaignService
+specifications:
+  - type: generic
+    path: specs/listCampaigns.proto
+    name: ListCampaigns gRPC Contract
+readsFrom:
+  - id: campaigns-sql-db
+  - id: redis-cache
+writesTo:
+  - id: campaigns-sql-db
+  - id: redis-cache
+sends:
+  - id: CampaignCreatedDomainEvent
+    to:
+      - id: campaigns-events
+  - id: CampaignScheduledDomainEvent
+    to:
+      - id: campaigns-events
+  - id: CampaignStartedDomainEvent
+    to:
+      - id: campaigns-events
+  - id: CampaignPausedDomainEvent
+    to:
+      - id: campaigns-events
+  - id: CampaignResumedDomainEvent
+    to:
+      - id: campaigns-events
+  - id: CampaignCancelledDomainEvent
+    to:
+      - id: campaigns-events
+  - id: CampaignCompletedDomainEvent
+    to:
+      - id: campaigns-events
+  - id: CampaignFailedDomainEvent
+    to:
+      - id: campaigns-events
+receives:
+  - id: CampaignStartingDomainEvent
+    from:
+      - id: campaigns-events
+  - id: CampaignEmailsCompletedEvent
+    from:
+      - id: email-events
+flows:
+  - id: campaign-launch-delivery-analytics
+badges:
+  - content: .NET 11 / SQL Server
+    backgroundColor: orange
+    textColor: orange
+  - content: Ports 5108 / 5109
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Owns the **Campaign** aggregate in **Campaigns SQL DB** and publishes lifecycle events via `SqlOutboxProcessor` to `campaigns-events`. When starting a campaign, it resolves segment metadata and streams contacts over gRPC from **InboxHero.SegmentationService**, fetches compiled HTML over gRPC from **InboxHero.EmailTemplateService**, stages dispatch payloads into **Redis**, and emits `CampaignStartedDomainEvent`.
+
+## Live OpenAPI (Local Development)
+
+- Direct OpenAPI: `https://localhost:5109/openapi/v1.json` (also aggregated in Scalar at `https://localhost:5001/scalar/v1`)
+
+## Related ADRs
+
+- [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)

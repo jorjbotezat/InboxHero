@@ -1,0 +1,21 @@
+---
+id: email-events
+name: Email Events
+version: 1.0.0
+summary: High-throughput Kafka topic for email delivery outcomes (sent, failed, campaign completed) emitted by EmailSendingService.
+owners:
+  - messaging-team
+address: email-events
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+routes:
+  - id: email-events-dlq
+  - id: email-dead-letter
+---
+
+<ChannelInformation />
+
+## Overview
+
+High-volume event stream produced by **InboxHero.EmailSendingService** and consumed by **InboxHero.CampaignService**, **InboxHero.AnalyticsService**, and **InboxHero.EngagementProjectionService**.

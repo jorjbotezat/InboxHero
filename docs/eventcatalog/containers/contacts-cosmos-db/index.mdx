@@ -1,0 +1,19 @@
+---
+id: contacts-cosmos-db
+name: Contacts Cosmos DB
+version: 1.0.0
+container_type: database
+technology: cosmosdb
+authoritative: true
+access_mode: readWrite
+classification: confidential
+owners:
+  - audience-team
+summary: Multi-tenant Azure Cosmos DB database storing contacts, custom field schemas, and outbox documents partitioned by tenantId.
+---
+
+<NodeGraph />
+
+## Overview
+
+Authoritative document store for **InboxHero.ContactManagementApi** (`Contacts` database, partitioned by `Guid tenantId`). Domain events are persisted atomically as outbox documents and relayed to Kafka by **InboxHero.AzureFunctions** via the Cosmos DB Change Feed (see [ADR 0002](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)).

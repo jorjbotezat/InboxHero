@@ -1,0 +1,36 @@
+---
+id: InboxHeroTenantManagementService
+name: Tenant Management Service
+version: 1.0.0
+summary: Multi-tenant workspace provisioning, Keycloak Admin API group/RBAC management, and 72-hour single-use user invitation workflows.
+owners:
+  - platform-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.TenantManagementService
+readsFrom:
+  - id: tenant-management-sql-db
+writesTo:
+  - id: tenant-management-sql-db
+badges:
+  - content: .NET 11 / SQL Server
+    backgroundColor: indigo
+    textColor: indigo
+  - content: Ports 5114 / 5115
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Manages tenant workspaces, user memberships, and role-based access control (`TenantOwner`, `CampaignManager`, `TemplateDesigner`, `ContactManager`, `Analyst`, `PlatformAdmin`). Integrates with the Keycloak Admin API to synchronize `/tenants/{tenantId}/{role}` group claims and issue 72-hour single-use invitations.
+
+## Live OpenAPI (Local Development)
+
+- Direct OpenAPI: `https://localhost:5115/openapi/v1.json` (also aggregated in Scalar at `https://localhost:5001/scalar/v1`)
+
+## Related ADRs
+
+- [ADR 0001 — .NET Aspire, YARP Gateway & Multi-Tenant Auth](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0001-aspire-gateway-and-multitenant-auth.md)

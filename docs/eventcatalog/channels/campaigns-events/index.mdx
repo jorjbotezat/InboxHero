@@ -1,0 +1,20 @@
+---
+id: campaigns-events
+name: Campaign Events
+version: 1.0.0
+summary: Primary Kafka topic for campaign lifecycle and dispatch trigger events published from CampaignService and CampaignService.AzureFunctions.
+owners:
+  - messaging-team
+address: campaigns-events
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+routes:
+  - id: campaigns-events-dlq
+---
+
+<ChannelInformation />
+
+## Overview
+
+Carries campaign lifecycle events (started, paused, resumed, cancelled, scheduled triggers) that drive Akka.NET email dispatch in **InboxHero.EmailSendingService**.

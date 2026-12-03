@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EmailTemplateUpdatedDomainEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "id",
+    "name",
+    "occurredOnUtc"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "name": {
+      "type": "string"
+    },
+    "subject": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lastModifiedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "occurredOnUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredOn": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "inboxhero-eventcatalog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive Architecture & Event Catalog for InboxHero",
+  "scripts": {
+    "sync": "node scripts/sync-and-validate.mjs",
+    "check:drift": "node scripts/sync-and-validate.mjs --check",
+    "fitness": "eventcatalog fitness check",
+    "predev": "npm run sync",
+    "dev": "eventcatalog dev",
+    "prebuild": "npm run sync",
+    "build": "eventcatalog build",
+    "preview": "eventcatalog preview",
+    "start": "eventcatalog start"
+  },
+  "dependencies": {
+    "@eventcatalog/core": "^5.21.1"
+  },
+  "devDependencies": {
+    "@eventcatalog/fitness": "^0.1.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

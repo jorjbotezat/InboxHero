@@ -1,0 +1,19 @@
+---
+id: email-templates-sql-db
+name: Email Templates SQL DB
+version: 1.0.0
+container_type: database
+technology: sqlserver
+authoritative: true
+access_mode: readWrite
+classification: internal
+owners:
+  - messaging-team
+summary: SQL Server database storing tenant email template metadata, publish states, and transactional outbox messages.
+---
+
+<NodeGraph />
+
+## Overview
+
+Owned exclusively by **InboxHero.EmailTemplateService**. Pairs relational template metadata and `OutboxMessage` records with HTML/Unlayer JSON blobs stored in **Template Blob Storage** (see [ADR 0002](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)).

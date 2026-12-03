@@ -1,0 +1,26 @@
+---
+id: EmailTemplateContentUpdatedDomainEvent
+name: Email Template Content Updated
+version: 1.0.0
+summary: Emitted when template HTML/Unlayer JSON content changes, triggering asynchronous Playwright thumbnail generation.
+owners:
+  - messaging-team
+schemaPath: schema.json
+badges:
+  - content: 'Kafka: template-events'
+    backgroundColor: yellow
+    textColor: yellow
+---
+
+## Overview
+
+Emitted when template HTML/Unlayer JSON content changes, triggering asynchronous Playwright thumbnail generation.
+
+- **Kafka Topic**: `template-events`
+- **C# Contract**: [`src/Services/InboxHero.EmailTemplateService/Events/EmailTemplateContentUpdatedDomainEvent.cs`](https://github.com/jorjbotezat/InboxHero/blob/master/src/Services/InboxHero.EmailTemplateService/Events/EmailTemplateContentUpdatedDomainEvent.cs)
+
+<NodeGraph />
+
+## Payload Schema
+
+<SchemaViewer file="schema.json" title="EmailTemplateContentUpdatedDomainEvent JSON Schema" maxHeight="500" />

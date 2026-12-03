@@ -1,0 +1,19 @@
+---
+id: contact-import-tables
+name: Contact Import Table Storage
+version: 1.0.0
+container_type: other
+technology: azure-table-storage
+authoritative: false
+access_mode: readWrite
+classification: confidential
+owners:
+  - audience-team
+summary: Azure Table Storage staging store for bulk CSV contact import rows and conflict records prior to Akka.NET processing.
+---
+
+<NodeGraph />
+
+## Overview
+
+Temporary staging storage used by **InboxHero.ContactManagementApi** during AI-assisted CSV imports so large uploads can be parsed, validated, and processed incrementally by Akka.NET actors (see [ADR 0004](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0004-akka-net-actor-workflows-email-dispatch-and-csv-import.md)).

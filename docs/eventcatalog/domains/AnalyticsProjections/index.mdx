@@ -1,0 +1,28 @@
+---
+id: AnalyticsProjections
+name: Analytics & Projections
+version: 1.0.0
+summary: HMAC-verified open/click tracking, PostgreSQL COPY micro-batching, materialized views, SSE live metrics, AI executive summaries, and Elasticsearch engagement projections.
+owners:
+  - analytics-team
+services:
+  - id: InboxHeroAnalyticsService
+  - id: InboxHeroEngagementProjectionService
+badges:
+  - content: Real-Time Analytics
+    backgroundColor: red
+    textColor: red
+---
+
+<NodeGraph />
+
+## Overview
+
+The **Analytics & Projections** domain captures public open/click tracking events, ingests delivery and engagement streams into PostgreSQL materialized views with live SSE updates and Gemini AI executive summaries, and projects per-campaign/per-link engagement documents into Elasticsearch for segmentation.
+
+## Related ADRs
+
+- [ADR 0003 — Elasticsearch Segmentation & Engagement Terms Lookup](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md)
+- [ADR 0005 — Real-Time Analytics, HMAC Tracking Security & SSE](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0005-realtime-analytics-hmac-tracking-and-sse.md)
+- [ADR 0006 — AI Capabilities, pgvector RAG & Natural-Language Segmentation](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md)
+- [ADR 0007 — Asynchronous Streaming Data Exports (CSV & Excel)](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0007-async-streaming-data-exports-csv-and-excel.md)

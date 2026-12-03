@@ -1,0 +1,19 @@
+---
+id: analytics-pg-db
+name: Analytics PostgreSQL DB
+version: 1.0.0
+container_type: database
+technology: postgres@17
+authoritative: true
+access_mode: readWrite
+classification: internal
+owners:
+  - analytics-team
+summary: PostgreSQL database storing raw email delivery/open/click events (bulk-ingested via COPY), materialized campaign summary views, and AI executive summaries.
+---
+
+<NodeGraph />
+
+## Overview
+
+Owned exclusively by **InboxHero.AnalyticsService**. Receives high-throughput micro-batched `COPY` writes from Kafka consumers and refreshes materialized views coordinated by PostgreSQL advisory locks (see [ADR 0005](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0005-realtime-analytics-hmac-tracking-and-sse.md)).

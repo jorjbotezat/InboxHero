@@ -1,0 +1,26 @@
+---
+id: CampaignEmailsCompletedEvent
+name: Campaign Emails Completed
+version: 1.0.0
+summary: Emitted by EmailSendingService once all recipients in a campaign have been processed (sent or failed).
+owners:
+  - messaging-team
+schemaPath: schema.json
+badges:
+  - content: 'Kafka: email-events'
+    backgroundColor: yellow
+    textColor: yellow
+---
+
+## Overview
+
+Emitted by EmailSendingService once all recipients in a campaign have been processed (sent or failed).
+
+- **Kafka Topic**: `email-events`
+- **C# Contract**: [`src/Shared/InboxHero.Shared.Contracts/Campaigns/CampaignEmailsCompletedEvent.cs`](https://github.com/jorjbotezat/InboxHero/blob/master/src/Shared/InboxHero.Shared.Contracts/Campaigns/CampaignEmailsCompletedEvent.cs)
+
+<NodeGraph />
+
+## Payload Schema
+
+<SchemaViewer file="schema.json" title="CampaignEmailsCompletedEvent JSON Schema" maxHeight="500" />

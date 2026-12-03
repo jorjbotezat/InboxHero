@@ -1,0 +1,19 @@
+---
+id: contact-vector-pg-db
+name: Contact Import Vector DB (pgvector)
+version: 1.0.0
+container_type: database
+technology: postgres@17
+authoritative: true
+access_mode: readWrite
+classification: internal
+owners:
+  - audience-team
+summary: PostgreSQL pgvector database storing learned CSV column header embeddings for AI-assisted contact import mapping.
+---
+
+<NodeGraph />
+
+## Overview
+
+Dedicated PostgreSQL `pgvector` database owned by **InboxHero.ContactManagementApi** storing per-tenant learned column mapping embeddings for fast RAG-based CSV header matching (see [ADR 0006](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md)).

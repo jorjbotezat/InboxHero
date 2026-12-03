@@ -1,0 +1,84 @@
+---
+id: ai-nl-segmentation-grounding
+name: "AI Natural-Language Segmentation (#78) Cross-Service gRPC Grounding"
+version: 0.1.0
+summary: "Planned flow (ADR 0006 / Issue #78): Translates natural-language audience descriptions into validated Elasticsearch segment criteria trees using cross-service gRPC grounding."
+owners:
+  - audience-team
+badges:
+  - content: Planned / ADR 0006
+    backgroundColor: indigo
+    textColor: indigo
+steps:
+  - id: marketer_prompt
+    title: Marketer Enters Natural-Language Prompt
+    actor:
+      name: Campaign Manager
+      summary: Describes target audience in plain language (e.g., "VIP contacts who opened Black Friday and clicked pricing").
+    next_step:
+      id: segmentation_service
+      label: POST /api/segments/ai-generate
+
+  - id: segmentation_service
+    service:
+      id: InboxHeroSegmentationService
+    summary: Grounds the LLM prompt against live tenant custom field schemas and campaign/link metadata.
+    next_steps:
+      - id: planned_contact_schema_grpc
+        label: Fetch tenant custom field schema (Planned gRPC)
+      - id: planned_campaign_targets_grpc
+        label: Fetch campaign & link targets (Planned gRPC)
+
+  - id: planned_contact_schema_grpc
+    title: ContactSchemaGrpc (Planned)
+    custom:
+      title: ContactSchemaGrpc (Planned — #112-#114)
+      summary: Cross-service gRPC contract on InboxHero.ContactManagementApi returning typed custom field metadata.
+      color: indigo
+    next_step:
+      id: contact_management_api
+
+  - id: contact_management_api
+    service:
+      id: InboxHeroContactManagementApi
+    next_step:
+      id: gemini_synthesis
+      label: Schema grounding context
+
+  - id: planned_campaign_targets_grpc
+    title: CampaignTargets gRPC (Planned)
+    custom:
+      title: CampaignTargets gRPC (Planned — #112-#114)
+      summary: Cross-service gRPC contract on InboxHero.AnalyticsService returning campaign IDs and tracked link IDs.
+      color: indigo
+    next_step:
+      id: analytics_service
+
+  - id: analytics_service
+    service:
+      id: InboxHeroAnalyticsService
+    next_step:
+      id: gemini_synthesis
+      label: Campaign & link grounding context
+
+  - id: gemini_synthesis
+    title: Gemini Structured Criteria Synthesis
+    externalSystem:
+      name: Google Gemini (Microsoft.Extensions.AI)
+      summary: Generates a strictly typed AND/OR segment criteria tree grounded in real tenant field & campaign IDs.
+    next_step:
+      id: es_preview
+      label: Validates & previews matching audience count
+
+  - id: es_preview
+    container:
+      id: elasticsearch-contacts
+---
+
+<NodeGraph />
+
+## Overview
+
+> **Status: Planned (`ADR 0006` / Issue `#78` & `#112`–`#114`)** — `ContactSchemaGrpc` and `CampaignTargets` `.proto` contracts are not yet implemented in `src/Services/` and will be automatically synced into EventCatalog once merged.
+
+See [ADR 0006 — AI Capabilities, pgvector RAG & Natural-Language Segmentation](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md) for the full design.

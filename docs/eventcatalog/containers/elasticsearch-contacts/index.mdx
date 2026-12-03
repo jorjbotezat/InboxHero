@@ -1,0 +1,19 @@
+---
+id: elasticsearch-contacts
+name: Elasticsearch Contacts Index
+version: 1.0.0
+container_type: searchIndex
+technology: elasticsearch@8
+authoritative: false
+access_mode: readWrite
+classification: confidential
+owners:
+  - audience-team
+summary: Per-tenant Elasticsearch indices (contacts-{tenantId}) powering full-text contact search, PIT exports, and dynamic segmentation queries.
+---
+
+<NodeGraph />
+
+## Overview
+
+Read-optimized Elasticsearch search indices (`contacts-{tenantId:N}`) indexed by **InboxHero.ContactManagementApi** from `contact-events` and queried by **InboxHero.SegmentationService** using Point-in-Time (PIT) pagination and `TermsLookup` joins (see [ADR 0003](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0003-elasticsearch-segmentation-and-engagement-terms-lookup.md)).

@@ -9,6 +9,7 @@
 - [Features](#features)
 - [Architecture](#architecture)
 - [Architecture Decision Records (ADRs)](docs/adr/README.md)
+- [Interactive EventCatalog](https://jorjbotezat.github.io/InboxHero/)
 - [Services](#services)
 - [Technology Stack](#technology-stack)
 - [Project Structure](#project-structure)
@@ -43,7 +44,10 @@
 
 ## Architecture
 
-InboxHero is an **event-driven microservices** application following **Domain-Driven Design (DDD)**, **CQRS**, **Vertical Slice Architecture**, and the **Outbox Pattern**. Everything (services, infrastructure containers, emulators, and dev tooling) is orchestrated by the .NET Aspire AppHost in [`src/Aspire/InboxHero.AppHost/Program.cs`](src/Aspire/InboxHero.AppHost/Program.cs). For deep-dive engineering walkthroughs, Mermaid sequence diagrams, and trade-offs across every subsystem, see **[Architecture Decision Records (`docs/adr/`)](docs/adr/README.md)**.
+InboxHero is an **event-driven microservices** application following **Domain-Driven Design (DDD)**, **CQRS**, **Vertical Slice Architecture**, and the **Outbox Pattern**. Everything (services, infrastructure containers, emulators, and dev tooling) is orchestrated by the .NET Aspire AppHost in [`src/Aspire/InboxHero.AppHost/Program.cs`](src/Aspire/InboxHero.AppHost/Program.cs).
+
+- **[Architecture Decision Records (`docs/adr/`)](docs/adr/README.md)** — Engineering walkthroughs, Mermaid sequence diagrams, and trade-offs across every subsystem.
+- **[Interactive Architecture & EventCatalog](https://jorjbotezat.github.io/InboxHero/)** ([`docs/eventcatalog/`](docs/eventcatalog/)) — Searchable visual graph of every Domain, Microservice, Kafka Channel (`TopicNames`), Event schema, `.proto` gRPC contract, and end-to-end Flow. Run locally via `npm --prefix docs/eventcatalog run dev` or click **Start** on the `eventcatalog` resource in the Aspire Dashboard.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐

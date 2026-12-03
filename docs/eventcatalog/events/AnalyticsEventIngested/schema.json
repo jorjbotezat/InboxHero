@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnalyticsEventIngested",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "eventType",
+    "campaignId",
+    "contactId",
+    "tenantId",
+    "timestamp"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "eventType": {
+      "type": "string",
+      "enum": [
+        "EmailSent",
+        "EmailFailed",
+        "EmailHardBounced",
+        "EmailSoftBounced",
+        "EmailOpened",
+        "LinkClicked"
+      ]
+    },
+    "campaignId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "contactId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "linkId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "userAgent": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "ipHash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

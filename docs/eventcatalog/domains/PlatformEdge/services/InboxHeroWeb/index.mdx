@@ -1,0 +1,28 @@
+---
+id: InboxHeroWeb
+name: InboxHero Web SPA
+version: 1.0.0
+summary: Zoneless Angular 22 standalone-component SPA using signals, Angular Material, OIDC authentication, Unlayer email editor, and SSE live dashboards.
+owners:
+  - platform-team
+repository:
+  language: TypeScript
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Web/InboxHero.Web
+badges:
+  - content: Angular 22 (Zoneless)
+    backgroundColor: red
+    textColor: red
+  - content: Port 4200
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Single-page web application for InboxHero built with zoneless Angular 22, signals (`signal`, `computed`), Angular Material, Unlayer (`angular-email-editor`), and Vitest unit testing. Authenticates users against Keycloak OIDC and communicates exclusively through **InboxHero.ApiGateway** with `Authorization: Bearer` and `X-Tenant-Id` headers.
+
+## Related ADRs
+
+- [ADR 0008 — Minimal API Vertical Slices, Source-Gen Serialization & Zoneless Angular 22](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0008-modern-frontend-vertical-slices-and-source-gen-serialization.md)

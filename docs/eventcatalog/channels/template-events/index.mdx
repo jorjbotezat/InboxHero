@@ -1,0 +1,20 @@
+---
+id: template-events
+name: Template Events
+version: 1.0.0
+summary: Primary Kafka topic for email template lifecycle events published via SQL Server transactional outbox.
+owners:
+  - messaging-team
+address: template-events
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+routes:
+  - id: template-events-dlq
+---
+
+<ChannelInformation />
+
+## Overview
+
+Carries email template lifecycle events published by **InboxHero.EmailTemplateService** through its relational outbox processor.

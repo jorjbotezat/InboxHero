@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.SegmentationService.Grpc.Protos.Segments";
+
+package Segments;
+
+service GetSegmentService {
+    rpc GetSegment (GetSegmentRequest) returns (GetSegmentResponse);
+}
+
+message GetSegmentRequest {
+    string segmentId = 1;
+    string tenantId = 2;
+}
+
+message GetSegmentResponse {
+    string segmentId = 1;
+    string tenantId = 2;
+    string name = 3;
+    string criteriaJson = 4;
+}

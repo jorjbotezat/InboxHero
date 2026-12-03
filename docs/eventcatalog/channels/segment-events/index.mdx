@@ -1,0 +1,20 @@
+---
+id: segment-events
+name: Segment Events
+version: 1.0.0
+summary: Primary Kafka topic for segment lifecycle domain events relayed from the Segmentation Cosmos DB outbox.
+owners:
+  - audience-team
+address: segment-events
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+routes:
+  - id: segment-events-dlq
+---
+
+<ChannelInformation />
+
+## Overview
+
+Carries segment creation, update, and deletion domain events relayed from Cosmos DB by **InboxHero.AzureFunctions**.

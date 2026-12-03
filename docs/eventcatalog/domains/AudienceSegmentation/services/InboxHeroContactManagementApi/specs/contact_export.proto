@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.ContactManagementApi.Grpc";
+
+package contacts;
+
+service ContactExport {
+  rpc GetTenants (GetTenantsRequest) returns (TenantsResponse);
+  rpc StreamContacts (StreamContactsRequest) returns (stream ContactResponse);
+}
+
+message GetTenantsRequest {}
+
+message TenantsResponse {
+  repeated bytes tenant_ids = 1;
+}
+
+message StreamContactsRequest {
+  bytes tenant_id = 1;
+}
+
+message ContactResponse {
+  bytes id = 1;
+  bytes tenant_id = 2;
+  string email = 3;
+  optional string first_name = 4;
+  optional string last_name = 5;
+  optional string phone_number = 6;
+  optional string company = 7;
+  optional string job_title = 8;
+  map<string, string> custom_string_fields = 9;
+  map<string, double> custom_number_fields = 10;
+  map<string, string> custom_date_fields = 11;
+  map<string, bool> custom_boolean_fields = 12;
+  optional string created_at = 13;
+  optional string last_modified_at = 14;
+}

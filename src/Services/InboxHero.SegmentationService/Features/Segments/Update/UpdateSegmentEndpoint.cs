@@ -18,7 +18,7 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
             .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
-    private static async Task<Ok<Segment>> HandleAsync(
+    internal static async Task<Ok<Segment>> HandleAsync(
         Guid id,
         UpdateSegmentRequest request,
         ISender sender,
@@ -29,7 +29,8 @@ public sealed class UpdateSegmentEndpoint : IEndpoint
             TenantId: tenantContext.TenantId,
             SegmentId: id,
             Name: request.Name,
-            Criteria: request.Criteria
+            Criteria: request.Criteria,
+            SourcePrompt: request.SourcePrompt
         );
 
         var updatedSegment = await sender.Send(command, cancellationToken);
@@ -45,5 +46,7 @@ public sealed record UpdateSegmentRequest(
     string Name,
     [Required(ErrorMessage = "Criteria is required")]
     [ValidCriteria]
-    Criteria Criteria
+    Criteria Criteria,
+    [MaxLength(1000, ErrorMessage = "Source prompt cannot exceed 1000 characters")]
+    string? SourcePrompt = null
 );

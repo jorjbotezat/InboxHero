@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.Analytics.Grpc";
+
+package analytics;
+
+service CampaignTargets {
+  rpc SearchCampaignTargets (SearchCampaignTargetsRequest) returns (SearchCampaignTargetsResponse);
+}
+
+message SearchCampaignTargetsRequest {
+  string tenant_id = 1;
+  string prompt_text = 2;
+  repeated float prompt_embedding = 3;
+  int32 max_results = 4;
+}
+
+message SearchCampaignTargetsResponse {
+  repeated CampaignTargetMatch campaigns = 1;
+}
+
+message CampaignTargetMatch {
+  string campaign_id = 1;
+  string campaign_name = 2;
+  string subject = 3;
+  string created_at_utc = 4;
+  double similarity_score = 5;
+  repeated CampaignLinkTarget links = 6;
+}
+
+message CampaignLinkTarget {
+  string link_id = 1;
+  string original_url = 2;
+  int32 position = 3;
+}

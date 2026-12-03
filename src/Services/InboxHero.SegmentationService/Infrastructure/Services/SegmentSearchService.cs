@@ -80,12 +80,18 @@ public sealed class SegmentSearchService(
         return PaginatedResult<ContactSearchDocument>.Create(response.Documents, page, pageSize, total);
     }
 
-    public async Task<long> GetContactCountAsync(
+    public Task<long> GetContactCountAsync(
         Segment segment,
+        CancellationToken cancellationToken = default) =>
+        GetContactCountAsync(segment.TenantId, segment.Criteria, cancellationToken);
+
+    public async Task<long> GetContactCountAsync(
+        Guid tenantId,
+        Criteria criteria,
         CancellationToken cancellationToken = default)
     {
-        var tenantIndex = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(segment.TenantId);
-        var criteriaQuery = elasticQueryFactory.BuildQuery(segment.Criteria, segment.TenantId);
+        var tenantIndex = ResourceNames.ElasticsearchIndex.GetTenantContactsIndex(tenantId);
+        var criteriaQuery = elasticQueryFactory.BuildQuery(criteria, tenantId);
 
         var countResponse = await elasticsearchClient.CountAsync<ContactSearchDocument>(c => c
             .Indices(tenantIndex)
@@ -98,7 +104,7 @@ public sealed class SegmentSearchService(
 
         if (!countResponse.IsValidResponse)
         {
-            throw new InvalidOperationException($"Failed to count contacts for segment '{segment.Id}': {countResponse.DebugInformation}");
+            throw new InvalidOperationException($"Failed to count contacts for tenant '{tenantId}': {countResponse.DebugInformation}");
         }
 
         return countResponse.Count;

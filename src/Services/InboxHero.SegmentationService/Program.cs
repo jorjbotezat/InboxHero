@@ -20,6 +20,30 @@ builder.Services.AddDbContextPool<SegmentationServiceDbContext>((sp, options) =>
     options.AddInterceptors(sp.GetRequiredService<PublishDomainEventInterceptor>());
 });
 
+// PostgreSQL pgvector store for self-learning segment prompt few-shot examples
+var vectorDbConnectionString = builder.Configuration.GetConnectionString(ResourceNames.SegmentationVectorDb);
+var effectiveVectorConnectionString = !string.IsNullOrWhiteSpace(vectorDbConnectionString)
+    ? vectorDbConnectionString
+    : "Host=localhost;Database=segmentation_vectors";
+var vectorDataSourceBuilder = new NpgsqlDataSourceBuilder(effectiveVectorConnectionString);
+vectorDataSourceBuilder.UseVector();
+var vectorDataSource = vectorDataSourceBuilder.Build();
+builder.Services.AddSingleton(vectorDataSource);
+
+builder.Services.AddDbContextPool<SegmentationVectorDbContext>(options =>
+{
+    options.UseNpgsql(vectorDataSource, npgsql => npgsql.UseVector());
+});
+
+builder.Services.AddGeminiAi(builder.Configuration);
+builder.Services.AddScoped<ISegmentPromptMemoryService, SegmentPromptMemoryService>();
+builder.Services.AddScoped<ISegmentCriteriaAiGenerator, SegmentCriteriaAiGenerator>();
+
+builder.Services.AddGrpcClient<CampaignTargets.CampaignTargetsClient>(client =>
+    client.Address = new Uri($"https://{ResourceNames.Services.AnalyticsService}"));
+builder.Services.AddGrpcClient<ContactSchemaGrpc.ContactSchemaGrpcClient>(client =>
+    client.Address = new Uri($"https://{ResourceNames.Services.ContactManagementService}"));
+
 builder.Services.AddEndpoints(typeof(ISegmentationServiceApiMarker));
 builder.Services.AddMediatR(config =>
 {
@@ -114,6 +138,17 @@ if (app.Environment.IsDevelopment())
     catch (Exception ex)
     {
         logger.LogError(ex, "Error ensuring Cosmos DB database / 'Segments' container.");
+    }
+
+    try
+    {
+        var vectorDbContext = scope.ServiceProvider.GetRequiredService<SegmentationVectorDbContext>();
+        var embeddingGenerator = scope.ServiceProvider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
+        await SegmentPromptVectorSeedInitializer.EnsureInitializedAsync(vectorDbContext, embeddingGenerator, logger);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Error ensuring PostgreSQL pgvector segment prompt vectors database.");
     }
 }
 

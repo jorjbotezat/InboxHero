@@ -98,6 +98,7 @@ var postgres = builder.AddPostgres("postgres")
 var analyticsDb = postgres.AddDatabase(ResourceNames.AnalyticsDb);
 var templateCatalogDb = postgres.AddDatabase(ResourceNames.TemplateCatalogDb);
 var contactVectorDb = postgres.AddDatabase(ResourceNames.ContactImportVectorDb);
+var segmentationVectorDb = postgres.AddDatabase(ResourceNames.SegmentationVectorDb);
 
 // Azure Storage (used by both Azure Functions, EmailTemplateService, and ContactManagementApi)
 var storage = builder.AddAzureStorage("inboxHero-storage")
@@ -152,15 +153,21 @@ var segmentDb = cosmos.AddCosmosDatabase(ResourceNames.SegmentationDb, ResourceN
 segmentationService
     .WithReference(segmentDb)
     .WaitFor(segmentDb)
+    .WithReference(segmentationVectorDb)
+    .WaitFor(segmentationVectorDb)
     .WithReference(exportBlobs)
     .WaitFor(exportBlobs)
     .WithReference(elasticsearch)
     .WaitFor(elasticsearch)
     .WithReference(kafka)
     .WaitFor(kafka)
+    .WithReference(contactServices)
+    .WithReference(analyticsService)
     .EnsureTopicExists(kafka, TopicNames.SegmentEvents)
     .EnsureTopicExists(kafka, TopicNames.SegmentEventsDlq)
     .WithKeycloakAuth(keycloak)
+    .WithEnvironment("Gemini__ApiKey", geminiApiKey)
+    .WithEnvironment("Gemini__Model", builder.Configuration["Gemini:Model"] ?? "gemini-3.8-flash")
     .WithEndpoint("http", e => e.Port = 5102)
     .WithEndpoint("https", e => e.Port = 5103)
     .WithIconName("Filter", IconVariant.Filled);

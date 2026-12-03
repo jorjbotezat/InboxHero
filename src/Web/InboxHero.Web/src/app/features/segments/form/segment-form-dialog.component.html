@@ -1,6 +1,92 @@
 <h2 mat-dialog-title>{{ dialogTitle }}</h2>
 
 <mat-dialog-content>
+  <section class="ai-builder-panel" aria-label="Ask AI to Build Segment">
+    <div class="ai-builder-header">
+      <div class="ai-builder-title-row">
+        <mat-icon class="ai-spark-icon">auto_awesome</mat-icon>
+        <h3 class="ai-builder-title">Ask AI to Build Segment</h3>
+      </div>
+
+      @if (undoSnapshot()) {
+        <button mat-button type="button" class="ai-undo-btn" (click)="undoAiChanges()">
+          <mat-icon>undo</mat-icon>
+          Undo AI Changes
+        </button>
+      }
+    </div>
+
+    <div class="filter-pills ai-example-pills">
+      @for (example of examplePrompts; track example) {
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="aiPrompt().trim() === example"
+          (click)="applyExamplePrompt(example)">
+          {{ example }}
+        </button>
+      }
+    </div>
+
+    <div class="ai-prompt-row">
+      <mat-form-field appearance="outline" floatLabel="always" class="ai-prompt-field">
+        <mat-label>Describe your audience</mat-label>
+        <textarea
+          matInput
+          rows="2"
+          [value]="aiPrompt()"
+          (input)="onAiPromptInput($event)"
+          (keydown.control.enter)="generateWithAi()"
+          placeholder="e.g., Customers in Germany who opened Autumn Launch"></textarea>
+      </mat-form-field>
+
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="ai-generate-btn"
+        [disabled]="isGeneratingAi() || aiPrompt().trim().length < 3"
+        (click)="generateWithAi()">
+        @if (isGeneratingAi()) {
+          <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
+          Generating...
+        } @else {
+          <span class="ai-btn-content">
+            <mat-icon>auto_awesome</mat-icon>
+            Generate Criteria
+          </span>
+        }
+      </button>
+    </div>
+
+    @if (aiError()) {
+      <div class="ai-fallback-banner is-failed" role="alert">
+        <mat-icon>warning_amber</mat-icon>
+        <div class="ai-fallback-body">
+          <strong>Could not generate criteria</strong>
+          <p>{{ aiError() }}</p>
+        </div>
+      </div>
+    } @else if (aiExplanation() || aiWarnings().length > 0) {
+      <div class="ai-fallback-banner">
+        <mat-icon class="ai-spark-icon">auto_awesome</mat-icon>
+        <div class="ai-fallback-body">
+          @if (aiExplanation()) {
+            <strong>AI Criteria Summary</strong>
+            <p>{{ aiExplanation() }}</p>
+          }
+          @if (aiWarnings().length > 0) {
+            <ul class="ai-warnings-list">
+              @for (warning of aiWarnings(); track warning) {
+                <li>{{ warning }}</li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
   <form [formGroup]="form" class="segment-form">
     <mat-form-field appearance="outline" floatLabel="always" class="full-width">
       <mat-label>Segment Name</mat-label>
@@ -12,108 +98,203 @@
 
     <div class="criteria-section">
       <div class="criteria-header">
-        <span>Match contacts who meet</span>
-        <mat-form-field appearance="outline" floatLabel="always" class="combinator-field">
-          <mat-select formControlName="segmentOperation">
-            <mat-option value="And">ALL</mat-option>
-            <mat-option value="Or">ANY</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <span>of the following conditions:</span>
+        <div class="criteria-header-controls">
+          <span>Match contacts who meet</span>
+          <mat-form-field appearance="outline" floatLabel="always" class="combinator-field">
+            <mat-select formControlName="segmentOperation">
+              <mat-option value="And">ALL</mat-option>
+              <mat-option value="Or">ANY</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <span>of the following conditions:</span>
+        </div>
+
+        <div class="preview-count-wrapper">
+          @if (isPreviewLoading()) {
+            <span class="preview-count-badge is-loading">
+              <mat-spinner diameter="14"></mat-spinner>
+              Counting...
+            </span>
+          } @else if (previewCount() !== null) {
+            <span class="preview-count-badge">
+              <mat-icon>people</mat-icon>
+              ~{{ previewCount() }} matching contacts
+            </span>
+          }
+        </div>
       </div>
 
       <div class="criteria-list" formArrayName="criteria">
-        @for (criteria of criteriaArray.controls; track criteria; let i = $index) {
-          @let selectedField = criteria.get('field')?.value || 'email';
-          @let selectedType = getFieldType(selectedField);
-          @let currentOperation = criteria.get('operation')?.value;
-          @let currentCampaignId = criteria.get('campaignId')?.value || '';
-          @let currentLinkId = criteria.get('linkId')?.value || '';
-          <div class="criteria-row" [formGroupName]="i">
-            <mat-form-field appearance="outline" floatLabel="always" class="field-select">
-              <mat-label>Field</mat-label>
-              <mat-select formControlName="field" (selectionChange)="onFieldChange(i)">
-                @for (field of fieldOptions(); track field.value) {
-                  <mat-option [value]="field.value">{{ field.label }}</mat-option>
+        @for (item of criteriaArray.controls; track item; let i = $index) {
+          @if (isGroupControl(item)) {
+            <div class="criteria-group-card" [formGroupName]="i">
+              <div class="criteria-group-header">
+                <div class="criteria-group-title">
+                  <span>Group: match</span>
+                  <mat-form-field appearance="outline" floatLabel="always" class="combinator-field">
+                    <mat-select formControlName="segmentOperation">
+                      <mat-option value="And">ALL</mat-option>
+                      <mat-option value="Or">ANY</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                  <span>of these conditions</span>
+                </div>
+
+                <button
+                  mat-icon-button
+                  color="warn"
+                  type="button"
+                  aria-label="Remove condition group"
+                  matTooltip="Remove group"
+                  [disabled]="criteriaArray.length === 1"
+                  (click)="removeCriteria(i)">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+
+              <div class="criteria-group-rows" formArrayName="subCriteria">
+                @for (subItem of getGroupSubCriteria(i).controls; track subItem; let j = $index) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      leafRowTemplate;
+                      context: {
+                        leafGroup: asFormGroup(subItem),
+                        groupIndex: i,
+                        subIndex: j,
+                        canRemove: getGroupSubCriteria(i).length > 1
+                      }
+                    "></ng-container>
                 }
-              </mat-select>
-            </mat-form-field>
+              </div>
 
-            <mat-form-field appearance="outline" floatLabel="always" class="operation-select">
-              <mat-label>Condition</mat-label>
-              <mat-select formControlName="operation" (selectionChange)="onOperationChange(i)">
-                @for (op of getOperationsForField(selectedField); track op.value) {
-                  <mat-option [value]="op.value">{{ op.label }}</mat-option>
+              <button mat-button color="primary" type="button" (click)="addSubCriteriaToGroup(i)">
+                <mat-icon>add</mat-icon>
+                Add Condition to Group
+              </button>
+            </div>
+          } @else {
+            <ng-container
+              *ngTemplateOutlet="
+                leafRowTemplate;
+                context: {
+                  leafGroup: asFormGroup(item),
+                  groupIndex: i,
+                  subIndex: undefined,
+                  canRemove: criteriaArray.length > 1
                 }
-              </mat-select>
-            </mat-form-field>
-
-            @if (selectedType === 'CampaignEngagement') {
-              <mat-form-field appearance="outline" floatLabel="always" class="value-input">
-                <mat-label>Campaign</mat-label>
-                <mat-select formControlName="campaignId" (selectionChange)="onEngagementTargetChange(i, true)">
-                  @if (currentCampaignId && !hasCampaignOption(currentCampaignId)) {
-                    <mat-option [value]="currentCampaignId">Selected Campaign</mat-option>
-                  }
-                  @for (campaign of campaigns(); track campaign.id) {
-                    <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-
-              @if (isLinkOperation(currentOperation)) {
-                <mat-form-field appearance="outline" floatLabel="always" class="link-input">
-                  <mat-label>Tracked Link</mat-label>
-                  <mat-select formControlName="linkId" (selectionChange)="onEngagementTargetChange(i)" placeholder="Select a tracked link">
-                    @if (currentLinkId && !hasLinkOption(currentCampaignId, currentLinkId)) {
-                      <mat-option [value]="currentLinkId">Selected Link</mat-option>
-                    }
-                    @for (link of getLinksForCampaign(currentCampaignId); track link.linkId) {
-                      <mat-option [value]="link.linkId">{{ link.originalUrl }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
-              }
-            } @else {
-              <mat-form-field appearance="outline" floatLabel="always" class="value-input">
-                <mat-label>Value</mat-label>
-                @if (selectedType === 'Boolean') {
-                  <mat-select formControlName="value">
-                    <mat-option value="true">True</mat-option>
-                    <mat-option value="false">False</mat-option>
-                  </mat-select>
-                } @else if (selectedType === 'Number') {
-                  <input matInput type="number" formControlName="value" placeholder="0">
-                } @else if (selectedType === 'Date') {
-                  <input matInput type="date" formControlName="value">
-                } @else {
-                  <input matInput type="text" formControlName="value" placeholder="Value">
-                }
-              </mat-form-field>
-            }
-
-            <button mat-icon-button 
-                    color="warn" 
-                    type="button"
-                    [disabled]="criteriaArray.length === 1"
-                    (click)="removeCriteria(i)">
-              <mat-icon>delete</mat-icon>
-            </button>
-          </div>
+              "></ng-container>
+          }
         }
       </div>
 
-      <button mat-button color="primary" type="button" (click)="addCriteria()">
-        <mat-icon>add</mat-icon>
-        Add Condition
-      </button>
+      <div class="criteria-actions">
+        <button mat-button color="primary" type="button" (click)="addCriteria()">
+          <mat-icon>add</mat-icon>
+          Add Condition
+        </button>
+        <button mat-stroked-button color="primary" type="button" (click)="addCriteriaGroup()">
+          <mat-icon>account_tree</mat-icon>
+          Add Condition Group
+        </button>
+      </div>
     </div>
   </form>
+
+  <ng-template
+    #leafRowTemplate
+    let-leafGroup="leafGroup"
+    let-groupIndex="groupIndex"
+    let-subIndex="subIndex"
+    let-canRemove="canRemove">
+    @let selectedField = leafGroup.get('field')?.value || 'email';
+    @let selectedType = getFieldType(selectedField);
+    @let currentOperation = leafGroup.get('operation')?.value;
+    @let currentCampaignId = leafGroup.get('campaignId')?.value || '';
+    @let currentLinkId = leafGroup.get('linkId')?.value || '';
+    <div class="criteria-row" [formGroup]="leafGroup">
+      <mat-form-field appearance="outline" floatLabel="always" class="field-select">
+        <mat-label>Field</mat-label>
+        <mat-select formControlName="field" (selectionChange)="onFieldChange(groupIndex, subIndex)">
+          @for (field of fieldOptions(); track field.value) {
+            <mat-option [value]="field.value">{{ field.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" floatLabel="always" class="operation-select">
+        <mat-label>Condition</mat-label>
+        <mat-select formControlName="operation" (selectionChange)="onOperationChange(groupIndex, subIndex)">
+          @for (op of getOperationsForField(selectedField); track op.value) {
+            <mat-option [value]="op.value">{{ op.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (selectedType === 'CampaignEngagement') {
+        <mat-form-field appearance="outline" floatLabel="always" class="value-input">
+          <mat-label>Campaign</mat-label>
+          <mat-select
+            formControlName="campaignId"
+            (selectionChange)="onEngagementTargetChange(groupIndex, true, subIndex)">
+            @if (currentCampaignId && !hasCampaignOption(currentCampaignId)) {
+              <mat-option [value]="currentCampaignId">{{ getCampaignFallbackLabel(currentCampaignId) }}</mat-option>
+            }
+            @for (campaign of campaigns(); track campaign.id) {
+              <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        @if (isLinkOperation(currentOperation)) {
+          <mat-form-field appearance="outline" floatLabel="always" class="link-input">
+            <mat-label>Tracked Link</mat-label>
+            <mat-select
+              formControlName="linkId"
+              (selectionChange)="onEngagementTargetChange(groupIndex, false, subIndex)"
+              placeholder="Select a tracked link">
+              @if (currentLinkId && !hasLinkOption(currentCampaignId, currentLinkId)) {
+                <mat-option [value]="currentLinkId">{{ getLinkFallbackLabel(currentCampaignId, currentLinkId) }}</mat-option>
+              }
+              @for (link of getLinksForCampaign(currentCampaignId); track link.linkId) {
+                <mat-option [value]="link.linkId">{{ link.originalUrl }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      } @else {
+        <mat-form-field appearance="outline" floatLabel="always" class="value-input">
+          <mat-label>Value</mat-label>
+          @if (selectedType === 'Boolean') {
+            <mat-select formControlName="value">
+              <mat-option value="true">True</mat-option>
+              <mat-option value="false">False</mat-option>
+            </mat-select>
+          } @else if (selectedType === 'Number') {
+            <input matInput type="number" formControlName="value" placeholder="0">
+          } @else if (selectedType === 'Date') {
+            <input matInput type="date" formControlName="value">
+          } @else {
+            <input matInput type="text" formControlName="value" placeholder="Value">
+          }
+        </mat-form-field>
+      }
+
+      <button
+        mat-icon-button
+        color="warn"
+        type="button"
+        aria-label="Remove condition"
+        [disabled]="!canRemove"
+        (click)="subIndex === undefined ? removeCriteria(groupIndex) : removeSubCriteriaFromGroup(groupIndex, subIndex)">
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  </ng-template>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button mat-button (click)="onCancel()">Cancel</button>
-  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="isSubmitting()">
+  <button mat-button type="button" (click)="onCancel()">Cancel</button>
+  <button mat-flat-button color="primary" type="button" (click)="onSubmit()" [disabled]="isSubmitting()">
     @if (isSubmitting()) {
       Saving...
     } @else {

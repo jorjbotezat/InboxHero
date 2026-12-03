@@ -1,3 +1,5 @@
+import { ContactFieldType } from '../../contacts/models/contact.model';
+
 export interface Segment {
   id: string;
   tenantId: string;
@@ -60,9 +62,53 @@ export type SegmentOperation = 'And' | 'Or';
 export interface CreateSegmentRequest {
   name: string;
   criteria: Criteria;
+  sourcePrompt?: string;
 }
 
 export interface UpdateSegmentRequest {
   name: string;
   criteria: Criteria;
+  sourcePrompt?: string;
+}
+
+export interface ResolvedCampaignLinkItem {
+  linkId: string;
+  originalUrl: string;
+}
+
+export interface ResolvedCampaignMetadataItem {
+  campaignId: string;
+  campaignName: string;
+  subject: string;
+  links: ResolvedCampaignLinkItem[];
+}
+
+export interface ResolvedCustomFieldItem {
+  name: string;
+  displayName: string;
+  type: ContactFieldType;
+  fieldPath: string;
+}
+
+export interface GenerateSegmentCriteriaRequest {
+  prompt: string;
+}
+
+export interface GenerateSegmentCriteriaResponse {
+  criteria: Criteria;
+  suggestedName: string;
+  explanation: string;
+  previewContactCount: number;
+  resolvedCampaigns: ResolvedCampaignMetadataItem[];
+  resolvedCustomFields: ResolvedCustomFieldItem[];
+  warnings: string[];
+  modelId?: string;
+}
+
+export interface PreviewSegmentRequest {
+  criteria: Criteria;
+}
+
+export interface PreviewSegmentResponse {
+  contactCount: number;
 }

@@ -24,9 +24,12 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Pgvector" />
+    <PackageReference Include="Pgvector.EntityFrameworkCore" />
   </ItemGroup>
 
   <ItemGroup>
+    <Protobuf Include="Grpc\Protos\campaign_targets.proto" GrpcServices="Server" />
     <Protobuf Include="Grpc\Protos\engagement.proto" GrpcServices="Server" />
     <Protobuf Include="Grpc\Protos\tracking.proto" GrpcServices="Server" />
   </ItemGroup>

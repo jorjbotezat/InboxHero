@@ -321,7 +321,7 @@ public sealed class CampaignTargetsGrpcService(AnalyticsDbContext dbContext) : C
         }
 
         List<string> tokens = [];
-        HashSet<string> seen = new(StringComparer.Ordinal);
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
         var normalized = DeterministicEmbeddingHelper.NormalizeHeaderText(promptText);
 
         foreach (var token in normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries))

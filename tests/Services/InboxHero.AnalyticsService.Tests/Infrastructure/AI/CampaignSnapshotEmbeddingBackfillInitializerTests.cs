@@ -60,7 +60,8 @@ public sealed class CampaignSnapshotEmbeddingBackfillInitializerTests
             .Returns(callInfo =>
             {
                 capturedInputs = [.. callInfo.ArgAt<IEnumerable<string>>(0)];
-                return new GeneratedEmbeddings<Embedding<float>>([new Embedding<float>(generatedVector)]);
+                GeneratedEmbeddings<Embedding<float>> embeddings = [new Embedding<float>(generatedVector)];
+                return embeddings;
             });
 
         await CampaignSnapshotEmbeddingBackfillInitializer.BackfillMissingEmbeddingsAsync(
@@ -125,12 +126,13 @@ public sealed class CampaignSnapshotEmbeddingBackfillInitializerTests
         db.CampaignSnapshots.Add(CreateSnapshot(tenantId, campaignId, "Digest", "Weekly News", embedding: null));
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
+        GeneratedEmbeddings<Embedding<float>> emptyEmbeddings = [];
         var generator = Substitute.For<IEmbeddingGenerator<string, Embedding<float>>>();
         generator.GenerateAsync(
                 Arg.Any<IEnumerable<string>>(),
                 Arg.Any<EmbeddingGenerationOptions?>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new GeneratedEmbeddings<Embedding<float>>([]));
+            .Returns(emptyEmbeddings);
 
         await CampaignSnapshotEmbeddingBackfillInitializer.BackfillMissingEmbeddingsAsync(
             db,

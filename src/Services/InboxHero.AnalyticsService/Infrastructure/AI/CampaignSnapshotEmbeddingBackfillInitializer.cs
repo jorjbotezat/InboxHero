@@ -88,7 +88,7 @@ public static class CampaignSnapshotEmbeddingBackfillInitializer
         GeneratedEmbeddings<Embedding<float>> generated,
         List<string> texts)
     {
-        List<Vector> result = new(texts.Count);
+        List<Vector> result = [with(capacity: texts.Count)];
         for (var i = 0; i < texts.Count; i++)
         {
             var vec = generated[i].Vector;

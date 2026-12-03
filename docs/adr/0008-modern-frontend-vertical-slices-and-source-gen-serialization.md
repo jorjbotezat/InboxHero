@@ -1,4 +1,4 @@
-# ADR 0008: Vertical Slice Backend, Source-Generated Serialization & Zoneless Angular 22
+# ADR 0008: Minimal API Vertical Slices, Source-Generated Serialization & Zoneless Angular 22
 
 - **Status**: Accepted
 - **Date**: 2026-12-03
@@ -10,7 +10,7 @@
 
 A platform spanning ten .NET 11 (`net11.0`) microservices, shared contracts, and a full-featured Angular SPA easily degrades into architectural drift unless code organization, wire contracts, frontend state management, and quality gates follow uniform, enforceable conventions:
 
-1. **Layered Backend Sprawl**: Classic N-tier projects scatter a single endpoint across `Controllers/`, `Services/`, `Repositories/`, and `Dtos/`, forcing engineers to jump across 5+ folders to understand one API call—and tempting them to reuse generic `*Dto` types across unrelated use cases.
+1. **Feature Cohesion Without Horizontal Layering**: Across ten microservices, scattering a single HTTP use case across separate horizontal folders, pass-through service abstractions, or shared `*Dto` classes makes features hard to navigate and creates tight coupling between unrelated endpoints. InboxHero explicitly avoids MVC controllers and N-tier layering in favor of self-contained vertical feature slices.
 2. **Reflection Serialization & Contract Drift**: Default reflection-based `System.Text.Json` incurs runtime metadata discovery, breaks Native AOT compatibility, and silently drifts unless types are explicitly tracked; meanwhile, internal service-to-service calls over REST JSON incur unnecessary payload and parsing overhead.
 3. **Angular Change-Detection Overhead & Boilerplate**: Legacy `zone.js` monkey-patches browser APIs and triggers broad component-tree dirty checking, while `NgModule` boilerplate slows feature delivery.
 4. **Maintainability Erosion**: Without automated enforcement, method lengths, cognitive complexity, duplicated helpers, and unawaited Promises creep into PRs.
@@ -21,7 +21,7 @@ A platform spanning ten .NET 11 (`net11.0`) microservices, shared contracts, and
 
 InboxHero enforces four cohesive engineering standards across the repository:
 
-1. **Two-File Vertical Slice Architecture** for every backend HTTP feature.
+1. **ASP.NET Core Minimal APIs + Two-File Vertical Slice Architecture (CQRS)**: Zero MVC controllers and zero N-tier service/repository pass-through layers—handlers work directly against domain aggregates and EF Core `DbContext`.
 2. **Compile-Time Source-Generated JSON (`JsonSerializerContext`) + Protobuf gRPC** for wire serialization.
 3. **Zoneless Angular 22** (`provideZonelessChangeDetection()`, standalone components, signals, functional interceptors, Vitest).
 4. **Zero-Warnings SonarCloud Quality Gate** integrated into both CI and local pre-PR checks.
@@ -63,13 +63,15 @@ flowchart TB
 
 ### Step-by-Step Walkthrough
 
-#### A. Backend Two-File Vertical Slice Architecture
-- **Automatic Endpoint Discovery ([IEndpoint.cs](../../src/Shared/InboxHero.Shared/Endpoints/IEndpoint.cs) & [RegisterEndpointExtensions.cs](../../src/Shared/InboxHero.Shared/Endpoints/RegisterEndpointExtensions.cs))**:
-  - `AddEndpoints(typeof(IMarker))` uses Scrutor to scan for non-abstract `IEndpoint` implementations and registers them transiently; `MapEndpoints()` mounts every endpoint under the `/api` route group.
-- **Strict Two-File Feature Layout**:
-  - Every API feature lives under `Features/<Area>/<ActionName>/` split across exactly two files (for example, [CreateContactEndpoint.cs](../../src/Services/InboxHero.ContactManagementApi/Features/Contacts/Create/CreateContactEndpoint.cs) + [CreateContactCommand.cs](../../src/Services/InboxHero.ContactManagementApi/Features/Contacts/Create/CreateContactCommand.cs)):
-    1. **`<ActionName>Endpoint.cs`**: Holds the `IEndpoint` route mapping + `HandleAsync` method AND the feature's `*Request`, `*Response`, and `*Item` records (never `*Dto`).
-    2. **`<ActionName>Command.cs` (or `<ActionName>Query.cs`)**: Holds the MediatR `IRequest<T>` record AND its `*CommandHandler` / `*QueryHandler`.
+#### A. ASP.NET Core Minimal APIs & Two-File Vertical Slice Architecture (No Controllers, No N-Tier)
+- **Minimal APIs with `TypedResults` (Zero MVC Controllers) ([IEndpoint.cs](../../src/Shared/InboxHero.Shared/Endpoints/IEndpoint.cs) & [RegisterEndpointExtensions.cs](../../src/Shared/InboxHero.Shared/Endpoints/RegisterEndpointExtensions.cs))**:
+  - InboxHero does **not** use ASP.NET Core MVC controllers (`ControllerBase` / `[ApiController]`). Every HTTP route is a Minimal API endpoint implementing `IEndpoint` (`MapEndpoint(IEndpointRouteBuilder app)`) and returning strongly typed `Microsoft.AspNetCore.Http.HttpResults` (`Ok<T>`, `Created<T>`, `NoContent`, `ProblemHttpResult`, `ServerSentEventsResult<T>`) for compile-time contract safety and accurate OpenAPI metadata.
+  - `AddEndpoints(typeof(IMarker))` uses Scrutor to scan the service assembly for `IEndpoint` implementations, and `MapEndpoints()` mounts them under the `/api` route group.
+- **Direct Feature Slices Over Horizontal Layers (Not N-Tier)**:
+  - InboxHero is **not** an N-tier architecture: there are no pass-through `ApplicationService` classes or generic `IRepository<T>` wrappers sitting in front of Entity Framework Core.
+  - Instead, each use case lives in `Features/<Area>/<ActionName>/` split across **exactly two files** (for example, [CreateContactEndpoint.cs](../../src/Services/InboxHero.ContactManagementApi/Features/Contacts/Create/CreateContactEndpoint.cs) + [CreateContactCommand.cs](../../src/Services/InboxHero.ContactManagementApi/Features/Contacts/Create/CreateContactCommand.cs)):
+    1. **`<ActionName>Endpoint.cs`**: Maps the Minimal API route (`app.MapGet` / `MapPost` / `MapPut` / `MapDelete`), enforces `.RequireAuthorization(InboxHeroPolicies.<Policy>)`, injects `ITenantContext` + MediatR `ISender`, and defines the slice's dedicated `*Request`, `*Response`, and `*Item` records (never `*Dto`).
+    2. **`<ActionName>Command.cs` (or `<ActionName>Query.cs`)**: Defines the MediatR `IRequest<T>` record AND its `*CommandHandler` / `*QueryHandler`, which coordinates domain aggregate logic (`Contact`, `Segment`, `Campaign`, `Tenant`) and queries/persists directly via the service's EF Core `DbContext` (or focused infrastructure port such as Elasticsearch / gRPC).
 - **Structural & Readability Rules ([AGENTS.md](../../AGENTS.md))**:
   - Outside `Features/<Area>/<ActionName>/`, every `public` class, record, interface (`I<Name>.cs`), and enum lives in its own `.cs` file—interfaces and implementations are never co-located.
   - Methods target `~15–25` lines (strict `<= 50`-line build ceiling enforced via Sonar `S138`) with `public` methods declared first, followed by `internal`/`protected`, then `private`.
@@ -107,7 +109,7 @@ flowchart TB
 
 | Choice | Alternative Considered | Why InboxHero Chose This & Caveats |
 | --- | --- | --- |
-| **Two-file vertical slices (`*Endpoint.cs` + `*Command/Query.cs`)** | Classic N-tier (`Controllers`/`Services`/`Repositories`) or 1-file-per-DTO | Co-locates everything needed to change a feature in two adjacent files without cluttering `Features/` with 6 tiny files per endpoint. *Caveat*: requires discipline not to import another slice's `*Request`/`*Response` across features. |
+| **Minimal APIs (`IEndpoint` + `TypedResults`) & two-file vertical slices (`*Endpoint.cs` + `*Command/Query.cs`) directly over `DbContext` / Aggregates** | MVC controllers, horizontal pass-through layers, or 6+ single-type files per slice | Eliminates MVC controller ceremony and redundant wrapper layers while co-locating everything needed to understand or modify an API feature in two adjacent files. *Caveat*: requires discipline not to couple unrelated slices by sharing `*Request`/`*Response` records across `Features/` folders. |
 | **STJ `JsonSerializerContext` + internal gRPC `proto3`** | Reflection-only JSON everywhere | Compile-time JSON cuts allocation/startup cost and catches missing serialization metadata early; Protobuf keeps internal streaming (`StreamContacts`, `StreamEngagement`, `SearchCampaignTargets`) compact and strongly typed. *Caveat*: developers must remember to register new contracts in `*JsonContext.cs`. |
 | **Zoneless Angular 22 (`provideZonelessChangeDetection`) + signals** | Legacy `zone.js` + RxJS `BehaviorSubject` stores | Eliminates `zone.js` bundle/runtime overhead and ties DOM updates directly to reactive signals. *Caveat*: third-party libraries or async callbacks outside signals must trigger updates cleanly (e.g., via signals or `ChangeDetectorRef` when needed). |
 | **Zero-warnings SonarCloud gate (`INFO` included, `>= 80%` new coverage)** | Enforcing only `BLOCKER`/`CRITICAL` quality gate rules | Prevents slow accumulation of `IDE*`/`CA*` noise, overly long methods (`S138`), and untested infrastructure helpers. *Caveat*: requires writing unit tests alongside any newly extracted shared helper before merge. |

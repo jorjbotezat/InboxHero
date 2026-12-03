@@ -60,7 +60,7 @@ flowchart TB
 | [ADR 0005](0005-realtime-analytics-hmac-tracking-and-sse.md) | **Real-Time Analytics, HMAC Tracking Security & SSE** | Accepted | Protects public `/t/o` & `/t/c` tracking with `HMAC-SHA256` + IP hashing, ingests via HybridCache -> Kafka -> PostgreSQL micro-batches & `COPY`, and fans out 1s live updates via SSE. |
 | [ADR 0006](0006-ai-capabilities-pgvector-rag-and-natural-language-segmentation.md) | **AI Capabilities, `pgvector` RAG & Natural-Language Segmentation** | Accepted | Unifies Gemini multi-model fallback, offline deterministic vectors, learned CSV mapping, async executive summaries, and `#78` gRPC-grounded natural-language segmentation. |
 | [ADR 0007](0007-async-streaming-data-exports-csv-and-excel.md) | **Asynchronous Streaming Data Exports (CSV & Excel)** | Accepted | Offloads 100k+ row CSV/OpenXML exports to bounded `Channel<T>` workers streaming to Azure Blob Storage with SSE progress, 15-min HMAC downloads, and hourly TTL cleanup. |
-| [ADR 0008](0008-modern-frontend-vertical-slices-and-source-gen-serialization.md) | **Vertical Slice Backend, Source-Gen Serialization & Zoneless Angular 22** | Accepted | Standardizes two-file vertical slices (`IEndpoint` + MediatR), STJ `JsonSerializerContext` + Protobuf gRPC, zoneless signals-based Angular 22, Vitest, and a zero-warnings SonarCloud gate. |
+| [ADR 0008](0008-modern-frontend-vertical-slices-and-source-gen-serialization.md) | **Minimal API Vertical Slices, Source-Gen Serialization & Zoneless Angular 22** | Accepted | Standardizes Minimal API `IEndpoint` + MediatR two-file vertical slices (no MVC controllers, no N-tier layers), STJ `JsonSerializerContext` + Protobuf gRPC, zoneless signals-based Angular 22, Vitest, and a zero-warnings SonarCloud gate. |
 
 ---
 

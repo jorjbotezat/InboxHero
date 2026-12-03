@@ -47,11 +47,11 @@ flowchart LR
         Interceptor --> Outbox["Add OutboxMessage (Processed = false)"]
     end
 
-    subgraph RelationalPath["2A. Relational Outbox (SQL Server / PostgreSQL)"]
-        SqlDb["SQL Server (UPDLOCK, ROWLOCK, READPAST)"] --> SqlProc["SqlOutboxProcessor"]
-        PgDb["PostgreSQL (FOR UPDATE SKIP LOCKED)"] --> PgProc["NpgsqlOutboxProcessor"]
+    subgraph RelationalPath["2A. Relational Outbox (SQL Server Active / PostgreSQL Shared Infra)"]
+        SqlDb["SQL Server (UPDLOCK, ROWLOCK, READPAST)"] --> SqlProc["SqlOutboxProcessor (Campaign & EmailTemplate)"]
+        PgDb["PostgreSQL (FOR UPDATE SKIP LOCKED)"] -.-> PgProc["NpgsqlOutboxProcessor (Shared Infra Ready)"]
         SqlProc -->|"OutboxEnvelope"| Kafka["Kafka Topics"]
-        PgProc -->|"OutboxEnvelope"| Kafka
+        PgProc -.->|"OutboxEnvelope"| Kafka
         SqlProc -->|"Mark Processed = true"| Cleaner["SqlOutboxCleaner (90d TTL purge)"]
     end
 
@@ -81,8 +81,8 @@ flowchart LR
 2. **Relational Outbox Polling (`RelationalOutboxProcessorBase<TContext>`):**
    - [`CampaignDbContext.cs`](../../src/Services/InboxHero.CampaignService/Infrastructure/DbContexts/CampaignDbContext.cs) and [`EmailTemplateDbContext.cs`](../../src/Services/InboxHero.EmailTemplateService/Infrastructure/DbContexts/EmailTemplateDbContext.cs) implement `IOutboxDbContext` and apply [`OutboxMessageEntitySqlTypeConfiguration.cs`](../../src/Shared/InboxHero.Shared/Outbox/OutboxMessageEntitySqlTypeConfiguration.cs), which creates a filtered covering index (`IX_OutboxMessages_Unprocessed_OccurredOn` where `Processed = 0`) for fast polling.
    - [`RelationalOutboxProcessorBase.cs`](../../src/Shared/InboxHero.Shared/Outbox/RelationalOutboxProcessorBase.cs) polls every 5 seconds (or immediately loops when a full batch of 50 is published) using [`OutboxProcessorHelpers.cs`](../../src/Shared/InboxHero.Shared/Outbox/OutboxProcessorHelpers.cs):
-     - **SQL Server ([`SqlOutboxProcessor.cs`](../../src/Shared/InboxHero.Shared/Outbox/SqlOutboxProcessor.cs)):** Executes `SELECT TOP({0}) * FROM OutboxMessages WITH (UPDLOCK, ROWLOCK, READPAST) WHERE Processed = 0 ORDER BY OccurredOn` inside a transaction so concurrent replicas skip locked rows.
-     - **PostgreSQL ([`NpgsqlOutboxProcessor.cs`](../../src/Shared/InboxHero.Shared/Outbox/NpgsqlOutboxProcessor.cs)):** Executes `FOR UPDATE SKIP LOCKED` for lock-free multi-instance claiming.
+     - **SQL Server ([`SqlOutboxProcessor.cs`](../../src/Shared/InboxHero.Shared/Outbox/SqlOutboxProcessor.cs)):** Actively registered in `CampaignService` and `EmailTemplateService`; executes `SELECT TOP({0}) * FROM OutboxMessages WITH (UPDLOCK, ROWLOCK, READPAST) WHERE Processed = 0 ORDER BY OccurredOn` inside a transaction so concurrent replicas skip locked rows.
+     - **PostgreSQL ([`NpgsqlOutboxProcessor.cs`](../../src/Shared/InboxHero.Shared/Outbox/NpgsqlOutboxProcessor.cs)):** Provided in `InboxHero.Shared` (`FOR UPDATE SKIP LOCKED` lock-free multi-instance claiming) as ready-made shared infrastructure for any PostgreSQL `DbContext` that adopts transactional outbox events (`AnalyticsService` currently publishes tracking telemetry directly via `KafkaTrackingEventPublisher`, and `TemplateCatalogService` emits no domain events).
    - Messages are wrapped in [`OutboxEnvelope.cs`](../../src/Shared/InboxHero.Shared.Contracts/Messaging/OutboxEnvelope.cs) (carrying `CorrelationId = Activity.Current?.Id`) with partition key `{TenantId}:{Id}` and flushed to Kafka before marking `Processed = true`, `ProcessedOn = DateTime.UtcNow`.
    - [`SqlOutboxCleaner.cs`](../../src/Shared/InboxHero.Shared/Outbox/SqlOutboxCleaner.cs) purges processed rows older than 90 days (`OutboxMessage.DefaultTtlSeconds`).
 3. **Cosmos DB Change Feed Outbox (`InboxHero.AzureFunctions`):**

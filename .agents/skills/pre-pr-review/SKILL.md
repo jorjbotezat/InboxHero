@@ -12,7 +12,8 @@ Before creating or updating a GitHub Pull Request (`gh pr create`), the reviewer
 
 1. **Local Secrets Scan (`sonar-secrets`)**:
    ```powershell
-   & "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" analyze secrets --base master
+   $changed = git diff --name-only origin/master...HEAD
+   & "$env:LOCALAPPDATA\sonarqube-cli\bin\sonar.exe" analyze secrets @changed
    ```
 2. **Local Code Quality Analysis**:
    - Use the `sonar-analyze` skill (`mcp__sonarqube__analyze_code_snippet` / `mcp__sonarqube__analyze_file_list` with `SONARQUBE_FORCE_LOCAL_ANALYSIS=true`) on each modified or created file (`git diff --name-only master...HEAD`).
@@ -38,7 +39,7 @@ Before creating or updating a GitHub Pull Request (`gh pr create`), the reviewer
 3. **Separate Interface Files**: Every `interface I*` lives in its own `I*.cs` file, separate from its implementing class.
 4. **Concise Methods (~25 Lines Max)**: Every method is ~15–25 lines max, single-purpose, with shallow nesting and early returns.
 5. **Build & Test Verification**:
-   - Run `dotnet test InboxHero.sln --no-restore`
-   - Run `npm --prefix src/Web/InboxHero.Web run build` (when frontend files changed)
+   - Run `dotnet build InboxHero.Backend.slnf -c Release --no-restore` and `dotnet test InboxHero.Backend.slnf -c Release --no-build`
+   - Run `npm --prefix src/Web/InboxHero.Web run build` and `npm --prefix src/Web/InboxHero.Web test -- --watch=false` (when frontend files changed)
 
 Only create the Pull Request (`gh pr create`) after Steps 1–3 pass with 0 Sonar issues and 0 test failures.

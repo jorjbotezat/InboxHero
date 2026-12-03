@@ -1,6 +1,6 @@
 # ADR 0006: AI Capabilities, `pgvector` RAG & Natural-Language Segmentation
 
-- **Status**: Accepted (`#78` Natural-Language Segmentation delivered in stacked PRs `#112`–`#114`)
+- **Status**: Accepted (Pillars 1 & 2 on `master`; Pillar 3 `#78` Natural-Language Segmentation in open stacked PRs `#112`–`#114`)
 - **Date**: 2026-12-03
 - **Services Affected**: `InboxHero.Shared`, `InboxHero.ContactManagementApi`, `InboxHero.AnalyticsService`, `InboxHero.SegmentationService`, `InboxHero.Web`
 

@@ -16,12 +16,12 @@ flowchart TB
     subgraph CoreServices["Core Domain Microservices (Vertical Slices + STJ Source Gen, ADR 0008)"]
         Tenant["TenantManagementService (SQL Server)"]
         Contacts["ContactManagementApi (Cosmos DB + Table Storage + pgvector, ADR 0002 / 0004 / 0006)"]
-        Segments["SegmentationService (Cosmos DB + pgvector + ES, ADR 0003 / 0006)"]
+        Segments["SegmentationService (Cosmos DB + ES; +pgvector in #112-#114, ADR 0003 / 0006)"]
         Templates["EmailTemplateService & TemplateCatalogService (SQL / PG + Blob)"]
         Campaigns["CampaignService (SQL Server + Outbox, ADR 0002)"]
         Sending["EmailSendingService (Akka.NET Actors + Fluid + SMTP, ADR 0004)"]
         Projection["EngagementProjectionService (Kafka -> ES, ADR 0003)"]
-        Analytics["AnalyticsService (PostgreSQL + HybridCache + SSE + pgvector, ADR 0005 / 0006)"]
+        Analytics["AnalyticsService (PostgreSQL + HybridCache + SSE; +pgvector in #112, ADR 0005 / 0006)"]
     end
 
     subgraph Backbone["Event, Search & Storage Backbone"]
@@ -40,8 +40,8 @@ flowchart TB
     Kafka --> Analytics
     Segments <-->|"Terms Lookup & PIT"| ES
     Contacts <-->|"PIT Export & Sync"| ES
-    Segments <-->|"gRPC Grounding (ADR 0006)"| Analytics
-    Segments <-->|"gRPC Schema (ADR 0006)"| Contacts
+    Segments -.->|"gRPC Grounding (#112-#114, ADR 0006)"| Analytics
+    Segments -.->|"gRPC Schema (#112-#114, ADR 0006)"| Contacts
     CoreServices --> Blob
     Analytics <--> Redis
     Sending <--> Redis

@@ -52,7 +52,7 @@ flowchart TB
 
     subgraph Gate["Quality & Verification Gate"]
         Slnf["InboxHero.Backend.slnf (Release, 0 warnings)"]
-        XUnit["xUnit + FluentAssertions + NSubstitute (>= 80% new coverage)"]
+        XUnit["xUnit v3 (xunit.v3.mtp-off) + FluentAssertions + NSubstitute (>= 80% new coverage)"]
         Sonar["SonarCloud + Local sonar.exe (0 open issues, 0.0% duplication)"]
     end
 
@@ -73,9 +73,10 @@ flowchart TB
     1. **`<ActionName>Endpoint.cs`**: Maps the Minimal API route (`app.MapGet` / `MapPost` / `MapPut` / `MapDelete`), enforces `.RequireAuthorization(InboxHeroPolicies.<Policy>)`, injects `ITenantContext` + MediatR `ISender`, and defines the slice's dedicated `*Request`, `*Response`, and `*Item` records (never `*Dto`).
     2. **`<ActionName>Command.cs` (or `<ActionName>Query.cs`)**: Defines the MediatR `IRequest<T>` record AND its `*CommandHandler` / `*QueryHandler`, which coordinates domain aggregate logic (`Contact`, `Segment`, `Campaign`, `Tenant`) and queries/persists directly via the service's EF Core `DbContext` (or focused infrastructure port such as Elasticsearch / gRPC).
 - **Structural & Readability Rules ([AGENTS.md](../../AGENTS.md))**:
+  - Standard `using` directives are consolidated per project in `GlobalUsings.cs` (grouped and sorted cleanly) so feature, domain, and test files remain free of repetitive namespace headers.
   - Outside `Features/<Area>/<ActionName>/`, every `public` class, record, interface (`I<Name>.cs`), and enum lives in its own `.cs` file—interfaces and implementations are never co-located.
   - Methods target `~15–25` lines (strict `<= 50`-line build ceiling enforced via Sonar `S138`) with `public` methods declared first, followed by `internal`/`protected`, then `private`.
-  - Shared cross-cutting helpers in `InboxHero.Shared` (`ChannelSubscriberHub<TKey, TItem>`, `BatchKafkaConsumerBase`, `RelationalOutboxProcessorBase<TContext>`, `AzureBlobTextStorageHelper`, `ValidHtmlAttribute` / `ValidJsonAttribute`) are reused instead of duplicated across services.
+  - Shared cross-cutting helpers in `InboxHero.Shared` (`ChannelSubscriberHub<TKey, TItem>`, `BatchKafkaConsumerBase`, `RelationalOutboxProcessorBase<TContext>`, `AzureBlobTextStorageHelper`, `InboxHero.Shared.Exports`, `ValidHtmlAttribute` / `ValidJsonAttribute`) are reused instead of duplicated across services.
 
 #### B. Zero-Reflection Serialization: STJ Source Generation & Protobuf gRPC
 - **Compile-Time JSON (`*JsonContext.cs`)**:
@@ -87,8 +88,8 @@ flowchart TB
 
 #### C. Zoneless Angular 22 Frontend (`src/Web/InboxHero.Web`)
 - **Zoneless Bootstrapping ([app.config.ts](../../src/Web/InboxHero.Web/src/app/app.config.ts), [angular.json](../../src/Web/InboxHero.Web/angular.json), [package.json](../../src/Web/InboxHero.Web/package.json))**:
-  - Configured with `provideZonelessChangeDetection()` and `"polyfills": []`—no `zone.js` runtime overhead.
-  - All components are `standalone: true` using Angular `22.3.x`, Angular Material (`22.3.x`), and `signal()` / `computed()` state (e.g., [segment-list.component.ts](../../src/Web/InboxHero.Web/src/app/features/segments/list/segment-list.component.ts) with `takeUntilDestroyed(this.destroyRef)`).
+  - Configured with `provideZonelessChangeDetection()` and `"polyfills": []`—no `zone.js` or `@angular/animations` runtime overhead.
+  - All components are `standalone: true` using Angular `22.3.x`, Angular Material (`22.3.x`), TypeScript `6.0.x`, `angular-auth-oidc-client` (`22.x`), and `signal()` / `computed()` state (e.g., [segment-list.component.ts](../../src/Web/InboxHero.Web/src/app/features/segments/list/segment-list.component.ts) with `takeUntilDestroyed(this.destroyRef)`).
 - **Auth Bootstrap & Functional HTTP Interceptor Pipeline**:
   - `APP_INITIALIZER` runs `oidc.checkAuth(...)` and eagerly seeds `authService.setAccessToken(...)` before route guards evaluate so browser refreshes on protected routes do not bounce to `/login`.
   - `provideHttpClient(withXhr(), withInterceptors([apiInterceptor, authInterceptor, errorInterceptor]))` chains three focused `HttpInterceptorFn` functions:
@@ -99,9 +100,9 @@ flowchart TB
   - Configured via `"@angular/build:unit-test"` with `vitest` (`4.0.8`) and `jsdom` (`31.0.1`), replacing slower Karma/Jasmine browser runners.
 
 #### D. Zero-Warnings Quality Gate ([sonarcloud-maintainability.md](../../.agents/rules/sonarcloud-maintainability.md))
-- **Backend Builds & Tests**: Built and tested in `Release` against `InboxHero.Backend.slnf` (which excludes `InboxHero.Web.esproj` from CI NuGet restore while keeping it in `InboxHero.sln` for Visual Studio), using **xUnit**, **FluentAssertions**, and **NSubstitute**, targeting **0 warnings, 0 errors**.
+- **Backend Builds & Tests**: Built and tested in `Release` against `InboxHero.Backend.slnf` (which excludes `InboxHero.Web.esproj` from CI NuGet restore while keeping it in `InboxHero.sln` for Visual Studio), using **xUnit v3** (`xunit.v3.mtp-off` `4.0.3` with `<OutputType>Exe</OutputType>` so OpenCover XML collection works seamlessly and `TestContext.Current.CancellationToken` enforces responsive test cancellation), **FluentAssertions**, and **NSubstitute**, targeting **0 warnings, 0 errors**.
 - **Pre-PR & PR SonarCloud Zero-Warnings Gate**:
-  - Before opening a PR, local `sonar.exe` runs secrets scanning (`sonar analyze secrets --base master`) and local snippet analysis; post-PR CI verifies **0 open issues** across all severities (`BLOCKER` through `INFO`, including Roslyn `IDE*`/`CA*`, `csharpsquid:*`, `typescript:S9383` requiring `void` on unawaited Promises, and `githubactions:S7637` SHA-pinning), **Maintainability A**, **0.0% new duplication**, and **`>= 80%` new code coverage**.
+  - Before opening a PR, local `sonar.exe` runs secrets scanning (`sonar analyze secrets <changed-files>`) and local snippet analysis; post-PR CI verifies **0 open issues** across all severities (`BLOCKER` through `INFO`, including Roslyn `IDE*`/`CA*`, `csharpsquid:*`, `typescript:S9383` requiring `void` on unawaited Promises, and `githubactions:S7637` SHA-pinning), **Maintainability A**, **0.0% new duplication**, and **`>= 80%` new code coverage**.
 
 ---
 

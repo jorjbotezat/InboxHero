@@ -24,6 +24,7 @@ global using Google.Protobuf;
 
 global using Grpc.Core;
 
+global using InboxHero.Analytics.Grpc;
 global using InboxHero.AnalyticsService;
 global using InboxHero.AnalyticsService.Domain;
 global using InboxHero.AnalyticsService.Features.Exports.StartCampaignExcel;
@@ -77,6 +78,9 @@ global using Microsoft.Extensions.Options;
 global using Npgsql;
 
 global using NpgsqlTypes;
+
+global using Pgvector;
+global using Pgvector.EntityFrameworkCore;
 
 global using StackExchange.Redis;
 

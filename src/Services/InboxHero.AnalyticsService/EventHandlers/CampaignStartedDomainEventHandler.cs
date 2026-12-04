@@ -4,7 +4,8 @@ public sealed class CampaignStartedDomainEventHandler(
     AnalyticsDbContext db,
     IConnectionMultiplexer redis,
     ITrackingMetadataCache trackingCache,
-    ILogger<CampaignStartedDomainEventHandler> logger)
+    ILogger<CampaignStartedDomainEventHandler> logger,
+    IEmbeddingGenerator<string, Embedding<float>>? embeddingGenerator = null)
     : IRequestHandler<CampaignStartedDomainEvent>
 {
     private readonly IDatabase _redisDb = redis.GetDatabase();
@@ -44,7 +45,7 @@ public sealed class CampaignStartedDomainEventHandler(
                 cancellationToken);
         }
 
-        var snapshot = await BuildSnapshotAsync(request, now);
+        var snapshot = await BuildSnapshotAsync(request, now, campaignLinks, cancellationToken);
         db.CampaignSnapshots.Add(snapshot);
 
         await db.SaveChangesAsync(cancellationToken);
@@ -109,7 +110,9 @@ public sealed class CampaignStartedDomainEventHandler(
 
     private async Task<CampaignSnapshot> BuildSnapshotAsync(
         CampaignStartedDomainEvent request,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        List<CampaignLink> campaignLinks,
+        CancellationToken cancellationToken)
     {
         var metadata = await GetJsonOrWarnAsync<CachedCampaignMetadata>(
             request.CacheMetadataKey, "Campaign metadata", request.Id);
@@ -117,22 +120,35 @@ public sealed class CampaignStartedDomainEventHandler(
             request.CacheSegmentedKey, "Segment snapshot", request.Id);
         var (templateId, htmlTemplate) = await GetCachedTemplateAsync(request.CacheHtmlTemplateKey);
 
+        var snapshotName = metadata?.Name ?? string.Empty;
+        var snapshotSubject = metadata?.Subject ?? string.Empty;
+        var embeddingText = CampaignTargetEmbeddingTextBuilder.Build(
+            snapshotName,
+            snapshotSubject,
+            campaignLinks.Select(l => l.OriginalUrl));
+        var embedding = await CampaignTargetEmbeddingTextBuilder.GenerateSafeVectorAsync(
+            embeddingGenerator,
+            embeddingText,
+            logger,
+            cancellationToken);
+
         return new CampaignSnapshot
         {
             Id = Guid.CreateVersion7(),
             CampaignId = request.Id,
             TenantId = request.TenantId,
-            CampaignName = metadata?.Name ?? string.Empty,
+            CampaignName = snapshotName,
             FromName = metadata?.FromName ?? string.Empty,
             FromEmail = metadata?.FromEmail ?? string.Empty,
-            Subject = metadata?.Subject ?? string.Empty,
+            Subject = snapshotSubject,
             SegmentId = segment is not null && Guid.TryParse(segment.SegmentId, out var segId) ? segId : Guid.Empty,
             SegmentName = segment?.Name ?? string.Empty,
             SegmentCriteriaJson = segment?.CriteriaJson ?? "{}",
             TemplateId = templateId,
             HtmlTemplate = htmlTemplate,
             RecipientCount = 0,
-            CreatedAt = now
+            CreatedAt = now,
+            Embedding = embedding
         };
     }
 

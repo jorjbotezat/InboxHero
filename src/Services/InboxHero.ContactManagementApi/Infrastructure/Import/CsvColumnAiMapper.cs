@@ -245,7 +245,7 @@ with(StringComparer.OrdinalIgnoreCase),         "email", "firstName", "lastName"
 
         var queryArr = queryVector.ToArray();
         return [.. allRows
-            .Select(v => (Entity: v, Similarity: ComputeCosineSimilarity(queryArr, v.Embedding.ToArray())))
+            .Select(v => (Entity: v, Similarity: DeterministicEmbeddingHelper.ComputeCosineSimilarity(queryArr, v.Embedding.ToArray())))
             .OrderByDescending(x => x.Similarity)
             .Take(5)];
     }
@@ -772,28 +772,6 @@ with(StringComparer.OrdinalIgnoreCase),         "email", "firstName", "lastName"
         }
 
         return trimmed.Trim();
-    }
-
-    private static double ComputeCosineSimilarity(float[] a, float[] b)
-    {
-        var len = Math.Min(a.Length, b.Length);
-        double dot = 0;
-        double normA = 0;
-        double normB = 0;
-
-        for (var i = 0; i < len; i++)
-        {
-            dot += (double)a[i] * b[i];
-            normA += (double)a[i] * a[i];
-            normB += (double)b[i] * b[i];
-        }
-
-        if (normA <= 0 || normB <= 0)
-        {
-            return 0.0;
-        }
-
-        return dot / (Math.Sqrt(normA) * Math.Sqrt(normB));
     }
 
     private sealed record AiMappingEnvelope(List<AiMappingRecord>? Mappings);

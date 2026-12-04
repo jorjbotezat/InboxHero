@@ -56,6 +56,7 @@ global using InboxHero.ContactManagementApi.Infrastructure.Import;
 global using InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
 global using InboxHero.ContactManagementApi.Infrastructure.Import.Actors.Messages;
 global using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
+global using InboxHero.Contacts.Grpc;
 global using InboxHero.Shared.AI;
 global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Auth;

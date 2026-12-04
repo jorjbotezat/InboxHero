@@ -30,9 +30,18 @@ builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
     settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
+var analyticsConnectionString = builder.Configuration.GetConnectionString(ResourceNames.AnalyticsDb);
+var effectiveAnalyticsConnectionString = !string.IsNullOrWhiteSpace(analyticsConnectionString)
+    ? analyticsConnectionString
+    : "Host=localhost;Database=analytics";
+var analyticsDataSourceBuilder = new NpgsqlDataSourceBuilder(effectiveAnalyticsConnectionString);
+analyticsDataSourceBuilder.UseVector();
+var analyticsDataSource = analyticsDataSourceBuilder.Build();
+builder.Services.AddSingleton(analyticsDataSource);
+
 builder.Services.AddDbContextPool<AnalyticsDbContext>(options =>
 {
-    options.UseNpgsql(builder.Configuration.GetConnectionString(ResourceNames.AnalyticsDb)!);
+    options.UseNpgsql(analyticsDataSource, npgsqlOptions => npgsqlOptions.UseVector());
 });
 
 builder.Services.AddMediatR(config =>
@@ -63,7 +72,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<CampaignMetricsBro
 builder.Services.AddEndpoints(typeof(IAnalyticsServiceApiMarker));
 builder.Services.AddGrpc();
 
-builder.Services.AddGeminiChatClient(builder.Configuration);
+builder.Services.AddGeminiAi(builder.Configuration);
 
 builder.Services.AddSingleton<IMaterializedViewRefresher, MaterializedViewRefresher>();
 builder.Services.AddScoped<ICampaignMetricsSnapshotReader, CampaignMetricsSnapshotReader>();
@@ -119,6 +128,7 @@ app.UseTenantContext();
 app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapEndpoints();
+app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.CampaignTargetsGrpcService>();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.EngagementGrpcService>();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.TrackingSimulationGrpcService>();
 
@@ -135,6 +145,9 @@ if (app.Environment.IsDevelopment())
     {
         await dbContext.Database.MigrateAsync();
         logger.LogInformation("PostgreSQL database migrations completed successfully.");
+
+        var embeddingGenerator = scope.ServiceProvider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
+        await CampaignSnapshotEmbeddingBackfillInitializer.BackfillMissingEmbeddingsAsync(dbContext, embeddingGenerator, logger);
     }
     catch (Exception ex)
     {

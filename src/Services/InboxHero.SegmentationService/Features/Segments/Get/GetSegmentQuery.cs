@@ -8,6 +8,7 @@ public sealed class GetSegmentQueryHandler(SegmentationServiceDbContext dbContex
     {
         var segment = await dbContext.Segments
             .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, request.tenantId)
             .FirstOrDefaultAsync(s => s.Id == request.SegmentId && s.TenantId == request.tenantId, cancellationToken)
             ?? throw new NotFoundException($"Segment with ID {request.SegmentId} not found.");
 

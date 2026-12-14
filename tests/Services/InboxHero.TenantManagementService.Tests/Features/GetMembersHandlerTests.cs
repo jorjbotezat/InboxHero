@@ -39,6 +39,7 @@ public sealed class GetMembersHandlerTests
         });
 
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        db.ChangeTracker.Clear();
 
         var lookup = new InvitationLookup(db);
         var logger = Substitute.For<ILogger<GetMembersHandler>>();
@@ -46,9 +47,10 @@ public sealed class GetMembersHandlerTests
         var handler = new GetMembersHandler(db, lookup, logger);
         var query = new GetMembersQuery(tenantId);
 
-        var response = await handler.Handle(query, CancellationToken.None);
+        var response = await handler.Handle(query, TestContext.Current.CancellationToken);
 
         response.Should().NotBeNull();
+        db.ChangeTracker.Entries().Should().BeEmpty();
         response.Members.Should().HaveCount(2);
         response.Members.Select(m => m.UserEmail).Should().BeEquivalentTo("user1@acme.com", "user2@acme.com");
 

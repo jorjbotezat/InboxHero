@@ -38,6 +38,7 @@ public sealed class ContactSeedGrpcService(
             };
 
             var schema = await dbContext.ContactSchemas
+                .WithTenantPartitionKey(dbContext, tenantId)
                 .FirstOrDefaultAsync(s => s.TenantId == tenantId, context.CancellationToken);
 
             if (schema is null)
@@ -155,6 +156,7 @@ public sealed class ContactSeedGrpcService(
     {
         var schema = await dbContext.ContactSchemas
             .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, tenantId)
             .FirstOrDefaultAsync(s => s.TenantId == tenantId, cancellationToken);
 
         var useBulkCosmos = bulkCosmosClient is not null && (dbContext.Database.IsCosmos() || forceBulkCosmos);
@@ -165,6 +167,7 @@ public sealed class ContactSeedGrpcService(
 
         var existingEmails = await dbContext.Contacts
             .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, tenantId)
             .Where(c => c.TenantId == tenantId)
             .Select(c => c.Email)
             .ToListAsync(cancellationToken);

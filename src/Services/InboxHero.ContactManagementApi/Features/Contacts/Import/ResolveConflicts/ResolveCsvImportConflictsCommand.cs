@@ -33,6 +33,7 @@ public sealed class ResolveCsvImportConflictsCommandHandler(
             .ToDictionary(g => g.Key, g => g.Last().Action);
 
         var schema = await dbContext.ContactSchemas.AsNoTracking()
+            .WithTenantPartitionKey(dbContext, request.TenantId)
             .FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
 
         var keysToDelete = await ApplyConflictDecisionsAsync(
@@ -209,11 +210,8 @@ public sealed class ResolveCsvImportConflictsCommandHandler(
         CsvImportStagingEntity row,
         CancellationToken cancellationToken)
     {
-        var query = dbContext.Contacts.AsQueryable();
-        if (dbContext.Database.IsCosmos())
-        {
-            query = query.WithPartitionKey(tenantId);
-        }
+        var query = dbContext.Contacts
+            .WithTenantPartitionKey(dbContext, tenantId);
 
         if (row.ExistingContactId.HasValue && row.ExistingContactId.Value != Guid.Empty)
         {

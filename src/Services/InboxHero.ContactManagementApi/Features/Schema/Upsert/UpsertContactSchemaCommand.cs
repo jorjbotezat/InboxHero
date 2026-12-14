@@ -33,6 +33,7 @@ public sealed class UpsertContactSchemaCommandHandler(
             .ToList();
 
         var schema = await dbContext.ContactSchemas
+            .WithTenantPartitionKey(dbContext, request.TenantId)
             .FirstOrDefaultAsync(s => s.Id == request.TenantId && s.TenantId == request.TenantId, cancellationToken);
 
         if (schema is null)

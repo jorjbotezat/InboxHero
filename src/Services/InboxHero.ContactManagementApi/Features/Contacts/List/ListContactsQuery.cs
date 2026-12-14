@@ -70,14 +70,9 @@ public sealed class ListContactsQueryHandler(
         CancellationToken cancellationToken)
     {
         var query = dbContext.Contacts
-            .AsNoTracking();
-
-        if (dbContext.Database.IsCosmos())
-        {
-            query = query.WithPartitionKey(request.TenantId.ToString());
-        }
-
-        query = query.Where(c => c.TenantId == request.TenantId);
+            .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, request.TenantId)
+            .Where(c => c.TenantId == request.TenantId);
 
         var total = await query.LongCountAsync(cancellationToken);
 

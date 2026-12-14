@@ -7,13 +7,10 @@ public sealed class GetContactSchemaQueryHandler(ContactManagementDbContext dbCo
 {
     public async Task<ContactSchema> Handle(GetContactSchemaQuery request, CancellationToken cancellationToken)
     {
-        var query = dbContext.ContactSchemas.AsNoTracking();
-        if (dbContext.Database.IsCosmos())
-        {
-            query = query.WithPartitionKey(request.TenantId);
-        }
-
-        var schema = await query.FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
+        var schema = await dbContext.ContactSchemas
+            .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, request.TenantId)
+            .FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
 
         return schema ?? new ContactSchema(request.TenantId);
     }

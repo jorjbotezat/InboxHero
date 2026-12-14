@@ -1,6 +1,7 @@
 ﻿global using System.Diagnostics;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Globalization;
+global using System.Linq.Expressions;
 global using System.Net;
 global using System.Reflection;
 global using System.Runtime.CompilerServices;
@@ -19,6 +20,7 @@ global using FluentAssertions;
 global using InboxHero.Shared.AI;
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Contacts;
+global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Exports;
 global using InboxHero.Shared.Kernel.Results;

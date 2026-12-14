@@ -173,7 +173,9 @@ public sealed class StageCsvImportCommandHandler(
         bool createMissingCustomFields,
         CancellationToken cancellationToken)
     {
-        var schema = await dbContext.ContactSchemas.FirstOrDefaultAsync(s => s.TenantId == tenantId, cancellationToken);
+        var schema = await dbContext.ContactSchemas
+            .WithTenantPartitionKey(dbContext, tenantId)
+            .FirstOrDefaultAsync(s => s.TenantId == tenantId, cancellationToken);
         var currentFields = schema?.Fields.ToList() ?? [];
         var existingByName = currentFields.ToDictionary(f => f.Name, StringComparer.OrdinalIgnoreCase);
 

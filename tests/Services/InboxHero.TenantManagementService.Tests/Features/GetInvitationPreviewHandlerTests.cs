@@ -30,6 +30,7 @@ public sealed class GetInvitationPreviewHandlerTests
         };
         db.Invitations.Add(invite);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        db.ChangeTracker.Clear();
 
         var keycloakService = Substitute.For<IKeycloakService>();
         var user = new KeycloakUser("u-1", "invitee@acme.com", "invitee@acme.com", true, true, []);
@@ -42,9 +43,10 @@ public sealed class GetInvitationPreviewHandlerTests
         var handler = new GetInvitationPreviewHandler(db, lookup, keycloakService, logger);
         var query = new GetInvitationPreviewQuery(rawToken);
 
-        var response = await handler.Handle(query, CancellationToken.None);
+        var response = await handler.Handle(query, TestContext.Current.CancellationToken);
 
         response.Should().NotBeNull();
+        db.ChangeTracker.Entries<Tenant>().Should().BeEmpty();
         response.TenantName.Should().Be("Acme Corp");
         response.InviteeEmail.Should().Be("invitee@acme.com");
         response.Roles.Should().BeEquivalentTo("TenantOwner", "CampaignManager");

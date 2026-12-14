@@ -33,10 +33,12 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
 
         var schema = await dbContext.ContactSchemas
             .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, tenantId)
             .FirstOrDefaultAsync(s => s.TenantId == tenantId, context.CancellationToken);
 
         var contacts = dbContext.Contacts
             .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, tenantId)
             .Where(c => c.TenantId == tenantId)
             .AsAsyncEnumerable();
 

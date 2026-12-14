@@ -20,6 +20,7 @@ internal static class SegmentGrpcLookupHelper
 
         var segment = await dbContext.Segments
             .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, tenantId)
             .FirstOrDefaultAsync(s => s.Id == segmentId && s.TenantId == tenantId, cancellationToken);
 
         return segment ?? throw new RpcException(

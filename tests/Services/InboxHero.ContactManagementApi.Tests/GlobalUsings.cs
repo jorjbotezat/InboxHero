@@ -20,6 +20,7 @@ global using FluentAssertions;
 global using Grpc.Core;
 
 global using InboxHero.ContactManagement.Domain.ContactAggregate;
+global using InboxHero.ContactManagement.Features.Contacts.Get;
 global using InboxHero.ContactManagementApi.Domain.ContactSchemaAggregate;
 global using InboxHero.ContactManagementApi.Events;
 global using InboxHero.ContactManagementApi.Features.Contacts.Export.Start;

@@ -38,6 +38,7 @@ public sealed class AnalyzeCsvImportCommandHandler(
         var (sampleRows, totalRows) = await ReadSampleRowsAndCountAsync(csv, headerColumns, cancellationToken);
 
         var schema = await dbContext.ContactSchemas.AsNoTracking()
+            .WithTenantPartitionKey(dbContext, request.TenantId)
             .FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
 
         var proposedMappings = await aiMapper.ProposeMappingsAsync(

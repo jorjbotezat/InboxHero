@@ -20,6 +20,7 @@ public sealed class UpdateContactCommandHandler(ContactManagementDbContext dbCon
 
         var schema = await dbContext.ContactSchemas
             .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, request.TenantId)
             .FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
 
         contact.Update(

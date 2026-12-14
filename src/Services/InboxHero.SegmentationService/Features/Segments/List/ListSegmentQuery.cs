@@ -12,6 +12,7 @@ public sealed class ListSegmentQueryHandler(SegmentationServiceDbContext dbConte
 
         var query = dbContext.Segments
             .AsNoTracking()
+            .WithTenantPartitionKey(dbContext, request.TenantId)
             .Where(s => s.TenantId == request.TenantId);
 
         var total = await query.LongCountAsync(cancellationToken);

@@ -29,6 +29,7 @@ public sealed class InvitationLookup(TenantManagementDbContext db) : IInvitation
     public async Task<IReadOnlyList<Invitation>> GetPendingAndExpiredByTenantIdAsync(Guid tenantId, CancellationToken ct = default)
     {
         return await db.Invitations
+            .AsNoTracking()
             .Where(i => i.TenantId == tenantId && i.ConsumedAt == null && i.RevokedAt == null)
             .OrderByDescending(i => i.ExpiresAt)
             .ToListAsync(ct);

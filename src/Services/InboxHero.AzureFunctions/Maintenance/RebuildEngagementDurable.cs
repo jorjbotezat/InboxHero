@@ -76,7 +76,8 @@ public sealed class RebuildEngagementDurable(
                 cancellationToken: executionContext.CancellationToken);
             await foreach (var campaignId in stream.ResponseStream
                 .ReadAllAsync(executionContext.CancellationToken)
-                .Select(e => e.CampaignId))
+                .Select(e => e.CampaignId)
+                .WithCancellation(executionContext.CancellationToken))
             {
                 if (campaignId.Length == 16)
                 {

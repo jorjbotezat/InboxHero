@@ -55,7 +55,8 @@ public static class AzureBlobTextStorageHelper
                 states: BlobStates.None,
                 prefix: prefix,
                 cancellationToken: cancellationToken)
-            .Select(blobItem => blobItem.Name))
+            .Select(blobItem => blobItem.Name)
+            .WithCancellation(cancellationToken))
         {
             await containerClient.DeleteBlobIfExistsAsync(blobName, cancellationToken: cancellationToken);
             deleted.Add(blobName);

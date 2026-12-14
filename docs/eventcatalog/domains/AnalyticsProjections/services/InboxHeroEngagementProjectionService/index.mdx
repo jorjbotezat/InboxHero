@@ -35,7 +35,7 @@ badges:
 
 ## Overview
 
-Stateless projection worker consuming `email-events` and `analytics-events` via `BatchEngagementProjectionConsumer` and bulk-upserting per-campaign and per-link engagement documents into **Elasticsearch Campaign Engagements Index** (`campaign-engagements`, `contact-campaign-interactions`, `contact-link-clicks`) so **InboxHero.SegmentationService** can execute server-side `TermsLookup` joins.
+Stateless projection worker consuming `email-events` and `analytics-events` via `BatchEngagementProjectionConsumer` (with poison messages routed to `email-events-dlq` and `analytics-events-dlq`) and bulk-upserting per-campaign and per-link engagement documents into **Elasticsearch Campaign Engagements Index** (`campaign-engagements`, `contact-campaign-interactions`, `contact-link-clicks`) so **InboxHero.SegmentationService** can execute server-side `TermsLookup` joins.
 
 ## Related ADRs
 

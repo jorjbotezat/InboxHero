@@ -336,6 +336,9 @@ export class ContactCsvImportDialogComponent {
     } else if (update.status === 'Failed') {
       this.cleanupSse();
       this.errorMessage.set(update.errorMessage || 'Import job failed.');
+    } else if (update.status === 'Expired') {
+      this.cleanupSse();
+      this.errorMessage.set('Import job expired before conflicts were resolved.');
     }
   }
 

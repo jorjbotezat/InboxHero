@@ -78,33 +78,8 @@ builder.Services.AddSingleton(_ => Channel.CreateBounded<SegmentExportWorkItem>(
     }));
 builder.Services.AddHostedService<SegmentCsvExportWorker>();
 
-builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, b =>
-{
-    b.Config.GroupId = "segmentation-contact-events-consumer";
-    b.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
-});
-
-builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
-{
-    settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
-});
-
-builder.Services.AddSingleton(_ =>
-{
-    var resolver = new OutboxEventTypeResolver();
-    return resolver;
-});
-
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
-
-// Use AddKafkaEventsHandler(not AddHostedService) to avoid TryAddEnumerable deduplication.
-builder.Services.AddKafkaEventsHandler(TopicNames.ContactEvents);
-
-builder.Services.AddKafkaEventsHandler(
-    builder.Configuration.GetConnectionString(ResourceNames.Kafka)!,
-    groupId: "segment-events-consumer",
-    topicName: TopicNames.SegmentEvents);
 
 builder.Services.AddOpenApi();
 

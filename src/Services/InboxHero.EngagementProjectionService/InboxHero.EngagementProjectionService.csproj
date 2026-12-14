@@ -3,18 +3,8 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Confluent.Kafka" />
     <PackageReference Include="Aspire.Elastic.Clients.Elasticsearch" />
-    <PackageReference Include="Google.Protobuf" />
-    <PackageReference Include="Grpc.Net.ClientFactory" />
-    <PackageReference Include="Grpc.Tools">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
     <PackageReference Include="MediatR" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Protobuf Include="Grpc\Protos\engagement.proto" GrpcServices="Client" />
   </ItemGroup>
 
   <ItemGroup>

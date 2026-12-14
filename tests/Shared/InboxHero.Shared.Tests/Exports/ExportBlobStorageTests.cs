@@ -52,7 +52,7 @@ public sealed class ExportBlobStorageTests
                 return Task.FromResult(Substitute.For<Response<BlobContentInfo>>());
             });
 
-        using var payload = new MemoryStream(Encoding.UTF8.GetBytes("a,b\r\n1,2\r\n"));
+        using var payload = new StringStream("a,b\r\n1,2\r\n", Encoding.UTF8);
         await storage.UploadFileAsync(tenantId, jobId, "members.csv", "text/csv", payload, cancellationToken: TestContext.Current.CancellationToken);
 
         await container.Received(1).CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: Arg.Any<CancellationToken>());

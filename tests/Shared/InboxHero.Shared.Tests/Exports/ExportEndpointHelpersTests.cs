@@ -82,7 +82,7 @@ public sealed class ExportEndpointHelpersTests
 
         var blobStorage = Substitute.For<IExportBlobStorage>();
         blobStorage.OpenReadAsync(area, tenantId, jobId, fileName, Arg.Any<CancellationToken>())
-            .Returns(new MemoryStream(Encoding.UTF8.GetBytes("payload")));
+            .Returns(new StringStream("payload", Encoding.UTF8));
 
         var result = await ExportEndpointHelpers.HandleSignedDownloadAsync(
             area,

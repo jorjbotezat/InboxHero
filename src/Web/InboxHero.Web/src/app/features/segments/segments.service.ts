@@ -1,7 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Segment, CreateSegmentRequest, UpdateSegmentRequest } from './models/segment.model';
+import {
+  Segment,
+  Criteria,
+  CreateSegmentRequest,
+  UpdateSegmentRequest,
+  GenerateSegmentCriteriaRequest,
+  GenerateSegmentCriteriaResponse,
+  PreviewSegmentRequest,
+  PreviewSegmentResponse
+} from './models/segment.model';
 import { PaginatedResult } from '../../core/models/paginated-result.model';
 
 export interface SegmentContact {
@@ -48,5 +57,15 @@ export class SegmentsService {
   getSegmentContacts(segmentId: string, page = 1, pageSize = 10): Observable<PaginatedResult<SegmentContact>> {
     const params = new HttpParams().set('page', page.toString()).set('pageSize', pageSize.toString());
     return this.http.get<PaginatedResult<SegmentContact>>(`${this.baseUrl}/${segmentId}/contacts`, { params });
+  }
+
+  generateCriteria(prompt: string): Observable<GenerateSegmentCriteriaResponse> {
+    const request: GenerateSegmentCriteriaRequest = { prompt };
+    return this.http.post<GenerateSegmentCriteriaResponse>(`${this.baseUrl}/generate-criteria`, request);
+  }
+
+  previewCount(criteria: Criteria): Observable<PreviewSegmentResponse> {
+    const request: PreviewSegmentRequest = { criteria };
+    return this.http.post<PreviewSegmentResponse>(`${this.baseUrl}/preview`, request);
   }
 }

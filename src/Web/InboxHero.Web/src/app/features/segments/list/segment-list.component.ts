@@ -107,7 +107,8 @@ export class SegmentListComponent implements OnInit {
 
   openCreateDialog(): void {
     const dialogRef = this.dialog.open(SegmentFormDialogComponent, {
-      width: '720px',
+      width: '840px',
+      maxWidth: '95vw',
       data: { segment: null }
     });
 
@@ -121,7 +122,8 @@ export class SegmentListComponent implements OnInit {
 
   openEditDialog(segment: Segment): void {
     const dialogRef = this.dialog.open(SegmentFormDialogComponent, {
-      width: '720px',
+      width: '840px',
+      maxWidth: '95vw',
       data: { segment }
     });
 
@@ -169,15 +171,22 @@ export class SegmentListComponent implements OnInit {
     if (!criteria) return 'No criteria defined';
 
     if (criteria.subCriteria && criteria.subCriteria.length > 0) {
-      const parts = criteria.subCriteria.map(c => this.formatCriteriaPart(c));
+      const parts = criteria.subCriteria.map(c => this.formatCriteriaPart(c)).filter(Boolean);
+      if (parts.length === 0) return 'No criteria defined';
       const combinator = criteria.segmentOperation || 'And';
       return parts.join(` ${combinator} `);
     }
 
-    return this.formatCriteriaPart(criteria);
+    return this.formatCriteriaPart(criteria) || 'No criteria defined';
   }
 
   private formatCriteriaPart(criteria: Criteria): string {
+    if (criteria.subCriteria && criteria.subCriteria.length > 0) {
+      const subParts = criteria.subCriteria.map(c => this.formatCriteriaPart(c)).filter(Boolean);
+      if (subParts.length === 0) return '';
+      const subCombinator = criteria.segmentOperation || 'And';
+      return `(${subParts.join(` ${subCombinator} `)})`;
+    }
     if (!criteria.field && !isEngagementOperation(criteria.operation)) return '';
     const isEngagement = isEngagementOperation(criteria.operation);
     const fieldName = isEngagement

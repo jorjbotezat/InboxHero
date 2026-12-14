@@ -208,7 +208,7 @@ Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `g
 | Angular CLI / `@angular/build` | 22.3 |
 | TypeScript | 6.0 |
 | RxJS | 7.8 |
-| Unit testing | Vitest 4 + jsdom via `@angular/build:unit-test` |
+| Unit testing | Vitest 5 + jsdom via `@angular/build:unit-test` |
 | Email Editor | `angular-email-editor` 15 (Unlayer) |
 | OIDC Client | `angular-auth-oidc-client` 22 |
 

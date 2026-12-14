@@ -182,7 +182,7 @@ public sealed class CsvContactImportTests
             csvBuilder.AppendLine($"user{i}@example.com,User{i},Pro");
         }
 
-        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csvBuilder.ToString()));
+        await using var stream = new StringStream(csvBuilder.ToString(), Encoding.UTF8);
         var handler = new AnalyzeCsvImportCommandHandler(db, aiMapper);
 
         var response = await handler.Handle(
@@ -214,7 +214,7 @@ public sealed class CsvContactImportTests
             csvBuilder.AppendLine($"contact{i}@example.com,First{i},{i * 10}");
         }
 
-        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csvBuilder.ToString()));
+        await using var stream = new StringStream(csvBuilder.ToString(), Encoding.UTF8);
         var request = new StageCsvImportRequest(
             DuplicateHandlingMode.AskPerContact,
             [
@@ -267,7 +267,7 @@ public sealed class CsvContactImportTests
 
         // Ragged row (missing 3rd column) + surrounding whitespace + blank trailing column header
         const string csv = " Email , First Name , Plan Tier , \n  ada@example.com , Ada \n";
-        await using var validStream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
+        await using var validStream = new StringStream(csv, Encoding.UTF8);
         var response = await handler.Handle(new AnalyzeCsvImportCommand(tenantId, "ragged.csv", validStream), CancellationToken.None);
 
         response.TotalRows.Should().Be(1);
@@ -282,7 +282,7 @@ public sealed class CsvContactImportTests
         await emptyAct.Should().ThrowAsync<InboxHero.Shared.Exceptions.BadRequestException>();
 
         // Duplicate headers -> rejected
-        await using var dupStream = new MemoryStream(Encoding.UTF8.GetBytes("Email,email\na@b.com,c@d.com\n"));
+        await using var dupStream = new StringStream("Email,email\na@b.com,c@d.com\n", Encoding.UTF8);
         var dupAct = () => handler.Handle(new AnalyzeCsvImportCommand(tenantId, "dup.csv", dupStream), CancellationToken.None);
         await dupAct.Should().ThrowAsync<InboxHero.Shared.Exceptions.BadRequestException>();
     }
@@ -306,7 +306,7 @@ public sealed class CsvContactImportTests
             ],
             CreateMissingCustomFields: false);
 
-        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Email,IgnoredColumn\n  grace@example.com , skip-me \n"));
+        await using var stream = new StringStream("Email,IgnoredColumn\n  grace@example.com , skip-me \n", Encoding.UTF8);
         var result = await handler.Handle(new StageCsvImportCommand(tenantId, "missing-col.csv", stream, request), CancellationToken.None);
 
         result.TotalRows.Should().Be(1);

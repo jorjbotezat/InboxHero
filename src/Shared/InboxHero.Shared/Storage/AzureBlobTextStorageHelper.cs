@@ -15,9 +15,8 @@ public static class AzureBlobTextStorageHelper
         await containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
 
         var blobClient = containerClient.GetBlobClient(blobPath);
-        var bytes = Encoding.UTF8.GetBytes(content);
 
-        using var stream = new MemoryStream(bytes);
+        using var stream = new StringStream(content, Encoding.UTF8);
         await blobClient.UploadAsync(
             stream,
             new BlobUploadOptions

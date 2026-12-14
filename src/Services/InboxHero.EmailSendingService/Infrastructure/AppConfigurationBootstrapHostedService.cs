@@ -2,9 +2,20 @@
 
 public sealed class AppConfigurationBootstrapHostedService(
     IConfiguration configuration,
+    IHostEnvironment environment,
     ILogger<AppConfigurationBootstrapHostedService> logger,
     IConfigurationRefresherProvider? refresherProvider = null) : BackgroundService
 {
+    public const string BootstrapDefaultsConfigKey = "AppConfiguration:BootstrapDefaults";
+
+    public static bool ShouldBootstrapDefaults(IConfiguration configuration, IHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(environment);
+
+        return configuration.GetValue<bool?>(BootstrapDefaultsConfigKey) ?? environment.IsDevelopment();
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var connectionString = configuration.GetConnectionString(ResourceNames.AppConfiguration);
@@ -26,7 +37,8 @@ public sealed class AppConfigurationBootstrapHostedService(
         try
         {
             var clientOptions = new ConfigurationClientOptions();
-            if (connectionString.Contains("Anonymous=True", StringComparison.OrdinalIgnoreCase))
+            if (environment.IsDevelopment() &&
+                connectionString.Contains("Anonymous=True", StringComparison.OrdinalIgnoreCase))
             {
                 // Aspire's Azure App Configuration Emulator uses Anonymous=True and disables HMAC-SHA256.
                 // Azure.Data.AppConfiguration's ConfigurationClient still attaches HMAC-SHA256 by default,

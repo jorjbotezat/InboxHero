@@ -46,7 +46,8 @@ public sealed class TrackOpenEndpoint : IEndpoint
             return TypedResults.File(TrackingPixel, "image/gif");
         }
 
-        // If signer is configured verify the signature; reject on mismatch.
+        // Non-Development environments enforce a non-empty secret at startup (TrackingUrlSigner);
+        // in Development without a secret, signer.IsConfigured is false and HMAC verification is skipped.
         if (signer.IsConfigured && !signer.VerifyOpenSignature(campaignId, contactId, sig))
         {
             logger.LogWarning(

@@ -130,10 +130,10 @@ app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.CampaignTargetsGrpcService>();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.EngagementGrpcService>();
-app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.TrackingSimulationGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {
+    app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.TrackingSimulationGrpcService>();
     app.MapOpenApi();
 
     using var scope = app.Services.CreateScope();

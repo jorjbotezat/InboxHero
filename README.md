@@ -384,14 +384,14 @@ AI-powered features — **Automated Campaign Executive Summaries** (`AnalyticsSe
 
 By default, `EmailSendingService` delivers real emails over SMTP to the local **Mailpit** container (`Smtp:Host` / `Smtp:Port`, injected by the AppHost; `Smtp:ConnectTimeoutMs` defaults to `10000`). For high-throughput testing (100k+ recipients) without opening SMTP sockets to Mailpit, you can toggle **Simulation Mode** and optional **Simulated Engagement** at runtime.
 
-Under Aspire, the AppHost runs the **Azure App Configuration Emulator** (`appconfig`, persisted in the `inboxHero-appconfig` volume). On startup, `AppConfigurationBootstrapHostedService` seeds the default feature flags and `EmailSending:*` keys below without overwriting existing values (`HTTP 412` is preserved):
+Under Aspire, the AppHost runs the **Azure App Configuration Emulator** (`appconfig`, persisted in the `inboxHero-appconfig` volume). On startup in `Development` (or when `AppConfiguration:BootstrapDefaults` is explicitly set to `true`), `AppConfigurationBootstrapHostedService` seeds the default feature flags and `EmailSending:*` keys below without overwriting existing values (`HTTP 412` is preserved):
 
 #### Feature Flags (`Microsoft.FeatureManagement`)
 
 | Feature Flag | Default | Effect |
 |---|---|---|
 | `SimulateEmailDelivery` | `false` | `false` = real SMTP/Mailpit delivery. `true` = uses `SimulatedEmailSmtpClient` (skips SMTP sockets while still rendering Fluid HTML, signing tracking URLs, and publishing `EmailSent`/`EmailFailed` events to Kafka `email-events`) |
-| `SimulateEngagement` | `false` | Only active when `SimulateEmailDelivery` is also `true`. Generates realistic simulated opens and link clicks via Analytics Service's `TrackingSimulation` gRPC endpoint |
+| `SimulateEngagement` | `false` | Only active when `SimulateEmailDelivery` is also `true`. Generates realistic simulated opens and link clicks via Analytics Service's `TrackingSimulation` gRPC endpoint (mapped in `Development` only) |
 
 #### Configuration Keys (`EmailSending` section)
 

@@ -59,7 +59,7 @@ public sealed class ExportDownloadSignerTests
     public void BuildDownloadUrl_ProducesVerifiableGatewayUrl_WithDevFallback()
     {
         var clock = new TestTimeProvider(BaseTime);
-        var signer = new ExportDownloadSigner(BuildConfig(null), clock);
+        var signer = new ExportDownloadSigner(BuildConfig(null), BuildEnvironment(Environments.Development), clock);
         var tenantId = Guid.NewGuid();
         var jobId = Guid.NewGuid();
 
@@ -74,6 +74,46 @@ public sealed class ExportDownloadSignerTests
         var decodedFileName = Uri.UnescapeDataString(parts["fileName"]);
 
         signer.Verify("analytics", tenantId, jobId, decodedFileName, expiresUnix, signature).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Production", null)]
+    [InlineData("Production", "")]
+    [InlineData("Production", "   ")]
+    [InlineData("Staging", null)]
+    public void Constructor_ThrowsInvalidOperationException_InNonDevelopment_WhenSecretMissing(
+        string environmentName,
+        string? secret)
+    {
+        var act = () => new ExportDownloadSigner(BuildConfig(secret), BuildEnvironment(environmentName));
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage($"*{ExportDownloadSigner.ConfigurationKey}*");
+    }
+
+    [Fact]
+    public void Constructor_ThrowsInvalidOperationException_WhenEnvironmentIsNullAndSecretMissing()
+    {
+        var act = () => new ExportDownloadSigner(BuildConfig(null));
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage($"*{ExportDownloadSigner.ConfigurationKey}*");
+    }
+
+    [Fact]
+    public void Constructor_Succeeds_InProduction_WhenSecretConfigured()
+    {
+        var clock = new TestTimeProvider(BaseTime);
+        var signer = new ExportDownloadSigner(
+            BuildConfig("production-export-signing-secret-key"),
+            BuildEnvironment(Environments.Production),
+            clock);
+        var tenantId = Guid.NewGuid();
+        var jobId = Guid.NewGuid();
+
+        var (expiresUnix, signature) = signer.Sign("contacts", tenantId, jobId, "contacts.csv");
+
+        signer.Verify("contacts", tenantId, jobId, "contacts.csv", expiresUnix, signature).Should().BeTrue();
     }
 
     [Fact]
@@ -95,6 +135,13 @@ public sealed class ExportDownloadSignerTests
         emptyJob.Should().Throw<ArgumentException>();
         emptyFile.Should().Throw<ArgumentException>();
         nonPositiveTtl.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    private static IHostEnvironment BuildEnvironment(string environmentName)
+    {
+        var env = Substitute.For<IHostEnvironment>();
+        env.EnvironmentName.Returns(environmentName);
+        return env;
     }
 
     private static IConfiguration BuildConfig(string? secret)

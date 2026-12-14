@@ -10,7 +10,9 @@ global using FluentAssertions;
 
 global using Grpc.Core;
 
+global using InboxHero.Analytics.Grpc;
 global using InboxHero.AnalyticsService.Domain;
+global using InboxHero.AnalyticsService.EventHandlers;
 global using InboxHero.AnalyticsService.Features.Contacts.GetContactCampaigns;
 global using InboxHero.AnalyticsService.Features.Exports.StartCampaignExcel;
 global using InboxHero.AnalyticsService.Features.Exports.StreamExport;
@@ -34,6 +36,7 @@ global using InboxHero.Shared.Contracts.Campaigns;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Emails;
 global using InboxHero.Shared.Contracts.Messaging;
+global using InboxHero.Shared.Contracts.Segments;
 global using InboxHero.Shared.Exports;
 global using InboxHero.Shared.TenantContext;
 
@@ -52,6 +55,10 @@ global using Microsoft.Extensions.Options;
 
 global using NSubstitute;
 global using NSubstitute.ExceptionExtensions;
+
+global using Pgvector;
+
+global using StackExchange.Redis;
 
 global using Xunit;
 

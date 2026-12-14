@@ -9,7 +9,7 @@ public sealed class GetContactSchemaEndpoint : IEndpoint
                 async (ISender sender, ITenantContext tenantContext, CancellationToken cancellationToken) =>
                     await HandleAsync(sender, tenantContext, cancellationToken)
             )
-            .RequireAuthorization(InboxHeroPolicies.RequiresContactManager)
+            .RequireAuthorization(InboxHeroPolicies.RequiresContactSchemaReader)
             .Produces<ContactSchema>(StatusCodes.Status200OK)
             .WithTags(nameof(ContactSchema))
             .WithName(nameof(GetContactSchemaEndpoint))

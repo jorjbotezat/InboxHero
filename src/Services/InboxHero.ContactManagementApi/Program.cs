@@ -168,6 +168,7 @@ app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactExportGrpcService>();
+app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactSchemaGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {

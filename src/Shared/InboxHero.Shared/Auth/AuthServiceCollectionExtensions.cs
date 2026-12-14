@@ -61,6 +61,13 @@ public static class AuthServiceCollectionExtensions
             .AddPolicy(InboxHeroPolicies.RequiresContactManager, policy =>
                 policy.AddRequirements(new TenantRoleRequirement(
                     InboxHeroRoles.ContactManager,
+                    InboxHeroRoles.TenantOwner)))
+
+            .AddPolicy(InboxHeroPolicies.RequiresContactSchemaReader, policy =>
+                policy.AddRequirements(new TenantRoleRequirement(
+                    InboxHeroRoles.ContactManager,
+                    InboxHeroRoles.CampaignManager,
+                    InboxHeroRoles.Analyst,
                     InboxHeroRoles.TenantOwner)));
 
         // Register authorization handler for tenant-level role requirements

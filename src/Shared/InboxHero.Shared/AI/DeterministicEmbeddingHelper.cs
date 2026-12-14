@@ -84,6 +84,23 @@ public static class DeterministicEmbeddingHelper
         }
     }
 
+    public static double ComputeCosineSimilarity(ReadOnlySpan<float> a, ReadOnlySpan<float> b)
+    {
+        var len = Math.Min(a.Length, b.Length);
+        double dot = 0;
+        double normA = 0;
+        double normB = 0;
+
+        for (var i = 0; i < len; i++)
+        {
+            dot += (double)a[i] * b[i];
+            normA += (double)a[i] * a[i];
+            normB += (double)b[i] * b[i];
+        }
+
+        return normA <= 0 || normB <= 0 ? 0.0 : dot / (Math.Sqrt(normA) * Math.Sqrt(normB));
+    }
+
     private static void AddCharacterNgrams(float[] vector, string normalized)
     {
         var padded = $"^{normalized}$";

@@ -19,4 +19,5 @@ public sealed class CampaignSnapshot
 
     public int RecipientCount { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    public Vector? Embedding { get; set; }
 }

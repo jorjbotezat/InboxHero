@@ -45,4 +45,10 @@ public static class InboxHeroPolicies
     /// TenantOwner can manage all contacts in their workspace.
     /// </summary>
     public const string RequiresContactManager = "RequiresContactManager";
+
+    /// <summary>
+    /// Requires the user to have either ContactManager, CampaignManager, Analyst, OR TenantOwner role for the current tenant.
+    /// Allows reading contact custom-field schemas across contacts, campaigns, and analytics workflows.
+    /// </summary>
+    public const string RequiresContactSchemaReader = "RequiresContactSchemaReader";
 }

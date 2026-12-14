@@ -29,6 +29,7 @@ global using InboxHero.ContactManagementApi.Features.Contacts.Import.ResolveConf
 global using InboxHero.ContactManagementApi.Features.Contacts.Import.Stage;
 global using InboxHero.ContactManagementApi.Features.Contacts.Import.StreamProgress;
 global using InboxHero.ContactManagementApi.Features.Contacts.List;
+global using InboxHero.ContactManagementApi.Features.Schema.Get;
 global using InboxHero.ContactManagementApi.Grpc;
 global using InboxHero.ContactManagementApi.Grpc.Services;
 global using InboxHero.ContactManagementApi.Infrastructure;
@@ -40,8 +41,10 @@ global using InboxHero.ContactManagementApi.Infrastructure.Import.Actors;
 global using InboxHero.ContactManagementApi.Infrastructure.Import.Actors.Messages;
 global using InboxHero.ContactManagementApi.Infrastructure.Import.Entities;
 global using InboxHero.ContactManagementApi.Serialization;
+global using InboxHero.Contacts.Grpc;
 global using InboxHero.Shared.AI;
 global using InboxHero.Shared.Aspire;
+global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Serialization;
 global using InboxHero.Shared.Ef;
@@ -52,6 +55,8 @@ global using InboxHero.Shared.TenantContext;
 
 global using MediatR;
 
+global using Microsoft.AspNetCore.Authorization;
+global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.AspNetCore.WebUtilities;
 global using Microsoft.Azure.Cosmos;

@@ -19,6 +19,10 @@ const PROTO_SYNC_MAP = [
     target: 'domains/AudienceSegmentation/services/InboxHeroContactManagementApi/specs/contact_export.proto',
   },
   {
+    source: 'src/Services/InboxHero.ContactManagementApi/Grpc/Protos/contact_schema.proto',
+    target: 'domains/AudienceSegmentation/services/InboxHeroContactManagementApi/specs/contact_schema.proto',
+  },
+  {
     source: 'src/Services/InboxHero.SegmentationService/Grpc/Protos/Segments/getSegment.proto',
     target: 'domains/AudienceSegmentation/services/InboxHeroSegmentationService/specs/getSegment.proto',
   },
@@ -33,6 +37,10 @@ const PROTO_SYNC_MAP = [
   {
     source: 'src/Services/InboxHero.CampaignService/Grpc/Protos/Campaign/listCampaigns.proto',
     target: 'domains/CampaignDelivery/services/InboxHeroCampaignService/specs/listCampaigns.proto',
+  },
+  {
+    source: 'src/Services/InboxHero.AnalyticsService/Grpc/Protos/campaign_targets.proto',
+    target: 'domains/AnalyticsProjections/services/InboxHeroAnalyticsService/specs/campaign_targets.proto',
   },
   {
     source: 'src/Services/InboxHero.AnalyticsService/Grpc/Protos/engagement.proto',

@@ -126,7 +126,7 @@ Provides a global catalog of curated, pre-built Unlayer email templates categori
 ### Analytics Service
 **Port 5106 (HTTP) / 5107 (HTTPS)** · PostgreSQL + Redis · Event Ingestion + Tracking + SSE + AI
 
-Ingests `email-events` (`EmailSent`, `EmailFailed`) and `analytics-events` (`EmailOpened`, `LinkClicked`) with micro-batched Kafka consumers, plus campaign snapshots from `campaigns-events`, and aggregates them into campaign summaries and per-link analytics. Hosts the tracking endpoints (`GET /t/o/{campaignId}/{contactId}` open pixel, `GET /t/c/{linkId}` click redirect) that publish to `analytics-events`. PostgreSQL materialized views (`mv_campaign_summaries`, `mv_campaign_link_summaries`) are refreshed concurrently under PostgreSQL advisory-lock coordination (`pg_try_advisory_lock`), and live metrics are pushed to the Angular UI via SSE (`/api/analytics/campaigns/stream`, `/api/analytics/campaigns/{campaignId}/stream`).
+Ingests `email-events` (`EmailSent`, `EmailFailed`) and `analytics-events` (`EmailOpened`, `LinkClicked`) with micro-batched Kafka consumers (`BatchAnalyticsEventsConsumer`, writing multi-row `INSERT ... VALUES ... ON CONFLICT ("Id") DO NOTHING`), plus campaign snapshots from `campaigns-events` (`CampaignStartedDomainEventHandler`, bulk-loading `CampaignRecipients` via Npgsql binary `COPY`), and aggregates them into campaign summaries and per-link analytics. Hosts the tracking endpoints (`GET /t/o/{campaignId}/{contactId}` open pixel, `GET /t/c/{linkId}` click redirect) that publish to `analytics-events`. PostgreSQL materialized views (`mv_campaign_summaries`, `mv_campaign_link_summaries`) are refreshed concurrently under PostgreSQL advisory-lock coordination (`pg_try_advisory_lock`), and live metrics are pushed to the Angular UI via SSE (`/api/analytics/campaigns/stream`, `/api/analytics/campaigns/{campaignId}/stream`).
 
 Generates **Automated Campaign Executive Summaries** using the shared `Microsoft.Extensions.AI` `IChatClient` (Google Gemini with automatic `FallbackModels` failover) from `InboxHero.Shared/AI`. Summaries are queued in the background as campaigns complete, persisted in PostgreSQL, broadcast over SSE, and available on demand via `GET` / `POST /api/analytics/campaigns/{campaignId}/executive-summary` (authorized for `Analyst`, `CampaignManager`, and `TenantOwner`). When Gemini is not configured, endpoints degrade gracefully while still returning deterministic live metrics.
 
@@ -183,7 +183,7 @@ Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `g
 | Inter-service RPC | gRPC (`Grpc.AspNetCore` 2.85) |
 | Reverse Proxy | YARP 2.3 + `Scalar.AspNetCore` 3.3 |
 | Email | MailKit / MimeKit 5 + Fluid 3 (Liquid templates) |
-| Serverless | Azure Functions isolated worker 2.x (`Azure.Functions.Sdk` 1.0.1, Durable Task) |
+| Serverless | Azure Functions isolated worker 2.x (`Azure.Functions.Sdk` 1.1.0, Durable Task) |
 | Package Management | Central Package Management (`Directory.Packages.props`) |
 
 ### Databases & Storage
@@ -524,9 +524,9 @@ Topic names are defined in [`TopicNames.cs`](src/Aspire/InboxHero.Shared.Aspire/
 
 | Topic | Producer | Consumers |
 |---|---|---|
-| `contact-events` | Azure Functions (`PublishContactsEvents`, Cosmos change feed) | Contact Management (Elasticsearch indexer), Segmentation |
+| `contact-events` | Azure Functions (`PublishContactsEvents`, Cosmos change feed) | Contact Management (Elasticsearch indexer), Segmentation *(subscribed, no registered event handlers yet)* |
 | `contact-import-events` | Contact Management (CSV import job dispatcher) | Contact Management (import actors) |
-| `segment-events` | Azure Functions (`PublishSegmentEvents`, Cosmos change feed) | Segmentation |
+| `segment-events` | Azure Functions (`PublishSegmentEvents`, Cosmos change feed) | Segmentation *(subscribed, no registered event handlers yet)* |
 | `template-events` | Email Template Service (SQL outbox) | Email Template Service |
 | `campaigns-events` | Campaign Service (SQL outbox), Campaign Azure Functions (scheduler) | Campaign Service, Email Sending, Analytics (campaign snapshots) |
 | `email-events` | Email Sending Service | Campaign Service, Analytics, Engagement Projection |
@@ -570,7 +570,7 @@ In `Development`, the gateway serves the aggregated OpenAPI document at `/openap
 - [x] **Engagement-Driven Segmentation** — Dynamic segments from finished campaigns (`HasOpenedCampaign`, `HasNotOpenedCampaign`, `HasClickedLink` any/specific URL, `HasNotClickedLink`, `HasFailedCampaignDelivery`) created from Campaign Analytics or the Segment Builder (Issue #69)
 - [ ] **Campaign A/B Testing** — Split audience between template variants and compare results
 - [ ] **Webhooks** — Notify external systems on campaign completion, bounces, or unsubscribes
-- [ ] **Data Export** — CSV bulk export for contacts (CSV import is shipped; no export endpoint yet)
+- [x] **Async Streaming Data Exports (CSV & Excel)** — Background CSV exports for contacts and segments plus multi-sheet Excel exports for campaign analytics via Azure Blob Storage, SSE progress, and 15-minute HMAC-signed downloads (ADR 0007)
 - [ ] **Subscription Preferences Center** — Self-service unsubscribe and topic preferences
 - [ ] **Campaign Approval Workflow** — Require a second reviewer before a campaign can be scheduled
 - [ ] **API Key Management** — Issue and revoke per-tenant API keys for programmatic access

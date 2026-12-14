@@ -30,6 +30,14 @@ public interface ISegmentSearchService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the total count of contacts matching ad-hoc criteria for a tenant without persisting a segment.
+    /// </summary>
+    Task<long> GetContactCountAsync(
+        Guid tenantId,
+        Criteria criteria,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Streams contacts matching the segment criteria using Point-in-Time and search_after pagination.
     /// </summary>
     IAsyncEnumerable<ContactSearchDocument> StreamContactsAsync(

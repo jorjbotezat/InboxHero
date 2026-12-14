@@ -1,6 +1,6 @@
 ﻿namespace InboxHero.SegmentationService.Domain;
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
+[JsonConverter(typeof(JsonStringEnumConverter<SegmentOperation>))]
 public enum SegmentOperation
 {
     And,

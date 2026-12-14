@@ -2,6 +2,18 @@
 
 public static class CampaignEngagementValueParser
 {
+    public static bool IsEngagementOperation(CriteriaOperation operation) =>
+        operation is CriteriaOperation.HasOpenedCampaign
+            or CriteriaOperation.HasNotOpenedCampaign
+            or CriteriaOperation.HasClickedLink
+            or CriteriaOperation.HasNotClickedLink
+            or CriteriaOperation.HasClickedSpecificLink
+            or CriteriaOperation.HasNotClickedSpecificLink
+            or CriteriaOperation.HasFailedCampaignDelivery;
+
+    public static bool IsSpecificLinkOperation(CriteriaOperation operation) =>
+        operation is CriteriaOperation.HasClickedSpecificLink or CriteriaOperation.HasNotClickedSpecificLink;
+
     public static bool TryParseCampaignId(string? value, out string campaignDocId)
     {
         campaignDocId = string.Empty;

@@ -23,6 +23,7 @@ public static class ResourceNames
     public const string ExportStorage = "inboxHero-export-storage";
     public const string ContactImportTables = "inboxHero-contact-import-tables";
     public const string ContactImportVectorDb = "inboxHero-ContactImportVectorDb";
+    public const string SegmentationVectorDb = "inboxHero-SegmentationVectorDb";
 
     public static class AzureTableNames
     {

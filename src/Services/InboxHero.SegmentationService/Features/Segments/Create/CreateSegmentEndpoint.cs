@@ -28,7 +28,8 @@ public class CreateSegmentEndpoint : IEndpoint
         var command = new CreateSegmentCommand(
             TenantId: tenantContext.TenantId,
             Name: request.Name,
-            Criteria: request.Criteria
+            Criteria: request.Criteria,
+            SourcePrompt: request.SourcePrompt
         );
 
         var result = await sender.Send(command, cancellationToken);
@@ -46,5 +47,7 @@ public sealed record CreateSegmentRequest(
     string Name,
     [Required(ErrorMessage = "Criteria is required")]
     [ValidCriteria]
-    Criteria Criteria
+    Criteria Criteria,
+    [MaxLength(1000, ErrorMessage = "Source prompt cannot exceed 1000 characters")]
+    string? SourcePrompt = null
 );

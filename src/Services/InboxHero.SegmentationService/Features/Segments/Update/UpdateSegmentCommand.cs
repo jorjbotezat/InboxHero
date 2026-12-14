@@ -1,10 +1,16 @@
 ﻿namespace InboxHero.SegmentationService.Features.Segments.Update;
 
-public sealed record UpdateSegmentCommand(Guid TenantId, Guid SegmentId, string Name, Criteria Criteria) : IRequest<Segment>;
+public sealed record UpdateSegmentCommand(
+    Guid TenantId,
+    Guid SegmentId,
+    string Name,
+    Criteria Criteria,
+    string? SourcePrompt = null) : IRequest<Segment>;
 
 public sealed class UpdateSegmentCommandHandler(
     SegmentationServiceDbContext dbContext,
-    ISegmentSearchService searchService) : IRequestHandler<UpdateSegmentCommand, Segment>
+    ISegmentSearchService searchService,
+    ISegmentPromptMemoryService? promptMemoryService = null) : IRequestHandler<UpdateSegmentCommand, Segment>
 {
     public async Task<Segment> Handle(UpdateSegmentCommand request, CancellationToken cancellationToken)
     {
@@ -18,6 +24,15 @@ public sealed class UpdateSegmentCommandHandler(
 
         dbContext.Segments.Update(segment);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(request.SourcePrompt) && promptMemoryService is not null)
+        {
+            await promptMemoryService.LearnConfirmedPromptAsync(
+                request.TenantId,
+                request.SourcePrompt,
+                request.Criteria,
+                cancellationToken);
+        }
 
         return segment;
     }

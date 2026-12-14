@@ -249,7 +249,9 @@ Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `g
 
 ```
 InboxHero/
-├── .github/workflows/sonarcloud.yml   # CI: build, test, coverage & SonarCloud scan
+├── .github/workflows/
+│   ├── sonarcloud.yml                 # CI: backend build, test, coverage & SonarCloud scan
+│   └── frontend-ci.yml                # CI: Angular production build & Vitest unit tests
 ├── keycloak/                          # Realm export, login theme, Keycloak docs
 ├── src/
 │   ├── Aspire/
@@ -461,6 +463,11 @@ The [`SonarCloud Analysis`](.github/workflows/sonarcloud.yml) workflow runs on p
 2. Authenticates to SonarQube Cloud with tokenless OIDC (`SonarSource/sonarqube-auth-action`, `id-token: write`).
 3. Restores `InboxHero.Backend.slnf` (excludes `InboxHero.Web.esproj`), explicitly restores both Azure Functions projects, then builds with `-c Release --no-restore`.
 4. Runs `dotnet test InboxHero.Backend.slnf -c Release --no-build --collect:"XPlat Code Coverage;Format=opencover"` and submits results to SonarCloud project `jorjbotezat_InboxHero` (coverage excludes `src/Web/**`; analysis excludes migrations, `node_modules`, and `dist`).
+
+The [`Frontend CI`](.github/workflows/frontend-ci.yml) workflow runs on pushes to `master` and pull requests touching `src/Web/InboxHero.Web/**` (`ubuntu-latest`):
+
+1. Sets up Node.js 22 with npm cache (`src/Web/InboxHero.Web/package-lock.json`).
+2. Runs `npm --prefix src/Web/InboxHero.Web ci`, `npm --prefix src/Web/InboxHero.Web run build`, and `npm --prefix src/Web/InboxHero.Web test -- --watch=false`.
 
 Quality rules:
 

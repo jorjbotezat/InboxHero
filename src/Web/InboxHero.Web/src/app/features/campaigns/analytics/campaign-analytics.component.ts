@@ -71,7 +71,7 @@ export type CampaignSegmentPreset =
     PaginationComponent
   ],
   templateUrl: './campaign-analytics.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './campaign-analytics.component.scss'
 })
 export class CampaignAnalyticsComponent implements OnInit {

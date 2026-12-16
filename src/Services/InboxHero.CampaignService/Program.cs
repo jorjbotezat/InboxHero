@@ -42,6 +42,7 @@ builder.Services.AddSingleton(sp =>
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, builder =>
 {
     builder.Config.GroupId = "campaigns-events";
+    builder.Config.EnableAutoCommit = false;
     builder.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 

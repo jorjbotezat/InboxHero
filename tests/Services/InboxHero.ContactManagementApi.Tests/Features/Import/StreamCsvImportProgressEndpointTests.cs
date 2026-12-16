@@ -13,8 +13,6 @@ public sealed class StreamCsvImportProgressEndpointTests
     [InlineData(CsvImportJobStatus.Staged, false)]
     [InlineData(CsvImportJobStatus.Processing, false)]
     [InlineData(CsvImportJobStatus.AwaitingConflictResolution, false)]
-    public void IsTerminalStatus_ReturnsExpectedResult(string status, bool expected)
-    {
+    public void IsTerminalStatus_ReturnsExpectedResult(string status, bool expected) =>
         StreamCsvImportProgressEndpoint.IsTerminalStatus(status).Should().Be(expected);
-    }
 }

@@ -32,8 +32,8 @@ public sealed class UpsertContactSchemaCommandHandler(
                 f.ErrorMessage))
             .ToList();
 
-        var schema = await dbContext.ContactSchemas
-            .FirstOrDefaultAsync(s => s.Id == request.TenantId && s.TenantId == request.TenantId, cancellationToken);
+        var schema = await dbContext.ContactSchemasForTenant(request.TenantId)
+            .FirstOrDefaultAsync(s => s.Id == request.TenantId, cancellationToken);
 
         if (schema is null)
         {

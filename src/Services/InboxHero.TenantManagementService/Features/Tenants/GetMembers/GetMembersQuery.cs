@@ -29,6 +29,7 @@ public sealed class GetMembersHandler(
     public async Task<GetMembersResponse> Handle(GetMembersQuery request, CancellationToken cancellationToken)
     {
         var members = await db.TenantMemberships
+            .AsNoTracking()
             .Where(m => m.TenantId == request.TenantId)
             .Select(m => new TenantMemberResponse(
                 m.Id,

@@ -18,6 +18,8 @@ global using InboxHero.SegmentationService.Features.Segments.Create;
 global using InboxHero.SegmentationService.Features.Segments.Export.Start;
 global using InboxHero.SegmentationService.Features.Segments.Export.Stream;
 global using InboxHero.SegmentationService.Features.Segments.GenerateCriteria;
+global using InboxHero.SegmentationService.Features.Segments.Get;
+global using InboxHero.SegmentationService.Features.Segments.List;
 global using InboxHero.SegmentationService.Features.Segments.Preview;
 global using InboxHero.SegmentationService.Features.Segments.Update;
 global using InboxHero.SegmentationService.Grpc;

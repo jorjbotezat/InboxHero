@@ -18,9 +18,9 @@ internal static class SegmentGrpcLookupHelper
             throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid tenant ID format"));
         }
 
-        var segment = await dbContext.Segments
+        var segment = await dbContext.SegmentsForTenant(tenantId)
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Id == segmentId && s.TenantId == tenantId, cancellationToken);
+            .FirstOrDefaultAsync(s => s.Id == segmentId, cancellationToken);
 
         return segment ?? throw new RpcException(
             new Status(StatusCode.NotFound, $"Segment with ID {segmentId} not found for tenant {tenantId}"));

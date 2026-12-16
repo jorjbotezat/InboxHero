@@ -11,6 +11,7 @@ public sealed class GetAllTenantsHandler(
     public async Task<IReadOnlyList<TenantSummary>> Handle(GetAllTenantsQuery request, CancellationToken cancellationToken)
     {
         var tenants = await db.Tenants
+            .AsNoTracking()
             .OrderByDescending(t => t.Memberships.Count)
             .Select(t => new TenantSummary(t.Id, t.Name, t.Memberships.Count))
             .ToListAsync(cancellationToken);

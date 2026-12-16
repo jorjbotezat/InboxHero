@@ -181,11 +181,13 @@ public sealed class InvitationLookupTests
 
         db.Invitations.AddRange(pending, expired, consumed);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        db.ChangeTracker.Clear();
 
         var lookup = new InvitationLookup(db);
         var results = await lookup.GetPendingAndExpiredByTenantIdAsync(tenantId, TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(2);
         results.Select(r => r.InviteeEmail).Should().BeEquivalentTo("pending@example.com", "expired@example.com");
+        db.ChangeTracker.Entries().Should().BeEmpty();
     }
 }

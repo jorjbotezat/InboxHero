@@ -8,6 +8,7 @@ global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.TenantManagementService.Domain;
 global using InboxHero.TenantManagementService.Domain.Events;
+global using InboxHero.TenantManagementService.Features.Admin.GetAllTenants;
 global using InboxHero.TenantManagementService.Features.Invitations.AcceptInvitation;
 global using InboxHero.TenantManagementService.Features.Invitations.CreateInvitation;
 global using InboxHero.TenantManagementService.Features.Invitations.GetInvitationPreview;

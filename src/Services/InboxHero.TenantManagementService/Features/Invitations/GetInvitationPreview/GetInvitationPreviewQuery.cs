@@ -28,7 +28,9 @@ public sealed class GetInvitationPreviewHandler(
 
         invitation.EnsureCanBeAccepted();
 
-        var tenant = await db.Tenants.FirstOrDefaultAsync(t => t.Id == invitation.TenantId, cancellationToken)
+        var tenant = await db.Tenants
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == invitation.TenantId, cancellationToken)
             ?? throw new NotFoundException($"Tenant {invitation.TenantId} not found.");
 
         var keycloakUser = await keycloakService.GetUserByEmailAsync(invitation.InviteeEmail, cancellationToken);

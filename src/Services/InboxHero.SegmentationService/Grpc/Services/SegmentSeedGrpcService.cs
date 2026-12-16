@@ -25,8 +25,8 @@ public sealed class SegmentSeedGrpcService(
 
         try
         {
-            var existingSegmentNames = await dbContext.Segments
-                .Where(s => s.TenantId == tenantId)
+            var existingSegmentNames = await dbContext.SegmentsForTenant(tenantId)
+                .AsNoTracking()
                 .Select(s => s.Name)
                 .ToListAsync(context.CancellationToken);
 

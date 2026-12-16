@@ -37,8 +37,8 @@ public sealed class ContactSeedGrpcService(
                 new("signup_date", "Signup Date", ContactFieldType.Date, isRequired: false)
             };
 
-            var schema = await dbContext.ContactSchemas
-                .FirstOrDefaultAsync(s => s.TenantId == tenantId, context.CancellationToken);
+            var schema = await dbContext.ContactSchemasForTenant(tenantId)
+                .FirstOrDefaultAsync(context.CancellationToken);
 
             if (schema is null)
             {
@@ -153,9 +153,9 @@ public sealed class ContactSeedGrpcService(
         Guid tenantId,
         CancellationToken cancellationToken)
     {
-        var schema = await dbContext.ContactSchemas
+        var schema = await dbContext.ContactSchemasForTenant(tenantId)
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.TenantId == tenantId, cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
 
         var useBulkCosmos = bulkCosmosClient is not null && (dbContext.Database.IsCosmos() || forceBulkCosmos);
         if (useBulkCosmos)
@@ -163,9 +163,8 @@ public sealed class ContactSeedGrpcService(
             return (schema, true, [with(StringComparer.OrdinalIgnoreCase)]);
         }
 
-        var existingEmails = await dbContext.Contacts
+        var existingEmails = await dbContext.ContactsForTenant(tenantId)
             .AsNoTracking()
-            .Where(c => c.TenantId == tenantId)
             .Select(c => c.Email)
             .ToListAsync(cancellationToken);
 

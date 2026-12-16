@@ -15,9 +15,9 @@ public sealed class CreateContactCommandHandler(ContactManagementDbContext dbCon
 {
     public async Task<Contact> Handle(CreateContactCommand request, CancellationToken cancellationToken)
     {
-        var schema = await dbContext.ContactSchemas
+        var schema = await dbContext.ContactSchemasForTenant(request.TenantId)
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
 
         var contact = new Contact(
             tenantId: request.TenantId,

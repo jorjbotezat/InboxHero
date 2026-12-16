@@ -37,8 +37,9 @@ public sealed class AnalyzeCsvImportCommandHandler(
         var headers = headerColumns.Select(h => h.Name).ToList();
         var (sampleRows, totalRows) = await ReadSampleRowsAndCountAsync(csv, headerColumns, cancellationToken);
 
-        var schema = await dbContext.ContactSchemas.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
+        var schema = await dbContext.ContactSchemasForTenant(request.TenantId)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(cancellationToken);
 
         var proposedMappings = await aiMapper.ProposeMappingsAsync(
             request.TenantId, headers, sampleRows, schema, cancellationToken);

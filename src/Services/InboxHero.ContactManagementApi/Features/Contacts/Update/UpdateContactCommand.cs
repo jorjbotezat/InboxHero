@@ -18,9 +18,9 @@ public sealed class UpdateContactCommandHandler(ContactManagementDbContext dbCon
         var contact = await dbContext.Contacts.FindAsync([request.Id, request.TenantId], cancellationToken)
             ?? throw new NotFoundException($"Contact with ID {request.Id} not found.");
 
-        var schema = await dbContext.ContactSchemas
+        var schema = await dbContext.ContactSchemasForTenant(request.TenantId)
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
 
         contact.Update(
             firstName: request.FirstName,

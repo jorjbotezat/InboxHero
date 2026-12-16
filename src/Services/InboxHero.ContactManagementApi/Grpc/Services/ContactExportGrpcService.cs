@@ -31,13 +31,12 @@ public sealed class ContactExportGrpcService(ContactManagementDbContext dbContex
 
         var tenantId = new Guid(request.TenantId.ToByteArray());
 
-        var schema = await dbContext.ContactSchemas
+        var schema = await dbContext.ContactSchemasForTenant(tenantId)
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.TenantId == tenantId, context.CancellationToken);
+            .FirstOrDefaultAsync(context.CancellationToken);
 
-        var contacts = dbContext.Contacts
+        var contacts = dbContext.ContactsForTenant(tenantId)
             .AsNoTracking()
-            .Where(c => c.TenantId == tenantId)
             .AsAsyncEnumerable();
 
         var idBuffer = new byte[16];

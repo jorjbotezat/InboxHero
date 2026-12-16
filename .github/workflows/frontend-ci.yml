@@ -37,7 +37,7 @@ jobs:
           cache-dependency-path: src/Web/InboxHero.Web/package-lock.json
 
       - name: Install dependencies
-        run: npm --prefix src/Web/InboxHero.Web ci
+        run: npm --prefix src/Web/InboxHero.Web ci --ignore-scripts
 
       - name: Build production bundle
         run: npm --prefix src/Web/InboxHero.Web run build

@@ -79,6 +79,8 @@ builder.Services.AddScoped<ICampaignMetricsSnapshotReader, CampaignMetricsSnapsh
 builder.Services.AddScoped<ICampaignExecutiveSummaryGenerator, CampaignExecutiveSummaryGenerator>();
 builder.Services.AddSingleton<ICampaignExecutiveSummaryQueue, CampaignExecutiveSummaryQueue>();
 builder.Services.AddHostedService<CampaignExecutiveSummaryWorker>();
+builder.Services.AddSingleton<ICampaignRecipientPersistenceQueue, CampaignRecipientPersistenceQueue>();
+builder.Services.AddHostedService<CampaignRecipientPersistenceWorker>();
 builder.Services.AddHostedService<MaterializedViewRefreshService>();
 
 builder.Services.AddInboxHeroExports(builder.Configuration, "analytics");

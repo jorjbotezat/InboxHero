@@ -26,6 +26,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
     private string? _cacheHtmlTemplateKey;
     private string? _cacheMetadataKey;
     private string? _cacheLinksKey;
+    private string? _cacheSegmentedKey;
 
     // Runtime state
     private Fluid.IFluidTemplate? _parsedTemplate;
@@ -35,6 +36,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
     private bool _paused;
     private bool _allDispatched;
     private bool _claiming;
+    private bool _stopping;
     private int _totalDispatched;
     private int _totalCompleted;
     private int _emailsSent;
@@ -132,6 +134,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         _cacheHtmlTemplateKey = msg.CacheHtmlTemplateKey;
         _cacheMetadataKey = msg.CacheMetadataKey;
         _cacheLinksKey = msg.CacheLinksKey;
+        _cacheSegmentedKey = msg.CacheSegmentedKey;
 
         _log.Info("Starting campaign {CampaignId} for tenant {TenantId}", _campaignId, _tenantId);
 
@@ -191,7 +194,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         if (data.HtmlTemplate is null || data.Metadata is null)
         {
             _log.Error("Redis data missing for campaign {CampaignId} — template or metadata null; stopping", _campaignId);
-            Context.Stop(Self);
+            CleanupCacheAndStop();
             return;
         }
 
@@ -261,7 +264,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
     private void HandleProcessNextBatch(ProcessNextBatch _)
     {
-        if (_paused || _allDispatched || _claiming)
+        if (_paused || _allDispatched || _claiming || _stopping)
         {
             return;
         }
@@ -404,7 +407,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
 
         await _eventPublisher.PublishCampaignCompletedAsync(evt);
         await _repository.DeleteCampaignCacheAsync(
-            _cacheContactsKey!, _cachePendingKey!, _cacheHtmlTemplateKey!, _cacheMetadataKey!, _cacheLinksKey!);
+            _cacheContactsKey!, _cachePendingKey!, _cacheHtmlTemplateKey!, _cacheMetadataKey!, _cacheLinksKey!, _cacheSegmentedKey);
     }
 
     private void HandleFailure(Status.Failure f)
@@ -415,14 +418,14 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         if (_parsedTemplate is null)
         {
             _log.Error(f.Cause, "Failed to load campaign data for {CampaignId} — stopping", _campaignId);
-            Context.Stop(Self);
+            CleanupCacheAndStop();
             return;
         }
 
         if (_failureCount > MaxFailureRetries)
         {
             _log.Error(f.Cause, "Max retries ({Max}) exceeded for campaign {CampaignId} — stopping", MaxFailureRetries, _campaignId);
-            Context.Stop(Self);
+            CleanupCacheAndStop();
             return;
         }
 
@@ -454,6 +457,45 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         // call CheckCompletion() after each result, which triggers FinishCampaignAsync() only
         // once _totalCompleted == _totalDispatched (all in-flight work has drained).
         CheckCompletion();
+    }
+
+    private void CleanupCacheAndStop()
+    {
+        if (_stopping)
+        {
+            return;
+        }
+
+        _stopping = true;
+        CleanupCacheSafeAsync()
+            .PipeTo(Self,
+                success: () => PoisonPill.Instance,
+                failure: _ => PoisonPill.Instance);
+    }
+
+    private async Task CleanupCacheSafeAsync()
+    {
+        if (_cacheContactsKey is null || _cachePendingKey is null ||
+            _cacheHtmlTemplateKey is null || _cacheMetadataKey is null ||
+            _cacheLinksKey is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _repository.DeleteCampaignCacheAsync(
+                _cacheContactsKey,
+                _cachePendingKey,
+                _cacheHtmlTemplateKey,
+                _cacheMetadataKey,
+                _cacheLinksKey,
+                _cacheSegmentedKey);
+        }
+        catch (Exception ex)
+        {
+            _log.Warning(ex, "Best-effort cache cleanup failed while stopping campaign {CampaignId}", _campaignId);
+        }
     }
 
     protected override void PostStop()

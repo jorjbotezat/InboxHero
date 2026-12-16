@@ -26,9 +26,11 @@ public sealed class RedisContactRepositoryTests
         const string htmlTemplateKey = "campaign:123:template";
         const string metadataKey = "campaign:123:metadata";
         const string linksKey = "campaign:123:links";
+        const string segmentedKey = "campaign:segmentation:tenant1:segment1";
 
         // Act
-        await repository.DeleteCampaignCacheAsync(contactsKey, pendingKey, htmlTemplateKey, metadataKey, linksKey, TestContext.Current.CancellationToken);
+        await repository.DeleteCampaignCacheAsync(
+            contactsKey, pendingKey, htmlTemplateKey, metadataKey, linksKey, segmentedKey, TestContext.Current.CancellationToken);
 
         // Assert - pendingKey and inflightKey deleted immediately
         await db.Received(1).KeyDeleteAsync(
@@ -38,7 +40,7 @@ public sealed class RedisContactRepositoryTests
             (RedisKey)RedisContactRepository.GetInFlightKey(pendingKey),
             Arg.Any<CommandFlags>());
 
-        // Assert - other keys were NOT deleted
+        // Assert - other keys (including segmentedKey) were NOT deleted
         await db.DidNotReceive().KeyDeleteAsync(
             (RedisKey)contactsKey,
             Arg.Any<CommandFlags>());
@@ -51,13 +53,17 @@ public sealed class RedisContactRepositoryTests
         await db.DidNotReceive().KeyDeleteAsync(
             (RedisKey)linksKey,
             Arg.Any<CommandFlags>());
+        await db.DidNotReceive().KeyDeleteAsync(
+            (RedisKey)segmentedKey,
+            Arg.Any<CommandFlags>());
 
-        // Assert - remaining keys expired via pipelined batch with 1-hour TTL
+        // Assert - remaining keys (including segmentedKey) expired via pipelined batch with 1-hour TTL
         var expectedTtl = TimeSpan.FromHours(1);
         _ = batch.Received(1).KeyExpireAsync((RedisKey)contactsKey, expectedTtl, Arg.Any<ExpireWhen>(), Arg.Any<CommandFlags>());
         _ = batch.Received(1).KeyExpireAsync((RedisKey)htmlTemplateKey, expectedTtl, Arg.Any<ExpireWhen>(), Arg.Any<CommandFlags>());
         _ = batch.Received(1).KeyExpireAsync((RedisKey)metadataKey, expectedTtl, Arg.Any<ExpireWhen>(), Arg.Any<CommandFlags>());
         _ = batch.Received(1).KeyExpireAsync((RedisKey)linksKey, expectedTtl, Arg.Any<ExpireWhen>(), Arg.Any<CommandFlags>());
+        _ = batch.Received(1).KeyExpireAsync((RedisKey)segmentedKey, expectedTtl, Arg.Any<ExpireWhen>(), Arg.Any<CommandFlags>());
         batch.Received(1).Execute();
     }
 

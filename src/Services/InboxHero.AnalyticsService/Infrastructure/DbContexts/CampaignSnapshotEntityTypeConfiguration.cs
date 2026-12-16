@@ -43,6 +43,10 @@ public sealed class CampaignSnapshotEntityTypeConfiguration
         builder.Property(t => t.RecipientCount)
             .IsRequired();
 
+        builder.Property(t => t.RecipientsPersisted)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         builder.Property(t => t.CreatedAt)
             .IsRequired();
 

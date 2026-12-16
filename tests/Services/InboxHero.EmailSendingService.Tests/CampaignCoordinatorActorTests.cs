@@ -131,7 +131,7 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
 
         var deleteCacheTcs = new TaskCompletionSource();
         repository.DeleteCampaignCacheAsync(
-            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", Arg.Any<CancellationToken>())
+            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", "segmented-key", Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
                 deleteCacheTcs.TrySetResult();
@@ -164,7 +164,8 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "pending-key",
             "template-key",
             "metadata-key",
-            "links-key"));
+            "links-key",
+            "segmented-key"));
 
         // Wait until pool is created and first batch is claimed, then verify actual RoundRobinPool routee count
         await firstClaimObserved.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -209,6 +210,7 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "template-key",
             "metadata-key",
             "links-key",
+            "segmented-key",
             Arg.Any<CancellationToken>());
     }
 
@@ -295,7 +297,7 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
 
         var deleteCacheTcs = new TaskCompletionSource();
         repository.DeleteCampaignCacheAsync(
-            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", Arg.Any<CancellationToken>())
+            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", "segmented-key", Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
                 deleteCacheTcs.TrySetResult();
@@ -328,7 +330,8 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "pending-key",
             "template-key",
             "metadata-key",
-            "links-key"));
+            "links-key",
+            "segmented-key"));
 
         // Wait for campaign completion
         var completedEvent = await completionTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -355,6 +358,73 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "template-key",
             "metadata-key",
             "links-key",
+            "segmented-key",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CampaignCoordinator_WhenTemplateMissingInRedis_CleansUpCacheIncludingSegmentedKeyBeforeStopping()
+    {
+        var campaignId = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+
+        var repository = Substitute.For<IRedisContactRepository>();
+        repository.GetHtmlTemplateAsync("template-key", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<string?>(null));
+        repository.GetExtractedLinksAsync("links-key", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExtractedLink>?>([]));
+        repository.GetCampaignMetadataAsync("metadata-key", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<CachedCampaignMetadata?>(null));
+
+        var deleteCacheTcs = new TaskCompletionSource();
+        repository.DeleteCampaignCacheAsync(
+            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", "segmented-key", Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                deleteCacheTcs.TrySetResult();
+                return Task.CompletedTask;
+            });
+
+        var optionsMonitor = Substitute.For<IOptionsMonitor<EmailSendingSettings>>();
+        optionsMonitor.CurrentValue.Returns(new EmailSendingSettings());
+
+        var featureManager = Substitute.For<IFeatureManager>();
+        var publisher = Substitute.For<IEmailEventPublisher>();
+        var breaker = new CircuitBreaker(_actorSystem.Scheduler, 10, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(60));
+        var defaultSmtpClientFactory = new SimulatedEmailSmtpClientFactory(new EmailSimulationSettings { FailureRate = 0.0 });
+        var serviceProvider = Substitute.For<IServiceProvider>();
+
+        var coordinator = _actorSystem.ActorOf(Props.Create(() => new CampaignCoordinatorActor(
+            repository,
+            _replacer,
+            publisher,
+            optionsMonitor,
+            featureManager,
+            _metrics,
+            _smtpOptions,
+            breaker,
+            defaultSmtpClientFactory,
+            serviceProvider)));
+
+        coordinator.Tell(new StartCampaignProcessing(
+            campaignId,
+            tenantId,
+            "contacts-key",
+            "pending-key",
+            "template-key",
+            "metadata-key",
+            "links-key",
+            "segmented-key"));
+
+        await deleteCacheTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        await repository.Received(1).DeleteCampaignCacheAsync(
+            "contacts-key",
+            "pending-key",
+            "template-key",
+            "metadata-key",
+            "links-key",
+            "segmented-key",
             Arg.Any<CancellationToken>());
     }
 }

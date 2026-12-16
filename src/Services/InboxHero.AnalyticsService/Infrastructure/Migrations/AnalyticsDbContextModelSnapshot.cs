@@ -253,6 +253,11 @@ partial class AnalyticsDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("RecipientCount")
                     .HasColumnType("integer");
 
+                b.Property<bool>("RecipientsPersisted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.Property<string>("SegmentCriteriaJson")
                     .IsRequired()
                     .HasColumnType("jsonb");

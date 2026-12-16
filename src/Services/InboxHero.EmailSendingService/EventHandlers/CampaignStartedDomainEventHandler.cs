@@ -9,16 +9,19 @@ public sealed class CampaignStartedDomainEventHandler(IRequiredActor<TenantCoord
     private const string HtmlTemplatePrefix = "campaign:htmltemplate";
     private const string MetadataPrefix = "campaign:metadata";
     private const string LinksPrefix = "campaign:links";
+    private const string SegmentationPrefix = "campaign:segmentation";
 
     public Task Handle(CampaignStartedDomainEvent notification, CancellationToken cancellationToken)
     {
-        // Defence-in-depth: verify every cache key embeds the declared tenant and campaign.
+        // Defence-in-depth: verify every cache key embeds the declared tenant and campaign
+        // (or tenant + segment for the shared segment snapshot key).
         // A crafted event with a mismatched key would otherwise read another tenant's data.
         ValidateCacheKey(notification.CacheContactsKey, ContactsPrefix, notification.TenantId, notification.Id);
         ValidateCacheKey(notification.CacheContactsPendingKey, PendingPrefix, notification.TenantId, notification.Id);
         ValidateCacheKey(notification.CacheHtmlTemplateKey, HtmlTemplatePrefix, notification.TenantId, notification.Id);
         ValidateCacheKey(notification.CacheMetadataKey, MetadataPrefix, notification.TenantId, notification.Id);
         ValidateCacheKey(notification.CacheLinksKey, LinksPrefix, notification.TenantId, notification.Id);
+        ValidateSegmentedCacheKey(notification.CacheSegmentedKey, notification.TenantId);
 
         actor.ActorRef.Tell(new StartCampaignProcessing(
             notification.Id,
@@ -27,7 +30,8 @@ public sealed class CampaignStartedDomainEventHandler(IRequiredActor<TenantCoord
             notification.CacheContactsPendingKey,
             notification.CacheHtmlTemplateKey,
             notification.CacheMetadataKey,
-            notification.CacheLinksKey));
+            notification.CacheLinksKey,
+            notification.CacheSegmentedKey));
 
         return Task.CompletedTask;
     }
@@ -39,6 +43,18 @@ public sealed class CampaignStartedDomainEventHandler(IRequiredActor<TenantCoord
         {
             throw new InvalidOperationException(
                 $"Cache key '{key}' does not match expected pattern '{expected}'. Possible cross-tenant key injection.");
+        }
+    }
+
+    private static void ValidateSegmentedCacheKey(string key, Guid tenantId)
+    {
+        var expectedPrefix = $"{SegmentationPrefix}:{tenantId}:";
+        if (!key.StartsWith(expectedPrefix, StringComparison.Ordinal) ||
+            !Guid.TryParse(key[expectedPrefix.Length..], out var segmentId) ||
+            segmentId == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                $"Cache key '{key}' does not match expected pattern '{expectedPrefix}<segmentId>'. Possible cross-tenant key injection.");
         }
     }
 }

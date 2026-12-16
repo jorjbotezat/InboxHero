@@ -128,15 +128,51 @@ public sealed class BatchEngagementProjectionConsumerTests
             .EnumerateArray().Select(e => e.GetString()).Should().Equal(contactId.ToString("D"));
     }
 
+    [Fact]
+    public async Task ProcessBatchAsync_MalformedEnvelope_PublishesToDlqTopicAndCommitsOffsets()
+    {
+        // Arrange
+        var esClient = Substitute.For<ElasticsearchClient>();
+        var consumerMock = Substitute.For<IConsumer<string, string>>();
+        var dlqProducerMock = Substitute.For<IProducer<string, string>>();
+        var batchConsumer = CreateConsumer(esClient, consumerMock, dlqProducerMock);
+
+        var poisonRecord = new ConsumeResult<string, string>
+        {
+            TopicPartitionOffset = new TopicPartitionOffset(new TopicPartition("test-topic", 0), 7),
+            Message = new Message<string, string> { Key = "bad-key", Value = "{not-valid-json" }
+        };
+
+        // Act
+        await batchConsumer.ProcessBatchAsync(consumerMock, [poisonRecord], TestContext.Current.CancellationToken);
+
+        // Assert
+        await dlqProducerMock.Received(1).ProduceAsync(
+            "test-topic-dlq",
+            Arg.Is<Message<string, string>>(m =>
+                m.Key == "bad-key" &&
+                m.Value == "{not-valid-json" &&
+                m.Headers != null &&
+                m.Headers.Any(h => h.Key == "x-original-topic") &&
+                m.Headers.Any(h => h.Key == "x-exception")),
+            Arg.Any<CancellationToken>());
+
+        consumerMock.Received(1).Commit(Arg.Is<IEnumerable<TopicPartitionOffset>>(offsets =>
+            offsets.Single().Topic == "test-topic" &&
+            offsets.Single().Offset.Value == 8));
+    }
+
     private static BatchEngagementProjectionConsumer CreateConsumer(
         ElasticsearchClient esClient,
-        IConsumer<string, string> consumerMock) =>
+        IConsumer<string, string> consumerMock,
+        IProducer<string, string>? dlqProducerMock = null) =>
         new(
             "localhost:9092",
             "test-group",
             "test-topic",
             esClient,
             NullLogger<BatchEngagementProjectionConsumer>.Instance,
+            dlqProducer: dlqProducerMock,
             consumer: consumerMock);
 
     private static ConsumeResult<string, string> CreateConsumeResult<T>(string typeName, T payload, long offset)

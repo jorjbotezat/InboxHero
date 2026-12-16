@@ -66,7 +66,7 @@ public sealed class CsvImportCleanupWorker(
 
             await AzureTableBatchHelper.SubmitDeleteBatchAsync(stagingTable, keysToDelete, cancellationToken);
 
-            job.Status = CsvImportJobStatus.Completed;
+            job.Status = CsvImportJobStatus.Expired;
             job.CompletedAt = now;
             await jobsTable.UpdateEntityAsync(job, ETag.All, TableUpdateMode.Replace, cancellationToken);
 

@@ -531,9 +531,9 @@ Topic names are defined in [`TopicNames.cs`](src/Aspire/InboxHero.Shared.Aspire/
 
 | Topic | Producer | Consumers |
 |---|---|---|
-| `contact-events` | Azure Functions (`PublishContactsEvents`, Cosmos change feed) | Contact Management (Elasticsearch indexer), Segmentation *(subscribed, no registered event handlers yet)* |
+| `contact-events` | Azure Functions (`PublishContactsEvents`, Cosmos change feed) | Contact Management (Elasticsearch indexer) |
 | `contact-import-events` | Contact Management (CSV import job dispatcher) | Contact Management (import actors) |
-| `segment-events` | Azure Functions (`PublishSegmentEvents`, Cosmos change feed) | Segmentation *(subscribed, no registered event handlers yet)* |
+| `segment-events` | Azure Functions (`PublishSegmentEvents`, Cosmos change feed) | — |
 | `template-events` | Email Template Service (SQL outbox) | Email Template Service |
 | `campaigns-events` | Campaign Service (SQL outbox), Campaign Azure Functions (scheduler) | Campaign Service, Email Sending, Analytics (campaign snapshots) |
 | `email-events` | Email Sending Service | Campaign Service, Analytics, Engagement Projection |

@@ -20,6 +20,11 @@ public sealed class StreamCsvImportProgressEndpoint : IEndpoint
             .WithDescription("Server-Sent Events endpoint streaming live CSV import counters and conflict counts.");
     }
 
+    public static bool IsTerminalStatus(string status) =>
+        string.Equals(status, Infrastructure.Import.Entities.CsvImportJobStatus.Completed, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(status, Infrastructure.Import.Entities.CsvImportJobStatus.Expired, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(status, Infrastructure.Import.Entities.CsvImportJobStatus.Failed, StringComparison.OrdinalIgnoreCase);
+
     private static ServerSentEventsResult<CsvImportProgressResponse> Handle(
         Guid jobId,
         ISender sender,
@@ -92,10 +97,6 @@ public sealed class StreamCsvImportProgressEndpoint : IEndpoint
             return false;
         }
     }
-
-    private static bool IsTerminalStatus(string status) =>
-        string.Equals(status, Infrastructure.Import.Entities.CsvImportJobStatus.Completed, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(status, Infrastructure.Import.Entities.CsvImportJobStatus.Failed, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed record CsvImportProgressResponse(

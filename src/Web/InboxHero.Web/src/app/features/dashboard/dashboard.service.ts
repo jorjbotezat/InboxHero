@@ -30,7 +30,7 @@ export class DashboardService {
         catchError(() => of({ totalCount: 0, growthPercentage: 0, lastUpdatedAt: new Date().toISOString() }))
       ),
       campaigns: this.http.get<PaginatedResult<{ status: string }>>('/campaigns?page=1&pageSize=100').pipe(
-        map(result => result.items.filter(c => c.status === 'Running' || c.status === 'Active').length),
+        map(result => result.items.filter(c => c.status === 'Running').length),
         catchError(() => of(0))
       ),
       segments: this.http.get<PaginatedResult<unknown>>('/segments?page=1&pageSize=1').pipe(

@@ -1,0 +1,46 @@
+name: Frontend CI
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'src/Web/InboxHero.Web/**'
+      - '.github/workflows/frontend-ci.yml'
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'src/Web/InboxHero.Web/**'
+      - '.github/workflows/frontend-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Build & Test Angular Web UI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: src/Web/InboxHero.Web/package-lock.json
+
+      - name: Install dependencies
+        run: npm --prefix src/Web/InboxHero.Web ci --ignore-scripts
+
+      - name: Build production bundle
+        run: npm --prefix src/Web/InboxHero.Web run build
+
+      - name: Run Vitest unit tests
+        run: npm --prefix src/Web/InboxHero.Web test -- --watch=false

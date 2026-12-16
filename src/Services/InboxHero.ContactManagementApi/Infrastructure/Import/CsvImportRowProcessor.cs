@@ -5,7 +5,6 @@ public sealed class CsvImportRowProcessor(
     TableServiceClient tableServiceClient,
     ILogger<CsvImportRowProcessor> logger) : ICsvImportRowProcessor
 {
-    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new(System.Text.Json.JsonSerializerDefaults.Web);
 
     public async Task<StagedRowProcessOutcome> ProcessRowAsync(
         Guid tenantId,
@@ -135,7 +134,7 @@ public sealed class CsvImportRowProcessor(
         var snapshot = CsvContactFieldMerger.ToSnapshot(existing);
         row.Status = CsvImportStagingStatus.Conflict;
         row.ExistingContactId = existing.Id;
-        row.ExistingContactSnapshotJson = System.Text.Json.JsonSerializer.Serialize(snapshot, JsonOptions);
+        row.ExistingContactSnapshotJson = System.Text.Json.JsonSerializer.Serialize(snapshot, System.Text.Json.JsonSerializerOptions.Web);
         row.ErrorMessage = null;
 
         var stagingTable = tableServiceClient.GetTableClient(ResourceNames.AzureTableNames.CsvImportStaging);

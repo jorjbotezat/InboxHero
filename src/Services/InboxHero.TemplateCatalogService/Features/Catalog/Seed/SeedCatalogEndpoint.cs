@@ -31,3 +31,15 @@ public sealed class SeedCatalogEndpoint : IEndpoint
             .WithDescription("Seeds curated Unlayer email templates (HTML + JSON) into Blob Storage and PostgreSQL.");
     }
 }
+
+public sealed record SeedCatalogResponse(
+    int SeededCount,
+    IReadOnlyList<string> Slugs);
+
+public sealed record TemplateSeedMetadata(
+    Guid? Id,
+    string Slug,
+    string Name,
+    string Category,
+    string? Subject,
+    string? Description);

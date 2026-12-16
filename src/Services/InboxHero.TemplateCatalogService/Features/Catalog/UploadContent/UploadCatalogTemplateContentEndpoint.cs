@@ -34,3 +34,10 @@ public sealed class UploadCatalogTemplateContentEndpoint : IEndpoint
         return TypedResults.NoContent();
     }
 }
+
+public sealed record UploadCatalogTemplateContentRequest(
+    [Required(ErrorMessage = "HTML content is required")]
+    [ValidHtml]
+    string Html,
+    [ValidJson]
+    string? DesignJson = null);

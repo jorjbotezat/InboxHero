@@ -11,5 +11,6 @@
 [JsonSerializable(typeof(ContactFieldType))]
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 public partial class SharedContractsJsonContext : JsonSerializerContext;

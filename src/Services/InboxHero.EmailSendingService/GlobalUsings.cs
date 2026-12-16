@@ -35,6 +35,7 @@ global using InboxHero.Shared.Contracts.Emails;
 global using InboxHero.Shared.Contracts.Messaging;
 global using InboxHero.Shared.Kafka;
 global using InboxHero.Shared.Outbox;
+global using InboxHero.Shared.Security;
 
 global using MailKit;
 global using MailKit.Net.Smtp;

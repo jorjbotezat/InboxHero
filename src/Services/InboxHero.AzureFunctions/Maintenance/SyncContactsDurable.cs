@@ -111,7 +111,7 @@ public sealed class SyncContactsDurable(
         return totalSynced;
     }
 
-    private static ContactSearchDocument MapToContactSearchDocument(ContactResponse contact) =>
+    internal static ContactSearchDocument MapToContactSearchDocument(ContactResponse contact) =>
         new()
         {
             Id = new Guid(contact.Id.Span),

@@ -2,7 +2,6 @@
 
 public static class CsvContactFieldMerger
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public static Dictionary<string, string?> DeserializeCustomFields(string? json)
     {
@@ -11,7 +10,7 @@ public static class CsvContactFieldMerger
             return [with(StringComparer.Ordinal)];
         }
 
-        var parsed = JsonSerializer.Deserialize<Dictionary<string, string?>>(json, JsonOptions);
+        var parsed = JsonSerializer.Deserialize<Dictionary<string, string?>>(json, JsonSerializerOptions.Web);
         return parsed is null
             ? [with(StringComparer.Ordinal)]
             : new Dictionary<string, string?>(parsed, StringComparer.Ordinal);

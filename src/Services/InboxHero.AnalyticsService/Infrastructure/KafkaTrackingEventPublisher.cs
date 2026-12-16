@@ -6,7 +6,6 @@ public sealed class KafkaTrackingEventPublisher(
 {
     private const int MaxQueueFullRetries = 3;
     private static readonly TimeSpan QueuePollTimeout = TimeSpan.FromMilliseconds(50);
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public ValueTask EnqueueEventAsync(AnalyticsEventIngested evt, CancellationToken ct = default)
     {
@@ -27,7 +26,7 @@ public sealed class KafkaTrackingEventPublisher(
         {
             Id = Guid.CreateVersion7().ToString(),
             Type = nameof(AnalyticsEventIngested),
-            Payload = JsonSerializer.Serialize(evt, JsonOptions),
+            Payload = JsonSerializer.Serialize(evt, SharedContractsJsonContext.Default.AnalyticsEventIngested),
             TenantId = evt.TenantId,
             OccurredOn = DateTime.UtcNow
         };
@@ -35,7 +34,7 @@ public sealed class KafkaTrackingEventPublisher(
         return new Message<string, string>
         {
             Key = evt.CampaignId.ToString(),
-            Value = JsonSerializer.Serialize(envelope, JsonOptions)
+            Value = JsonSerializer.Serialize(envelope, SharedContractsJsonContext.Default.OutboxEnvelope)
         };
     }
 

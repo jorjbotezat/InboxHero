@@ -2,8 +2,6 @@
 
 public sealed record GetAllTenantsQuery : IRequest<IReadOnlyList<TenantSummary>>;
 
-public sealed record TenantSummary(Guid TenantId, string Name, int MemberCount);
-
 public sealed class GetAllTenantsHandler(
     TenantManagementDbContext db,
     ILogger<GetAllTenantsHandler> logger) : IRequestHandler<GetAllTenantsQuery, IReadOnlyList<TenantSummary>>

@@ -48,6 +48,7 @@ global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Emails;
 global using InboxHero.Shared.Contracts.Messaging;
 global using InboxHero.Shared.Contracts.Segments;
+global using InboxHero.Shared.Contracts.Serialization;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Exports;
@@ -57,6 +58,7 @@ global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.Realtime;
+global using InboxHero.Shared.Security;
 global using InboxHero.Shared.TenantContext;
 
 global using MediatR;

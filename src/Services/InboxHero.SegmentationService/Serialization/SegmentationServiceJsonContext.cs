@@ -17,6 +17,7 @@
 [JsonSerializable(typeof(SegmentOperation))]
 [JsonSerializable(typeof(ContactFieldType))]
 [JsonSerializable(typeof(CreateSegmentRequest))]
+[JsonSerializable(typeof(CreateSegmentResponse))]
 [JsonSerializable(typeof(UpdateSegmentRequest))]
 [JsonSerializable(typeof(GenerateSegmentCriteriaRequest))]
 [JsonSerializable(typeof(GenerateSegmentCriteriaResponse))]

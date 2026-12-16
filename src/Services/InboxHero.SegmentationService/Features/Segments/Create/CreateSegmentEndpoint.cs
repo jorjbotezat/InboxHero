@@ -9,7 +9,7 @@ public class CreateSegmentEndpoint : IEndpoint
                 async (CreateSegmentRequest request, ISender sender, ITenantContext tenantContext, LinkGenerator linker, CancellationToken cancellationToken) =>
                     await HandleAsync(request, sender, tenantContext, linker, cancellationToken)
             )
-            .Produces<Segment>(StatusCodes.Status201Created)
+            .Produces<CreateSegmentResponse>(StatusCodes.Status201Created)
             .WithTags(nameof(Segment))
             .WithName(nameof(CreateSegmentCommand))
             .WithSummary("Create segment")
@@ -17,7 +17,7 @@ public class CreateSegmentEndpoint : IEndpoint
             .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner);
     }
 
-    public async Task<Created<Segment>> HandleAsync(
+    public async Task<Created<CreateSegmentResponse>> HandleAsync(
         CreateSegmentRequest request,
         ISender sender,
         ITenantContext tenantContext,
@@ -51,3 +51,25 @@ public sealed record CreateSegmentRequest(
     [MaxLength(1000, ErrorMessage = "Source prompt cannot exceed 1000 characters")]
     string? SourcePrompt = null
 );
+
+public sealed record CreateSegmentResponse(
+    Guid Id,
+    Guid TenantId,
+    string Name,
+    Criteria Criteria,
+    long ContactCount,
+    DateTime? ContactCountUpdatedAt,
+    DateTime CreatedAt,
+    DateTime? LastModifiedAt)
+{
+    public CreateSegmentResponse(Segment segment) : this(
+        segment.Id,
+        segment.TenantId,
+        segment.Name,
+        segment.Criteria,
+        segment.ContactCount,
+        segment.ContactCountUpdatedAt,
+        segment.CreatedAt,
+        segment.LastModifiedAt)
+    { }
+}

@@ -2,13 +2,6 @@
 
 public sealed record GetInvitationPreviewQuery(string Token) : IRequest<InvitationPreviewResponse>;
 
-public sealed record InvitationPreviewResponse(
-    string TenantName,
-    string InviteeEmail,
-    string[] Roles,
-    DateTime ExpiresAt,
-    bool RequiresPasswordSetup);
-
 public sealed class GetInvitationPreviewHandler(
     TenantManagementDbContext db,
     IInvitationLookup invitationLookup,

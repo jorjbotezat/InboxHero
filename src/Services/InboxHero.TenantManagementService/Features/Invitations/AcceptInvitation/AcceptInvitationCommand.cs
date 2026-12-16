@@ -5,10 +5,6 @@ public sealed record AcceptInvitationCommand(
     string? CompletionToken,
     string? AuthenticatedUserId = null) : IRequest<AcceptInvitationResponse>;
 
-public sealed record AcceptInvitationResponse(
-    Guid TenantId,
-    string[] Roles);
-
 public sealed class AcceptInvitationHandler(
     TenantManagementDbContext db,
     IInvitationLookup invitationLookup,

@@ -10,7 +10,6 @@ public sealed record GetCsvImportConflictsQuery(
 public sealed class GetCsvImportConflictsQueryHandler(TableServiceClient tableServiceClient)
     : IRequestHandler<GetCsvImportConflictsQuery, CsvImportConflictsResponse>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<CsvImportConflictsResponse> Handle(
         GetCsvImportConflictsQuery request,
@@ -79,7 +78,7 @@ public sealed class GetCsvImportConflictsQueryHandler(TableServiceClient tableSe
         {
             existingSnapshot = JsonSerializer.Deserialize<ContactFieldSnapshotItem>(
                 entity.ExistingContactSnapshotJson,
-                JsonOptions);
+                JsonSerializerOptions.Web);
         }
 
         return new CsvImportConflictRowItem(

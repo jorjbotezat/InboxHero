@@ -17,6 +17,7 @@ global using InboxHero.EmailSendingService.Infrastructure.Smtp;
 global using InboxHero.Shared.Contracts.Campaigns;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Emails;
+global using InboxHero.Shared.Security;
 
 global using Microsoft.Extensions.Configuration;
 global using Microsoft.Extensions.Hosting;

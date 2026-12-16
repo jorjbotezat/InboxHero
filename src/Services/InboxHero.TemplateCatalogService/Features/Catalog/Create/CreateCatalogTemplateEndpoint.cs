@@ -40,3 +40,18 @@ public sealed class CreateCatalogTemplateEndpoint : IEndpoint
         return TypedResults.Created(path, template);
     }
 }
+
+public sealed record CreateCatalogTemplateRequest(
+    [Required(ErrorMessage = "Slug is required")]
+    [MaxLength(100, ErrorMessage = "Slug cannot exceed 100 characters")]
+    string Slug,
+    [Required(ErrorMessage = "Name is required")]
+    [MaxLength(200, ErrorMessage = "Name cannot exceed 200 characters")]
+    string Name,
+    [Required(ErrorMessage = "Category is required")]
+    [MaxLength(100, ErrorMessage = "Category cannot exceed 100 characters")]
+    string Category,
+    [MaxLength(500, ErrorMessage = "Subject cannot exceed 500 characters")]
+    string? Subject = null,
+    [MaxLength(1000, ErrorMessage = "Description cannot exceed 1000 characters")]
+    string? Description = null);

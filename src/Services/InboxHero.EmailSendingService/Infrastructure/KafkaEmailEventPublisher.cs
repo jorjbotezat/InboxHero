@@ -7,7 +7,6 @@ public sealed class KafkaEmailEventPublisher(
 {
     private const int MaxQueueFullRetries = 3;
     private static readonly TimeSpan QueuePollTimeout = TimeSpan.FromMilliseconds(50);
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public Task PublishEmailSentAsync(EmailSentEvent evt, CancellationToken ct = default)
     {
@@ -91,7 +90,7 @@ public sealed class KafkaEmailEventPublisher(
         {
             Id = Guid.CreateVersion7().ToString(),
             Type = typeof(T).Name,
-            Payload = JsonSerializer.Serialize(evt, JsonOptions),
+            Payload = JsonSerializer.Serialize(evt, JsonSerializerOptions.Web),
             TenantId = tenantId,
             OccurredOn = DateTime.UtcNow,
         };
@@ -99,7 +98,7 @@ public sealed class KafkaEmailEventPublisher(
         return new Message<string, string>
         {
             Key = campaignId.ToString(),
-            Value = JsonSerializer.Serialize(envelope, JsonOptions),
+            Value = JsonSerializer.Serialize(envelope, JsonSerializerOptions.Web),
         };
     }
 }

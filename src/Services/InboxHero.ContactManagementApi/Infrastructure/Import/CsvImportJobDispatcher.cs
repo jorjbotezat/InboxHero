@@ -5,7 +5,6 @@ public sealed class CsvImportJobDispatcher(
     IProducer<string, string>? kafkaProducer,
     ILogger<CsvImportJobDispatcher> logger) : ICsvImportJobDispatcher
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task DispatchStartJobAsync(Guid tenantId, Guid jobId, CancellationToken cancellationToken = default)
     {
@@ -18,7 +17,7 @@ public sealed class CsvImportJobDispatcher(
                 {
                     Id = Guid.NewGuid().ToString(),
                     Type = nameof(ContactImportJobQueuedEvent),
-                    Payload = JsonSerializer.Serialize(evt, JsonOptions),
+                    Payload = JsonSerializer.Serialize(evt, ContactManagementJsonContext.Default.ContactImportJobQueuedEvent),
                     TenantId = tenantId,
                     OccurredOn = DateTime.UtcNow
                 };
@@ -28,7 +27,7 @@ public sealed class CsvImportJobDispatcher(
                     new Message<string, string>
                     {
                         Key = $"{tenantId:N}:{jobId:N}",
-                        Value = JsonSerializer.Serialize(envelope, JsonOptions)
+                        Value = JsonSerializer.Serialize(envelope, JsonSerializerOptions.Web)
                     },
                     cancellationToken);
             }

@@ -9,11 +9,11 @@ public sealed record CreateContactCommand(
     string? Company = null,
     string? JobTitle = null,
     IReadOnlyDictionary<string, string?>? CustomFields = null
-) : IRequest<Contact>;
+) : IRequest<CreateContactResponse>;
 
-public sealed class CreateContactCommandHandler(ContactManagementDbContext dbContext) : IRequestHandler<CreateContactCommand, Contact>
+public sealed class CreateContactCommandHandler(ContactManagementDbContext dbContext) : IRequestHandler<CreateContactCommand, CreateContactResponse>
 {
-    public async Task<Contact> Handle(CreateContactCommand request, CancellationToken cancellationToken)
+    public async Task<CreateContactResponse> Handle(CreateContactCommand request, CancellationToken cancellationToken)
     {
         var schema = await dbContext.ContactSchemasForTenant(request.TenantId)
             .AsNoTracking()
@@ -34,6 +34,6 @@ public sealed class CreateContactCommandHandler(ContactManagementDbContext dbCon
         await dbContext.Contacts.AddAsync(contact, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return contact;
+        return new CreateContactResponse(contact);
     }
 }

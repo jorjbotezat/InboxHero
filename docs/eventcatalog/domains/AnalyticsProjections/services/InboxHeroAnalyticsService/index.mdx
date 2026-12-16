@@ -58,7 +58,7 @@ badges:
 
 ## Overview
 
-Hosts public HMAC-SHA256-protected open pixel (`/t/o`) and link-click redirect (`/t/c`) endpoints plus the `TrackingSimulation` gRPC service, publishing validated events onto `analytics-events`. Consumes `email-events`, `analytics-events`, and `campaigns-events` in micro-batches into **Analytics PostgreSQL DB** via `COPY`, refreshes materialized views under advisory locks, streams 1-second live campaign metrics via SSE, generates Gemini AI executive summaries, and produces multi-sheet async Excel exports.
+Hosts public HMAC-SHA256-protected open pixel (`/t/o`) and link-click redirect (`/t/c`) endpoints plus the `TrackingSimulation` gRPC service (mapped in Development only), publishing validated events onto `analytics-events`. Consumes `email-events`, `analytics-events`, and `campaigns-events` in micro-batches into **Analytics PostgreSQL DB** via `COPY`, refreshes materialized views under advisory locks, streams 1-second live campaign metrics via SSE, generates Gemini AI executive summaries, and produces multi-sheet async Excel exports.
 
 ## Live OpenAPI (Local Development)
 

@@ -51,14 +51,49 @@ public sealed class ExportServiceCollectionExtensionsTests
         act.Should().Throw<ArgumentException>();
     }
 
-    private static ServiceCollection CreateServicesWithBlobClient(out IConfiguration config)
+    [Fact]
+    public void AddInboxHeroExports_InProductionWithoutSigningSecret_FailsWhenResolvingSigner()
+    {
+        var services = CreateServicesWithBlobClient(out var config, signingSecret: null);
+        var env = Substitute.For<IHostEnvironment>();
+        env.EnvironmentName.Returns(Environments.Production);
+        services.AddSingleton(env);
+        services.AddInboxHeroExports(config, "contacts");
+
+        using var provider = services.BuildServiceProvider();
+        var act = () => provider.GetRequiredService<ExportDownloadSigner>();
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage($"*{ExportDownloadSigner.ConfigurationKey}*");
+    }
+
+    [Fact]
+    public void AddInboxHeroExports_InDevelopmentWithoutSigningSecret_ResolvesSignerWithDevFallback()
+    {
+        var services = CreateServicesWithBlobClient(out var config, signingSecret: null);
+        var env = Substitute.For<IHostEnvironment>();
+        env.EnvironmentName.Returns(Environments.Development);
+        services.AddSingleton(env);
+        services.AddInboxHeroExports(config, "contacts");
+
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<ExportDownloadSigner>().Should().NotBeNull();
+    }
+
+    private static ServiceCollection CreateServicesWithBlobClient(
+        out IConfiguration config,
+        string? signingSecret = "test-di-signing-material")
     {
         var services = new ServiceCollection();
+        var values = new Dictionary<string, string?>();
+        if (signingSecret is not null)
+        {
+            values[ExportDownloadSigner.ConfigurationKey] = signingSecret;
+        }
+
         config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [ExportDownloadSigner.ConfigurationKey] = "test-di-signing-material"
-            })
+            .AddInMemoryCollection(values)
             .Build();
 
         var blobServiceClient = Substitute.For<BlobServiceClient>();

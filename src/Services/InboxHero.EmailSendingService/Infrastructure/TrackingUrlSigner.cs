@@ -8,11 +8,16 @@
 /// </summary>
 public sealed class TrackingUrlSigner
 {
+    public const string ConfigurationKey = "Analytics:TrackingSignatureSecret";
+
     private readonly byte[] _keyBytes;
 
     public TrackingUrlSigner(IConfiguration configuration, IHostEnvironment environment)
     {
-        var secret = configuration["Analytics:TrackingSignatureSecret"];
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(environment);
+
+        var secret = configuration[ConfigurationKey];
         _keyBytes = string.IsNullOrWhiteSpace(secret)
             ? []
             : Encoding.UTF8.GetBytes(secret);
@@ -22,7 +27,7 @@ public sealed class TrackingUrlSigner
         if (!IsConfigured && !environment.IsDevelopment())
         {
             throw new InvalidOperationException(
-                "Analytics:TrackingSignatureSecret must be configured in non-development environments. " +
+                $"{ConfigurationKey} must be configured in non-development environments. " +
                 "This secret is shared with AnalyticsService and must match exactly.");
         }
     }

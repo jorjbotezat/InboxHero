@@ -7,13 +7,18 @@
 /// </summary>
 public sealed class TrackingUrlSigner
 {
+    public const string ConfigurationKey = "Analytics:TrackingSignatureSecret";
+
     private readonly byte[] _keyBytes;
 
     public byte[]? IpHashKey { get; }
 
     public TrackingUrlSigner(IConfiguration configuration, IHostEnvironment environment)
     {
-        var secret = configuration["Analytics:TrackingSignatureSecret"];
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(environment);
+
+        var secret = configuration[ConfigurationKey];
         _keyBytes = string.IsNullOrWhiteSpace(secret)
             ? []
             : Encoding.UTF8.GetBytes(secret);
@@ -23,7 +28,7 @@ public sealed class TrackingUrlSigner
         if (!IsConfigured && !environment.IsDevelopment())
         {
             throw new InvalidOperationException(
-                "Analytics:TrackingSignatureSecret must be configured in non-development environments. " +
+                $"{ConfigurationKey} must be configured in non-development environments. " +
                 "Set this secret to enable HMAC-signed tracking URLs.");
         }
 
@@ -45,6 +50,11 @@ public sealed class TrackingUrlSigner
     /// <summary>Returns true when <paramref name="signature"/> matches the expected HMAC for <paramref name="payload"/>.</summary>
     public bool Verify(string payload, string signature)
     {
+        if (!IsConfigured || string.IsNullOrEmpty(signature))
+        {
+            return false;
+        }
+
         var expected = Compute(payload);
         return CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(expected),

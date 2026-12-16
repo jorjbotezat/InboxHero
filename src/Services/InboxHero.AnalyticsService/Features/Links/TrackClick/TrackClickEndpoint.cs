@@ -38,7 +38,8 @@ public sealed class TrackClickEndpoint : IEndpoint
         TrackingUrlSigner signer)
     {
         // Always reject when signature is absent — no anonymous click tracking allowed.
-        // When signer is configured, also verify the HMAC.
+        // Non-Development environments enforce a non-empty secret at startup (TrackingUrlSigner);
+        // in Development without a secret, signer.IsConfigured is false and HMAC verification is skipped.
         if (string.IsNullOrEmpty(sig) || (signer.IsConfigured && !signer.VerifyClickSignature(linkId, campaignId, contactId, sig)))
         {
             return TypedResults.BadRequest();

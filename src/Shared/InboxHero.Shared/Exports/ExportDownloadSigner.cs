@@ -13,14 +13,22 @@ public sealed class ExportDownloadSigner
     private readonly byte[] _keyBytes;
     private readonly TimeProvider _timeProvider;
 
-    public ExportDownloadSigner(IConfiguration configuration, TimeProvider? timeProvider = null)
+    [ActivatorUtilitiesConstructor]
+    public ExportDownloadSigner(
+        IConfiguration configuration,
+        IHostEnvironment? environment = null,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var configured = configuration[ConfigurationKey];
-        var keyMaterial = string.IsNullOrWhiteSpace(configured) ? DevFallbackSeed : configured;
+        var keyMaterial = ResolveKeyMaterial(configuration[ConfigurationKey], environment);
         _keyBytes = Encoding.UTF8.GetBytes(keyMaterial);
         _timeProvider = timeProvider ?? TimeProvider.System;
+    }
+
+    public ExportDownloadSigner(IConfiguration configuration, TimeProvider? timeProvider)
+        : this(configuration, environment: null, timeProvider: timeProvider)
+    {
     }
 
     public (long ExpiresUnix, string Signature) Sign(
@@ -93,6 +101,23 @@ public sealed class ExportDownloadSigner
         var payloadBytes = Encoding.UTF8.GetBytes(payload);
         var hash = HMACSHA256.HashData(_keyBytes, payloadBytes);
         return Base64Url.EncodeToString(hash);
+    }
+
+    private static string ResolveKeyMaterial(string? configured, IHostEnvironment? environment)
+    {
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            return configured;
+        }
+
+        if (environment?.IsDevelopment() == true)
+        {
+            return DevFallbackSeed;
+        }
+
+        throw new InvalidOperationException(
+            $"{ConfigurationKey} must be configured in non-development environments. " +
+            "Set this secret to enable HMAC-signed export download URLs.");
     }
 
     private static string ValidateInputs(string area, Guid tenantId, Guid jobId, string fileName)

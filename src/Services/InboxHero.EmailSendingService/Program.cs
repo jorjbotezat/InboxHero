@@ -22,7 +22,10 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString(Resourc
     builder.Services.AddAzureAppConfiguration();
 }
 builder.Services.AddFeatureManagement();
-builder.Services.AddHostedService<AppConfigurationBootstrapHostedService>();
+if (AppConfigurationBootstrapHostedService.ShouldBootstrapDefaults(builder.Configuration, builder.Environment))
+{
+    builder.Services.AddHostedService<AppConfigurationBootstrapHostedService>();
+}
 builder.Services.AddSingleton<EmailSendingMetrics>();
 
 // Configure minimum threadpool threads to prevent starvation during high-throughput burst completions

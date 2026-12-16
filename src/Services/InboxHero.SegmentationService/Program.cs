@@ -99,32 +99,17 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapGrpcService<InboxHero.SegmentationService.Grpc.Services.SegmentSeedGrpcService>();
+}
 
-    using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<SegmentationServiceDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-
-    logger.LogInformation("Ensuring Cosmos DB database and 'Segments' container are created...");
-    try
-    {
-        await dbContext.Database.EnsureCreatedAsync();
-        logger.LogInformation("Cosmos DB database and 'Segments' container ensured successfully.");
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error ensuring Cosmos DB database / 'Segments' container.");
-    }
-
-    try
-    {
-        var vectorDbContext = scope.ServiceProvider.GetRequiredService<SegmentationVectorDbContext>();
-        var embeddingGenerator = scope.ServiceProvider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
-        await SegmentPromptVectorSeedInitializer.EnsureInitializedAsync(vectorDbContext, embeddingGenerator, logger);
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error ensuring PostgreSQL pgvector segment prompt vectors database.");
-    }
+if (await app.EnsureDatabaseCreatedAsync<SegmentationServiceDbContext>(args, static async (sp, ct) =>
+{
+    var vectorDbContext = sp.GetRequiredService<SegmentationVectorDbContext>();
+    var embeddingGenerator = sp.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
+    var logger = sp.GetRequiredService<ILogger<Program>>();
+    await SegmentPromptVectorSeedInitializer.EnsureInitializedAsync(vectorDbContext, embeddingGenerator, logger, ct);
+}))
+{
+    return;
 }
 
 if (!app.Environment.IsDevelopment())

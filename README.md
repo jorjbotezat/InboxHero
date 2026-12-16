@@ -556,11 +556,25 @@ All client traffic flows through the YARP API Gateway on port **5000** (HTTP) / 
 | `/api/catalog` | Template Catalog Service |
 | `/api/campaigns` | Campaign Service |
 | `/api/analytics` | Analytics Service |
-| `/api/tenant-management/invitations` | Tenant Management Service (anonymous route for invitation preview/password setup/accept; rewritten to `/api/invitations`) |
+| `/api/t` | Analytics Service (anonymous/public open & click tracking route, IP rate-limited at 120 req/min) |
+| `/t` | Analytics Service (short anonymous/public tracking alias rewritten to `/api/t/*`, IP rate-limited at 120 req/min) |
+| `/api/exports/{area}/{jobId}/download` | API Gateway (anonymous HMAC-signed async export downloads, IP rate-limited at 30 req/min) |
+| `/api/tenant-management/invitations` | Tenant Management Service (anonymous route for invitation preview/password setup/accept, IP rate-limited at 15 req/min; rewritten to `/api/invitations`) |
 | `/api/tenant-management` | Tenant Management Service (rewritten to `/api/*`) |
 | `/openapi/{service}` | Per-service OpenAPI documents (`contacts`, `segments`, `templates`, `catalog`, `campaigns`, `analytics`, `tenant-management`) |
 
-In `Development`, the gateway serves the aggregated OpenAPI document at `/openapi/v1.json` and the interactive Scalar UI at `/scalar/v1` with full request/response schemas. Tracking links (`/t/o/...`, `/t/c/...`) are served directly by the Analytics Service (`TrackingBaseUrl`), not through the gateway.
+In `Development`, the gateway serves the aggregated OpenAPI document at `/openapi/v1.json` (applying YARP `PathPattern` rewrites and prefixing nested `$ref` schema pointers per service) and the interactive Scalar UI at `/scalar/v1`. Health probes (`/health` and `/alive`) are mapped unconditionally with `.AllowAnonymous()` across all services and the API Gateway for Kubernetes / Azure Container Apps readiness and liveness probes.
+
+### Production Database Migrations
+
+All database-backed services (`AnalyticsService`, `CampaignService`, `EmailTemplateService`, `TemplateCatalogService`, `TenantManagementService`, `ContactManagementApi`, and `SegmentationService`) share `DatabaseMigrationExtensions` (`InboxHero.Shared.Ef`), which **fails fast** on migration errors instead of swallowing exceptions:
+
+- **Development**: Migrations / container initialization run automatically on startup.
+- **Init-container / CI migration job (recommended for production)**: Pass `--migrate` to run migrations and exit cleanly with code `0` (or non-zero on failure) without starting the HTTP server:
+  ```bash
+  dotnet InboxHero.CampaignService.dll --migrate
+  ```
+- **Opt-in startup migrations in production**: Set `Database:RunMigrationsOnStartup=true` (environment variable `Database__RunMigrationsOnStartup=true`) to apply migrations automatically before serving traffic.
 
 ---
 

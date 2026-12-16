@@ -41,21 +41,11 @@ app.MapEndpoints();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
 
-    using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<TemplateCatalogDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-
-    logger.LogInformation("Ensuring PostgreSQL database and running migrations for TemplateCatalogService...");
-    try
-    {
-        await dbContext.Database.MigrateAsync();
-        logger.LogInformation("TemplateCatalogService PostgreSQL migrations completed successfully.");
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error running database migrations for TemplateCatalogService.");
-    }
+if (await app.ApplyMigrationsAsync<TemplateCatalogDbContext>(args))
+{
+    return;
 }
 
 if (!app.Environment.IsDevelopment())

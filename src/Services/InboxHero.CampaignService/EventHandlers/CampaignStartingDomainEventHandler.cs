@@ -26,32 +26,62 @@ public sealed class CampaignStartingDomainEventHandler(
         {
             logger.LogWarning("Campaign with ID: {CampaignId} not found for TenantId: {TenantId}", request.CampaignId, request.TenantId);
             return;
-
         }
+
+        if (campaign.Status is not (CampaignStatus.Scheduled or CampaignStatus.Starting))
+        {
+            logger.LogWarning(
+                "Campaign {CampaignId} is in status {Status} — ignoring CampaignStartingDomainEvent",
+                campaign.Id, campaign.Status);
+            return;
+        }
+
         try
+        {
+            await PrepareAndStartCampaignAsync(request, campaign, cancellationToken);
+        }
+        catch (Exception ex) when (!IsRetryableOrCanceled(ex, cancellationToken))
+        {
+            logger.LogError(ex, "Permanent error in campaign {CampaignId} processing", campaign.Id);
+            if (campaign.Status is CampaignStatus.Scheduled or CampaignStatus.Starting)
+            {
+                campaign.Failed();
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+    }
+
+    private async Task PrepareAndStartCampaignAsync(
+        CampaignStartingDomainEvent request,
+        Campaign campaign,
+        CancellationToken cancellationToken)
+    {
+        if (campaign.Status == CampaignStatus.Scheduled)
         {
             campaign.Starting();
             await dbContext.SaveChangesAsync(cancellationToken);
-
-            var ttl = TimeSpan.FromDays(30);
-            await CacheContacts(request, campaign, ttl, cancellationToken);
-
-            await CacheHtmlTemplate(campaign, ttl, cancellationToken);
-
-            await CacheCampaignMetadata(campaign, ttl);
-
-            await CacheSegment(campaign, ttl, cancellationToken);
-
-            campaign.Start();
-            await dbContext.SaveChangesAsync(cancellationToken);
         }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error in campaign {CampaignId} processing", campaign.Id);
-            campaign.Failed();
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
+
+        var ttl = TimeSpan.FromDays(30);
+        await CacheContacts(request, campaign, ttl, cancellationToken);
+        await CacheHtmlTemplate(campaign, ttl, cancellationToken);
+        await CacheCampaignMetadata(campaign, ttl);
+        await CacheSegment(campaign, ttl, cancellationToken);
+
+        campaign.Start();
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    private static bool IsRetryableOrCanceled(Exception ex, CancellationToken cancellationToken) =>
+        ex switch
+        {
+            OperationCanceledException when cancellationToken.IsCancellationRequested => true,
+            RpcException { StatusCode: StatusCode.Unavailable or StatusCode.DeadlineExceeded or StatusCode.ResourceExhausted or StatusCode.Aborted } => true,
+            RedisException => true,
+            TimeoutException => true,
+            DbUpdateConcurrencyException => true,
+            _ => false
+        };
 
     private async Task CacheHtmlTemplate(Campaign campaign, TimeSpan ttl, CancellationToken cancellationToken)
     {

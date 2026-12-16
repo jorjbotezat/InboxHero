@@ -34,8 +34,9 @@ builder.Services.AddSingleton(sp =>
     // CampaignService publishes campaign lifecycle events to campaigns-events and receives
     // them back — those self-echo events are intentionally NOT registered so they are
     // silently skipped instead of requiring no-op passthrough handlers.
-    resolver.Register<CampaignStartingDomainEvent>(); // from Azure Functions → campaigns-events
+    resolver.Register<CampaignStartingDomainEvent>(); // from ScheduledCampaignTriggerWorker → campaigns-events
     resolver.Register<CampaignEmailsCompletedEvent>(); // from EmailSendingService → email-events
+    resolver.Register<CampaignFailedEvent>(); // from EmailSendingService → email-events
     return resolver;
 });
 
@@ -62,6 +63,7 @@ builder.Services.AddHostedService(sp =>
         sp, TopicNames.CampaignEvents));
 
 builder.Services.AddHostedService<SqlOutboxCleaner<CampaignDbContext>>();
+builder.Services.AddHostedService<ScheduledCampaignTriggerWorker>();
 
 builder.Services.AddGrpcClient<ListSegmentContactsService.ListSegmentContactsServiceClient>(client =>
     client.Address = new Uri($"https://{ResourceNames.Services.SegmentationService}"));

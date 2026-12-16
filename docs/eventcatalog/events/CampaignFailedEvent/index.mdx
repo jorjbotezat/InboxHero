@@ -1,0 +1,26 @@
+---
+id: CampaignFailedEvent
+name: Campaign Failed
+version: 1.0.0
+summary: Emitted by EmailSendingService when a campaign encounters a fatal processing error so CampaignService can transition the campaign to Failed.
+owners:
+  - messaging-team
+schemaPath: schema.json
+badges:
+  - content: 'Kafka: email-events'
+    backgroundColor: yellow
+    textColor: yellow
+---
+
+## Overview
+
+Emitted by EmailSendingService when a campaign encounters a fatal processing error (such as missing Redis template/metadata, startup data-loading failure, or exceeding consecutive retry limits) so **InboxHero.CampaignService** can transition the campaign from `Starting` or `Running` to `Failed`.
+
+- **Kafka Topic**: `email-events`
+- **C# Contract**: [`src/Shared/InboxHero.Shared.Contracts/Campaigns/CampaignFailedEvent.cs`](https://github.com/jorjbotezat/InboxHero/blob/master/src/Shared/InboxHero.Shared.Contracts/Campaigns/CampaignFailedEvent.cs)
+
+<NodeGraph />
+
+## Payload Schema
+
+<SchemaViewer file="schema.json" title="CampaignFailedEvent JSON Schema" maxHeight="500" />

@@ -22,6 +22,9 @@ sends:
   - id: CampaignEmailsCompletedEvent
     to:
       - id: email-events
+  - id: CampaignFailedEvent
+    to:
+      - id: email-events
 receives:
   - id: CampaignStartedDomainEvent
     from:
@@ -52,7 +55,7 @@ badges:
 
 Consumes campaign control events from `campaigns-events` and coordinates per-tenant and per-campaign Akka.NET actor hierarchies backed by a round-robin `EmailSenderActor` worker pool (50 workers for SMTP, 250 in simulation mode) with single-flight backpressure.
 
-Renders personalized HTML using **Fluid**, injects HMAC-signed open/click tracking URLs, delivers via SMTP (Mailpit locally) or simulated mode (calling `TrackingSimulation` gRPC on **InboxHero.AnalyticsService**), and publishes `EmailSentEvent`, `EmailFailedEvent`, and `CampaignEmailsCompletedEvent` to `email-events`.
+Renders personalized HTML using **Fluid**, injects HMAC-signed open/click tracking URLs, delivers via SMTP (Mailpit locally) or simulated mode (calling `TrackingSimulation` gRPC on **InboxHero.AnalyticsService**), and publishes `EmailSentEvent`, `EmailFailedEvent`, `CampaignEmailsCompletedEvent`, and `CampaignFailedEvent` to `email-events`.
 
 ## Related ADRs
 

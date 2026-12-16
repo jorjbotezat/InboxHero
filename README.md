@@ -154,7 +154,7 @@ Owns the platform user lifecycle: invitations, tenant membership and role manage
 
 ### Azure Functions
 
-Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `global.json`):
+An isolated-worker Function app built with `Azure.Functions.Sdk` (pinned in `global.json`):
 
 | Project | Function | Trigger | Purpose |
 |---|---|---|---|
@@ -162,7 +162,6 @@ Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `g
 | `InboxHero.AzureFunctions` | `PublishSegmentEvents` | Cosmos DB change feed | Relays Segment outbox documents to Kafka `segment-events` |
 | `InboxHero.AzureFunctions` | `SyncContactsHttpStarter` (+ orchestrator/activities) | HTTP `POST maintenance/sync-contacts[?tenantId=]` | Durable re-sync of contacts into Elasticsearch via the Contact Management `ContactExport` gRPC stream |
 | `InboxHero.AzureFunctions` | `RebuildEngagementHttpStarter` (+ orchestrator/activities) | HTTP `POST maintenance/rebuild-engagement[?tenantId=]` | Durable rebuild of Elasticsearch engagement indices via the Analytics `EngagementExport` gRPC stream |
-| `InboxHero.CampaignService.AzureFunctions` (port 7072) | `TriggerScheduledCampaigns` | Timer (every minute) | Queries due campaigns via Campaign Service's `ListCampaignsService` gRPC endpoint and publishes `CampaignStartingDomainEvent` to `campaigns-events` |
 
 ---
 
@@ -269,8 +268,7 @@ InboxHero/
 │   │   ├── InboxHero.AnalyticsService               # Event aggregation, tracking, SSE live metrics & AI summaries
 │   │   ├── InboxHero.EngagementProjectionService    # Kafka → Elasticsearch engagement projections
 │   │   ├── InboxHero.TenantManagementService        # Platform users, invitations, tenant memberships
-│   │   ├── InboxHero.AzureFunctions                 # Cosmos outbox relays + durable maintenance jobs
-│   │   └── InboxHero.CampaignService.AzureFunctions # Scheduled campaign trigger
+│   │   └── InboxHero.AzureFunctions                 # Cosmos outbox relays + durable maintenance jobs
 │   ├── Shared/
 │   │   ├── InboxHero.Shared            # Kafka, Elasticsearch, outbox, tenant middleware, auth, SSE hub, shared AI (Gemini)
 │   │   ├── InboxHero.Shared.Contracts  # Domain events and inter-service contracts
@@ -313,10 +311,9 @@ dotnet tool install -g Aspire.Cli
 ### Restore dependencies
 
 ```bash
-# Backend (restore the Function apps explicitly to avoid AZFW0108 from Azure.Functions.Sdk)
+# Backend (restore the Function app explicitly to avoid AZFW0108 from Azure.Functions.Sdk)
 dotnet restore InboxHero.Backend.slnf
 dotnet restore src/Services/InboxHero.AzureFunctions/InboxHero.AzureFunctions.csproj
-dotnet restore src/Services/InboxHero.CampaignService.AzureFunctions/InboxHero.CampaignService.AzureFunctions.csproj
 
 # Frontend
 npm --prefix src/Web/InboxHero.Web install

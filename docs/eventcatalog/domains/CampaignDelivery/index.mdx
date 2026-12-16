@@ -7,7 +7,6 @@ owners:
   - messaging-team
 services:
   - id: InboxHeroCampaignService
-  - id: InboxHeroCampaignServiceAzureFunctions
   - id: InboxHeroEmailSendingService
 flows:
   - id: campaign-launch-delivery-analytics
@@ -21,7 +20,7 @@ badges:
 
 ## Overview
 
-The **Campaign Orchestration & Delivery** domain coordinates campaign state transitions (`Draft -> Scheduled -> Starting -> Running -> Completed`), triggers scheduled launches via Azure Functions, and dispatches 100k+ personalized emails through Akka.NET actor pools with Fluid template rendering and single-flight backpressure.
+The **Campaign Orchestration & Delivery** domain coordinates campaign state transitions (`Draft -> Scheduled -> Starting -> Running -> Completed` / `Failed`), triggers scheduled launches atomically via `ScheduledCampaignTriggerWorker` in `InboxHero.CampaignService`, and dispatches 100k+ personalized emails through Akka.NET actor pools with Fluid template rendering and single-flight backpressure.
 
 ## Related ADRs
 

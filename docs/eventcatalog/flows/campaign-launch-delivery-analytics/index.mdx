@@ -17,17 +17,10 @@ steps:
       name: Campaign Manager
       summary: Launches immediately or schedules a campaign via InboxHero.Web.
     next_steps:
-      - id: scheduler_function
-        label: Scheduled trigger (1m timer)
+      - id: campaign_starting_event
+        label: Scheduled trigger (in-service atomic claim)
       - id: campaign_service
         label: Immediate launch via API Gateway
-
-  - id: scheduler_function
-    service:
-      id: InboxHeroCampaignServiceAzureFunctions
-    next_step:
-      id: campaign_starting_event
-      label: Emits due scheduled campaign
 
   - id: campaign_starting_event
     message:
@@ -71,6 +64,8 @@ steps:
         label: Delivery failed
       - id: campaign_emails_completed_event
         label: All recipients processed
+      - id: campaign_failed_event
+        label: Fatal dispatch failure
 
   - id: email_sent_event
     message:
@@ -87,6 +82,12 @@ steps:
   - id: campaign_emails_completed_event
     message:
       id: CampaignEmailsCompletedEvent
+    next_step:
+      id: email_events_channel
+
+  - id: campaign_failed_event
+    message:
+      id: CampaignFailedEvent
     next_step:
       id: email_events_channel
 

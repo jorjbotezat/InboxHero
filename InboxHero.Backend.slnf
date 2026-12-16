@@ -8,7 +8,6 @@
       "src\\Services\\InboxHero.AnalyticsService\\InboxHero.AnalyticsService.csproj",
       "src\\Services\\InboxHero.ApiGateway\\InboxHero.ApiGateway.csproj",
       "src\\Services\\InboxHero.AzureFunctions\\InboxHero.AzureFunctions.csproj",
-      "src\\Services\\InboxHero.CampaignService.AzureFunctions\\InboxHero.CampaignService.AzureFunctions.csproj",
       "src\\Services\\InboxHero.CampaignService\\InboxHero.CampaignService.csproj",
       "src\\Services\\InboxHero.ContactManagementApi\\InboxHero.ContactManagementApi.csproj",
       "src\\Services\\InboxHero.EmailSendingService\\InboxHero.EmailSendingService.csproj",

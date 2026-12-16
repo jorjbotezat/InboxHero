@@ -25,6 +25,9 @@ sends:
   - id: CampaignScheduledDomainEvent
     to:
       - id: campaigns-events
+  - id: CampaignStartingDomainEvent
+    to:
+      - id: campaigns-events
   - id: CampaignStartedDomainEvent
     to:
       - id: campaigns-events
@@ -48,6 +51,9 @@ receives:
     from:
       - id: campaigns-events
   - id: CampaignEmailsCompletedEvent
+    from:
+      - id: email-events
+  - id: CampaignFailedEvent
     from:
       - id: email-events
 flows:

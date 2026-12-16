@@ -88,7 +88,6 @@ jobs:
         run: |
           dotnet restore InboxHero.Backend.slnf
           dotnet restore src/Services/InboxHero.AzureFunctions/InboxHero.AzureFunctions.csproj
-          dotnet restore src/Services/InboxHero.CampaignService.AzureFunctions/InboxHero.CampaignService.AzureFunctions.csproj
           dotnet build InboxHero.Backend.slnf -c Release --no-restore
 
       - name: Run unit tests with code coverage

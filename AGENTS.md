@@ -58,7 +58,7 @@ Before creating any GitHub Pull Request (`gh pr create`), the reviewer agent (or
    - Always pin third-party actions to **full 40-character commit SHAs** with a `# vX.Y` comment (Sonar `githubactions:S7637`).
    - Use **tokenless OIDC** (`SonarSource/sonarqube-auth-action` + `id-token: write`) and `ubuntu-latest` (1x minutes).
    - Build & test against `InboxHero.Backend.slnf` (keeps `InboxHero.Web.esproj` in `InboxHero.sln` for Visual Studio while excluding it from CI NuGet restore).
-   - To avoid `AZFW0108` in `Azure.Functions.Sdk`, restore `InboxHero.Backend.slnf` first, then explicitly `dotnet restore` both `InboxHero.AzureFunctions.csproj` and `InboxHero.CampaignService.AzureFunctions.csproj`, then `dotnet build ... --no-restore`.
+   - To avoid `AZFW0108` in `Azure.Functions.Sdk`, restore `InboxHero.Backend.slnf` first, then explicitly `dotnet restore` `InboxHero.AzureFunctions.csproj`, then `dotnet build ... --no-restore`.
 2. **Code Style & SonarCloud Quality Gate (`>= 80%` New Coverage)**:
    - **C#**: Group `using` directives with blank lines (`System.*` first, `IDE0055`), prefer collection expressions `[.. ...]` (`IDE0305`), range syntax `s[1..]` (`IDE0057`), and unbound generic `nameof(Type<>)` (`IDE0340`). Add unit tests for every newly created/extracted shared or infrastructure helper so PR `new_coverage` stays `>= 80%`.
    - **TypeScript / Angular**: Always mark intentionally unawaited Promises (such as `router.navigate(...)` / `router.navigateByUrl(...)`) with `void` (Sonar `typescript:S9383`).

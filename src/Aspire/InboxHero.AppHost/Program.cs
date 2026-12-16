@@ -22,8 +22,6 @@ var templateCatalogService = builder.AddDotnetProject(ResourceNames.Services.Tem
     .WithDisplayOrder(60);
 var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>("inboxhero-azurefunctions")
     .WithDisplayOrder(35);
-var campaingAzureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_CampaignService_AzureFunctions>("inboxhero-campaignservice-azurefunctions")
-    .WithDisplayOrder(30);
 var apiGateway = builder.AddDotnetProject("inboxhero-apigateway", "../../Services/InboxHero.ApiGateway/InboxHero.ApiGateway.csproj")
     .WithDisplayOrder(90);
 var ui = builder.AddJavaScriptApp("inboxhero-web", "../../Web/InboxHero.Web", "start:aspire")
@@ -245,6 +243,8 @@ campaignService
     .WithKeycloakAuth(keycloak)
     .WithReference(segmentationService)
     .WithReference(emailTemplateService)
+    .EnsureTopicExists(kafka, TopicNames.CampaignEvents)
+    .EnsureTopicExists(kafka, TopicNames.CampaignEventsDlq)
     .EnsureTopicExists(kafka, TopicNames.EmailEvents)
     .WithEndpoint("http", e => e.Port = 5108)
     .WithEndpoint("https", e => e.Port = 5109)
@@ -367,15 +367,5 @@ builder.AddJavaScriptApp("eventcatalog", "../../../docs/eventcatalog", "dev")
 var uiHttpEndpoint = ui.GetEndpoint("http");
 apiGateway.WithEnvironment("Cors__AllowedOrigins", uiHttpEndpoint.BrowserOrigins);
 tenantManagementService.WithEnvironment("TenantManagement__FrontendBaseUrl", uiHttpEndpoint.PrimaryBrowserOrigin);
-
-campaingAzureFunctions
-    .WithHostStorage(storage)
-    .WithReference(campaignService)
-    .WaitFor(campaignService)
-    .WithReference(kafka)
-    .WaitFor(kafka)
-    .EnsureTopicExists(kafka, TopicNames.CampaignEvents)
-    .EnsureTopicExists(kafka, TopicNames.CampaignEventsDlq)
-    .WithEndpoint("http", e => { e.Port = 7072; e.TargetPort = 7072; });
 
 await builder.Build().RunAsync();

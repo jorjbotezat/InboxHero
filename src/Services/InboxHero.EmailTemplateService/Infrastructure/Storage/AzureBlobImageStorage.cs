@@ -122,7 +122,8 @@ public sealed class AzureBlobImageStorage(
 
         await foreach (var blobName in _containerClient
             .GetBlobsAsync(traits: BlobTraits.None, states: BlobStates.None, prefix: prefix, cancellationToken: ct)
-            .Select(blobItem => blobItem.Name))
+            .Select(blobItem => blobItem.Name)
+            .WithCancellation(ct))
         {
             var blobClient = _containerClient.GetBlobClient(blobName);
             await blobClient.DeleteIfExistsAsync(cancellationToken: ct);

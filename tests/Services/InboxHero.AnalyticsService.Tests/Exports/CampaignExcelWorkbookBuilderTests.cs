@@ -75,9 +75,9 @@ public sealed class CampaignExcelWorkbookBuilderTests
         var workbookPart = document.WorkbookPart!;
         workbookPart.Should().NotBeNull();
         workbookPart.WorkbookStylesPart.Should().NotBeNull();
-        workbookPart.WorkbookStylesPart.Stylesheet.Fonts!.ChildElements.Count.Should().BeGreaterThanOrEqualTo(2);
+        workbookPart.WorkbookStylesPart.Stylesheet!.Fonts!.ChildElements.Count.Should().BeGreaterThanOrEqualTo(2);
 
-        var sheets = workbookPart.Workbook.Sheets!.Elements<Sheet>().ToList();
+        var sheets = workbookPart.Workbook!.Sheets!.Elements<Sheet>().ToList();
         sheets.Select(s => s.Name!.Value).Should().Equal(
             CampaignExcelWorkbookBuilder.OverviewSheetName,
             CampaignExcelWorkbookBuilder.RecipientsSheetName,
@@ -209,7 +209,7 @@ public sealed class CampaignExcelWorkbookBuilderTests
         uploadedBytes.Should().NotBeNull();
         using var verifyStream = new MemoryStream(uploadedBytes);
         using var document = SpreadsheetDocument.Open(verifyStream, isEditable: false);
-        var sheets = document.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().ToList();
+        var sheets = document.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().ToList();
 
         var overviewRows = ReadSheetRows(document.WorkbookPart, sheets[0]);
         overviewRows.Should().Contain(r => r[0] == "Campaign Name" && r[1] == "Clean Name 🚀");
@@ -258,7 +258,7 @@ public sealed class CampaignExcelWorkbookBuilderTests
 
         using var ms = new MemoryStream(uploadedBytes);
         using var document = SpreadsheetDocument.Open(ms, isEditable: false);
-        var sheets = document.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().ToList();
+        var sheets = document.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().ToList();
         sheets.Should().HaveCount(5);
         ReadSheetRows(document.WorkbookPart, sheets[1]).Should().HaveCount(1);
         ReadSheetRows(document.WorkbookPart, sheets[2]).Should().HaveCount(1);
@@ -463,7 +463,7 @@ public sealed class CampaignExcelWorkbookBuilderTests
     private static List<string[]> ReadSheetRows(WorkbookPart workbookPart, Sheet sheet)
     {
         var worksheetPart = (WorksheetPart)workbookPart.GetPartById(sheet.Id!);
-        var sheetData = worksheetPart.Worksheet.GetFirstChild<SheetData>()!;
+        var sheetData = worksheetPart.Worksheet!.GetFirstChild<SheetData>()!;
         var rows = new List<string[]>();
 
         foreach (var row in sheetData.Elements<Row>())

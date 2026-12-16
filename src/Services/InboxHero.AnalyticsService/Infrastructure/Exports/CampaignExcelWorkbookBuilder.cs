@@ -271,9 +271,7 @@ public sealed class CampaignExcelWorkbookBuilder(
         CancellationToken cancellationToken)
     {
         using var writer = OpenXmlWriter.Create(worksheetPart);
-        writer.WriteStartElement(new Worksheet());
-        writer.WriteStartElement(new SheetData());
-        ExcelWorkbookStyles.WriteHeaderRow(
+        StartWorksheet(
             writer, "Contact ID", "Email", "First Name", "Last Name", "Company", "Delivery Status", "Delivery Timestamp (UTC)");
 
         long rowsWritten = 0;
@@ -300,8 +298,7 @@ public sealed class CampaignExcelWorkbookBuilder(
             }
         }
 
-        writer.WriteEndElement();
-        writer.WriteEndElement();
+        EndWorksheet(writer);
         return rowsWritten;
     }
 
@@ -385,9 +382,7 @@ public sealed class CampaignExcelWorkbookBuilder(
         CancellationToken cancellationToken)
     {
         using var writer = OpenXmlWriter.Create(worksheetPart);
-        writer.WriteStartElement(new Worksheet());
-        writer.WriteStartElement(new SheetData());
-        ExcelWorkbookStyles.WriteHeaderRow(
+        StartWorksheet(
             writer, "Event ID", "Contact ID", "Email", "Opened At (UTC)", "User Agent", "IP Hash");
 
         long rowsWritten = 0;
@@ -414,8 +409,7 @@ public sealed class CampaignExcelWorkbookBuilder(
             }
         }
 
-        writer.WriteEndElement();
-        writer.WriteEndElement();
+        EndWorksheet(writer);
         return rowsWritten;
     }
 
@@ -450,9 +444,7 @@ public sealed class CampaignExcelWorkbookBuilder(
         CancellationToken cancellationToken)
     {
         using var writer = OpenXmlWriter.Create(worksheetPart);
-        writer.WriteStartElement(new Worksheet());
-        writer.WriteStartElement(new SheetData());
-        ExcelWorkbookStyles.WriteHeaderRow(
+        StartWorksheet(
             writer, "Event ID", "Contact ID", "Email", "Link ID", "Original URL", "Clicked At (UTC)", "User Agent", "IP Hash");
 
         long rowsWritten = 0;
@@ -479,8 +471,7 @@ public sealed class CampaignExcelWorkbookBuilder(
             }
         }
 
-        writer.WriteEndElement();
-        writer.WriteEndElement();
+        EndWorksheet(writer);
         return rowsWritten;
     }
 
@@ -538,11 +529,28 @@ public sealed class CampaignExcelWorkbookBuilder(
             .ToList();
 
         using var writer = OpenXmlWriter.Create(worksheetPart);
+        StartWorksheet(
+            writer, "Link ID", "Original URL", "Total Clicks", "Unique Clicks", "Click Share (%)", "CTR (%)");
+        WriteLinkSummaryRows(writer, rows);
+        EndWorksheet(writer);
+        return rows.Count;
+    }
+
+    private static void StartWorksheet(OpenXmlWriter writer, params string[] headers)
+    {
         writer.WriteStartElement(new Worksheet());
         writer.WriteStartElement(new SheetData());
-        ExcelWorkbookStyles.WriteHeaderRow(
-            writer, "Link ID", "Original URL", "Total Clicks", "Unique Clicks", "Click Share (%)", "CTR (%)");
+        ExcelWorkbookStyles.WriteHeaderRow(writer, headers);
+    }
 
+    private static void EndWorksheet(OpenXmlWriter writer)
+    {
+        writer.WriteEndElement();
+        writer.WriteEndElement();
+    }
+
+    private static void WriteLinkSummaryRows(OpenXmlWriter writer, List<LinkSummaryRow> rows)
+    {
         foreach (var row in rows)
         {
             writer.WriteStartElement(new Row());
@@ -554,10 +562,6 @@ public sealed class CampaignExcelWorkbookBuilder(
             ExcelWorkbookStyles.WriteNumberCell(writer, row.CtrPercent);
             writer.WriteEndElement();
         }
-
-        writer.WriteEndElement();
-        writer.WriteEndElement();
-        return rows.Count;
     }
 
     private async Task<Dictionary<Guid, (long TotalClicks, long UniqueClicks)>> ReadAllLinkClickStatsAsync(

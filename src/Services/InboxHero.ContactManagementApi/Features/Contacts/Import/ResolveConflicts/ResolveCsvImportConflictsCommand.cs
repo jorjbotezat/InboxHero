@@ -32,9 +32,9 @@ public sealed class ResolveCsvImportConflictsCommandHandler(
             .GroupBy(d => d.RowNumber)
             .ToDictionary(g => g.Key, g => g.Last().Action);
 
-        var schema = await dbContext.ContactSchemas.AsNoTracking()
-            .WithTenantPartitionKey(dbContext, request.TenantId)
-            .FirstOrDefaultAsync(s => s.TenantId == request.TenantId, cancellationToken);
+        var schema = await dbContext.ContactSchemasForTenant(request.TenantId)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(cancellationToken);
 
         var keysToDelete = await ApplyConflictDecisionsAsync(
             request, job, conflictRows, decisionByRow, schema, cancellationToken);
@@ -210,13 +210,12 @@ public sealed class ResolveCsvImportConflictsCommandHandler(
         CsvImportStagingEntity row,
         CancellationToken cancellationToken)
     {
-        var query = dbContext.Contacts
-            .WithTenantPartitionKey(dbContext, tenantId);
+        var query = dbContext.ContactsForTenant(tenantId);
 
         if (row.ExistingContactId.HasValue && row.ExistingContactId.Value != Guid.Empty)
         {
             var byId = await query.FirstOrDefaultAsync(
-                c => c.Id == row.ExistingContactId.Value && c.TenantId == tenantId,
+                c => c.Id == row.ExistingContactId.Value,
                 cancellationToken);
             if (byId is not null)
             {
@@ -226,7 +225,7 @@ public sealed class ResolveCsvImportConflictsCommandHandler(
 
         var email = new EmailAddress(row.Email.Trim());
         return await query.FirstOrDefaultAsync(
-            c => c.TenantId == tenantId && c.Email == email,
+            c => c.Email == email,
             cancellationToken);
     }
 

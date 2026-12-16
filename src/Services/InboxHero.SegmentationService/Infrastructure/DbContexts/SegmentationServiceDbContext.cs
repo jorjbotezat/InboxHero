@@ -4,6 +4,9 @@ public sealed class SegmentationServiceDbContext(DbContextOptions<SegmentationSe
 {
     public DbSet<Segment> Segments => Set<Segment>();
 
+    public IQueryable<Segment> SegmentsForTenant(Guid tenantId) =>
+        Segments.WithTenantPartitionKey(this, tenantId).Where(s => s.TenantId == tenantId);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultContainer(ResourceNames.CosmosContainer.Segments);

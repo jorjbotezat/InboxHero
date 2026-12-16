@@ -10,10 +10,7 @@ public sealed class ListSegmentQueryHandler(SegmentationServiceDbContext dbConte
         var page = request.Page < 1 ? 1 : request.Page;
         var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 100);
 
-        var query = dbContext.Segments
-            .AsNoTracking()
-            .WithTenantPartitionKey(dbContext, request.TenantId)
-            .Where(s => s.TenantId == request.TenantId);
+        var query = dbContext.SegmentsForTenant(request.TenantId).AsNoTracking();
 
         var total = await query.LongCountAsync(cancellationToken);
         if (total == 0)

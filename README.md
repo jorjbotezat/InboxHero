@@ -374,6 +374,19 @@ Fixed infrastructure ports: Kafka `9092`, Elasticsearch `9200`, Redis `6379`, SQ
 | `inboxhero-segmentationservice` | **Seed Demo Segments** | Seeds 3 predefined segments for a selected tenant *(Development only)* |
 | `inboxhero-templatecatalogservice` | **Populate Template Catalog** | Seeds curated Unlayer starter templates into Blob Storage and PostgreSQL (`POST /api/catalog/seed`; anonymous in `Development`, `PlatformAdmin` otherwise) |
 
+### Frontend Runtime Configuration (`/assets/config.json`)
+
+The Angular SPA (`src/Web/InboxHero.Web`) loads `/assets/config.json` at startup before initializing OIDC authentication so production container deployments can configure `apiUrl` and `keycloakUrl` without rebuilding the frontend bundle (for example, by mounting a file at `/usr/share/nginx/html/assets/config.json`):
+
+```json
+{
+  "apiUrl": "/api",
+  "keycloakUrl": "https://auth.example.com"
+}
+```
+
+In local development, `public/assets/config.json` is `{}` so compile-time defaults from `src/environments/environment.ts` apply unchanged.
+
 ### Optional AI Configuration (Google Gemini)
 
 AI-powered features — **Automated Campaign Executive Summaries** (`AnalyticsService`) and **AI-Assisted CSV Column Mapping** (`ContactManagementApi`) — share the `Microsoft.Extensions.AI` Gemini integration in `InboxHero.Shared/AI`.

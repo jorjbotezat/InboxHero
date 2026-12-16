@@ -15,6 +15,7 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { TemplateFormDialogComponent } from '../form/template-form-dialog.component';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { RuntimeConfigService } from '../../../core/config/runtime-config.service';
 import { resolveTemplateImageUrl } from '../template-image-url.util';
 
 @Component({
@@ -40,6 +41,7 @@ export class TemplateListComponent implements OnInit {
   private notifications = inject(NotificationService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
+  private runtimeConfig = inject(RuntimeConfigService);
 
   templates = signal<EmailTemplate[]>([]);
   currentPage = signal(1);
@@ -87,7 +89,7 @@ export class TemplateListComponent implements OnInit {
       return null;
     }
 
-    return resolveTemplateImageUrl(template.thumbnailUrl);
+    return resolveTemplateImageUrl(template.thumbnailUrl, this.runtimeConfig.apiUrl);
   }
 
   onThumbnailError(templateId: string): void {

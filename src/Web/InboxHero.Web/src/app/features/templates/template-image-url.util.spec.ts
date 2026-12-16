@@ -36,4 +36,9 @@ describe('template image URL utilities', () => {
       ]
     });
   });
+
+  it('supports an explicit runtime apiUrl override', () => {
+    expect(resolveTemplateImageUrl('/images/tenant-id/image-id', 'https://api.prod.example.com/api'))
+      .toBe('https://api.prod.example.com/api/images/tenant-id/image-id');
+  });
 });

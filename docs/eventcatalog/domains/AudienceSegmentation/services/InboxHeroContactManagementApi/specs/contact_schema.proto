@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.Contacts.Grpc";
+
+package contacts;
+
+service ContactSchemaGrpc {
+  rpc GetContactSchema (GetContactSchemaGrpcRequest) returns (GetContactSchemaGrpcResponse);
+}
+
+message GetContactSchemaGrpcRequest {
+  string tenant_id = 1;
+}
+
+message GetContactSchemaGrpcResponse {
+  repeated CustomFieldSchemaItem fields = 1;
+}
+
+message CustomFieldSchemaItem {
+  string name = 1;
+  string display_name = 2;
+  string field_type = 3;
+  bool is_required = 4;
+}

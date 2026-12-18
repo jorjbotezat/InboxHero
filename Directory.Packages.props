@@ -94,6 +94,7 @@
     <PackageVersion Include="Keycloak.AuthServices.Authentication" Version="3.0.0" />
     <PackageVersion Include="Keycloak.AuthServices.Authorization" Version="3.0.0" />
     <PackageVersion Include="MediatR" Version="15.0.0" />
+    <PackageVersion Include="StackExchange.Redis" Version="2.13.17" />
     <!-- Akka.NET — EmailSendingService actor system -->
     <PackageVersion Include="Akka" Version="$(AkkaVersion)" />
     <PackageVersion Include="Akka.Hosting" Version="$(AkkaVersion)" />

@@ -1,13 +1,54 @@
 namespace InboxHero.Shared.Exports;
 
 /// <summary>
-/// Thread-safe coordinator backed by <see cref="ChannelSubscriberHub{TKey, TItem}"/> for tracking export jobs and streaming SSE snapshots.
+/// Thread-safe coordinator backed by Redis (with bounded in-memory fallback) and <see cref="ChannelSubscriberHub{TKey, TItem}"/> for tracking export jobs and streaming SSE snapshots.
 /// </summary>
-public sealed class ExportJobCoordinator(TimeProvider? timeProvider = null) : IExportJobCoordinator
+public sealed class ExportJobCoordinator : IExportJobCoordinator, IDisposable
 {
-    private readonly ConcurrentDictionary<(Guid TenantId, Guid JobId), ExportJobSnapshot> _snapshots = new();
-    private readonly ChannelSubscriberHub<(Guid TenantId, Guid JobId), ExportJobSnapshot> _hub = new();
-    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    public const string DefaultKeyPrefix = "default";
+    public const int DefaultMaxInMemoryEntries = 10_000;
+    public static readonly TimeSpan DefaultRetention = TimeSpan.FromHours(24);
+
+    private readonly TimeProvider _timeProvider;
+    private readonly RedisSnapshotStore<(Guid TenantId, Guid JobId), ExportJobSnapshot> _store;
+    private readonly ChannelSubscriberHub<(Guid TenantId, Guid JobId), ExportJobSnapshot> _hub;
+
+    public ExportJobCoordinator(
+        TimeProvider? timeProvider = null,
+        IConnectionMultiplexer? redis = null,
+        string keyPrefix = DefaultKeyPrefix,
+        TimeSpan? retention = null,
+        int maxInMemoryEntries = DefaultMaxInMemoryEntries,
+        ILogger<ExportJobCoordinator>? logger = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(keyPrefix);
+
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        var normalizedPrefix = keyPrefix.Trim().Trim(':').ToLowerInvariant();
+        var effectiveRetention = retention ?? DefaultRetention;
+
+        _store = new RedisSnapshotStore<(Guid TenantId, Guid JobId), ExportJobSnapshot>(
+            redis,
+            key => $"inboxhero:exports:{normalizedPrefix}:job:{key.TenantId:N}:{key.JobId:N}",
+            SharedExportJsonContext.Default.ExportJobSnapshot,
+            _timeProvider,
+            effectiveRetention,
+            maxInMemoryEntries,
+            logger);
+
+        IChannelBackplane<(Guid TenantId, Guid JobId), ExportJobSnapshot>? backplane = redis is not null
+            ? new RedisChannelBackplane<(Guid TenantId, Guid JobId), ExportJobSnapshot>(
+                redis,
+                $"inboxhero:exports:{normalizedPrefix}",
+                static key => $"{key.TenantId:N}:{key.JobId:N}",
+                SharedExportJsonContext.Default.ExportJobSnapshot,
+                logger)
+            : null;
+
+        _hub = new ChannelSubscriberHub<(Guid TenantId, Guid JobId), ExportJobSnapshot>(
+            backplane: backplane,
+            logger: logger);
+    }
 
     public ExportJobSnapshot CreateJob(Guid tenantId, long? totalRows = null, Guid? jobId = null)
     {
@@ -38,20 +79,18 @@ public sealed class ExportJobCoordinator(TimeProvider? timeProvider = null) : IE
             DownloadUrl: null);
 
         var key = (tenantId, effectiveJobId);
-        _snapshots[key] = snapshot;
+        _store.Save(key, snapshot);
         _hub.Publish(key, snapshot);
         return snapshot;
     }
 
-    public ExportJobSnapshot? UpdateProgress(Guid tenantId, Guid jobId, long processedRows, long? totalRows = null)
-    {
-        return UpdateSnapshot(tenantId, jobId, existing => existing with
+    public ExportJobSnapshot? UpdateProgress(Guid tenantId, Guid jobId, long processedRows, long? totalRows = null) =>
+        UpdateSnapshot(tenantId, jobId, existing => existing with
         {
             Status = ExportJobStatus.Processing,
             ProcessedRows = Math.Max(0, processedRows),
             TotalRows = totalRows ?? existing.TotalRows
         });
-    }
 
     public ExportJobSnapshot? MarkCompleted(
         Guid tenantId,
@@ -92,7 +131,8 @@ public sealed class ExportJobCoordinator(TimeProvider? timeProvider = null) : IE
     public ExportJobSnapshot? GetSnapshot(Guid tenantId, Guid jobId)
     {
         var key = (tenantId, jobId);
-        if (!_snapshots.TryGetValue(key, out var snapshot))
+        var snapshot = _store.Get(key);
+        if (snapshot is null)
         {
             return null;
         }
@@ -102,7 +142,7 @@ public sealed class ExportJobCoordinator(TimeProvider? timeProvider = null) : IE
             snapshot.ExpiresAt.Value <= _timeProvider.GetUtcNow())
         {
             var expired = snapshot with { Status = ExportJobStatus.Expired };
-            _snapshots[key] = expired;
+            _store.Save(key, expired);
             return expired;
         }
 
@@ -121,23 +161,24 @@ public sealed class ExportJobCoordinator(TimeProvider? timeProvider = null) : IE
         return StreamSnapshotsAsync(initial, stream, cancellationToken);
     }
 
+    public void Dispose() => _hub.Dispose();
+
     private ExportJobSnapshot? UpdateSnapshot(
         Guid tenantId,
         Guid jobId,
         Func<ExportJobSnapshot, ExportJobSnapshot> updater)
     {
         var key = (tenantId, jobId);
-        while (_snapshots.TryGetValue(key, out var current))
+        var current = _store.Get(key);
+        if (current is null)
         {
-            var updated = updater(current);
-            if (_snapshots.TryUpdate(key, updated, current))
-            {
-                _hub.Publish(key, updated);
-                return updated;
-            }
+            return null;
         }
 
-        return null;
+        var updated = updater(current);
+        _store.Save(key, updated);
+        _hub.Publish(key, updated);
+        return updated;
     }
 
     private static async IAsyncEnumerable<ExportJobSnapshot> StreamSnapshotsAsync(

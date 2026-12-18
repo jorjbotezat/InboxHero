@@ -171,7 +171,7 @@ public sealed class RebuildEngagementDurable(
             b.Index(ResourceNames.ElasticsearchIndex.ContactCampaignInteractions);
             foreach (var (id, doc) in interactions)
             {
-                b.Update<ContactCampaignInteractionDocument, ContactCampaignInteractionDocument>(u => u
+                b.Update<EngagementRebuildInteractionDocument, EngagementRebuildInteractionDocument>(u => u
                     .Id(id)
                     .Doc(doc)
                     .DocAsUpsert(true));

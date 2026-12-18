@@ -13,14 +13,14 @@ public static class EngagementRebuildDocumentBuilder
     public static string FormatLinkLookupId(Guid campaignId, Guid linkId) =>
         $"{campaignId:N}:{linkId:N}";
 
-    public static IReadOnlyList<(string Id, ContactCampaignInteractionDocument Document)> BuildInteractions(
+    public static IReadOnlyList<(string Id, EngagementRebuildInteractionDocument Document)> BuildInteractions(
         IReadOnlyCollection<EngagementRebuildEvent> events) =>
         [.. events
             .Where(e => e.EventType == EmailOpenedEventType)
             .GroupBy(e => (e.TenantId, e.ContactId, e.CampaignId))
             .Select(g => (
                 Id: FormatInteractionId(g.Key.TenantId, g.Key.ContactId, g.Key.CampaignId),
-                Document: new ContactCampaignInteractionDocument(
+                Document: new EngagementRebuildInteractionDocument(
                     g.Key.TenantId,
                     g.Key.ContactId,
                     g.Key.CampaignId,
@@ -51,11 +51,11 @@ public static class EngagementRebuildDocumentBuilder
         return [(campaignId.ToString("N"), campaignDocument), .. linkDocuments];
     }
 
-    public static IReadOnlyList<ContactLinkClickDocument> BuildLinkClicks(
+    public static IReadOnlyList<EngagementRebuildLinkClickDocument> BuildLinkClicks(
         IReadOnlyCollection<EngagementRebuildEvent> events) =>
         [.. events
             .Where(e => e.EventType == LinkClickedEventType)
-            .Select(e => new ContactLinkClickDocument(
+            .Select(e => new EngagementRebuildLinkClickDocument(
                 e.TenantId,
                 e.ContactId,
                 e.CampaignId,

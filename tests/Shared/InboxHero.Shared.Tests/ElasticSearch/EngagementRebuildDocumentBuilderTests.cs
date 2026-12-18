@@ -130,8 +130,8 @@ public sealed class EngagementRebuildDocumentBuilderTests
         var result = EngagementRebuildDocumentBuilder.BuildLinkClicks(events);
 
         result.Should().HaveCount(2);
-        result[0].Should().Be(new ContactLinkClickDocument(TenantId, ContactA, CampaignId, Link1, "https://example.com/1", t1));
-        result[1].Should().Be(new ContactLinkClickDocument(TenantId, ContactB, CampaignId, null, "https://example.com/2", t2));
+        result[0].Should().Be(new EngagementRebuildLinkClickDocument(TenantId, ContactA, CampaignId, Link1, "https://example.com/1", t1));
+        result[1].Should().Be(new EngagementRebuildLinkClickDocument(TenantId, ContactB, CampaignId, null, "https://example.com/2", t2));
     }
 
     [Fact]
@@ -143,12 +143,12 @@ public sealed class EngagementRebuildDocumentBuilderTests
             [ContactA.ToString("D")], [], [], []));
         lookupJson.Should().Contain("\"sentIds\"").And.Contain("\"failedIds\"").And.Contain("\"openerIds\"").And.Contain("\"clickerIds\"");
 
-        var interactionJson = JsonSerializer.Serialize(new ContactCampaignInteractionDocument(
+        var interactionJson = JsonSerializer.Serialize(new EngagementRebuildInteractionDocument(
             TenantId, ContactA, CampaignId, 3, timestamp));
         interactionJson.Should().Contain("\"tenantId\"").And.Contain("\"contactId\"").And.Contain("\"campaignId\"")
             .And.Contain("\"openCount\"").And.Contain("\"lastOpenedAt\"");
 
-        var clickJson = JsonSerializer.Serialize(new ContactLinkClickDocument(
+        var clickJson = JsonSerializer.Serialize(new EngagementRebuildLinkClickDocument(
             TenantId, ContactA, CampaignId, Link1, "https://example.com", timestamp));
         clickJson.Should().Contain("\"tenantId\"").And.Contain("\"contactId\"").And.Contain("\"campaignId\"")
             .And.Contain("\"linkId\"").And.Contain("\"url\"").And.Contain("\"timestamp\"");

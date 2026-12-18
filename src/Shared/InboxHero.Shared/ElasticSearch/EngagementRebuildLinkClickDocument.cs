@@ -1,6 +1,6 @@
 namespace InboxHero.Shared.ElasticSearch;
 
-public sealed record ContactLinkClickDocument(
+public sealed record EngagementRebuildLinkClickDocument(
     [property: JsonPropertyName("tenantId")] Guid TenantId,
     [property: JsonPropertyName("contactId")] Guid ContactId,
     [property: JsonPropertyName("campaignId")] Guid CampaignId,

@@ -14,7 +14,6 @@ public sealed class KafkaEventsHandler(
 
     private readonly string _dlqTopicName = $"{topicName}-dlq";
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private const int MaxAttempts = 5;
 
     private readonly IdempotencyStore _idempotency = new();
@@ -124,7 +123,7 @@ public sealed class KafkaEventsHandler(
         string messageKey,
         CancellationToken ct)
     {
-        var envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonOptions)
+        var envelope = JsonSerializer.Deserialize(raw, SharedContractsJsonContext.Default.OutboxEnvelope)
             ?? throw new InvalidOperationException("Envelope deserialized null.");
 
         if (!TryResolveDomainEvent(cr, envelope, out var domainEvent))
@@ -168,7 +167,7 @@ public sealed class KafkaEventsHandler(
             return false;
         }
 
-        domainEvent = JsonSerializer.Deserialize(envelope.Payload, eventType, JsonOptions);
+        domainEvent = JsonSerializer.Deserialize(envelope.Payload, eventType, JsonSerializerOptions.Web);
         if (domainEvent is null)
         {
             logger.LogWarning("Payload deserialization returned null for {Type}. Partition={Partition} Offset={Offset}", envelope.Type, cr.Partition, cr.Offset);

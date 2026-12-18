@@ -46,3 +46,7 @@ public sealed record AcceptInvitationRequest(
     string? Token,
     string? CompletionToken
 );
+
+public sealed record AcceptInvitationResponse(
+    Guid TenantId,
+    string[] Roles);

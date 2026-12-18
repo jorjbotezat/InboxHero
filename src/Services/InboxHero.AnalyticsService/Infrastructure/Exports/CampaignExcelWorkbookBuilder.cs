@@ -14,8 +14,6 @@ public sealed class CampaignExcelWorkbookBuilder(
     public const string ClicksSheetName = "Link Clicks";
     public const string LinkSummarySheetName = "Link Summary";
 
-    private static readonly JsonSerializerOptions ContactJsonOptions = new(JsonSerializerDefaults.Web);
-
     public async Task<CampaignExcelExportResult> BuildAndUploadAsync(
         Guid tenantId,
         Guid campaignId,
@@ -642,7 +640,7 @@ public sealed class CampaignExcelWorkbookBuilder(
 
         try
         {
-            return JsonSerializer.Deserialize<ContactSearchDocument>(rawJson, ContactJsonOptions);
+            return JsonSerializer.Deserialize(rawJson, SharedContractsJsonContext.Default.ContactSearchDocument);
         }
         catch (JsonException)
         {

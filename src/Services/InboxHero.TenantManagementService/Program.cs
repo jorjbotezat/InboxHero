@@ -2,6 +2,11 @@
 
 builder.AddServiceDefaults();
 
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.TypeInfoResolverChain.Insert(0, TenantManagementJsonContext.Default);
+});
+
 // Configure Keycloak Admin Options with validation
 builder.Services
     .AddOptions<KeycloakAdminOptions>()

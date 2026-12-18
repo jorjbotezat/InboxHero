@@ -36,3 +36,15 @@ public sealed class UpdateCatalogTemplateEndpoint : IEndpoint
         return TypedResults.Ok(result);
     }
 }
+
+public sealed record UpdateCatalogTemplateRequest(
+    [Required(ErrorMessage = "Name is required")]
+    [MaxLength(200, ErrorMessage = "Name cannot exceed 200 characters")]
+    string Name,
+    [Required(ErrorMessage = "Category is required")]
+    [MaxLength(100, ErrorMessage = "Category cannot exceed 100 characters")]
+    string Category,
+    [MaxLength(500, ErrorMessage = "Subject cannot exceed 500 characters")]
+    string? Subject = null,
+    [MaxLength(1000, ErrorMessage = "Description cannot exceed 1000 characters")]
+    string? Description = null);

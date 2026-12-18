@@ -29,6 +29,7 @@ global using Elastic.Clients.Elasticsearch.IndexManagement;
 
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Messaging;
+global using InboxHero.Shared.Contracts.Serialization;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Extensions;
 global using InboxHero.Shared.Kernel.SeedWork;

@@ -10,14 +10,14 @@ public sealed class CreateContactEndpoint : IEndpoint
                     await HandleAsync(request, sender, tenantContext, linker, cancellationToken: cancellationToken)
             )
             .RequireAuthorization(InboxHeroPolicies.RequiresContactManager)
-            .Produces<Contact>(StatusCodes.Status201Created)
+            .Produces<CreateContactResponse>(StatusCodes.Status201Created)
             .WithTags(nameof(Contact))
             .WithName(nameof(CreateContactEndpoint))
             .WithSummary("Create contact")
             .WithDescription("Create a new contact");
     }
 
-    public async Task<Created<Contact>> HandleAsync(
+    public async Task<Created<CreateContactResponse>> HandleAsync(
         CreateContactRequest request,
         ISender sender,
         ITenantContext tenantContext,
@@ -60,3 +60,31 @@ public sealed record CreateContactRequest(
     string? JobTitle = null,
     Dictionary<string, string?>? CustomFields = null
 );
+
+public sealed record CreateContactResponse(
+    Guid Id,
+    Guid TenantId,
+    string Email,
+    string? FirstName,
+    string? LastName,
+    string? PhoneNumber,
+    string? Company,
+    string? JobTitle,
+    IReadOnlyDictionary<string, string> CustomFields,
+    DateTime CreatedAt,
+    DateTime? LastModifiedAt)
+{
+    public CreateContactResponse(Contact contact) : this(
+        contact.Id,
+        contact.TenantId,
+        contact.Email.Value,
+        contact.FirstName,
+        contact.LastName,
+        contact.PhoneNumber,
+        contact.Company,
+        contact.JobTitle,
+        contact.CustomFields,
+        contact.CreatedAt,
+        contact.LastModifiedAt)
+    { }
+}

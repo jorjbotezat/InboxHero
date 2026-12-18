@@ -29,3 +29,11 @@ public sealed class StartHostedPasswordSetupEndpoint : IEndpoint
         return TypedResults.Ok(result);
     }
 }
+
+public sealed record StartHostedPasswordSetupRequest(
+    [Required(ErrorMessage = "Token is required")]
+    string Token);
+
+public sealed record StartHostedPasswordSetupResponse(
+    string Message,
+    DateTime ExpiresAt);

@@ -30,6 +30,7 @@ global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Kernel.Serialization;
 global using InboxHero.Shared.Outbox;
 global using InboxHero.Shared.Realtime;
+global using InboxHero.Shared.Security;
 global using InboxHero.Shared.Storage;
 global using InboxHero.Shared.TenantContext;
 

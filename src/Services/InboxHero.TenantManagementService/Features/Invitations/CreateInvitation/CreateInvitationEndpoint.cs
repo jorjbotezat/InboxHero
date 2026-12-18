@@ -52,3 +52,9 @@ public sealed record CreateInvitationRequest(
     [MinLength(1, ErrorMessage = "At least one role is required")]
     string[] Roles
 );
+
+public sealed record CreateInvitationResponse(
+    Guid Id,
+    string InviteeEmail,
+    DateTime ExpiresAt,
+    string InvitationUrl);

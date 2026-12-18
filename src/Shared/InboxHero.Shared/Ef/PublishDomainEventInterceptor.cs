@@ -2,7 +2,6 @@
 
 public sealed class PublishDomainEventInterceptor() : SaveChangesInterceptor
 {
-    private static readonly JsonSerializerOptions jsonSerializerOptions = new(JsonSerializerDefaults.Web);
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
         if (eventData.Context is not null)
@@ -20,7 +19,7 @@ public sealed class PublishDomainEventInterceptor() : SaveChangesInterceptor
                     {
                         Id = Guid.NewGuid().ToString(),
                         Type = domainEvent.GetType().Name ?? throw new InvalidOperationException("Domain event type cannot be null."),
-                        Payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), jsonSerializerOptions),
+                        Payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), JsonSerializerOptions.Web),
                         OccurredOn = DateTime.UtcNow,
                         Processed = false,
                         TenantId = entity.TenantId,

@@ -5,12 +5,6 @@ public sealed record CreateInvitationCommand(
     string InviteeEmail,
     string[] Roles) : IRequest<CreateInvitationResponse>;
 
-public sealed record CreateInvitationResponse(
-    Guid Id,
-    string InviteeEmail,
-    DateTime ExpiresAt,
-    string InvitationUrl);
-
 public sealed class CreateInvitationHandler(
     TenantManagementDbContext db,
     IKeycloakService keycloakService,

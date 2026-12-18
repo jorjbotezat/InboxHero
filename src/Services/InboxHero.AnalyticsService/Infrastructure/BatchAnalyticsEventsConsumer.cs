@@ -12,8 +12,6 @@ public sealed class BatchAnalyticsEventsConsumer(
     ICampaignExecutiveSummaryQueue? summaryQueue = null)
     : BatchKafkaConsumerBase(bootstrapServers, groupId, topicName, logger, dlqProducer, consumer)
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
     private readonly ICampaignMetricsBroadcaster? _broadcaster = broadcaster;
     private readonly ICampaignExecutiveSummaryQueue? _summaryQueue = summaryQueue;
@@ -87,7 +85,7 @@ public sealed class BatchAnalyticsEventsConsumer(
 
         try
         {
-            var envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonOptions);
+            var envelope = JsonSerializer.Deserialize(raw, SharedContractsJsonContext.Default.OutboxEnvelope);
             if (envelope is null || string.IsNullOrWhiteSpace(envelope.Type) || string.IsNullOrWhiteSpace(envelope.Payload))
             {
                 return null;
@@ -129,7 +127,7 @@ public sealed class BatchAnalyticsEventsConsumer(
 
     private static AnalyticsRow? DeserializeSentRow(string payload)
     {
-        var sent = JsonSerializer.Deserialize<EmailSentEvent>(payload, JsonOptions);
+        var sent = JsonSerializer.Deserialize<EmailSentEvent>(payload, JsonSerializerOptions.Web);
         return sent is null
             ? null
             : new AnalyticsRow(
@@ -144,7 +142,7 @@ public sealed class BatchAnalyticsEventsConsumer(
 
     private static AnalyticsRow? DeserializeFailedRow(string payload)
     {
-        var failed = JsonSerializer.Deserialize<EmailFailedEvent>(payload, JsonOptions);
+        var failed = JsonSerializer.Deserialize<EmailFailedEvent>(payload, JsonSerializerOptions.Web);
         return failed is null
             ? null
             : new AnalyticsRow(
@@ -159,7 +157,7 @@ public sealed class BatchAnalyticsEventsConsumer(
 
     private static AnalyticsRow? DeserializeIngestedRow(string payload)
     {
-        var ingested = JsonSerializer.Deserialize<AnalyticsEventIngested>(payload, JsonOptions);
+        var ingested = JsonSerializer.Deserialize(payload, SharedContractsJsonContext.Default.AnalyticsEventIngested);
         return ingested is null || string.IsNullOrWhiteSpace(ingested.Id)
             ? null
             : new AnalyticsRow(
@@ -179,7 +177,7 @@ public sealed class BatchAnalyticsEventsConsumer(
         string payload,
         HashSet<(Guid TenantId, Guid CampaignId)>? completedCampaigns)
     {
-        var completed = JsonSerializer.Deserialize<CampaignEmailsCompletedEvent>(payload, JsonOptions);
+        var completed = JsonSerializer.Deserialize<CampaignEmailsCompletedEvent>(payload, JsonSerializerOptions.Web);
         if (completed is not null && completedCampaigns is not null)
         {
             completedCampaigns.Add((completed.TenantId, completed.CampaignId));

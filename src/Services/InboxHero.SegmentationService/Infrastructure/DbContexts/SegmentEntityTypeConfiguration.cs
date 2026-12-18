@@ -1,6 +1,6 @@
 ﻿namespace InboxHero.SegmentationService.Infrastructure.DbContexts;
 
-public sealed class SegmentEntityTyeConfiguration : IEntityTypeConfiguration<Segment>
+public sealed class SegmentEntityTypeConfiguration : IEntityTypeConfiguration<Segment>
 {
     private readonly JsonSerializerOptions jsonSerializerOptions = new()
     {

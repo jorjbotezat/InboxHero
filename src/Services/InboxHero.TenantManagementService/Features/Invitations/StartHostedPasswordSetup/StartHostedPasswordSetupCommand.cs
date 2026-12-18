@@ -2,14 +2,6 @@
 
 public sealed record StartHostedPasswordSetupCommand(string Token) : IRequest<StartHostedPasswordSetupResponse>;
 
-public sealed record StartHostedPasswordSetupRequest(
-    [Required(ErrorMessage = "Token is required")]
-    string Token);
-
-public sealed record StartHostedPasswordSetupResponse(
-    string Message,
-    DateTime ExpiresAt);
-
 public sealed class StartHostedPasswordSetupHandler(
     TenantManagementDbContext db,
     IInvitationLookup invitationLookup,

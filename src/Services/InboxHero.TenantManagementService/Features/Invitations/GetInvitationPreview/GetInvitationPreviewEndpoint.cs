@@ -33,3 +33,10 @@ public sealed class GetInvitationPreviewEndpoint : IEndpoint
         return TypedResults.Ok(response);
     }
 }
+
+public sealed record InvitationPreviewResponse(
+    string TenantName,
+    string InviteeEmail,
+    string[] Roles,
+    DateTime ExpiresAt,
+    bool RequiresPasswordSetup);

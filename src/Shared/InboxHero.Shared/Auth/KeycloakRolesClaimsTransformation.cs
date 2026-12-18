@@ -7,9 +7,6 @@
 /// </summary>
 public sealed class KeycloakRolesClaimsTransformation : IClaimsTransformation
 {
-    private static readonly JsonSerializerOptions _jsonOptions =
-        new() { PropertyNameCaseInsensitive = true };
-
     public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
         var realmAccess = principal.FindFirst("realm_access")?.Value;
@@ -21,7 +18,7 @@ public sealed class KeycloakRolesClaimsTransformation : IClaimsTransformation
         RealmAccess? parsed;
         try
         {
-            parsed = JsonSerializer.Deserialize<RealmAccess>(realmAccess, _jsonOptions);
+            parsed = JsonSerializer.Deserialize<RealmAccess>(realmAccess, JsonSerializerOptions.Web);
         }
         catch (JsonException)
         {

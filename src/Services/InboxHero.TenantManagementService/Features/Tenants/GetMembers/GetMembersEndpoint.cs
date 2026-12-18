@@ -33,3 +33,22 @@ public sealed class GetMembersEndpoint : IEndpoint
         return TypedResults.Ok(response);
     }
 }
+
+public sealed record GetMembersResponse(
+    IReadOnlyList<TenantMemberResponse> Members,
+    IReadOnlyList<TenantInvitationResponse> Invitations);
+
+public sealed record TenantMemberResponse(
+    Guid Id,
+    Guid TenantId,
+    string UserId,
+    string UserEmail,
+    string[] Roles);
+
+public sealed record TenantInvitationResponse(
+    Guid Id,
+    Guid TenantId,
+    string InviteeEmail,
+    string[] Roles,
+    DateTime ExpiresAt,
+    string Status);

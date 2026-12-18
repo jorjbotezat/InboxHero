@@ -4,14 +4,14 @@ public sealed record CreateSegmentCommand(
     Guid TenantId,
     string Name,
     Criteria Criteria,
-    string? SourcePrompt = null) : IRequest<Segment>;
+    string? SourcePrompt = null) : IRequest<CreateSegmentResponse>;
 
 public sealed class CreateSegmentCommandHandler(
     SegmentationServiceDbContext dbContext,
     ISegmentSearchService searchService,
-    ISegmentPromptMemoryService? promptMemoryService = null) : IRequestHandler<CreateSegmentCommand, Segment>
+    ISegmentPromptMemoryService? promptMemoryService = null) : IRequestHandler<CreateSegmentCommand, CreateSegmentResponse>
 {
-    public async Task<Segment> Handle(CreateSegmentCommand request, CancellationToken cancellationToken)
+    public async Task<CreateSegmentResponse> Handle(CreateSegmentCommand request, CancellationToken cancellationToken)
     {
         var segment = new Segment(request.TenantId, request.Name, request.Criteria);
 
@@ -30,6 +30,6 @@ public sealed class CreateSegmentCommandHandler(
                 cancellationToken);
         }
 
-        return segment;
+        return new CreateSegmentResponse(segment);
     }
 }

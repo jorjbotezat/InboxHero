@@ -28,3 +28,33 @@ public sealed class GetCatalogTemplateEndpoint : IEndpoint
         return TypedResults.Ok(result);
     }
 }
+
+public sealed record CatalogTemplateResponse(
+    Guid Id,
+    string Slug,
+    string Name,
+    string Category,
+    string? Subject,
+    string? Description,
+    string HtmlBlobPath,
+    string DesignJsonBlobPath,
+    bool HasContent,
+    bool IsActive,
+    DateTime CreatedAt,
+    DateTime? LastModifiedAt)
+{
+    public CatalogTemplateResponse(CatalogTemplate template) : this(
+        template.Id,
+        template.Slug,
+        template.Name,
+        template.Category,
+        template.Subject,
+        template.Description,
+        template.HtmlBlobPath,
+        template.DesignJsonBlobPath,
+        template.HasContent,
+        template.IsActive,
+        template.CreatedAt,
+        template.LastModifiedAt)
+    { }
+}

@@ -16,6 +16,7 @@
 [JsonSerializable(typeof(ContactSchema))]
 [JsonSerializable(typeof(CustomFieldDefinition))]
 [JsonSerializable(typeof(CreateContactRequest))]
+[JsonSerializable(typeof(CreateContactResponse))]
 [JsonSerializable(typeof(UpdateContactRequest))]
 [JsonSerializable(typeof(UpsertContactSchemaRequest))]
 [JsonSerializable(typeof(CustomFieldDefinitionDto))]

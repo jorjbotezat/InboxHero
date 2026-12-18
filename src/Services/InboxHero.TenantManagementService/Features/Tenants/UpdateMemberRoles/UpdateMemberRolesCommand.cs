@@ -5,15 +5,6 @@ public sealed record UpdateMemberRolesCommand(
     string UserId,
     string[] Roles) : IRequest<UpdateMemberRolesResponse>;
 
-public sealed record UpdateMemberRolesRequest(
-    [Required(ErrorMessage = "Roles are required")]
-    [MinLength(1, ErrorMessage = "At least one role is required")]
-    string[] Roles);
-
-public sealed record UpdateMemberRolesResponse(
-    string UserId,
-    string[] Roles);
-
 public sealed class UpdateMemberRolesHandler(
     TenantManagementDbContext db,
     IKeycloakService keycloakService,

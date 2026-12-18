@@ -35,9 +35,6 @@ public sealed class BatchEngagementProjectionConsumer(
             }
         }
         """;
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
     private readonly ElasticsearchClient _esClient = esClient;
 
     public override async Task ProcessBatchAsync(
@@ -80,7 +77,7 @@ public sealed class BatchEngagementProjectionConsumer(
 
         try
         {
-            var envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonOptions);
+            var envelope = JsonSerializer.Deserialize<OutboxEnvelope>(raw, JsonSerializerOptions.Web);
             if (envelope is null || string.IsNullOrWhiteSpace(envelope.Payload))
             {
                 return false;
@@ -105,21 +102,21 @@ public sealed class BatchEngagementProjectionConsumer(
         switch (envelope.Type)
         {
             case nameof(AnalyticsEventIngested):
-                if (JsonSerializer.Deserialize<AnalyticsEventIngested>(envelope.Payload, JsonOptions) is { } ingested)
+                if (JsonSerializer.Deserialize<AnalyticsEventIngested>(envelope.Payload, JsonSerializerOptions.Web) is { } ingested)
                 {
                     events.Add(ingested);
                     return true;
                 }
                 return false;
             case nameof(EmailSentEvent):
-                if (JsonSerializer.Deserialize<EmailSentEvent>(envelope.Payload, JsonOptions) is { } sent)
+                if (JsonSerializer.Deserialize<EmailSentEvent>(envelope.Payload, JsonSerializerOptions.Web) is { } sent)
                 {
                     sentEvents.Add(sent);
                     return true;
                 }
                 return false;
             case nameof(EmailFailedEvent):
-                if (JsonSerializer.Deserialize<EmailFailedEvent>(envelope.Payload, JsonOptions) is { } failed)
+                if (JsonSerializer.Deserialize<EmailFailedEvent>(envelope.Payload, JsonSerializerOptions.Web) is { } failed)
                 {
                     failedEvents.Add(failed);
                     return true;

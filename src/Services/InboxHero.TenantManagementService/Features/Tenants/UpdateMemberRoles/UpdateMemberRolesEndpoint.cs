@@ -38,3 +38,12 @@ public sealed class UpdateMemberRolesEndpoint : IEndpoint
         return TypedResults.Ok(result);
     }
 }
+
+public sealed record UpdateMemberRolesRequest(
+    [Required(ErrorMessage = "Roles are required")]
+    [MinLength(1, ErrorMessage = "At least one role is required")]
+    string[] Roles);
+
+public sealed record UpdateMemberRolesResponse(
+    string UserId,
+    string[] Roles);

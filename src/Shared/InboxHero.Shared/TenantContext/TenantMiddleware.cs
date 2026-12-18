@@ -6,10 +6,6 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
     private readonly ILogger<TenantMiddleware> _logger = logger;
 
     private const string TenantIdHeader = "X-Tenant-Id";
-    private static readonly JsonSerializerOptions LegacyMembershipSerializerOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
 
     public async Task InvokeAsync(HttpContext context, CurrentTenantContext tenantContext)
     {
@@ -150,7 +146,7 @@ public sealed class TenantMiddleware(RequestDelegate next, ILogger<TenantMiddlew
         {
             var memberships = JsonSerializer.Deserialize<List<MembershipClaim>>(
                 claimValue,
-                LegacyMembershipSerializerOptions);
+                JsonSerializerOptions.Web);
 
             if (memberships is null)
             {

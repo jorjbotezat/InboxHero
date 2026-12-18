@@ -28,3 +28,7 @@ public sealed class GetCatalogTemplateContentEndpoint : IEndpoint
         return TypedResults.Ok(result);
     }
 }
+
+public sealed record CatalogTemplateContentResponse(
+    string Html,
+    string? DesignJson);

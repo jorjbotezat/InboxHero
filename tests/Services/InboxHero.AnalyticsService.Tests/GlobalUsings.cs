@@ -38,6 +38,7 @@ global using InboxHero.Shared.Contracts.Emails;
 global using InboxHero.Shared.Contracts.Messaging;
 global using InboxHero.Shared.Contracts.Segments;
 global using InboxHero.Shared.Exports;
+global using InboxHero.Shared.Security;
 global using InboxHero.Shared.TenantContext;
 
 global using MediatR;

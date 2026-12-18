@@ -13,7 +13,6 @@ public sealed class StageCsvImportCommandHandler(
     ICsvColumnAiMapper aiMapper,
     ICsvImportJobDispatcher dispatcher) : IRequestHandler<StageCsvImportCommand, CsvImportJobResponse>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private static readonly CsvReaderOptions CsvOptions = new()
     {
@@ -161,7 +160,7 @@ public sealed class StageCsvImportCommandHandler(
             Status = CsvImportJobStatus.Staged,
             DuplicateHandlingMode = command.Request.DuplicateHandlingMode.ToString(),
             TotalRows = totalRows,
-            ColumnMappingsJson = JsonSerializer.Serialize(effectiveMappings, JsonOptions),
+            ColumnMappingsJson = JsonSerializer.Serialize(effectiveMappings, JsonSerializerOptions.Web),
             CreatedAt = now,
             ExpiresAt = now.AddDays(7)
         };
@@ -324,7 +323,7 @@ public sealed class StageCsvImportCommandHandler(
                 PhoneNumber = _phoneNumber,
                 Company = _company,
                 JobTitle = _jobTitle,
-                CustomFieldsJson = _customFields.Count > 0 ? JsonSerializer.Serialize(_customFields, JsonOptions) : null,
+                CustomFieldsJson = _customFields.Count > 0 ? JsonSerializer.Serialize(_customFields, JsonSerializerOptions.Web) : null,
                 Status = CsvImportStagingStatus.Pending
             };
     }

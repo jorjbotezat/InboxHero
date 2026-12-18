@@ -213,7 +213,7 @@ public sealed class OpenApiAggregatorTests
     public async Task AggregateOpenApiDocumentsAsync_ReturnsEmptyDocument_WhenNoServicesDiscovered()
     {
         var proxyConfig = CreateProxyConfig([], []);
-        var aggregator = CreateAggregator(proxyConfig, new Dictionary<string, Func<HttpResponseMessage>>());
+        var aggregator = CreateAggregator(proxyConfig, []);
 
         using var doc = await aggregator.AggregateOpenApiDocumentsAsync(
             "https://gateway.local",
@@ -258,6 +258,91 @@ public sealed class OpenApiAggregatorTests
         var paths = doc.RootElement.GetProperty("paths");
         paths.TryGetProperty("/api/campaigns", out _).Should().BeTrue();
         paths.EnumerateObject().Count().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AggregateOpenApiDocumentsAsync_HandlesTransportTimeoutUnexpectedAndNonObjectErrors()
+    {
+        var validJson = """{ "openapi": "3.0.1", "paths": { "/api/ok": { "get": {} } } }""";
+        var proxyConfig = CreateProxyConfig(
+            [
+                CreateRoute("http-err-route", "http-err-cluster", "/api/http-err/{**catch-all}"),
+                CreateRoute("timeout-route", "timeout-cluster", "/api/timeout/{**catch-all}"),
+                CreateRoute("unexpected-route", "unexpected-cluster", "/api/unexpected/{**catch-all}"),
+                CreateRoute("array-route", "array-cluster", "/api/array/{**catch-all}"),
+                CreateRoute("ok-route", "ok-cluster", "/api/ok/{**catch-all}")
+            ],
+            [
+                CreateCluster("http-err-cluster", "https://http-err-service"),
+                CreateCluster("timeout-cluster", "https://timeout-service"),
+                CreateCluster("unexpected-cluster", "https://unexpected-service"),
+                CreateCluster("array-cluster", "https://array-service"),
+                CreateCluster("ok-cluster", "https://ok-service")
+            ]);
+
+        var aggregator = CreateAggregator(
+            proxyConfig,
+            new Dictionary<string, Func<HttpResponseMessage>>
+            {
+                ["https://timeout-service/openapi/v1.json"] = () => throw new TaskCanceledException("timeout"),
+                ["https://unexpected-service/openapi/v1.json"] = () => throw new InvalidOperationException("boom"),
+                ["https://array-service/openapi/v1.json"] = () => CreateJsonResponse("[1, 2, 3]"),
+                ["https://ok-service/openapi/v1.json"] = () => CreateJsonResponse(validJson)
+            });
+
+        using var doc = await aggregator.AggregateOpenApiDocumentsAsync(
+            "https://gateway.local",
+            TestContext.Current.CancellationToken);
+
+        var paths = doc.RootElement.GetProperty("paths");
+        paths.TryGetProperty("/api/ok", out _).Should().BeTrue();
+        paths.EnumerateObject().Count().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AggregateOpenApiDocumentsAsync_HandlesRouteDiscoveryAndPathRewriteEdgeCases()
+    {
+        var openApiJson = """
+            {
+              "openapi": "3.0.1",
+              "paths": {
+                "/api/unmatched": { "get": {} },
+                "/api/null-path": null
+              },
+              "tags": [null]
+            }
+            """;
+
+        var proxyConfig = CreateProxyConfig(
+            [
+                new RouteConfig { RouteId = "empty-path-route", ClusterId = "edge-cluster", Match = new RouteMatch { Path = "" } },
+                CreateRoute("missing-cluster-route", "missing-cluster", "/api/missing/{**catch-all}"),
+                new RouteConfig
+                {
+                    RouteId = "header-transform-route",
+                    ClusterId = "edge-cluster",
+                    Match = new RouteMatch { Path = "/api/edge/{**catch-all}" },
+                    Transforms = [new Dictionary<string, string> { ["RequestHeader"] = "X-Test" }]
+                },
+                CreateRoute("empty-backend-prefix-route", "edge-cluster", "/api/fallback/{**catch-all}", "/{**catch-all}")
+            ],
+            [CreateCluster("edge-cluster", "https://edge-service")]);
+
+        var aggregator = CreateAggregator(
+            proxyConfig,
+            new Dictionary<string, Func<HttpResponseMessage>>
+            {
+                ["https://edge-service/openapi/v1.json"] = () => CreateJsonResponse(openApiJson)
+            });
+
+        using var doc = await aggregator.AggregateOpenApiDocumentsAsync(
+            "https://gateway.local",
+            TestContext.Current.CancellationToken);
+
+        var paths = doc.RootElement.GetProperty("paths");
+        paths.TryGetProperty("/api/unmatched", out _).Should().BeTrue();
+        paths.GetProperty("/api/null-path").ValueKind.Should().Be(JsonValueKind.Null);
+        doc.RootElement.GetProperty("tags")[0].ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     private static OpenApiAggregator CreateAggregator(

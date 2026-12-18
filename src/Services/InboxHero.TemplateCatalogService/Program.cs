@@ -14,8 +14,7 @@ builder.Services.AddDbContextPool<TemplateCatalogDbContext>(options =>
 });
 
 // Azure Blob Storage
-builder.Services.AddSingleton(x =>
-    new BlobServiceClient(builder.Configuration.GetConnectionString(ResourceNames.TemplateStorage)));
+builder.AddAzureBlobServiceClient(ResourceNames.TemplateCatalogStorage);
 builder.Services.AddScoped<ICatalogStorageService, AzureBlobCatalogStorage>();
 
 builder.Services.AddEndpoints(typeof(ITemplateCatalogServiceApiMarker));

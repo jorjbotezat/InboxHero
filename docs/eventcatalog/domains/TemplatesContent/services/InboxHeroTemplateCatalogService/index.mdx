@@ -10,10 +10,10 @@ repository:
   url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.TemplateCatalogService
 readsFrom:
   - id: template-catalog-pg-db
-  - id: template-blob-storage
+  - id: template-catalog-blob-storage
 writesTo:
   - id: template-catalog-pg-db
-  - id: template-blob-storage
+  - id: template-catalog-blob-storage
 badges:
   - content: .NET 11 / PostgreSQL
     backgroundColor: purple
@@ -36,3 +36,4 @@ Hosts the platform-wide library of curated starter email templates (HTML, Unlaye
 ## Related ADRs
 
 - [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)
+- [ADR 0009 — Dual Relational Strategy, Template Catalog Isolation & Hardened Thumbnails](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0009-relational-database-strategy-and-template-catalog-isolation.md)

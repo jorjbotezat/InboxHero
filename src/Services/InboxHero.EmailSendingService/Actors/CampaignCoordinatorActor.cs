@@ -35,6 +35,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
     private bool _paused;
     private bool _allDispatched;
     private bool _claiming;
+    private bool _terminalPublished;
     private int _totalDispatched;
     private int _totalCompleted;
     private int _emailsSent;
@@ -191,7 +192,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         if (data.HtmlTemplate is null || data.Metadata is null)
         {
             _log.Error("Redis data missing for campaign {CampaignId} — template or metadata null; stopping", _campaignId);
-            Context.Stop(Self);
+            FailAndStop("Campaign template or metadata missing from Redis cache.");
             return;
         }
 
@@ -415,14 +416,14 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         if (_parsedTemplate is null)
         {
             _log.Error(f.Cause, "Failed to load campaign data for {CampaignId} — stopping", _campaignId);
-            Context.Stop(Self);
+            FailAndStop($"Failed to load campaign data: {f.Cause.Message}");
             return;
         }
 
         if (_failureCount > MaxFailureRetries)
         {
             _log.Error(f.Cause, "Max retries ({Max}) exceeded for campaign {CampaignId} — stopping", MaxFailureRetries, _campaignId);
-            Context.Stop(Self);
+            FailAndStop($"Exceeded {MaxFailureRetries} consecutive processing failures: {f.Cause.Message}");
             return;
         }
 
@@ -440,6 +441,25 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
                 _campaignId, _failureCount, MaxFailureRetries, delay.TotalSeconds);
             Timers.StartSingleTimer("retry-batch", new ProcessNextBatch(_campaignId), delay);
         }
+    }
+
+    private void FailAndStop(string reason)
+    {
+        if (_terminalPublished)
+        {
+            return;
+        }
+
+        _terminalPublished = true;
+        var evt = new CampaignFailedEvent(_campaignId, _tenantId, reason, DateTime.UtcNow);
+        _eventPublisher.PublishCampaignFailedAsync(evt)
+            .PipeTo(Self,
+                success: () => PoisonPill.Instance,
+                failure: ex =>
+                {
+                    _log.Error(ex, "Failed to publish CampaignFailedEvent for campaign {CampaignId}", _campaignId);
+                    return PoisonPill.Instance;
+                });
     }
 
     private void HandleCancel()

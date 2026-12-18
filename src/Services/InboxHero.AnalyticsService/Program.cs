@@ -135,24 +135,17 @@ if (app.Environment.IsDevelopment())
 {
     app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.TrackingSimulationGrpcService>();
     app.MapOpenApi();
+}
 
-    using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<AnalyticsDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-
-    logger.LogInformation("Ensuring PostgreSQL database and running migrations...");
-    try
-    {
-        await dbContext.Database.MigrateAsync();
-        logger.LogInformation("PostgreSQL database migrations completed successfully.");
-
-        var embeddingGenerator = scope.ServiceProvider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
-        await CampaignSnapshotEmbeddingBackfillInitializer.BackfillMissingEmbeddingsAsync(dbContext, embeddingGenerator, logger);
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error running database migrations.");
-    }
+if (await app.ApplyMigrationsAsync<AnalyticsDbContext>(args, static async (sp, ct) =>
+{
+    var dbContext = sp.GetRequiredService<AnalyticsDbContext>();
+    var embeddingGenerator = sp.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
+    var logger = sp.GetRequiredService<ILogger<Program>>();
+    await CampaignSnapshotEmbeddingBackfillInitializer.BackfillMissingEmbeddingsAsync(dbContext, embeddingGenerator, logger, ct);
+}))
+{
+    return;
 }
 
 if (!app.Environment.IsDevelopment())

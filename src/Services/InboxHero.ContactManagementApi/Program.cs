@@ -174,32 +174,17 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapGrpcService<InboxHero.ContactManagementApi.Grpc.Services.ContactSeedGrpcService>();
+}
 
-    using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<ContactManagementDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-
-    logger.LogInformation("Ensuring Cosmos DB database and 'Contacts' container are created...");
-    try
-    {
-        await dbContext.Database.EnsureCreatedAsync();
-        logger.LogInformation("Cosmos DB database and 'Contacts' container ensured successfully.");
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "An error occurred while ensuring Cosmos DB database and 'Contacts' container creation. Application might not function correctly.");
-    }
-
-    try
-    {
-        var vectorDbContext = scope.ServiceProvider.GetRequiredService<CsvColumnVectorDbContext>();
-        var embeddingGenerator = scope.ServiceProvider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
-        await CsvVectorSeedInitializer.EnsureInitializedAsync(vectorDbContext, embeddingGenerator, logger);
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "An error occurred while ensuring PostgreSQL pgvector CSV column mappings database.");
-    }
+if (await app.EnsureDatabaseCreatedAsync<ContactManagementDbContext>(args, static async (sp, ct) =>
+{
+    var vectorDbContext = sp.GetRequiredService<CsvColumnVectorDbContext>();
+    var embeddingGenerator = sp.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
+    var logger = sp.GetRequiredService<ILogger<Program>>();
+    await CsvVectorSeedInitializer.EnsureInitializedAsync(vectorDbContext, embeddingGenerator, logger, ct);
+}))
+{
+    return;
 }
 
 if (!app.Environment.IsDevelopment())

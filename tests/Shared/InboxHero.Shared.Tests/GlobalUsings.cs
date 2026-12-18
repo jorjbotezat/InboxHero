@@ -32,6 +32,7 @@ global using InboxHero.Shared.Storage;
 global using InboxHero.Shared.TenantContext;
 
 global using Microsoft.AspNetCore.Authorization;
+global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.EntityFrameworkCore;

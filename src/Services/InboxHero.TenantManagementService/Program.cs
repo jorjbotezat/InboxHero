@@ -75,21 +75,11 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapGrpcService<InboxHero.TenantManagementService.Grpc.Services.TenantSeedGrpcService>();
+}
 
-    using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<TenantManagementDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-
-    logger.LogInformation("Ensuring SQL Server database and running migrations for TenantManagementService...");
-    try
-    {
-        await dbContext.Database.MigrateAsync();
-        logger.LogInformation("TenantManagementService SQL Server database migrations completed successfully.");
-    }
-    catch (Exception ex)
-    {
-        throw new InvalidOperationException("Error running database migrations for TenantManagementService.", ex);
-    }
+if (await app.ApplyMigrationsAsync<TenantManagementDbContext>(args))
+{
+    return;
 }
 
 if (!app.Environment.IsDevelopment())

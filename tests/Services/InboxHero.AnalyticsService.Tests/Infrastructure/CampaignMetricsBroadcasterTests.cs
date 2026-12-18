@@ -275,4 +275,90 @@ public sealed class CampaignMetricsBroadcasterTests
         queue.MarkCompleted(tenantId, campaignId);
         queue.TryEnqueue(tenantId, campaignId).Should().BeTrue();
     }
+
+    [Fact]
+    public async Task FlushDirtyCampaignsAsync_WithRedisAndZeroLocalSubscribers_PublishesToRemoteReplica()
+    {
+        var (scopeFactory1, db1) = CreateScopeFactory();
+        var (scopeFactory2, _) = CreateScopeFactory();
+        var handlers = new System.Collections.Concurrent.ConcurrentDictionary<string, Action<RedisChannel, RedisValue>>(StringComparer.Ordinal);
+        var connection = CreateInMemoryPubSubConnection(handlers);
+
+        using var producerReplica = new CampaignMetricsBroadcaster(
+            scopeFactory1,
+            NullLogger<CampaignMetricsBroadcaster>.Instance,
+            connection);
+        using var subscriberReplica = new CampaignMetricsBroadcaster(
+            scopeFactory2,
+            NullLogger<CampaignMetricsBroadcaster>.Instance,
+            connection);
+
+        var tenantId = Guid.NewGuid();
+        var campaignId = Guid.NewGuid();
+        db1.AnalyticsEvents.Add(new AnalyticsEvent
+        {
+            Id = "remote-1",
+            EventType = AnalyticsEventType.EmailSent,
+            CampaignId = campaignId,
+            ContactId = Guid.NewGuid(),
+            TenantId = tenantId,
+            Timestamp = DateTimeOffset.UtcNow
+        });
+        await db1.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await using var campaignEnum = subscriberReplica.SubscribeCampaignAsync(tenantId, campaignId, cts.Token).GetAsyncEnumerator(cts.Token);
+        await using var tenantEnum = subscriberReplica.SubscribeTenantAsync(tenantId, cts.Token).GetAsyncEnumerator(cts.Token);
+
+        // Producer replica has 0 local subscribers, yet still queries DB and publishes via Redis backplane
+        producerReplica.MarkDirty(tenantId, campaignId, isCompleted: true);
+
+        var method = typeof(CampaignMetricsBroadcaster).GetMethod(
+            "FlushDirtyCampaignsAsync",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        await (Task)method!.Invoke(producerReplica, [cts.Token])!;
+
+        (await campaignEnum.MoveNextAsync()).Should().BeTrue();
+        campaignEnum.Current.CampaignId.Should().Be(campaignId);
+        campaignEnum.Current.EmailsSent.Should().Be(1);
+        campaignEnum.Current.IsCompleted.Should().BeTrue();
+
+        (await tenantEnum.MoveNextAsync()).Should().BeTrue();
+        tenantEnum.Current.CampaignId.Should().Be(campaignId);
+        tenantEnum.Current.EmailsSent.Should().Be(1);
+
+        await cts.CancelAsync();
+        await campaignEnum.DisposeAsync();
+        await tenantEnum.DisposeAsync();
+        handlers.Should().BeEmpty();
+    }
+
+    private static IConnectionMultiplexer CreateInMemoryPubSubConnection(
+        System.Collections.Concurrent.ConcurrentDictionary<string, Action<RedisChannel, RedisValue>> handlers)
+    {
+        var subscriber = Substitute.For<ISubscriber>();
+        subscriber
+            .When(s => s.Subscribe(Arg.Any<RedisChannel>(), Arg.Any<Action<RedisChannel, RedisValue>>(), Arg.Any<CommandFlags>()))
+            .Do(c => handlers[c.ArgAt<RedisChannel>(0).ToString()] = c.ArgAt<Action<RedisChannel, RedisValue>>(1));
+        subscriber
+            .When(s => s.Unsubscribe(Arg.Any<RedisChannel>(), Arg.Any<Action<RedisChannel, RedisValue>>(), Arg.Any<CommandFlags>()))
+            .Do(c => handlers.TryRemove(c.ArgAt<RedisChannel>(0).ToString(), out _));
+        subscriber
+            .Publish(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
+            .Returns(c =>
+            {
+                var ch = c.ArgAt<RedisChannel>(0);
+                if (!handlers.TryGetValue(ch.ToString(), out var h))
+                {
+                    return 0L;
+                }
+
+                h(ch, c.ArgAt<RedisValue>(1));
+                return 1L;
+            });
+
+        var redis = Substitute.For<IConnectionMultiplexer>();
+        redis.GetSubscriber(Arg.Any<object?>()).Returns(subscriber);
+        return redis;
+    }
 }

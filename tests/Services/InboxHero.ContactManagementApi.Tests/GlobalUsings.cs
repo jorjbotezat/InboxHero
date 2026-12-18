@@ -69,8 +69,11 @@ global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Logging.Abstractions;
 
 global using NSubstitute;
+global using NSubstitute.ExceptionExtensions;
 
 global using Pgvector;
+
+global using StackExchange.Redis;
 
 global using Xunit;
 

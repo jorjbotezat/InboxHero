@@ -68,8 +68,9 @@ Contact  Segment  Template Template Campaign Analytics Tenant
   API    Service  Service  Catalog  Service  Service   Mgmt
 Cosmos   Cosmos   SQL Srv  Postgres SQL Srv  Postgres  SQL Srv
 +ES      +ES      +Blob    +Blob    +Redis   +Redis    +Keycloak
-+Tables                                                 Admin API
++Tables  +Redis                                         Admin API
 +pgvector
++Redis
    │        │        │                 │        │
    └────────┴────────┴───── Apache Kafka (domain events) ──────┐
                                        │                        │
@@ -102,12 +103,12 @@ Cosmos   Cosmos   SQL Srv  Postgres SQL Srv  Postgres  SQL Srv
 Single entry point for the Angular frontend. Validates JWT Bearer tokens (issued by Keycloak) before forwarding requests, routes all `/api/*` requests to the appropriate backend service, and in `Development` aggregates each service's OpenAPI document (`/openapi/v1.json`) into a unified [Scalar](https://scalar.com) UI at `/scalar/v1` and exposes the gateway's HTTPS endpoint through an anonymous Dev Tunnel (`inboxhero-gateway`).
 
 ### Contact Management API
-**Port 5100 (HTTP) / 5101 (HTTPS)** · Cosmos DB + Elasticsearch + Azure Table Storage + PostgreSQL (`pgvector`) + Akka.NET
+**Port 5100 (HTTP) / 5101 (HTTPS)** · Cosmos DB + Elasticsearch + Azure Table Storage + PostgreSQL (`pgvector`) + Akka.NET + Redis
 
 Manages the contact database with per-tenant custom field schemas. Publishes `ContactCreatedDomainEvent`, `ContactUpdatedDomainEvent`, and `ContactDeletedDomainEvent` via the outbox; a Kafka consumer on `contact-events` indexes contacts into Elasticsearch (`contacts-*` indices) for full-text and field-based search. Hosts the AI-assisted CSV import pipeline (analyze → stage → import / resolve conflicts) backed by `pgvector` learned column mappings, the shared `Microsoft.Extensions.AI` Gemini integration, Azure Table Storage staging, Akka.NET actors, the `contact-import-events` topic, and live SSE progress updates.
 
 ### Segmentation Service
-**Port 5102 (HTTP) / 5103 (HTTPS)** · Cosmos DB + Elasticsearch · gRPC
+**Port 5102 (HTTP) / 5103 (HTTPS)** · Cosmos DB + Elasticsearch + Redis · gRPC
 
 Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasticsearch, including contact fields, custom fields, and `TermsLookup` engagement queries against the `campaign-engagements` index. Exposes gRPC services (`ListSegmentContactsService.StreamSegmentContacts`, `GetSegmentService.GetSegment`) consumed by the Campaign Service to resolve recipients at send time.
 
@@ -194,7 +195,7 @@ An isolated-worker Function app built with `Azure.Functions.Sdk` (pinned in `glo
 | PostgreSQL 17 (`pgvector/pgvector:pg17`) | Analytics Service (materialized views & executive summaries), Template Catalog Service, Contact Management API (learned CSV column embeddings) |
 | Azure Blob Storage (Azurite) | Email template HTML + design JSON, images, thumbnails; Template Catalog assets |
 | Azure Table Storage (Azurite) | Contact Management API (CSV import row staging) |
-| Redis | Campaign execution cache, Email Sending lookups, analytics live metrics |
+| Redis | Campaign execution cache, Email Sending lookups, analytics live metrics & SSE backplane, Contact & Segment export/import SSE coordination |
 | Elasticsearch | Contact search (`contacts-*`), engagement indices, segment evaluation |
 | Azure App Configuration (emulator) | Email Sending Service (delivery simulation & throttling) |
 

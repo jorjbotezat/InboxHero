@@ -19,6 +19,7 @@ builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, config =>
 {
     config.Config.GroupId = "analytics-events-consumer";
     config.Config.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
+    config.Config.EnableAutoCommit = false;
     config.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 

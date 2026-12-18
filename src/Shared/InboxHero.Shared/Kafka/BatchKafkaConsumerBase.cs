@@ -42,7 +42,7 @@ public abstract class BatchKafkaConsumerBase(
                 }
 
                 var batch = CollectBatch(kafkaConsumer, first, stoppingToken);
-                await ProcessBatchAsync(kafkaConsumer, batch, stoppingToken);
+                await ExecuteBatchWithErrorHandlingAsync(kafkaConsumer, batch, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -52,6 +52,25 @@ public abstract class BatchKafkaConsumerBase(
         finally
         {
             CloseConsumer(kafkaConsumer);
+        }
+    }
+
+    protected static void SeekToBatchStart(
+        IConsumer<string, string> consumer,
+        List<ConsumeResult<string, string>> batch)
+    {
+        var earliestOffsets = new Dictionary<TopicPartition, Offset>();
+        foreach (var cr in batch)
+        {
+            if (!earliestOffsets.TryGetValue(cr.TopicPartition, out var current) || cr.Offset < current)
+            {
+                earliestOffsets[cr.TopicPartition] = cr.Offset;
+            }
+        }
+
+        foreach (var (partition, offset) in earliestOffsets)
+        {
+            consumer.Seek(new TopicPartitionOffset(partition, offset));
         }
     }
 
@@ -166,6 +185,45 @@ public abstract class BatchKafkaConsumerBase(
         }
 
         return batch;
+    }
+
+    private async Task ExecuteBatchWithErrorHandlingAsync(
+        IConsumer<string, string> kafkaConsumer,
+        List<ConsumeResult<string, string>> batch,
+        CancellationToken stoppingToken)
+    {
+        try
+        {
+            await ProcessBatchAsync(kafkaConsumer, batch, stoppingToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(
+                ex,
+                "Unhandled error processing batch of {Count} messages for topic {Topic}. Seeking back to batch start.",
+                batch.Count,
+                topicName);
+            TrySeekToBatchStart(kafkaConsumer, batch);
+            await Task.Delay(1000, stoppingToken);
+        }
+    }
+
+    private void TrySeekToBatchStart(
+        IConsumer<string, string> kafkaConsumer,
+        List<ConsumeResult<string, string>> batch)
+    {
+        try
+        {
+            SeekToBatchStart(kafkaConsumer, batch);
+        }
+        catch (KafkaException ex)
+        {
+            logger.LogWarning(
+                ex,
+                "Failed to seek batch Kafka consumer {GroupId} back to batch start for topic {Topic}.",
+                groupId,
+                topicName);
+        }
     }
 
     private void CloseConsumer(IConsumer<string, string> kafkaConsumer)

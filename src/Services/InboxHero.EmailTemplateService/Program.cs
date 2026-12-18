@@ -54,6 +54,7 @@ builder.Services.AddMediatR(config =>
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, b =>
 {
     b.Config.GroupId = "template-events-consumer";
+    b.Config.EnableAutoCommit = false;
     b.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 

@@ -154,7 +154,7 @@ Owns the platform user lifecycle: invitations, tenant membership and role manage
 
 ### Azure Functions
 
-Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `global.json`):
+An isolated-worker Function app built with `Azure.Functions.Sdk` (pinned in `global.json`):
 
 | Project | Function | Trigger | Purpose |
 |---|---|---|---|
@@ -162,7 +162,6 @@ Two isolated-worker Function apps built with `Azure.Functions.Sdk` (pinned in `g
 | `InboxHero.AzureFunctions` | `PublishSegmentEvents` | Cosmos DB change feed | Relays Segment outbox documents to Kafka `segment-events` |
 | `InboxHero.AzureFunctions` | `SyncContactsHttpStarter` (+ orchestrator/activities) | HTTP `POST maintenance/sync-contacts[?tenantId=]` | Durable re-sync of contacts into Elasticsearch via the Contact Management `ContactExport` gRPC stream |
 | `InboxHero.AzureFunctions` | `RebuildEngagementHttpStarter` (+ orchestrator/activities) | HTTP `POST maintenance/rebuild-engagement[?tenantId=]` | Durable rebuild of Elasticsearch engagement indices via the Analytics `EngagementExport` gRPC stream |
-| `InboxHero.CampaignService.AzureFunctions` (port 7072) | `TriggerScheduledCampaigns` | Timer (every minute) | Queries due campaigns via Campaign Service's `ListCampaignsService` gRPC endpoint and publishes `CampaignStartingDomainEvent` to `campaigns-events` |
 
 ---
 
@@ -269,8 +268,7 @@ InboxHero/
 │   │   ├── InboxHero.AnalyticsService               # Event aggregation, tracking, SSE live metrics & AI summaries
 │   │   ├── InboxHero.EngagementProjectionService    # Kafka → Elasticsearch engagement projections
 │   │   ├── InboxHero.TenantManagementService        # Platform users, invitations, tenant memberships
-│   │   ├── InboxHero.AzureFunctions                 # Cosmos outbox relays + durable maintenance jobs
-│   │   └── InboxHero.CampaignService.AzureFunctions # Scheduled campaign trigger
+│   │   └── InboxHero.AzureFunctions                 # Cosmos outbox relays + durable maintenance jobs
 │   ├── Shared/
 │   │   ├── InboxHero.Shared            # Kafka, Elasticsearch, outbox, tenant middleware, auth, SSE hub, shared AI (Gemini)
 │   │   ├── InboxHero.Shared.Contracts  # Domain events and inter-service contracts
@@ -313,10 +311,9 @@ dotnet tool install -g Aspire.Cli
 ### Restore dependencies
 
 ```bash
-# Backend (restore the Function apps explicitly to avoid AZFW0108 from Azure.Functions.Sdk)
+# Backend (restore the Function app explicitly to avoid AZFW0108 from Azure.Functions.Sdk)
 dotnet restore InboxHero.Backend.slnf
 dotnet restore src/Services/InboxHero.AzureFunctions/InboxHero.AzureFunctions.csproj
-dotnet restore src/Services/InboxHero.CampaignService.AzureFunctions/InboxHero.CampaignService.AzureFunctions.csproj
 
 # Frontend
 npm --prefix src/Web/InboxHero.Web install
@@ -373,6 +370,19 @@ Fixed infrastructure ports: Kafka `9092`, Elasticsearch `9200`, Redis `6379`, SQ
 | `inboxhero-contactmanagement` | **Seed Contacts (Interactive)** | Seeds custom fields and contacts into a selected tenant *(Development only)* |
 | `inboxhero-segmentationservice` | **Seed Demo Segments** | Seeds 3 predefined segments for a selected tenant *(Development only)* |
 | `inboxhero-templatecatalogservice` | **Populate Template Catalog** | Seeds curated Unlayer starter templates into Blob Storage and PostgreSQL (`POST /api/catalog/seed`; anonymous in `Development`, `PlatformAdmin` otherwise) |
+
+### Frontend Runtime Configuration (`/assets/config.json`)
+
+The Angular SPA (`src/Web/InboxHero.Web`) loads `/assets/config.json` at startup before initializing OIDC authentication so production container deployments can configure `apiUrl` and `keycloakUrl` without rebuilding the frontend bundle (for example, by mounting a file at `/usr/share/nginx/html/assets/config.json`):
+
+```json
+{
+  "apiUrl": "/api",
+  "keycloakUrl": "https://auth.example.com"
+}
+```
+
+In local development, `public/assets/config.json` is `{}` so compile-time defaults from `src/environments/environment.ts` apply unchanged.
 
 ### Optional AI Configuration (Google Gemini)
 
@@ -556,11 +566,25 @@ All client traffic flows through the YARP API Gateway on port **5000** (HTTP) / 
 | `/api/catalog` | Template Catalog Service |
 | `/api/campaigns` | Campaign Service |
 | `/api/analytics` | Analytics Service |
-| `/api/tenant-management/invitations` | Tenant Management Service (anonymous route for invitation preview/password setup/accept; rewritten to `/api/invitations`) |
+| `/api/t` | Analytics Service (anonymous/public open & click tracking route, IP rate-limited at 120 req/min) |
+| `/t` | Analytics Service (short anonymous/public tracking alias rewritten to `/api/t/*`, IP rate-limited at 120 req/min) |
+| `/api/exports/{area}/{jobId}/download` | API Gateway (anonymous HMAC-signed async export downloads, IP rate-limited at 30 req/min) |
+| `/api/tenant-management/invitations` | Tenant Management Service (anonymous route for invitation preview/password setup/accept, IP rate-limited at 15 req/min; rewritten to `/api/invitations`) |
 | `/api/tenant-management` | Tenant Management Service (rewritten to `/api/*`) |
 | `/openapi/{service}` | Per-service OpenAPI documents (`contacts`, `segments`, `templates`, `catalog`, `campaigns`, `analytics`, `tenant-management`) |
 
-In `Development`, the gateway serves the aggregated OpenAPI document at `/openapi/v1.json` and the interactive Scalar UI at `/scalar/v1` with full request/response schemas. Tracking links (`/t/o/...`, `/t/c/...`) are served directly by the Analytics Service (`TrackingBaseUrl`), not through the gateway.
+In `Development`, the gateway serves the aggregated OpenAPI document at `/openapi/v1.json` (applying YARP `PathPattern` rewrites and prefixing nested `$ref` schema pointers per service) and the interactive Scalar UI at `/scalar/v1`. Health probes (`/health` and `/alive`) are mapped unconditionally with `.AllowAnonymous()` across all services and the API Gateway for Kubernetes / Azure Container Apps readiness and liveness probes.
+
+### Production Database Migrations
+
+All database-backed services (`AnalyticsService`, `CampaignService`, `EmailTemplateService`, `TemplateCatalogService`, `TenantManagementService`, `ContactManagementApi`, and `SegmentationService`) share `DatabaseMigrationExtensions` (`InboxHero.Shared.Ef`), which **fails fast** on migration errors instead of swallowing exceptions:
+
+- **Development**: Migrations / container initialization run automatically on startup.
+- **Init-container / CI migration job (recommended for production)**: Pass `--migrate` to run migrations and exit cleanly with code `0` (or non-zero on failure) without starting the HTTP server:
+  ```bash
+  dotnet InboxHero.CampaignService.dll --migrate
+  ```
+- **Opt-in startup migrations in production**: Set `Database:RunMigrationsOnStartup=true` (environment variable `Database__RunMigrationsOnStartup=true`) to apply migrations automatically before serving traffic.
 
 ---
 

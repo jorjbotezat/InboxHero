@@ -14,6 +14,7 @@ import { EmailTemplate } from '../models/template.model';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { confirmAndUnpublishTemplate, saveAndPublishTemplate } from '../template-publish.util';
 import { environment } from '../../../../environments/environment';
+import { RuntimeConfigService } from '../../../core/config/runtime-config.service';
 import { ImageLibraryDialogComponent } from './image-library-dialog/image-library-dialog.component';
 import { normalizeTemplateImageUrls, resolveTemplateImageUrl } from '../template-image-url.util';
 
@@ -53,6 +54,7 @@ export class UnlayerEditorComponent implements OnInit {
   private readonly templatesService = inject(TemplatesService);
   private readonly notifications = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
+  private readonly runtimeConfig = inject(RuntimeConfigService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly templateId = this.route.snapshot.paramMap.get('id')!;
@@ -90,7 +92,10 @@ export class UnlayerEditorComponent implements OnInit {
         next: (content) => {
           if (content.designJson) {
             try {
-              this.existingDesign = normalizeTemplateImageUrls(JSON.parse(content.designJson));
+              this.existingDesign = normalizeTemplateImageUrls(
+                JSON.parse(content.designJson),
+                this.runtimeConfig.apiUrl
+              );
             } catch {
               this.existingDesign = null;
             }
@@ -113,7 +118,7 @@ export class UnlayerEditorComponent implements OnInit {
           .uploadImage(attachment)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: ({ url }) => done({ progress: 100, url: resolveTemplateImageUrl(url) }),
+            next: ({ url }) => done({ progress: 100, url: resolveTemplateImageUrl(url, this.runtimeConfig.apiUrl) }),
             error: () => this.notifications.error('Failed to upload image')
           });
       }

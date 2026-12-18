@@ -65,17 +65,21 @@ public sealed class StreamSegmentExportEndpointTests
         var job = coordinator.CreateJob(tenantId, totalRows: 10);
 
         var snapshots = new List<ExportJobSnapshot>();
+        var initialReceived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var streamTask = Task.Run(async () =>
         {
             await foreach (var item in StreamSegmentExportEndpoint.StreamSnapshotsAsync(
                 coordinator, tenantId, job.JobId, CancellationToken.None))
             {
                 snapshots.Add(item);
+                if (item.Status == ExportJobStatus.Queued)
+                {
+                    initialReceived.TrySetResult();
+                }
             }
         }, TestContext.Current.CancellationToken);
 
-        // Give subscriber a brief moment to attach, then publish updates
-        await Task.Delay(50, TestContext.Current.CancellationToken);
+        await initialReceived.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         coordinator.UpdateProgress(tenantId, job.JobId, 5, 10);
         coordinator.MarkCompleted(
             tenantId,

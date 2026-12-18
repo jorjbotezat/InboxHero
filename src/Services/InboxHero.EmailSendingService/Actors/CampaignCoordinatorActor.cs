@@ -194,7 +194,7 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         if (data.HtmlTemplate is null || data.Metadata is null)
         {
             _log.Error("Redis data missing for campaign {CampaignId} — template or metadata null; stopping", _campaignId);
-            CleanupCacheAndStop();
+            FailAndStop("Campaign template or metadata missing from Redis cache.");
             return;
         }
 
@@ -418,14 +418,14 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         if (_parsedTemplate is null)
         {
             _log.Error(f.Cause, "Failed to load campaign data for {CampaignId} — stopping", _campaignId);
-            CleanupCacheAndStop();
+            FailAndStop($"Failed to load campaign data: {f.Cause.Message}");
             return;
         }
 
         if (_failureCount > MaxFailureRetries)
         {
             _log.Error(f.Cause, "Max retries ({Max}) exceeded for campaign {CampaignId} — stopping", MaxFailureRetries, _campaignId);
-            CleanupCacheAndStop();
+            FailAndStop($"Exceeded {MaxFailureRetries} consecutive processing failures: {f.Cause.Message}");
             return;
         }
 
@@ -445,6 +445,35 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         }
     }
 
+    private void FailAndStop(string reason)
+    {
+        if (_stopping)
+        {
+            return;
+        }
+
+        _stopping = true;
+        FailAndCleanupAsync(reason)
+            .PipeTo(Self,
+                success: () => PoisonPill.Instance,
+                failure: _ => PoisonPill.Instance);
+    }
+
+    private async Task FailAndCleanupAsync(string reason)
+    {
+        try
+        {
+            var evt = new CampaignFailedEvent(_campaignId, _tenantId, reason, DateTime.UtcNow);
+            await _eventPublisher.PublishCampaignFailedAsync(evt);
+        }
+        catch (Exception ex)
+        {
+            _log.Error(ex, "Failed to publish CampaignFailedEvent for campaign {CampaignId}", _campaignId);
+        }
+
+        await CleanupCacheSafeAsync();
+    }
+
     private void HandleCancel()
     {
         _claiming = false;
@@ -457,20 +486,6 @@ public sealed class CampaignCoordinatorActor : ReceiveActor, IWithTimers
         // call CheckCompletion() after each result, which triggers FinishCampaignAsync() only
         // once _totalCompleted == _totalDispatched (all in-flight work has drained).
         CheckCompletion();
-    }
-
-    private void CleanupCacheAndStop()
-    {
-        if (_stopping)
-        {
-            return;
-        }
-
-        _stopping = true;
-        CleanupCacheSafeAsync()
-            .PipeTo(Self,
-                success: () => PoisonPill.Instance,
-                failure: _ => PoisonPill.Instance);
     }
 
     private async Task CleanupCacheSafeAsync()

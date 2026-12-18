@@ -8,6 +8,7 @@ global using Azure.Storage.Blobs;
 
 global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Auth;
+global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.Endpoints;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Kernel.Results;

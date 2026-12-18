@@ -4,16 +4,12 @@ public static class GatewayEndpointExtensions
 {
     public static WebApplication MapGatewayEndpoints(this WebApplication app)
     {
+        app.MapHealthChecks("/health").AllowAnonymous();
 
-        if (app.Environment.IsDevelopment())
+        app.MapHealthChecks("/alive", new HealthCheckOptions
         {
-            app.MapHealthChecks("/health").AllowAnonymous();
-
-            app.MapHealthChecks("/alive", new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains("live")
-            }).AllowAnonymous();
-        }
+            Predicate = r => r.Tags.Contains("live")
+        }).AllowAnonymous();
 
         return app;
     }

@@ -62,10 +62,8 @@ public sealed class CsvColumnHelpersTests
     [InlineData("email", "custom_email")]
     [InlineData("FirstName", "custom_first_name")]
     [InlineData("User - Tier!", "user_tier")]
-    public void HeuristicMapper_ToSafeCustomFieldKey_NormalizesEdgeCases(string rawHeader, string expected)
-    {
+    public void HeuristicMapper_ToSafeCustomFieldKey_NormalizesEdgeCases(string rawHeader, string expected) =>
         CsvColumnHeuristicMapper.ToSafeCustomFieldKey(rawHeader).Should().Be(expected);
-    }
 
     [Fact]
     public void HeuristicMapper_ToSafeCustomFieldKey_TruncatesHeadersLongerThan64Chars()

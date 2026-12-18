@@ -34,10 +34,6 @@ sends:
   - id: EmailTemplateDeletedDomainEvent
     to:
       - id: template-events
-receives:
-  - id: EmailTemplateContentUpdatedDomainEvent
-    from:
-      - id: template-events
 badges:
   - content: .NET 11 / SQL Server
     backgroundColor: purple
@@ -51,7 +47,7 @@ badges:
 
 ## Overview
 
-Stores tenant template metadata and `OutboxMessage` records in **Email Templates SQL DB**, paired with compiled HTML, Unlayer design JSON, images, and Playwright-rendered thumbnails in **Template Blob Storage**. Relays template events to `template-events` via `SqlOutboxProcessor` and exposes `GetHtmlEmailTemplateService` over gRPC to **InboxHero.CampaignService**.
+Stores tenant template metadata and `OutboxMessage` records in **Email Templates SQL DB**, paired with compiled HTML, Unlayer design JSON, images, and Playwright-rendered thumbnails in **Template Blob Storage** (generated asynchronously via an in-process bounded `Channel` worker guarded against SSRF). Relays template events to `template-events` via `SqlOutboxProcessor` and exposes `GetHtmlEmailTemplateService` over gRPC to **InboxHero.CampaignService**.
 
 ## Live OpenAPI (Local Development)
 
@@ -60,3 +56,4 @@ Stores tenant template metadata and `OutboxMessage` records in **Email Templates
 ## Related ADRs
 
 - [ADR 0002 — Polyglot Persistence & Transactional Outbox over Kafka](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0002-polyglot-persistence-and-transactional-outbox-kafka.md)
+- [ADR 0009 — Dual Relational Strategy, Template Catalog Isolation & Hardened Thumbnails](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0009-relational-database-strategy-and-template-catalog-isolation.md)

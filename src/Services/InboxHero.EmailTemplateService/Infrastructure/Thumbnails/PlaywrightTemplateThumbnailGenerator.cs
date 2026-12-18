@@ -2,15 +2,13 @@
 
 public sealed class PlaywrightTemplateThumbnailGenerator(
     IImageStorageService imageStorageService,
+    IOptions<ThumbnailGenerationOptions> options,
     ILogger<PlaywrightTemplateThumbnailGenerator> logger) : ITemplateThumbnailGenerator
 {
     private static readonly Regex ImgSrcRegex = new(
         @"<img\b(?<before>[^>]*?)\bsrc\s*=\s*(?<quote>[""'])(?<url>(?:https?://[^""'\s>]+)?(?:/api)?/images/(?<tenantId>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/(?<imageId>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:\.[a-zA-Z0-9]+)?(?:[?#][^""']*)?)\k<quote>(?<after>[^>]*>)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled,
         TimeSpan.FromSeconds(5));
-
-    private static readonly SemaphoreSlim InstallLock = new(1, 1);
-    private static bool _playwrightInstalled;
 
     public async Task<string> InlineTenantImagesAsync(Guid tenantId, string htmlContent, CancellationToken ct = default)
     {
@@ -31,43 +29,29 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
 
     public async Task<byte[]?> GenerateThumbnailAsync(Guid tenantId, string htmlContent, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(htmlContent))
+        var settings = options.Value;
+        if (!settings.Enabled || string.IsNullOrWhiteSpace(htmlContent))
         {
             return null;
         }
 
         try
         {
-            await EnsurePlaywrightInstalledAsync(logger);
-
             var inlinedHtml = await InlineTenantImagesAsync(tenantId, htmlContent, ct);
-
-            using var playwright = await Playwright.CreateAsync();
-            await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-            {
-                Headless = true
-            });
-
-            var context = await browser.NewContextAsync(new BrowserNewContextOptions
-            {
-                ViewportSize = new ViewportSize { Width = 600, Height = 800 },
-                DeviceScaleFactor = 1,
-                JavaScriptEnabled = false
-            });
-
-            var page = await context.NewPageAsync();
-            await page.SetContentAsync(inlinedHtml, new PageSetContentOptions
-            {
-                WaitUntil = WaitUntilState.Load
-            });
-
-            var screenshotBytes = await page.ScreenshotAsync(new PageScreenshotOptions
-            {
-                Type = ScreenshotType.Png,
-                Clip = new Clip { X = 0, Y = 0, Width = 600, Height = 800 }
-            });
-
-            return screenshotBytes;
+            return await RenderScreenshotAsync(inlinedHtml, settings, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (PlaywrightException ex)
+        {
+            logger.LogWarning(
+                ex,
+                "Playwright failed to generate thumbnail for tenant {TenantId}. Ensure Chromium is pre-installed (`playwright install chromium`) or configure {Section}:BrowserExecutablePath.",
+                tenantId,
+                ThumbnailGenerationOptions.SectionName);
+            return null;
         }
         catch (Exception ex)
         {
@@ -76,41 +60,64 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
         }
     }
 
-    private static async Task EnsurePlaywrightInstalledAsync(ILogger logger)
+    private async Task<byte[]> RenderScreenshotAsync(
+        string inlinedHtml,
+        ThumbnailGenerationOptions settings,
+        CancellationToken ct)
     {
-        if (_playwrightInstalled)
+        var timeoutMs = settings.TimeoutMs > 0 ? settings.TimeoutMs : 15_000;
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(BuildLaunchOptions(settings, timeoutMs));
+        await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
         {
+            ViewportSize = new ViewportSize { Width = 600, Height = 800 },
+            DeviceScaleFactor = 1,
+            JavaScriptEnabled = false
+        });
+
+        await context.RouteAsync("**/*", route => HandleRouteAsync(route, ct));
+
+        var page = await context.NewPageAsync();
+        page.SetDefaultTimeout(timeoutMs);
+        await page.SetContentAsync(inlinedHtml, new PageSetContentOptions
+        {
+            WaitUntil = WaitUntilState.Load,
+            Timeout = timeoutMs
+        });
+
+        return await page.ScreenshotAsync(new PageScreenshotOptions
+        {
+            Type = ScreenshotType.Png,
+            Clip = new Clip { X = 0, Y = 0, Width = 600, Height = 800 },
+            Timeout = timeoutMs
+        });
+    }
+
+    private async Task HandleRouteAsync(IRoute route, CancellationToken ct)
+    {
+        var url = route.Request.Url;
+        if (await ThumbnailUrlSecurityGuard.IsAllowedUrlWithDnsAsync(url, ct: ct))
+        {
+            await route.ContinueAsync();
             return;
         }
 
-        await InstallLock.WaitAsync();
-        try
-        {
-            if (_playwrightInstalled)
-            {
-                return;
-            }
-
-            try
-            {
-                var exitCode = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-                if (exitCode != 0)
-                {
-                    logger.LogWarning("Playwright browser installation exited with code {ExitCode}", exitCode);
-                }
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Failed to run Playwright chromium install step. Attempting launch anyway.");
-            }
-
-            _playwrightInstalled = true;
-        }
-        finally
-        {
-            InstallLock.Release();
-        }
+        logger.LogWarning(
+            "Blocked disallowed subresource request {Target} during thumbnail generation",
+            ThumbnailUrlSecurityGuard.DescribeHostForLog(url));
+        await route.AbortAsync("blockedbyclient");
     }
+
+    private static BrowserTypeLaunchOptions BuildLaunchOptions(ThumbnailGenerationOptions settings, int timeoutMs) =>
+        new()
+        {
+            Headless = true,
+            Timeout = timeoutMs,
+            ExecutablePath = string.IsNullOrWhiteSpace(settings.BrowserExecutablePath)
+                ? null
+                : settings.BrowserExecutablePath
+        };
 
     private async Task<Dictionary<string, string>> BuildImageReplacementsAsync(
         Guid tenantId,

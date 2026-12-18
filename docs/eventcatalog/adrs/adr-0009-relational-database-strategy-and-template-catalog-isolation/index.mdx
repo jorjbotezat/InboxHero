@@ -1,0 +1,35 @@
+---
+id: adr-0009-relational-database-strategy-and-template-catalog-isolation
+name: "ADR-0009: Dual Relational Strategy, Template Catalog Isolation & Hardened Thumbnails"
+version: 1.0.0
+summary: Formalizes dual SQL Server + PostgreSQL 17 usage, isolates TemplateCatalogService blob storage with copy-on-clone semantics, and replaces Kafka thumbnail self-consumption with an SSRF-guarded bounded Channel worker.
+status: accepted
+date: 2026-12-18
+owners:
+  - messaging-team
+decisionMakers:
+  - jorjbotezat
+appliesTo:
+  - type: domain
+    id: TemplatesContent
+  - type: service
+    id: InboxHeroEmailTemplateService
+  - type: service
+    id: InboxHeroTemplateCatalogService
+  - type: service
+    id: InboxHeroCampaignService
+badges:
+  - content: Architecture & Security
+    backgroundColor: purple
+    textColor: purple
+---
+
+## Overview
+
+Full Architecture Decision Record: [`docs/adr/0009-relational-database-strategy-and-template-catalog-isolation.md`](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0009-relational-database-strategy-and-template-catalog-isolation.md).
+
+## Key Decisions
+
+- **Dual Relational Engines**: Retains SQL Server (`UPDLOCK, ROWLOCK, READPAST` + Temporal Tables `#149`/`#150`) for transactional workflows alongside PostgreSQL 17 (`pgvector`, materialized views, global catalog).
+- **Catalog Storage Isolation**: Provisions `inboxHero-template-catalog-storage` exclusively for `InboxHero.TemplateCatalogService` with copy-on-clone / copy-on-publish boundaries and `AddAzureBlobServiceClient`.
+- **Hardened Thumbnail Pipeline**: Replaces `template-events` Kafka self-consumption with an in-process bounded `Channel` (`TemplateThumbnailQueue` + `TemplateThumbnailWorker`), removes runtime Chromium install, and blocks SSRF via `ThumbnailUrlSecurityGuard`.

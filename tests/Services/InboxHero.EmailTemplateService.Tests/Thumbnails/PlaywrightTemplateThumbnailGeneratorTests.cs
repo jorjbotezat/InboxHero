@@ -8,7 +8,10 @@ public sealed class PlaywrightTemplateThumbnailGeneratorTests
 
     public PlaywrightTemplateThumbnailGeneratorTests()
     {
-        _sut = new PlaywrightTemplateThumbnailGenerator(_imageStorage, _logger);
+        _sut = new PlaywrightTemplateThumbnailGenerator(
+            _imageStorage,
+            Options.Create(new ThumbnailGenerationOptions()),
+            _logger);
     }
 
     [Fact]
@@ -136,5 +139,32 @@ public sealed class PlaywrightTemplateThumbnailGeneratorTests
         // Assert
         result.Should().Be(html);
         await _imageStorage.DidNotReceive().GetImageStreamAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GenerateThumbnailAsync_WhenDisabled_ShouldReturnNullWithoutInliningImages()
+    {
+        var sut = new PlaywrightTemplateThumbnailGenerator(
+            _imageStorage,
+            Options.Create(new ThumbnailGenerationOptions { Enabled = false }),
+            _logger);
+        var tenantId = Guid.NewGuid();
+        var imageId = Guid.NewGuid();
+        var html = $@"<img src=""/images/{tenantId}/{imageId}"" />";
+
+        var result = await sut.GenerateThumbnailAsync(tenantId, html, TestContext.Current.CancellationToken);
+
+        result.Should().BeNull();
+        await _imageStorage.DidNotReceive().GetImageStreamAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task GenerateThumbnailAsync_WhenHtmlIsBlank_ShouldReturnNull(string blankHtml)
+    {
+        var result = await _sut.GenerateThumbnailAsync(Guid.NewGuid(), blankHtml, TestContext.Current.CancellationToken);
+
+        result.Should().BeNull();
     }
 }

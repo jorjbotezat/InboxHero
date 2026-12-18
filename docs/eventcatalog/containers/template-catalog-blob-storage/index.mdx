@@ -1,0 +1,19 @@
+---
+id: template-catalog-blob-storage
+name: Template Catalog Blob Storage
+version: 1.0.0
+container_type: objectStore
+technology: azure-blob-storage
+authoritative: true
+access_mode: readWrite
+classification: public
+owners:
+  - messaging-team
+summary: Isolated Azure Blob Storage resource storing curated starter catalog HTML and Unlayer design JSON payloads.
+---
+
+<NodeGraph />
+
+## Overview
+
+Dedicated object store (`inboxHero-template-catalog-storage`, container `template-catalog`) owned exclusively by **InboxHero.TemplateCatalogService**, isolated from tenant **Template Blob Storage** (see [ADR 0009](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0009-relational-database-strategy-and-template-catalog-isolation.md)).

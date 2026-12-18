@@ -116,12 +116,12 @@ Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasti
 ### Email Template Service
 **Port 5104 (HTTP) / 5105 (HTTPS)** · SQL Server + Azure Blob Storage · gRPC
 
-Stores template metadata in SQL Server and the rendered HTML + Unlayer design JSON (plus images and thumbnails) in Azure Blob Storage. Supports the publish/unpublish lifecycle and publishes template events via a SQL outbox. Exposes a gRPC endpoint (`GetHtmlEmailTemplate`) used by the Campaign Service to retrieve compiled HTML for a campaign.
+Stores template metadata in SQL Server and the rendered HTML + Unlayer design JSON (plus images and thumbnails) in Azure Blob Storage (`inboxHero-template-storage`). Generates thumbnails asynchronously via an in-process bounded `Channel` worker (`TemplateThumbnailWorker`) with SSRF-guarded Playwright rendering, supports the publish/unpublish lifecycle, publishes template events via a SQL outbox, and exposes a gRPC endpoint (`GetHtmlEmailTemplate`) used by the Campaign Service to retrieve compiled HTML for a campaign.
 
 ### Template Catalog Service
 **Port 5116 (HTTP) / 5117 (HTTPS)** · PostgreSQL + Azure Blob Storage
 
-Provides a global catalog of curated, pre-built Unlayer email templates categorized by industry and marketing objective. Stores metadata in PostgreSQL and design JSON + HTML + thumbnails in Azure Blob Storage. The AppHost adds a highlighted **Populate Template Catalog** dashboard command (`POST /api/catalog/seed`) that seeds starter templates from the repository on demand.
+Provides a global catalog of curated, pre-built Unlayer email templates categorized by industry and marketing objective. Stores metadata in PostgreSQL and design JSON + HTML in its own isolated Azure Blob Storage resource (`inboxHero-template-catalog-storage`) with copy-on-clone semantics into tenant workspaces (see [ADR 0009](docs/adr/0009-relational-database-strategy-and-template-catalog-isolation.md)). The AppHost adds a highlighted **Populate Template Catalog** dashboard command (`POST /api/catalog/seed`) that seeds starter templates from the repository on demand.
 
 ### Analytics Service
 **Port 5106 (HTTP) / 5107 (HTTPS)** · PostgreSQL + Redis · Event Ingestion + Tracking + SSE + AI
@@ -544,7 +544,7 @@ Topic names are defined in [`TopicNames.cs`](src/Aspire/InboxHero.Shared.Aspire/
 | `contact-events` | Azure Functions (`PublishContactsEvents`, Cosmos change feed) | Contact Management (Elasticsearch indexer) |
 | `contact-import-events` | Contact Management (CSV import job dispatcher) | Contact Management (import actors) |
 | `segment-events` | Azure Functions (`PublishSegmentEvents`, Cosmos change feed) | — |
-| `template-events` | Email Template Service (SQL outbox) | Email Template Service |
+| `template-events` | Email Template Service (SQL outbox) | — *(consumed by external subscribers)* |
 | `campaigns-events` | Campaign Service (SQL outbox), Campaign Azure Functions (scheduler) | Campaign Service, Email Sending, Analytics (campaign snapshots) |
 | `email-events` | Email Sending Service | Campaign Service, Analytics, Engagement Projection |
 | `analytics-events` | Analytics Service (open/click tracking) | Analytics, Engagement Projection |

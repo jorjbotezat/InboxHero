@@ -8,6 +8,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { TemplatesService } from '../../templates.service';
 import { NotificationService } from '../../../../shared/services/notification.service';
 import { TenantImage } from '../../models/template.model';
+import { RuntimeConfigService } from '../../../../core/config/runtime-config.service';
 import { resolveTemplateImageUrl } from '../../template-image-url.util';
 
 @Component({
@@ -29,6 +30,7 @@ export class ImageLibraryDialogComponent {
   private readonly dialogRef = inject(MatDialogRef<ImageLibraryDialogComponent>);
   private readonly templatesService = inject(TemplatesService);
   private readonly notifications = inject(NotificationService);
+  private readonly runtimeConfig = inject(RuntimeConfigService);
 
   readonly images = signal<TenantImage[]>([]);
   readonly isLoading = signal(true);
@@ -93,11 +95,11 @@ export class ImageLibraryDialogComponent {
   }
 
   select(image: TenantImage): void {
-    this.dialogRef.close(resolveTemplateImageUrl(image.url));
+    this.dialogRef.close(resolveTemplateImageUrl(image.url, this.runtimeConfig.apiUrl));
   }
 
   thumbUrl(image: TenantImage): string {
-    return resolveTemplateImageUrl(image.url);
+    return resolveTemplateImageUrl(image.url, this.runtimeConfig.apiUrl);
   }
 
   formatSize(bytes: number): string {

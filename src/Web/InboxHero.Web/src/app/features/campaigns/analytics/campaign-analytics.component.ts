@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, signal, computed, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -77,7 +76,6 @@ export type CampaignSegmentPreset =
 export class CampaignAnalyticsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private sanitizer = inject(DomSanitizer);
   private analyticsService = inject(CampaignAnalyticsService);
   private campaignsService = inject(CampaignsService);
   private templatesService = inject(TemplatesService);
@@ -158,13 +156,6 @@ export class CampaignAnalyticsComponent implements OnInit {
     const uniqueClicks = this.summary()?.uniqueClicks ?? 0;
     if (sent <= 0) return '0%';
     return `${Math.min(100, Math.round((uniqueClicks / sent) * 100))}%`;
-  });
-
-  readonly trustedTemplateHtml = computed<SafeHtml>(() => {
-    const rawHtml = this.templateHtml();
-    if (!rawHtml) return '';
-    const cleanHtml = rawHtml.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-    return this.sanitizer.bypassSecurityTrustHtml(cleanHtml);
   });
 
   ngOnInit(): void {

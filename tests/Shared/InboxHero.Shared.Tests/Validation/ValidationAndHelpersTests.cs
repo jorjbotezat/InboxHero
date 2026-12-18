@@ -162,11 +162,11 @@ public sealed class ValidationAndHelpersTests
 
         resolver.Register<SampleNotificationEvent>();
         resolver.TryResolve(nameof(SampleNotificationEvent), out var resolvedNotification).Should().BeTrue();
-        resolvedNotification.Should().Be(typeof(SampleNotificationEvent));
+        resolvedNotification.Should().Be<SampleNotificationEvent>();
 
         resolver.RegisterFromAssembly(typeof(ValidationAndHelpersTests).Assembly);
         resolver.TryResolve(nameof(SampleDomainNotification), out var resolvedDomainEvent).Should().BeTrue();
-        resolvedDomainEvent.Should().Be(typeof(SampleDomainNotification));
+        resolvedDomainEvent.Should().Be<SampleDomainNotification>();
 
         resolver.TryResolve(nameof(AbstractSampleDomainEvent), out var abstractType).Should().BeFalse();
         abstractType.Should().BeNull();

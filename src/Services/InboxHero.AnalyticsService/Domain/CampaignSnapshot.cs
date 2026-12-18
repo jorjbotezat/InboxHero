@@ -18,6 +18,7 @@ public sealed class CampaignSnapshot
     public string HtmlTemplate { get; set; } = default!;
 
     public int RecipientCount { get; set; }
+    public bool RecipientsPersisted { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public Vector? Embedding { get; set; }
 }

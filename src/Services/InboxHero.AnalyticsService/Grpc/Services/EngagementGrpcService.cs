@@ -24,7 +24,11 @@ public sealed class EngagementGrpcService(AnalyticsDbContext dbContext) : Engage
     {
         var query = dbContext.AnalyticsEvents
             .AsNoTracking()
-            .Where(e => e.EventType == AnalyticsEventType.EmailOpened || e.EventType == AnalyticsEventType.LinkClicked);
+            .Where(e =>
+                e.EventType == AnalyticsEventType.EmailOpened ||
+                e.EventType == AnalyticsEventType.LinkClicked ||
+                e.EventType == AnalyticsEventType.EmailSent ||
+                e.EventType == AnalyticsEventType.EmailFailed);
 
         if (!string.IsNullOrEmpty(request.CampaignId) && Guid.TryParse(request.CampaignId, out var campaignId))
         {

@@ -11,7 +11,7 @@ public sealed class CampaignStartedDomainEventHandlerTests
     }
 
     [Fact]
-    public async Task Handle_PersistsSnapshotWithEmbeddingFromGenerator()
+    public async Task Handle_PersistsSnapshotWithEmbeddingFromGenerator_AndEnqueuesRecipientPersistence()
     {
         await using var db = CreateDbContext();
         var tenantId = Guid.NewGuid();
@@ -29,6 +29,7 @@ public sealed class CampaignStartedDomainEventHandlerTests
         redis.GetDatabase(Arg.Any<int>(), Arg.Any<object?>()).Returns(redisDb);
 
         var trackingCache = Substitute.For<ITrackingMetadataCache>();
+        var queue = Substitute.For<ICampaignRecipientPersistenceQueue>();
 
         var expectedVector = Enumerable.Range(0, DeterministicEmbeddingHelper.DefaultDimensions)
             .Select(i => 0.002f * (i + 1))
@@ -51,22 +52,13 @@ public sealed class CampaignStartedDomainEventHandlerTests
             db,
             redis,
             trackingCache,
+            queue,
             NullLogger<CampaignStartedDomainEventHandler>.Instance,
             generator);
 
-        var domainEvent = new CampaignStartedDomainEvent(
-            campaignId,
-            tenantId,
-            "meta-key",
-            "contacts-key",
-            "pending-key",
-            "segment-key",
-            "template-key",
-            "links-key");
+        var domainEvent = CreateDomainEvent(campaignId, tenantId);
 
-        // PersistRecipientsAsync uses Npgsql binary COPY after SaveChangesAsync has committed Snapshot & Links.
-        Func<Task> act = () => handler.Handle(domainEvent, TestContext.Current.CancellationToken);
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await handler.Handle(domainEvent, TestContext.Current.CancellationToken);
 
         capturedEmbeddingInput.Should().Be("Spring Launch Big News acme.com pricing");
 
@@ -74,6 +66,14 @@ public sealed class CampaignStartedDomainEventHandlerTests
             .SingleAsync(s => s.CampaignId == campaignId && s.TenantId == tenantId, TestContext.Current.CancellationToken);
         snapshot.Embedding.Should().NotBeNull();
         snapshot.Embedding.ToArray().Should().Equal(expectedVector);
+        snapshot.RecipientCount.Should().Be(0);
+        snapshot.RecipientsPersisted.Should().BeFalse();
+
+        await trackingCache.Received(1).SetCampaignTenantIdAsync(campaignId, tenantId, Arg.Any<CancellationToken>());
+        await trackingCache.Received(1).SetLinkInfoAsync(
+            Arg.Is<CachedLinkInfo>(l => l.LinkId == linkId && l.CampaignId == campaignId && l.TenantId == tenantId),
+            Arg.Any<CancellationToken>());
+        await queue.Received(1).EnqueueAsync(domainEvent, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -94,13 +94,89 @@ public sealed class CampaignStartedDomainEventHandlerTests
         var redis = Substitute.For<IConnectionMultiplexer>();
         redis.GetDatabase(Arg.Any<int>(), Arg.Any<object?>()).Returns(redisDb);
 
+        var queue = Substitute.For<ICampaignRecipientPersistenceQueue>();
+
         var handler = new CampaignStartedDomainEventHandler(
             db,
             redis,
             Substitute.For<ITrackingMetadataCache>(),
+            queue,
             NullLogger<CampaignStartedDomainEventHandler>.Instance);
 
-        var domainEvent = new CampaignStartedDomainEvent(
+        var domainEvent = CreateDomainEvent(campaignId, tenantId);
+
+        await handler.Handle(domainEvent, TestContext.Current.CancellationToken);
+
+        var expected = DeterministicEmbeddingHelper.GenerateDeterministicVector("Autumn Demo Book a Call acme.com demo");
+        var snapshot = await db.CampaignSnapshots
+            .SingleAsync(s => s.CampaignId == campaignId && s.TenantId == tenantId, TestContext.Current.CancellationToken);
+        snapshot.Embedding.Should().NotBeNull();
+        snapshot.Embedding.ToArray().Should().Equal(expected);
+        await queue.Received(1).EnqueueAsync(domainEvent, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenSnapshotExistsAndRecipientsPersisted_SkipsWithoutEnqueuing()
+    {
+        await using var db = CreateDbContext();
+        var tenantId = Guid.NewGuid();
+        var campaignId = Guid.NewGuid();
+
+        db.CampaignSnapshots.Add(CreateSnapshot(tenantId, campaignId, recipientsPersisted: true));
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var redis = Substitute.For<IConnectionMultiplexer>();
+        var trackingCache = Substitute.For<ITrackingMetadataCache>();
+        var queue = Substitute.For<ICampaignRecipientPersistenceQueue>();
+
+        var handler = new CampaignStartedDomainEventHandler(
+            db,
+            redis,
+            trackingCache,
+            queue,
+            NullLogger<CampaignStartedDomainEventHandler>.Instance);
+
+        var domainEvent = CreateDomainEvent(campaignId, tenantId);
+
+        await handler.Handle(domainEvent, TestContext.Current.CancellationToken);
+
+        await trackingCache.Received(1).SetCampaignTenantIdAsync(campaignId, tenantId, Arg.Any<CancellationToken>());
+        await queue.DidNotReceive().EnqueueAsync(Arg.Any<CampaignStartedDomainEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenSnapshotExistsButRecipientsNotPersisted_ReEnqueuesWithoutDuplicatingSnapshot()
+    {
+        await using var db = CreateDbContext();
+        var tenantId = Guid.NewGuid();
+        var campaignId = Guid.NewGuid();
+
+        db.CampaignSnapshots.Add(CreateSnapshot(tenantId, campaignId, recipientsPersisted: false));
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var redis = Substitute.For<IConnectionMultiplexer>();
+        var trackingCache = Substitute.For<ITrackingMetadataCache>();
+        var queue = Substitute.For<ICampaignRecipientPersistenceQueue>();
+
+        var handler = new CampaignStartedDomainEventHandler(
+            db,
+            redis,
+            trackingCache,
+            queue,
+            NullLogger<CampaignStartedDomainEventHandler>.Instance);
+
+        var domainEvent = CreateDomainEvent(campaignId, tenantId);
+
+        await handler.Handle(domainEvent, TestContext.Current.CancellationToken);
+
+        var count = await db.CampaignSnapshots
+            .CountAsync(s => s.CampaignId == campaignId && s.TenantId == tenantId, TestContext.Current.CancellationToken);
+        count.Should().Be(1);
+        await queue.Received(1).EnqueueAsync(domainEvent, Arg.Any<CancellationToken>());
+    }
+
+    private static CampaignStartedDomainEvent CreateDomainEvent(Guid campaignId, Guid tenantId) =>
+        new(
             campaignId,
             tenantId,
             "meta-key",
@@ -110,15 +186,25 @@ public sealed class CampaignStartedDomainEventHandlerTests
             "template-key",
             "links-key");
 
-        Func<Task> act = () => handler.Handle(domainEvent, TestContext.Current.CancellationToken);
-        await act.Should().ThrowAsync<InvalidOperationException>();
-
-        var expected = DeterministicEmbeddingHelper.GenerateDeterministicVector("Autumn Demo Book a Call acme.com demo");
-        var snapshot = await db.CampaignSnapshots
-            .SingleAsync(s => s.CampaignId == campaignId && s.TenantId == tenantId, TestContext.Current.CancellationToken);
-        snapshot.Embedding.Should().NotBeNull();
-        snapshot.Embedding.ToArray().Should().Equal(expected);
-    }
+    private static CampaignSnapshot CreateSnapshot(Guid tenantId, Guid campaignId, bool recipientsPersisted) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            CampaignId = campaignId,
+            CampaignName = "Existing",
+            FromName = "InboxHero",
+            FromEmail = "hello@inboxhero.io",
+            Subject = "Subject",
+            SegmentId = Guid.NewGuid(),
+            SegmentName = "All",
+            SegmentCriteriaJson = "{}",
+            TemplateId = Guid.NewGuid(),
+            HtmlTemplate = "<p>Hi</p>",
+            RecipientCount = recipientsPersisted ? 100 : 0,
+            RecipientsPersisted = recipientsPersisted,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
 
     private static IDatabase CreateMockRedisDb(
         Guid tenantId,

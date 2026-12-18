@@ -4,6 +4,7 @@ public sealed class CampaignStartedDomainEventHandler(
     AnalyticsDbContext db,
     IConnectionMultiplexer redis,
     ITrackingMetadataCache trackingCache,
+    ICampaignRecipientPersistenceQueue recipientPersistenceQueue,
     ILogger<CampaignStartedDomainEventHandler> logger,
     IEmbeddingGenerator<string, Embedding<float>>? embeddingGenerator = null)
     : IRequestHandler<CampaignStartedDomainEvent>
@@ -19,11 +20,13 @@ public sealed class CampaignStartedDomainEventHandler(
         // Pre-warm HybridCache with Campaign -> TenantId immediately
         await trackingCache.SetCampaignTenantIdAsync(request.Id, request.TenantId, cancellationToken);
 
-        // Idempotency: skip if snapshot already exists (Kafka redeliver guard)
-        var alreadyProcessed = await db.CampaignSnapshots
-            .AnyAsync(s => s.CampaignId == request.Id && s.TenantId == request.TenantId, cancellationToken);
+        var existingSnapshot = await db.CampaignSnapshots
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                s => s.CampaignId == request.Id && s.TenantId == request.TenantId,
+                cancellationToken);
 
-        if (alreadyProcessed)
+        if (existingSnapshot is { RecipientsPersisted: true })
         {
             logger.LogWarning(
                 "CampaignStartedDomainEvent already processed. Skipping. CampaignId={CampaignId}",
@@ -31,11 +34,21 @@ public sealed class CampaignStartedDomainEventHandler(
             return;
         }
 
-        var now = DateTimeOffset.UtcNow;
+        if (existingSnapshot is null)
+        {
+            await PersistSnapshotAndLinksAsync(request, cancellationToken);
+        }
 
-        // Persist links and snapshot first — independent of the bulk recipient import.
-        // Previously SaveChangesAsync was called only after PersistRecipientsAsync; if the
-        // binary COPY threw, neither links nor snapshot were ever committed.
+        // Decouple bulk recipient persistence from the Kafka consumer loop so large
+        // campaigns never stall offset commits or trigger rebalance storms.
+        await recipientPersistenceQueue.EnqueueAsync(request, cancellationToken);
+    }
+
+    private async Task PersistSnapshotAndLinksAsync(
+        CampaignStartedDomainEvent request,
+        CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
         var campaignLinks = await PersistLinksAsync(request);
 
         foreach (var link in campaignLinks)
@@ -53,18 +66,6 @@ public sealed class CampaignStartedDomainEventHandler(
         logger.LogInformation(
             "Persisted campaign snapshot and links for CampaignId: {CampaignId}",
             request.Id);
-
-        // Bulk-import recipients separately — uses raw Npgsql binary COPY, outside EF.
-        var recipientCount = await PersistRecipientsAsync(request, now, cancellationToken);
-
-        // Update recipient count on the already-saved snapshot
-        await db.CampaignSnapshots
-            .Where(s => s.CampaignId == request.Id && s.TenantId == request.TenantId)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RecipientCount, recipientCount), cancellationToken);
-
-        logger.LogInformation(
-            "Persisted {RecipientCount} recipients for CampaignId: {CampaignId}",
-            recipientCount, request.Id);
     }
 
     private async Task<T?> GetJsonAsync<T>(string key)
@@ -147,6 +148,7 @@ public sealed class CampaignStartedDomainEventHandler(
             TemplateId = templateId,
             HtmlTemplate = htmlTemplate,
             RecipientCount = 0,
+            RecipientsPersisted = false,
             CreatedAt = now,
             Embedding = embedding
         };
@@ -185,63 +187,6 @@ public sealed class CampaignStartedDomainEventHandler(
         {
             return (Guid.Empty, rawTemplate);
         }
-    }
-
-    private async Task<int> PersistRecipientsAsync(
-        CampaignStartedDomainEvent request,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
-    {
-        var count = 0;
-        await db.Database.OpenConnectionAsync(cancellationToken);
-
-        try
-        {
-            var connection = (NpgsqlConnection)db.Database.GetDbConnection();
-            const string copyCommand = "COPY \"CampaignRecipients\" (\"Id\", \"CampaignId\", \"TenantId\", \"ContactId\", \"ContactContent\", \"CreatedAt\") FROM STDIN (FORMAT BINARY)";
-
-            await using var importer = await connection.BeginBinaryImportAsync(copyCommand, cancellationToken);
-
-            foreach (var entry in _redisDb.HashScan(request.CacheContactsKey, pageSize: 500))
-            {
-                var rawContact = entry.Value.ToString();
-                if (string.IsNullOrWhiteSpace(rawContact))
-                {
-                    continue;
-                }
-
-                var contact = JsonSerializer.Deserialize<ContactSearchDocument>(rawContact, JsonOptions);
-                if (contact is null)
-                {
-                    continue;
-                }
-
-                var contactId = contact.Id;
-
-                if (contactId == Guid.Empty)
-                {
-                    continue;
-                }
-
-                await importer.StartRowAsync(cancellationToken);
-                await importer.WriteAsync(Guid.CreateVersion7(), cancellationToken);
-                await importer.WriteAsync(request.Id, cancellationToken);
-                await importer.WriteAsync(request.TenantId, cancellationToken);
-                await importer.WriteAsync(contactId, cancellationToken);
-                await importer.WriteAsync(JsonSerializer.Serialize(contact, JsonOptions), NpgsqlDbType.Jsonb, cancellationToken);
-                await importer.WriteAsync(now, NpgsqlDbType.TimestampTz, cancellationToken);
-
-                count++;
-            }
-
-            await importer.CompleteAsync(cancellationToken);
-        }
-        finally
-        {
-            await db.Database.CloseConnectionAsync();
-        }
-
-        return count;
     }
 
     private sealed record LinkSnapshot(Guid LinkId, string OriginalUrl, int Position);

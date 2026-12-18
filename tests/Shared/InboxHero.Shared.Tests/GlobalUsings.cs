@@ -22,6 +22,7 @@ global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Messaging;
 global using InboxHero.Shared.Ef;
+global using InboxHero.Shared.ElasticSearch;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Exports;
 global using InboxHero.Shared.Kafka;

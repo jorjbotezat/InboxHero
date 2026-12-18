@@ -7,4 +7,5 @@ public sealed record StartCampaignProcessing(
     string CacheContactsPendingKey,
     string CacheHtmlTemplateKey,
     string CacheMetadataKey,
-    string CacheLinksKey);
+    string CacheLinksKey,
+    string? CacheSegmentedKey = null);

@@ -116,12 +116,12 @@ public sealed class RebuildEngagementDurable(
         return events.Count;
     }
 
-    private async Task<List<EngagementEventDto>> FetchCampaignEventsAsync(
+    private async Task<List<EngagementRebuildEvent>> FetchCampaignEventsAsync(
         string campaignId,
         ILogger logger,
         CancellationToken ct)
     {
-        var events = new List<EngagementEventDto>();
+        var events = new List<EngagementRebuildEvent>();
 
         try
         {
@@ -137,16 +137,14 @@ public sealed class RebuildEngagementDurable(
                     continue;
                 }
 
-                events.Add(new EngagementEventDto
-                {
-                    TenantId = new Guid(e.TenantId.Span).ToString("N"),
-                    ContactId = new Guid(e.ContactId.Span).ToString("N"),
-                    CampaignId = new Guid(e.CampaignId.Span).ToString("N"),
-                    EventType = e.EventType,
-                    LinkId = e.LinkId != null && e.LinkId.Length == 16 ? new Guid(e.LinkId.Span).ToString("N") : null,
-                    Url = e.Url,
-                    Timestamp = e.Timestamp.ToDateTimeOffset()
-                });
+                events.Add(new EngagementRebuildEvent(
+                    new Guid(e.TenantId.Span),
+                    new Guid(e.ContactId.Span),
+                    new Guid(e.CampaignId.Span),
+                    e.EventType,
+                    e.LinkId is { Length: 16 } ? new Guid(e.LinkId.Span) : null,
+                    e.Url,
+                    e.Timestamp.ToDateTimeOffset()));
             }
         }
         catch (RpcException ex)
@@ -159,34 +157,28 @@ public sealed class RebuildEngagementDurable(
         return events;
     }
 
-    private async Task IndexContactCampaignInteractionsAsync(List<EngagementEventDto> events, CancellationToken ct)
+    private async Task IndexContactCampaignInteractionsAsync(List<EngagementRebuildEvent> events, CancellationToken ct)
     {
-        var interactions = events
-            .Where(e => e.EventType == "EmailOpened")
-            .GroupBy(e => new { e.ContactId, e.CampaignId, e.TenantId })
-            .Select(g => new
-            {
-                TenantId = Guid.Parse(g.Key.TenantId),
-                ContactId = Guid.Parse(g.Key.ContactId),
-                CampaignId = Guid.Parse(g.Key.CampaignId),
-                OpenCount = g.Count(),
-                LastOpenedAt = g.Max(e => e.Timestamp)
-            }).ToList();
+        var interactions = EngagementRebuildDocumentBuilder.BuildInteractions(events);
 
         if (interactions.Count == 0)
         {
             return;
         }
 
-        var response = await elasticsearchClient.BulkAsync(b => b
-            .Index(ResourceNames.ElasticsearchIndex.ContactCampaignInteractions)
-            .UpdateMany(interactions, (u, doc) => u
-                .Id($"{doc.TenantId}:{doc.ContactId}:{doc.CampaignId}")
-                .Doc(doc)
-                .DocAsUpsert(true)),
-            ct);
+        var response = await elasticsearchClient.BulkAsync(b =>
+        {
+            b.Index(ResourceNames.ElasticsearchIndex.ContactCampaignInteractions);
+            foreach (var (id, doc) in interactions)
+            {
+                b.Update<EngagementRebuildInteractionDocument, EngagementRebuildInteractionDocument>(u => u
+                    .Id(id)
+                    .Doc(doc)
+                    .DocAsUpsert(true));
+            }
+        }, ct);
 
-        if (!response.IsValidResponse)
+        if (!response.IsValidResponse || response.Errors)
         {
             throw new InvalidOperationException($"Bulk update interactions failed: {response.DebugInformation}");
         }
@@ -194,37 +186,32 @@ public sealed class RebuildEngagementDurable(
 
     private async Task UpdateCampaignEngagementLookupAsync(
         string campaignId,
-        List<EngagementEventDto> events,
+        List<EngagementRebuildEvent> events,
         CancellationToken ct)
     {
-        var openerIds = events.Where(e => e.EventType == "EmailOpened").Select(e => e.ContactId).Distinct().ToArray();
-        var clickerIds = events.Where(e => e.EventType == "LinkClicked").Select(e => e.ContactId).Distinct().ToArray();
+        var documents = EngagementRebuildDocumentBuilder.BuildCampaignLookupDocuments(Guid.Parse(campaignId), events);
 
-        var updateResponse = await elasticsearchClient.UpdateAsync<object, object>(
-            ResourceNames.ElasticsearchIndex.CampaignEngagements,
-            campaignId,
-            u => u.Doc(new { openerIds, clickerIds }).DocAsUpsert(true),
-            ct);
-
-        if (!updateResponse.IsValidResponse)
+        var bulkResponse = await elasticsearchClient.BulkAsync(b =>
         {
-            throw new InvalidOperationException($"Update campaign engagement list failed: {updateResponse.DebugInformation}");
+            b.Index(ResourceNames.ElasticsearchIndex.CampaignEngagements);
+            foreach (var (id, doc) in documents)
+            {
+                b.Update<CampaignEngagementLookupDocument, CampaignEngagementLookupDocument>(u => u
+                    .Id(id)
+                    .Doc(doc)
+                    .DocAsUpsert(true));
+            }
+        }, ct);
+
+        if (!bulkResponse.IsValidResponse || bulkResponse.Errors)
+        {
+            throw new InvalidOperationException($"Update campaign engagement list failed: {bulkResponse.DebugInformation}");
         }
     }
 
-    private async Task IndexDetailedClicksAsync(List<EngagementEventDto> events, CancellationToken ct)
+    private async Task IndexDetailedClicksAsync(List<EngagementRebuildEvent> events, CancellationToken ct)
     {
-        var clicks = events
-            .Where(e => e.EventType == "LinkClicked")
-            .Select(e => new
-            {
-                tenantId = Guid.Parse(e.TenantId),
-                contactId = Guid.Parse(e.ContactId),
-                campaignId = Guid.Parse(e.CampaignId),
-                linkId = e.LinkId != null ? Guid.Parse(e.LinkId) : (Guid?)null,
-                url = e.Url,
-                timestamp = e.Timestamp
-            }).ToList();
+        var clicks = EngagementRebuildDocumentBuilder.BuildLinkClicks(events);
 
         if (clicks.Count == 0)
         {
@@ -236,20 +223,9 @@ public sealed class RebuildEngagementDurable(
             .IndexMany(clicks),
             ct);
 
-        if (!bulkResponse.IsValidResponse)
+        if (!bulkResponse.IsValidResponse || bulkResponse.Errors)
         {
             throw new InvalidOperationException($"Bulk index link clicks failed: {bulkResponse.DebugInformation}");
         }
-    }
-
-    private sealed class EngagementEventDto
-    {
-        public required string TenantId { get; set; }
-        public required string ContactId { get; set; }
-        public required string CampaignId { get; set; }
-        public required string EventType { get; set; }
-        public string? LinkId { get; set; }
-        public string? Url { get; set; }
-        public DateTimeOffset Timestamp { get; set; }
     }
 }

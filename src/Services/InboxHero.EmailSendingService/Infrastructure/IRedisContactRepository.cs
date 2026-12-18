@@ -37,11 +37,14 @@ public interface IRedisContactRepository
         string linksKey, CancellationToken ct = default);
 
     /// <summary>
-    /// Deletes all campaign cache keys (contacts Hash, pending Set, template, links, metadata).
+    /// Deletes the pending and in-flight Sets immediately and sets a 1-hour expiration TTL
+    /// on the remaining campaign cache keys (contacts Hash, template, links, metadata, and
+    /// optional segment snapshot).
     /// Called by <c>CampaignCoordinatorActor</c> after publishing
-    /// <see cref="CampaignEmailsCompletedEvent"/>.
+    /// <see cref="CampaignEmailsCompletedEvent"/> or on terminal failure stop paths.
     /// </summary>
     Task DeleteCampaignCacheAsync(
         string contactsKey, string pendingKey, string htmlTemplateKey,
-        string metadataKey, string linksKey, CancellationToken ct = default);
+        string metadataKey, string linksKey, string? segmentedKey = null,
+        CancellationToken ct = default);
 }

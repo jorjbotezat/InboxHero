@@ -131,7 +131,7 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
 
         var deleteCacheTcs = new TaskCompletionSource();
         repository.DeleteCampaignCacheAsync(
-            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", Arg.Any<CancellationToken>())
+            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", "segmented-key", Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
                 deleteCacheTcs.TrySetResult();
@@ -164,7 +164,8 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "pending-key",
             "template-key",
             "metadata-key",
-            "links-key"));
+            "links-key",
+            "segmented-key"));
 
         // Wait until pool is created and first batch is claimed, then verify actual RoundRobinPool routee count
         await firstClaimObserved.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -209,6 +210,7 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "template-key",
             "metadata-key",
             "links-key",
+            "segmented-key",
             Arg.Any<CancellationToken>());
     }
 
@@ -295,7 +297,7 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
 
         var deleteCacheTcs = new TaskCompletionSource();
         repository.DeleteCampaignCacheAsync(
-            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", Arg.Any<CancellationToken>())
+            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", "segmented-key", Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
                 deleteCacheTcs.TrySetResult();
@@ -328,7 +330,8 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "pending-key",
             "template-key",
             "metadata-key",
-            "links-key"));
+            "links-key",
+            "segmented-key"));
 
         // Wait for campaign completion
         var completedEvent = await completionTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -355,11 +358,12 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             "template-key",
             "metadata-key",
             "links-key",
+            "segmented-key",
             Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task CampaignCoordinator_WhenRedisTemplateMissing_PublishesCampaignFailedAndStops()
+    public async Task CampaignCoordinator_WhenTemplateMissingInRedis_PublishesCampaignFailedAndCleansUpCache()
     {
         var campaignId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -372,48 +376,153 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
         repository.GetCampaignMetadataAsync("metadata-key", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<CachedCampaignMetadata?>(null));
 
+        var deleteCacheTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        repository.DeleteCampaignCacheAsync(
+            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", "segmented-key", Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                deleteCacheTcs.TrySetResult();
+                return Task.CompletedTask;
+            });
+
         var failedTcs = new TaskCompletionSource<CampaignFailedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         var publisher = CreateCapturingFailurePublisher(failedTcs);
 
         var coordinator = CreateCoordinator(repository, publisher);
+        var terminated = WatchTermination(coordinator);
+
         coordinator.Tell(CreateStartMessage(campaignId, tenantId));
 
         var failedEvent = await failedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await deleteCacheTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await terminated.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         failedEvent.CampaignId.Should().Be(campaignId);
         failedEvent.TenantId.Should().Be(tenantId);
         failedEvent.Reason.Should().Contain("missing");
+
+        await repository.Received(1).DeleteCampaignCacheAsync(
+            "contacts-key",
+            "pending-key",
+            "template-key",
+            "metadata-key",
+            "links-key",
+            "segmented-key",
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task CampaignCoordinator_WhenLoadCampaignDataThrows_PublishesCampaignFailedAndStops()
+    public async Task CampaignCoordinator_WhenLoadCampaignDataFailsAndCleanupThrows_PublishesFailedSwallowsCleanupFailureAndStops()
     {
         var campaignId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
 
         var repository = Substitute.For<IRedisContactRepository>();
-        repository.RequeueInFlightContactsAsync("pending-key", Arg.Any<CancellationToken>())
-            .Returns<Task<long>>(_ => Task.FromException<long>(new InvalidOperationException("Redis unavailable")));
+        repository.GetHtmlTemplateAsync("template-key", Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<string?>(new InvalidOperationException("Redis unavailable")));
+
+        var cleanupStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseCleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        repository.DeleteCampaignCacheAsync(
+            "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", "segmented-key", Arg.Any<CancellationToken>())
+            .Returns(async _ =>
+            {
+                cleanupStarted.TrySetResult();
+                await releaseCleanup.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                throw new InvalidOperationException("Cleanup failed");
+            });
 
         var failedTcs = new TaskCompletionSource<CampaignFailedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         var publisher = CreateCapturingFailurePublisher(failedTcs);
 
         var coordinator = CreateCoordinator(repository, publisher);
+        var terminated = WatchTermination(coordinator);
+
         coordinator.Tell(CreateStartMessage(campaignId, tenantId));
 
         var failedEvent = await failedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await cleanupStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        // Exercise the _stopping guard on duplicate failure and ProcessNextBatch while cleanup is in flight.
+        coordinator.Tell(new Akka.Actor.Status.Failure(new InvalidOperationException("duplicate")));
+        coordinator.Tell(new ProcessNextBatch(campaignId));
+
+        releaseCleanup.TrySetResult();
+        await terminated.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         failedEvent.CampaignId.Should().Be(campaignId);
         failedEvent.TenantId.Should().Be(tenantId);
         failedEvent.Reason.Should().Contain("Redis unavailable");
+
+        await publisher.Received(1).PublishCampaignFailedAsync(
+            Arg.Any<CampaignFailedEvent>(), Arg.Any<CancellationToken>());
+        await repository.Received(1).DeleteCampaignCacheAsync(
+            "contacts-key",
+            "pending-key",
+            "template-key",
+            "metadata-key",
+            "links-key",
+            "segmented-key",
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task CampaignCoordinator_WhenMaxRetriesExceeded_PublishesCampaignFailedOnceAndStops()
+    public async Task CampaignCoordinator_WhenPublishFailedThrows_StillCleansUpCacheAndStops()
     {
         var campaignId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
-        var firstClaimObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var repository = Substitute.For<IRedisContactRepository>();
+        repository.GetHtmlTemplateAsync("template-key", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<string?>(null));
+        repository.GetExtractedLinksAsync("links-key", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExtractedLink>?>([]));
+        repository.GetCampaignMetadataAsync("metadata-key", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<CachedCampaignMetadata?>(null));
+
+        var publisher = Substitute.For<IEmailEventPublisher>();
+        publisher.PublishCampaignFailedAsync(Arg.Any<CampaignFailedEvent>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException(new InvalidOperationException("Kafka unavailable")));
+
+        var coordinator = CreateCoordinator(repository, publisher);
+        var terminated = WatchTermination(coordinator);
+
+        coordinator.Tell(CreateStartMessage(campaignId, tenantId));
+
+        await terminated.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        await repository.Received(1).DeleteCampaignCacheAsync(
+            "contacts-key",
+            "pending-key",
+            "template-key",
+            "metadata-key",
+            "links-key",
+            "segmented-key",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CampaignCoordinator_WhenStatusFailureBeforeStart_StopsWithoutCallingDeleteCache()
+    {
+        var repository = Substitute.For<IRedisContactRepository>();
+        var coordinator = CreateCoordinator(repository);
+        var terminated = WatchTermination(coordinator);
+
+        coordinator.Tell(new Akka.Actor.Status.Failure(new InvalidOperationException("early failure")));
+
+        await terminated.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        await repository.DidNotReceiveWithAnyArgs().DeleteCampaignCacheAsync(
+            default!, default!, default!, default!, default!, default, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task CampaignCoordinator_WhenMaxRetriesExceeded_PublishesCampaignFailedOnceCleansUpCacheAndStops()
+    {
+        var campaignId = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var claimObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var holdClaim = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var repository = Substitute.For<IRedisContactRepository>();
         repository.GetHtmlTemplateAsync("template-key", Arg.Any<CancellationToken>())
@@ -428,12 +537,11 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
                 Subject = "Subject",
                 Name = "Campaign"
             }));
-
         repository.ClaimNextBatchAsync("contacts-key", "pending-key", Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(async _ =>
             {
-                firstClaimObserved.TrySetResult();
-                await Task.Delay(TimeSpan.FromSeconds(10));
+                claimObserved.TrySetResult();
+                await holdClaim.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 return (IReadOnlyList<ContactSearchDocument>)[];
             });
 
@@ -441,26 +549,39 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
         var publisher = CreateCapturingFailurePublisher(failedTcs);
 
         var coordinator = CreateCoordinator(repository, publisher);
+        var terminated = WatchTermination(coordinator);
+
         coordinator.Tell(CreateStartMessage(campaignId, tenantId));
 
-        await firstClaimObserved.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await claimObserved.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        // Exceed MaxFailureRetries (3) immediately via Akka.Actor.Status.Failure messages.
+        // MaxFailureRetries is 3; the 4th failure triggers FailAndStop.
         for (var i = 0; i < 4; i++)
         {
             coordinator.Tell(new Akka.Actor.Status.Failure(new InvalidOperationException("Batch claim failed")));
         }
 
         var failedEvent = await failedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await terminated.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        holdClaim.TrySetResult();
 
         failedEvent.CampaignId.Should().Be(campaignId);
         failedEvent.TenantId.Should().Be(tenantId);
         failedEvent.Reason.Should().Contain("Batch claim failed");
+
         await publisher.Received(1).PublishCampaignFailedAsync(
             Arg.Any<CampaignFailedEvent>(), Arg.Any<CancellationToken>());
+        await repository.Received(1).DeleteCampaignCacheAsync(
+            "contacts-key",
+            "pending-key",
+            "template-key",
+            "metadata-key",
+            "links-key",
+            "segmented-key",
+            Arg.Any<CancellationToken>());
     }
 
-    private IActorRef CreateCoordinator(IRedisContactRepository repository, IEmailEventPublisher publisher)
+    private IActorRef CreateCoordinator(IRedisContactRepository repository, IEmailEventPublisher? publisher = null)
     {
         var optionsMonitor = Substitute.For<IOptionsMonitor<EmailSendingSettings>>();
         optionsMonitor.CurrentValue.Returns(new EmailSendingSettings
@@ -481,7 +602,7 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
         var props = Props.Create(() => new CampaignCoordinatorActor(
             repository,
             _replacer,
-            publisher,
+            publisher ?? Substitute.For<IEmailEventPublisher>(),
             optionsMonitor,
             featureManager,
             _metrics,
@@ -491,6 +612,13 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
             serviceProvider));
 
         return _actorSystem.ActorOf(props);
+    }
+
+    private Task WatchTermination(IActorRef target)
+    {
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _actorSystem.ActorOf(Props.Create(() => new TerminationWatcherActor(target, tcs)));
+        return tcs.Task;
     }
 
     private static IEmailEventPublisher CreateCapturingFailurePublisher(TaskCompletionSource<CampaignFailedEvent> tcs)
@@ -506,5 +634,18 @@ public sealed class CampaignCoordinatorActorTests : IAsyncLifetime
     }
 
     private static StartCampaignProcessing CreateStartMessage(Guid campaignId, Guid tenantId) =>
-        new(campaignId, tenantId, "contacts-key", "pending-key", "template-key", "metadata-key", "links-key");
+        new(campaignId, tenantId, "contacts-key", "pending-key", "template-key", "metadata-key", "links-key", "segmented-key");
+
+    private sealed class TerminationWatcherActor : ReceiveActor
+    {
+        public TerminationWatcherActor(IActorRef target, TaskCompletionSource tcs)
+        {
+            Context.Watch(target);
+            Receive<Terminated>(_ =>
+            {
+                tcs.TrySetResult();
+                Context.Stop(Self);
+            });
+        }
+    }
 }

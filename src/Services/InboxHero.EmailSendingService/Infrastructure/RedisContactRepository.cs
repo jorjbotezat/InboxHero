@@ -146,7 +146,8 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
 
     public async Task DeleteCampaignCacheAsync(
         string contactsKey, string pendingKey, string htmlTemplateKey,
-        string metadataKey, string linksKey, CancellationToken ct = default)
+        string metadataKey, string linksKey, string? segmentedKey = null,
+        CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -157,17 +158,24 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         // At 100k simulated speed, EmailSendingService finishes in seconds.
         // If contactsKey were deleted immediately, AnalyticsService would fail
         // while still streaming recipients via PostgreSQL COPY "CampaignRecipients".
-        // Setting a 1-hour expiration TTL allows downstream consumers to finish safely
-        // while guaranteeing Redis memory is eventually reclaimed.
+        // Setting a 1-hour expiration TTL allows downstream consumers (and concurrent
+        // campaigns sharing segmentedKey) to finish safely while guaranteeing Redis
+        // memory is eventually reclaimed.
         var batch = _db.CreateBatch();
         var ttl = TimeSpan.FromHours(1);
-        var expireTasks = new[]
-        {
+        List<Task<bool>> expireTasks =
+        [
             batch.KeyExpireAsync(contactsKey, ttl),
             batch.KeyExpireAsync(htmlTemplateKey, ttl),
             batch.KeyExpireAsync(metadataKey, ttl),
             batch.KeyExpireAsync(linksKey, ttl)
-        };
+        ];
+
+        if (!string.IsNullOrWhiteSpace(segmentedKey))
+        {
+            expireTasks.Add(batch.KeyExpireAsync(segmentedKey, ttl));
+        }
+
         batch.Execute();
         await Task.WhenAll(expireTasks);
     }

@@ -157,6 +157,84 @@ public sealed class ScheduledCampaignTriggerWorkerTests
         status.Should().Be(CampaignStatus.Starting);
     }
 
+    [Fact]
+    public async Task StartAsync_DrainsMultipleBatches_WhenMoreCampaignsThanBatchSize()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        using var provider = BuildServiceProvider(dbName);
+
+        var first = CreateCampaign();
+        first.Schedule(DateTime.UtcNow.AddHours(1));
+        var second = CreateCampaign();
+        second.Schedule(DateTime.UtcNow.AddHours(1));
+
+        using (var seedScope = provider.CreateScope())
+        {
+            var db = seedScope.ServiceProvider.GetRequiredService<CampaignDbContext>();
+            db.Campaigns.AddRange(first, second);
+            db.Entry(first).Property(c => c.ScheduledAt).CurrentValue = DateTime.UtcNow.AddMinutes(-2);
+            db.Entry(second).Property(c => c.ScheduledAt).CurrentValue = DateTime.UtcNow.AddMinutes(-1);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        using var worker = new ScheduledCampaignTriggerWorker(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<ScheduledCampaignTriggerWorker>.Instance,
+            TimeSpan.FromMilliseconds(20),
+            batchSize: 1);
+
+        await worker.StartAsync(TestContext.Current.CancellationToken);
+
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        int startedCount;
+        do
+        {
+            using var checkScope = provider.CreateScope();
+            var db = checkScope.ServiceProvider.GetRequiredService<CampaignDbContext>();
+            startedCount = await db.Campaigns.CountAsync(c => c.Status == CampaignStatus.Starting, TestContext.Current.CancellationToken);
+            if (startedCount == 2)
+            {
+                break;
+            }
+
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+        while (DateTime.UtcNow < deadline);
+
+        await worker.StopAsync(TestContext.Current.CancellationToken);
+
+        startedCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task StartAsync_LogsAndContinues_WhenScopeCreationThrows()
+    {
+        var calls = 0;
+        var secondTick = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var scopeFactory = Substitute.For<IServiceScopeFactory>();
+        scopeFactory.CreateScope().Returns(_ =>
+        {
+            if (Interlocked.Increment(ref calls) >= 2)
+            {
+                secondTick.TrySetResult();
+            }
+
+            throw new InvalidOperationException("Simulated transient DB failure");
+        });
+
+        using var worker = new ScheduledCampaignTriggerWorker(
+            scopeFactory,
+            NullLogger<ScheduledCampaignTriggerWorker>.Instance,
+            TimeSpan.FromMilliseconds(20),
+            batchSize: 10);
+
+        await worker.StartAsync(TestContext.Current.CancellationToken);
+        await secondTick.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await worker.StopAsync(TestContext.Current.CancellationToken);
+
+        calls.Should().BeGreaterThanOrEqualTo(2);
+    }
+
     private static ServiceProvider BuildServiceProvider(string dbName)
     {
         var services = new ServiceCollection();

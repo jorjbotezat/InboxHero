@@ -1,16 +1,16 @@
 namespace InboxHero.CampaignService.Infrastructure.Workers;
 
-public sealed class ScheduledCampaignTriggerWorker : BackgroundService
+public sealed class ScheduledCampaignTriggerWorker(
+    IServiceScopeFactory scopeFactory,
+    ILogger<ScheduledCampaignTriggerWorker> logger,
+    TimeSpan pollingInterval,
+    int batchSize) : BackgroundService
 {
     private const int DefaultBatchSize = 50;
     private static readonly TimeSpan DefaultPollingInterval = TimeSpan.FromSeconds(15);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly ILogger<ScheduledCampaignTriggerWorker> _logger;
-    private readonly TimeSpan _pollingInterval;
-    private readonly int _batchSize;
-
+    [ActivatorUtilitiesConstructor]
     public ScheduledCampaignTriggerWorker(
         IServiceScopeFactory scopeFactory,
         ILogger<ScheduledCampaignTriggerWorker> logger)
@@ -18,36 +18,41 @@ public sealed class ScheduledCampaignTriggerWorker : BackgroundService
     {
     }
 
-    internal ScheduledCampaignTriggerWorker(
-        IServiceScopeFactory scopeFactory,
-        ILogger<ScheduledCampaignTriggerWorker> logger,
-        TimeSpan pollingInterval,
-        int batchSize)
-    {
-        _scopeFactory = scopeFactory;
-        _logger = logger;
-        _pollingInterval = pollingInterval;
-        _batchSize = batchSize;
-    }
-
     public async Task<int> TriggerDueCampaignsAsync(CancellationToken cancellationToken)
     {
-        using var scope = _scopeFactory.CreateScope();
+        using var scope = scopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<CampaignDbContext>();
         var utcNow = DateTime.UtcNow;
 
-        return dbContext.Database.IsRelational()
-            ? await ClaimDueCampaignsRelationalAsync(dbContext, utcNow, cancellationToken)
-            : await ClaimDueCampaignsInMemoryAsync(dbContext, utcNow, cancellationToken);
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        var dueCampaigns = await LoadDueCampaignsAsync(dbContext, utcNow, cancellationToken);
+        if (dueCampaigns.Count == 0)
+        {
+            return 0;
+        }
+
+        TransitionAndEnqueueOutbox(dbContext, dueCampaigns, utcNow);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        logger.LogInformation("Claimed and triggered {Count} scheduled campaign(s)", dueCampaigns.Count);
+        return dueCampaigns.Count;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation(
+        logger.LogInformation(
             "ScheduledCampaignTriggerWorker started (interval={Interval}s, batch={Batch})",
-            _pollingInterval.TotalSeconds, _batchSize);
+            pollingInterval.TotalSeconds, batchSize);
 
-        using var timer = new PeriodicTimer(_pollingInterval);
+        using var timer = new PeriodicTimer(pollingInterval);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -74,7 +79,7 @@ public sealed class ScheduledCampaignTriggerWorker : BackgroundService
             while (!stoppingToken.IsCancellationRequested)
             {
                 var claimed = await TriggerDueCampaignsAsync(stoppingToken);
-                if (claimed < _batchSize)
+                if (claimed < batchSize)
                 {
                     break;
                 }
@@ -86,63 +91,35 @@ public sealed class ScheduledCampaignTriggerWorker : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error triggering scheduled campaigns");
+            logger.LogError(ex, "Error triggering scheduled campaigns");
         }
     }
 
-    private async Task<int> ClaimDueCampaignsRelationalAsync(
+    private Task<List<Campaign>> LoadDueCampaignsAsync(
         CampaignDbContext dbContext,
         DateTime utcNow,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var scheduledStatus = (int)CampaignStatus.Scheduled;
-
-        var dueCampaigns = await RelationalQueryableExtensions.FromSql(
-                dbContext.Campaigns,
-                $"""
-                SELECT TOP ({_batchSize}) *
-                FROM [Campaigns] WITH (UPDLOCK, ROWLOCK, READPAST)
-                WHERE [Status] = {scheduledStatus} AND [ScheduledAt] <= {utcNow}
-                ORDER BY [ScheduledAt], [Id]
-                """)
-            .ToListAsync(cancellationToken);
-
-        if (dueCampaigns.Count == 0)
+        if (dbContext.Database.IsRelational())
         {
-            return 0;
+            var scheduledStatus = (int)CampaignStatus.Scheduled;
+            return RelationalQueryableExtensions.FromSql(
+                    dbContext.Campaigns,
+                    $"""
+                    SELECT TOP ({batchSize}) *
+                    FROM [Campaigns] WITH (UPDLOCK, ROWLOCK, READPAST)
+                    WHERE [Status] = {scheduledStatus} AND [ScheduledAt] <= {utcNow}
+                    ORDER BY [ScheduledAt], [Id]
+                    """)
+                .ToListAsync(cancellationToken);
         }
 
-        TransitionAndEnqueueOutbox(dbContext, dueCampaigns, utcNow);
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-
-        _logger.LogInformation("Claimed and triggered {Count} scheduled campaign(s)", dueCampaigns.Count);
-        return dueCampaigns.Count;
-    }
-
-    private async Task<int> ClaimDueCampaignsInMemoryAsync(
-        CampaignDbContext dbContext,
-        DateTime utcNow,
-        CancellationToken cancellationToken)
-    {
-        var dueCampaigns = await dbContext.Campaigns
+        return dbContext.Campaigns
             .Where(c => c.Status == CampaignStatus.Scheduled && c.ScheduledAt <= utcNow)
             .OrderBy(c => c.ScheduledAt)
             .ThenBy(c => c.Id)
-            .Take(_batchSize)
+            .Take(batchSize)
             .ToListAsync(cancellationToken);
-
-        if (dueCampaigns.Count == 0)
-        {
-            return 0;
-        }
-
-        TransitionAndEnqueueOutbox(dbContext, dueCampaigns, utcNow);
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation("Claimed and triggered {Count} scheduled campaign(s)", dueCampaigns.Count);
-        return dueCampaigns.Count;
     }
 
     private static void TransitionAndEnqueueOutbox(

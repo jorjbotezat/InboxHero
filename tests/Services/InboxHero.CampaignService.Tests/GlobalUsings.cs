@@ -36,7 +36,7 @@ global using StackExchange.Redis;
 global using Xunit;
 
 global using Campaign = InboxHero.CampaignService.Domain.Campaign;
-global using GetHtmlEmailTemplateRequest = InboxHero.CampaignService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateRequest;
-global using GetHtmlEmailTemplateResponse = InboxHero.CampaignService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateResponse;
-global using GetHtmlEmailTemplateService = InboxHero.CampaignService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateService;
+global using GetHtmlEmailTemplateRequest = InboxHero.EmailTemplateService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateRequest;
+global using GetHtmlEmailTemplateResponse = InboxHero.EmailTemplateService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateResponse;
+global using GetHtmlEmailTemplateService = InboxHero.EmailTemplateService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateService;
 global using Timestamp = Google.Protobuf.WellKnownTypes.Timestamp;

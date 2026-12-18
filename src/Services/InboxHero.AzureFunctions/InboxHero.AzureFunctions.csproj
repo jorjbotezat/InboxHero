@@ -24,13 +24,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="..\InboxHero.AnalyticsService\Grpc\Protos\engagement.proto" GrpcServices="Client" Link="Grpc\Protos\engagement.proto" />
-    <Protobuf Include="Grpc\Protos\contact_export.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\engagement.proto" Link="Grpc\Protos\engagement.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Contacts\contact_export.proto" Link="Grpc\Protos\contact_export.proto" GrpcServices="Client" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.ElasticSearch\InboxHero.Shared.ElasticSearch.csproj" />
   </ItemGroup>
 
   <ItemGroup>

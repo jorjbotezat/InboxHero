@@ -30,7 +30,17 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.AI\InboxHero.Shared.AI.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.AspNetCore\InboxHero.Shared.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.Ef\InboxHero.Shared.Ef.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.Ef.Cosmos\InboxHero.Shared.Ef.Cosmos.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.Ef.Relational\InboxHero.Shared.Ef.Relational.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.Ef.SqlServer\InboxHero.Shared.Ef.SqlServer.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.ElasticSearch\InboxHero.Shared.ElasticSearch.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.Messaging\InboxHero.Shared.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.Storage\InboxHero.Shared.Storage.csproj" />
   </ItemGroup>
 
 </Project>

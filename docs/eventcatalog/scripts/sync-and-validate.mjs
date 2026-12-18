@@ -10,44 +10,44 @@ const repoRoot = path.resolve(catalogRoot, '..', '..');
 const checkOnly = process.argv.includes('--check');
 
 /**
- * Canonical production .proto files owned by each backend microservice.
- * Dev-only *_seed.proto files and downstream client-side copies are intentionally excluded.
+ * Canonical production .proto files centralized under src/Shared/InboxHero.Grpc.Contracts/Protos/.
+ * Dev-only *_seed.proto files in owning services are intentionally excluded.
  */
 const PROTO_SYNC_MAP = [
   {
-    source: 'src/Services/InboxHero.ContactManagementApi/Grpc/Protos/contact_export.proto',
+    source: 'src/Shared/InboxHero.Grpc.Contracts/Protos/Contacts/contact_export.proto',
     target: 'domains/AudienceSegmentation/services/InboxHeroContactManagementApi/specs/contact_export.proto',
   },
   {
-    source: 'src/Services/InboxHero.ContactManagementApi/Grpc/Protos/contact_schema.proto',
+    source: 'src/Shared/InboxHero.Grpc.Contracts/Protos/Contacts/contact_schema.proto',
     target: 'domains/AudienceSegmentation/services/InboxHeroContactManagementApi/specs/contact_schema.proto',
   },
   {
-    source: 'src/Services/InboxHero.SegmentationService/Grpc/Protos/Segments/getSegment.proto',
+    source: 'src/Shared/InboxHero.Grpc.Contracts/Protos/Segments/getSegment.proto',
     target: 'domains/AudienceSegmentation/services/InboxHeroSegmentationService/specs/getSegment.proto',
   },
   {
-    source: 'src/Services/InboxHero.SegmentationService/Grpc/Protos/Segments/listSegmentContacts.proto',
+    source: 'src/Shared/InboxHero.Grpc.Contracts/Protos/Segments/listSegmentContacts.proto',
     target: 'domains/AudienceSegmentation/services/InboxHeroSegmentationService/specs/listSegmentContacts.proto',
   },
   {
-    source: 'src/Services/InboxHero.EmailTemplateService/Grpc/Protos/EmailTemplate/getHtmlEmailTemplate.proto',
+    source: 'src/Shared/InboxHero.Grpc.Contracts/Protos/EmailTemplates/getHtmlEmailTemplate.proto',
     target: 'domains/TemplatesContent/services/InboxHeroEmailTemplateService/specs/getHtmlEmailTemplate.proto',
   },
   {
-    source: 'src/Services/InboxHero.CampaignService/Grpc/Protos/Campaign/listCampaigns.proto',
+    source: 'src/Shared/InboxHero.Grpc.Contracts/Protos/Campaigns/listCampaigns.proto',
     target: 'domains/CampaignDelivery/services/InboxHeroCampaignService/specs/listCampaigns.proto',
   },
   {
-    source: 'src/Services/InboxHero.AnalyticsService/Grpc/Protos/campaign_targets.proto',
+    source: 'src/Shared/InboxHero.Grpc.Contracts/Protos/Analytics/campaign_targets.proto',
     target: 'domains/AnalyticsProjections/services/InboxHeroAnalyticsService/specs/campaign_targets.proto',
   },
   {
-    source: 'src/Services/InboxHero.AnalyticsService/Grpc/Protos/engagement.proto',
+    source: 'src/Shared/InboxHero.Grpc.Contracts/Protos/Analytics/engagement.proto',
     target: 'domains/AnalyticsProjections/services/InboxHeroAnalyticsService/specs/engagement.proto',
   },
   {
-    source: 'src/Services/InboxHero.AnalyticsService/Grpc/Protos/tracking.proto',
+    source: 'src/Shared/InboxHero.Grpc.Contracts/Protos/Analytics/tracking.proto',
     target: 'domains/AnalyticsProjections/services/InboxHeroAnalyticsService/specs/tracking.proto',
   },
 ];
@@ -72,14 +72,22 @@ function collectProtoBasenames(dir, results = new Set()) {
 
 function syncOrCheckProtos(errors) {
   const mappedBasenames = new Set(PROTO_SYNC_MAP.map((m) => path.basename(m.source)));
-  const discoveredBasenames = collectProtoBasenames(path.join(repoRoot, 'src', 'Services'));
+  const centralProtosDir = path.join(repoRoot, 'src', 'Shared', 'InboxHero.Grpc.Contracts', 'Protos');
+  const discoveredCentralBasenames = collectProtoBasenames(centralProtosDir);
 
-  for (const name of discoveredBasenames) {
+  for (const name of discoveredCentralBasenames) {
     if (!mappedBasenames.has(name)) {
       errors.push(
-        `Unmapped production .proto file discovered in src/Services: "${name}". Add it to PROTO_SYNC_MAP in docs/eventcatalog/scripts/sync-and-validate.mjs.`
+        `Unmapped production .proto file discovered in src/Shared/InboxHero.Grpc.Contracts/Protos: "${name}". Add it to PROTO_SYNC_MAP in docs/eventcatalog/scripts/sync-and-validate.mjs.`
       );
     }
+  }
+
+  const strayServiceProtos = collectProtoBasenames(path.join(repoRoot, 'src', 'Services'));
+  for (const name of strayServiceProtos) {
+    errors.push(
+      `Production .proto file "${name}" must live in src/Shared/InboxHero.Grpc.Contracts/Protos/ (only *_seed.proto files belong in src/Services).`
+    );
   }
 
   let syncedCount = 0;

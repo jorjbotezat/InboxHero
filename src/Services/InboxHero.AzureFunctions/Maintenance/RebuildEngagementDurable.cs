@@ -217,7 +217,7 @@ public sealed class RebuildEngagementDurable(
                     [],
                     [],
                     [],
-                    group.Select(e => e.ContactId).Distinct().ToArray())));
+                    [.. group.Select(e => e.ContactId).Distinct()])));
 
         documents.AddRange(linkDocuments);
 
@@ -240,11 +240,10 @@ public sealed class RebuildEngagementDurable(
     }
 
     private static string[] DistinctContactIds(List<EngagementEventItem> events, string eventType) =>
-        events
+        [.. events
             .Where(e => e.EventType == eventType)
             .Select(e => e.ContactId)
-            .Distinct()
-            .ToArray();
+            .Distinct()];
 
     private async Task IndexDetailedClicksAsync(List<EngagementEventItem> events, CancellationToken ct)
     {

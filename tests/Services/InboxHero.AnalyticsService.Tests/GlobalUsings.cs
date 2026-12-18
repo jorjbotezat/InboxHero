@@ -1,4 +1,8 @@
-﻿global using System.Text.Json;
+﻿global using System.Collections;
+global using System.Data;
+global using System.Data.Common;
+global using System.Diagnostics.CodeAnalysis;
+global using System.Text.Json;
 global using System.Threading.Channels;
 
 global using Confluent.Kafka;

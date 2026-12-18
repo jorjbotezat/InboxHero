@@ -1,10 +1,6 @@
 namespace InboxHero.AnalyticsService.Infrastructure;
 
-public sealed class CampaignRecipientPersistenceWorker(
-    ICampaignRecipientPersistenceQueue queue,
-    IServiceScopeFactory scopeFactory,
-    IConnectionMultiplexer redis,
-    ILogger<CampaignRecipientPersistenceWorker> logger) : BackgroundService
+public sealed class CampaignRecipientPersistenceWorker : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -39,11 +35,41 @@ public sealed class CampaignRecipientPersistenceWorker(
         WHERE "CampaignId" = @campaignId AND "TenantId" = @tenantId;
         """;
 
-    private readonly IDatabase _redisDb = redis.GetDatabase();
+    private readonly ICampaignRecipientPersistenceQueue _queue;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IDatabase _redisDb;
+    private readonly ILogger<CampaignRecipientPersistenceWorker> _logger;
+    private readonly Func<AnalyticsDbContext, CancellationToken, Task<(DbConnection Connection, Func<Task> CloseAsync)>> _openConnectionAsync;
+    private readonly Func<DbConnection, IEnumerable<RecipientStageRow>, CancellationToken, Task> _copyToStageAsync;
+
+    public CampaignRecipientPersistenceWorker(
+        ICampaignRecipientPersistenceQueue queue,
+        IServiceScopeFactory scopeFactory,
+        IConnectionMultiplexer redis,
+        ILogger<CampaignRecipientPersistenceWorker> logger)
+        : this(queue, scopeFactory, redis, logger, OpenDbConnectionAsync, CopyContactsWithNpgsqlAsync)
+    {
+    }
+
+    internal CampaignRecipientPersistenceWorker(
+        ICampaignRecipientPersistenceQueue queue,
+        IServiceScopeFactory scopeFactory,
+        IConnectionMultiplexer redis,
+        ILogger<CampaignRecipientPersistenceWorker> logger,
+        Func<AnalyticsDbContext, CancellationToken, Task<(DbConnection Connection, Func<Task> CloseAsync)>> openConnectionAsync,
+        Func<DbConnection, IEnumerable<RecipientStageRow>, CancellationToken, Task> copyToStageAsync)
+    {
+        _queue = queue;
+        _scopeFactory = scopeFactory;
+        _redisDb = redis.GetDatabase();
+        _logger = logger;
+        _openConnectionAsync = openConnectionAsync;
+        _copyToStageAsync = copyToStageAsync;
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var campaignEvent in queue.DequeueAllAsync(stoppingToken))
+        await foreach (var campaignEvent in _queue.DequeueAllAsync(stoppingToken))
         {
             await ProcessItemAsync(campaignEvent, stoppingToken);
         }
@@ -53,7 +79,7 @@ public sealed class CampaignRecipientPersistenceWorker(
     {
         try
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
+            await using var scope = _scopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AnalyticsDbContext>();
 
             var snapshot = await db.CampaignSnapshots
@@ -64,7 +90,7 @@ public sealed class CampaignRecipientPersistenceWorker(
 
             if (snapshot is null)
             {
-                logger.LogWarning(
+                _logger.LogWarning(
                     "CampaignSnapshot not found for recipient persistence. CampaignId={CampaignId}",
                     request.Id);
                 return;
@@ -72,7 +98,7 @@ public sealed class CampaignRecipientPersistenceWorker(
 
             if (snapshot.RecipientsPersisted)
             {
-                logger.LogInformation(
+                _logger.LogInformation(
                     "Recipients already persisted for CampaignId={CampaignId}. Skipping.",
                     request.Id);
                 return;
@@ -81,7 +107,7 @@ public sealed class CampaignRecipientPersistenceWorker(
             var recipientCount = await PersistRecipientsIdempotentlyAsync(
                 db, request, snapshot.CreatedAt, stoppingToken);
 
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Persisted {RecipientCount} recipients for CampaignId: {CampaignId}",
                 recipientCount, request.Id);
         }
@@ -91,14 +117,14 @@ public sealed class CampaignRecipientPersistenceWorker(
         }
         catch (Exception ex)
         {
-            logger.LogError(
+            _logger.LogError(
                 ex,
                 "Background recipient persistence failed for CampaignId={CampaignId}",
                 request.Id);
         }
         finally
         {
-            queue.MarkCompleted(request.TenantId, request.Id);
+            _queue.MarkCompleted(request.TenantId, request.Id);
         }
     }
 
@@ -120,15 +146,14 @@ public sealed class CampaignRecipientPersistenceWorker(
         DateTimeOffset createdAt,
         CancellationToken cancellationToken)
     {
-        await db.Database.OpenConnectionAsync(cancellationToken);
+        var (connection, closeAsync) = await _openConnectionAsync(db, cancellationToken);
 
         try
         {
-            var connection = (NpgsqlConnection)db.Database.GetDbConnection();
             await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
             await ExecuteNonQueryAsync(connection, transaction, CreateTempStageTableSql, cancellationToken);
-            await CopyContactsToStageAsync(connection, request, createdAt, cancellationToken);
+            await _copyToStageAsync(connection, ReadRecipientStageRows(request, createdAt), cancellationToken);
             await ExecuteNonQueryAsync(connection, transaction, MergeStageRecipientsSql, cancellationToken);
 
             var totalCount = await CountRecipientsAsync(
@@ -142,18 +167,14 @@ public sealed class CampaignRecipientPersistenceWorker(
         }
         finally
         {
-            await db.Database.CloseConnectionAsync();
+            await closeAsync();
         }
     }
 
-    private async Task CopyContactsToStageAsync(
-        NpgsqlConnection connection,
+    private IEnumerable<RecipientStageRow> ReadRecipientStageRows(
         CampaignStartedDomainEvent request,
-        DateTimeOffset createdAt,
-        CancellationToken cancellationToken)
+        DateTimeOffset createdAt)
     {
-        await using var importer = await connection.BeginBinaryImportAsync(CopyToStageCommand, cancellationToken);
-
         foreach (var entry in _redisDb.HashScan(request.CacheContactsKey, pageSize: 500))
         {
             var contact = TryParseContact(entry.Value);
@@ -162,55 +183,105 @@ public sealed class CampaignRecipientPersistenceWorker(
                 continue;
             }
 
+            yield return new RecipientStageRow(
+                Guid.CreateVersion7(),
+                request.Id,
+                request.TenantId,
+                contact.Id,
+                JsonSerializer.Serialize(contact, JsonOptions),
+                createdAt);
+        }
+    }
+
+    private static async Task<(DbConnection Connection, Func<Task> CloseAsync)> OpenDbConnectionAsync(
+        AnalyticsDbContext db,
+        CancellationToken cancellationToken)
+    {
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        return (db.Database.GetDbConnection(), () => db.Database.CloseConnectionAsync());
+    }
+
+    private static async Task CopyContactsWithNpgsqlAsync(
+        DbConnection connection,
+        IEnumerable<RecipientStageRow> rows,
+        CancellationToken cancellationToken)
+    {
+        var npgsqlConnection = (NpgsqlConnection)connection;
+        await using var importer = await npgsqlConnection.BeginBinaryImportAsync(CopyToStageCommand, cancellationToken);
+
+        foreach (var row in rows)
+        {
             await importer.StartRowAsync(cancellationToken);
-            await importer.WriteAsync(Guid.CreateVersion7(), cancellationToken);
-            await importer.WriteAsync(request.Id, cancellationToken);
-            await importer.WriteAsync(request.TenantId, cancellationToken);
-            await importer.WriteAsync(contact.Id, cancellationToken);
-            await importer.WriteAsync(JsonSerializer.Serialize(contact, JsonOptions), NpgsqlDbType.Jsonb, cancellationToken);
-            await importer.WriteAsync(createdAt, NpgsqlDbType.TimestampTz, cancellationToken);
+            await importer.WriteAsync(row.Id, cancellationToken);
+            await importer.WriteAsync(row.CampaignId, cancellationToken);
+            await importer.WriteAsync(row.TenantId, cancellationToken);
+            await importer.WriteAsync(row.ContactId, cancellationToken);
+            await importer.WriteAsync(row.ContactJson, NpgsqlDbType.Jsonb, cancellationToken);
+            await importer.WriteAsync(row.CreatedAt, NpgsqlDbType.TimestampTz, cancellationToken);
         }
 
         await importer.CompleteAsync(cancellationToken);
     }
 
     private static async Task ExecuteNonQueryAsync(
-        NpgsqlConnection connection,
-        NpgsqlTransaction transaction,
+        DbConnection connection,
+        DbTransaction transaction,
         string sql,
         CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task<int> CountRecipientsAsync(
-        NpgsqlConnection connection,
-        NpgsqlTransaction transaction,
+        DbConnection connection,
+        DbTransaction transaction,
         Guid campaignId,
         Guid tenantId,
         CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand(CountCampaignRecipientsSql, connection, transaction);
-        command.Parameters.AddWithValue("campaignId", campaignId);
-        command.Parameters.AddWithValue("tenantId", tenantId);
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = CountCampaignRecipientsSql;
+        AddParameter(command, "campaignId", campaignId);
+        AddParameter(command, "tenantId", tenantId);
 
         var scalar = await command.ExecuteScalarAsync(cancellationToken);
         return Convert.ToInt32(scalar, CultureInfo.InvariantCulture);
     }
 
     private static async Task UpdateSnapshotAsync(
-        NpgsqlConnection connection,
-        NpgsqlTransaction transaction,
+        DbConnection connection,
+        DbTransaction transaction,
         Guid campaignId,
         Guid tenantId,
         int recipientCount,
         CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand(MarkRecipientsPersistedSql, connection, transaction);
-        command.Parameters.AddWithValue("recipientCount", recipientCount);
-        command.Parameters.AddWithValue("campaignId", campaignId);
-        command.Parameters.AddWithValue("tenantId", tenantId);
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = MarkRecipientsPersistedSql;
+        AddParameter(command, "recipientCount", recipientCount);
+        AddParameter(command, "campaignId", campaignId);
+        AddParameter(command, "tenantId", tenantId);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
+
+    private static void AddParameter(DbCommand command, string name, object value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
+    }
+
+    internal sealed record RecipientStageRow(
+        Guid Id,
+        Guid CampaignId,
+        Guid TenantId,
+        Guid ContactId,
+        string ContactJson,
+        DateTimeOffset CreatedAt);
 }

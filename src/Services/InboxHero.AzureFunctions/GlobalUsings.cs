@@ -17,6 +17,7 @@ global using InboxHero.ContactManagementApi.Grpc;
 global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Messaging;
+global using InboxHero.Shared.ElasticSearch;
 
 global using Microsoft.Azure.Functions.Worker;
 global using Microsoft.Azure.Functions.Worker.Builder;

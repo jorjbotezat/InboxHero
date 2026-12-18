@@ -268,24 +268,34 @@ public sealed class CampaignRecipientPersistenceWorkerTests
         var connectionClosed = false;
         var stagedRows = new List<CampaignRecipientPersistenceWorker.RecipientStageRow>();
 
+        Task CloseConnectionAsync()
+        {
+            connectionClosed = true;
+            return Task.CompletedTask;
+        }
+
+        Task<(DbConnection Connection, Func<Task> CloseAsync)> OpenConnectionAsync(
+            AnalyticsDbContext dbContext,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<(DbConnection, Func<Task>)>((fakeConnection, CloseConnectionAsync));
+
+        Task StageRowsAsync(
+            DbConnection connection,
+            IEnumerable<CampaignRecipientPersistenceWorker.RecipientStageRow> rows,
+            CancellationToken cancellationToken)
+        {
+            stagedRows.AddRange(rows);
+            return Task.CompletedTask;
+        }
+
         var queue = Substitute.For<ICampaignRecipientPersistenceQueue>();
         var worker = new CampaignRecipientPersistenceWorker(
             queue,
             CreateScopeFactory(dbName),
             redis,
             NullLogger<CampaignRecipientPersistenceWorker>.Instance,
-            (_, _) => Task.FromResult<(DbConnection, Func<Task>)>((
-                fakeConnection,
-                () =>
-                {
-                    connectionClosed = true;
-                    return Task.CompletedTask;
-                })),
-            (_, rows, _) =>
-            {
-                stagedRows.AddRange(rows);
-                return Task.CompletedTask;
-            });
+            OpenConnectionAsync,
+            StageRowsAsync);
 
         var evt = CreateDomainEvent(campaignId, tenantId);
 

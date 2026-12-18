@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);DURABLE2003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

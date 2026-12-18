@@ -231,8 +231,6 @@ describe('CampaignAnalyticsComponent', () => {
     expect(component.segmentName()).toBe('VIP Customers');
     expect(component.template()?.name).toBe('Autumn Promo Template');
     expect(component.templateHtml()).toContain('Hello VIP!');
-    expect(String(component.trustedTemplateHtml())).toContain('<style>body { color: #0f766e; }</style>');
-    expect(String(component.trustedTemplateHtml())).not.toContain('<script>');
     expect(component.recipients().length).toBe(1);
     expect(component.recipients()[0].email).toBe('alice@example.com');
     expect(component.openRateBadge()).toBe('50%');
@@ -256,6 +254,28 @@ describe('CampaignAnalyticsComponent', () => {
     });
 
     expect(component.recipientsFilter()).toBe('opened');
+  });
+
+  it('renders campaign template preview in a sandboxed iframe with Angular-sanitized [srcdoc]', async () => {
+    const fixture = TestBed.createComponent(CampaignAnalyticsComponent);
+    fixture.componentInstance.viewTemplateTab();
+    fixture.detectChanges();
+
+    flushInitialAnalyticsRequests(completedExecutiveSummary);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const previewIframe = (fixture.nativeElement as HTMLElement).querySelector(
+      'iframe.template-preview-iframe'
+    ) as HTMLIFrameElement | null;
+    expect(previewIframe).toBeTruthy();
+    expect(previewIframe?.getAttribute('sandbox')).toBe('');
+    const renderedSrcdoc = previewIframe?.srcdoc ?? previewIframe?.getAttribute('srcdoc') ?? '';
+    expect(renderedSrcdoc).toContain('Hello VIP!');
+    expect(renderedSrcdoc).not.toContain('<script>');
+    expect(renderedSrcdoc).not.toContain('alert(1)');
   });
 
   it('renders all 4 AI executive summary sections when status is Completed', async () => {

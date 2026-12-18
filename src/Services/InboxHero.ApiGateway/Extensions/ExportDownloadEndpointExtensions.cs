@@ -30,6 +30,7 @@ public static class ExportDownloadEndpointExtensions
                         signer,
                         cancellationToken))
             .AllowAnonymous()
+            .RequireRateLimiting(GatewayRateLimitingExtensions.PublicDownloadsPolicy)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)

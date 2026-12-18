@@ -23,6 +23,9 @@ public sealed class KafkaEmailEventPublisher(
     public Task PublishCampaignCompletedAsync(CampaignEmailsCompletedEvent evt, CancellationToken ct = default) =>
         PublishAsync(TopicNames.EmailEvents, evt.CampaignId, evt.TenantId, evt, ct);
 
+    public Task PublishCampaignFailedAsync(CampaignFailedEvent evt, CancellationToken ct = default) =>
+        PublishAsync(TopicNames.EmailEvents, evt.CampaignId, evt.TenantId, evt, ct);
+
     private Task ProduceBufferedAsync<T>(string topic, Guid campaignId, Guid tenantId, T evt, CancellationToken ct)
         where T : class
     {

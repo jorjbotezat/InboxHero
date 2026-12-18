@@ -20,9 +20,11 @@ global using FluentAssertions;
 global using InboxHero.Shared.AI;
 global using InboxHero.Shared.Auth;
 global using InboxHero.Shared.Contracts.Contacts;
+global using InboxHero.Shared.Contracts.Messaging;
 global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Exports;
+global using InboxHero.Shared.Kafka;
 global using InboxHero.Shared.Kernel.Results;
 global using InboxHero.Shared.Kernel.SeedWork;
 global using InboxHero.Shared.Kernel.Serialization;
@@ -32,7 +34,10 @@ global using InboxHero.Shared.Security;
 global using InboxHero.Shared.Storage;
 global using InboxHero.Shared.TenantContext;
 
+global using MediatR;
+
 global using Microsoft.AspNetCore.Authorization;
+global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.EntityFrameworkCore;

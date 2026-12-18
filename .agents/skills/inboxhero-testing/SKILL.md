@@ -60,7 +60,6 @@ Always build and test against `InboxHero.Backend.slnf` in `-c Release` (matching
 ```powershell
 dotnet restore InboxHero.Backend.slnf
 dotnet restore src/Services/InboxHero.AzureFunctions/InboxHero.AzureFunctions.csproj
-dotnet restore src/Services/InboxHero.CampaignService.AzureFunctions/InboxHero.CampaignService.AzureFunctions.csproj
 dotnet build InboxHero.Backend.slnf -c Release --no-restore
 dotnet test InboxHero.Backend.slnf -c Release --no-build --collect:"XPlat Code Coverage;Format=opencover"
 ```

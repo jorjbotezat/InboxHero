@@ -13,8 +13,14 @@ public interface IEmailEventPublisher
     Task PublishEmailFailedAsync(EmailFailedEvent evt, CancellationToken ct = default);
 
     /// <summary>
-    /// Publishes a <see cref="CampaignEmailsCompletedEvent"/> to the <c>campaign-events</c> Kafka topic
+    /// Publishes a <see cref="CampaignEmailsCompletedEvent"/> to the <c>email-events</c> Kafka topic
     /// once all contacts in the campaign have been processed.
     /// </summary>
     Task PublishCampaignCompletedAsync(CampaignEmailsCompletedEvent evt, CancellationToken ct = default);
+
+    /// <summary>
+    /// Publishes a <see cref="CampaignFailedEvent"/> to the <c>email-events</c> Kafka topic
+    /// when a campaign encounters a fatal processing error.
+    /// </summary>
+    Task PublishCampaignFailedAsync(CampaignFailedEvent evt, CancellationToken ct = default);
 }

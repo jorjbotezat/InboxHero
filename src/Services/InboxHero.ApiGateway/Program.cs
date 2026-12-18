@@ -50,6 +50,9 @@ builder.Services.AddReverseProxy()
 // Add InboxHero JWT Bearer authentication
 builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
 
+// Add IP-partitioned rate limiting for public gateway endpoints
+builder.Services.AddGatewayRateLimiting();
+
 var app = builder.Build();
 
 // Exception handler must be first
@@ -71,9 +74,10 @@ app.Use(async (context, next) =>
 // Enable CORS
 app.UseCors();
 
-// JWT Bearer validation and authorization
+// JWT Bearer validation, authorization, and rate limiting
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGatewayEndpoints();
 app.MapExportDownloadEndpoints();

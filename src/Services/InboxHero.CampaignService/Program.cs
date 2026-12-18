@@ -34,14 +34,16 @@ builder.Services.AddSingleton(sp =>
     // CampaignService publishes campaign lifecycle events to campaigns-events and receives
     // them back — those self-echo events are intentionally NOT registered so they are
     // silently skipped instead of requiring no-op passthrough handlers.
-    resolver.Register<CampaignStartingDomainEvent>(); // from Azure Functions → campaigns-events
+    resolver.Register<CampaignStartingDomainEvent>(); // from ScheduledCampaignTriggerWorker → campaigns-events
     resolver.Register<CampaignEmailsCompletedEvent>(); // from EmailSendingService → email-events
+    resolver.Register<CampaignFailedEvent>(); // from EmailSendingService → email-events
     return resolver;
 });
 
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, builder =>
 {
     builder.Config.GroupId = "campaigns-events";
+    builder.Config.EnableAutoCommit = false;
     builder.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
@@ -62,6 +64,7 @@ builder.Services.AddHostedService(sp =>
         sp, TopicNames.CampaignEvents));
 
 builder.Services.AddHostedService<SqlOutboxCleaner<CampaignDbContext>>();
+builder.Services.AddHostedService<ScheduledCampaignTriggerWorker>();
 
 builder.Services.AddGrpcClient<ListSegmentContactsService.ListSegmentContactsServiceClient>(client =>
     client.Address = new Uri($"https://{ResourceNames.Services.SegmentationService}"));
@@ -95,21 +98,11 @@ app.MapGrpcService<CampaignGrpcService>(); // internal only — not exposed via 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
 
-    using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<CampaignDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-
-    logger.LogInformation("Ensuring SQL Server database and running migrations...");
-    try
-    {
-        await dbContext.Database.MigrateAsync();
-        logger.LogInformation("SQL Server database migrations completed successfully.");
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error running database migrations.");
-    }
+if (await app.ApplyMigrationsAsync<CampaignDbContext>(args))
+{
+    return;
 }
 
 if (!app.Environment.IsDevelopment())

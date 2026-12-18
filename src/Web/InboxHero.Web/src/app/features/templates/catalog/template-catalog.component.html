@@ -146,7 +146,7 @@
         </div>
       } @else {
         <div class="iframe-container">
-          <iframe [attr.srcdoc]="previewHtml()" title="Template Preview" class="preview-iframe"></iframe>
+          <iframe sandbox="" [attr.srcdoc]="previewHtml()" title="Template Preview" class="preview-iframe"></iframe>
         </div>
       }
     </mat-dialog-content>

@@ -9,6 +9,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { CatalogService } from '../catalog.service';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { environment } from '../../../../environments/environment';
+import { RuntimeConfigService } from '../../../core/config/runtime-config.service';
 import { normalizeTemplateImageUrls } from '../template-image-url.util';
 
 const BLANK_DESIGN = {
@@ -46,6 +47,7 @@ export class CatalogUnlayerEditorComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly catalogService = inject(CatalogService);
   private readonly notifications = inject(NotificationService);
+  private readonly runtimeConfig = inject(RuntimeConfigService);
 
   readonly templateId = this.route.snapshot.paramMap.get('id')!;
   readonly templateName = signal<string>('Catalog Template');
@@ -75,7 +77,10 @@ export class CatalogUnlayerEditorComponent implements OnInit {
       next: (content) => {
         if (content.designJson) {
           try {
-            this.existingDesign = normalizeTemplateImageUrls(JSON.parse(content.designJson));
+            this.existingDesign = normalizeTemplateImageUrls(
+              JSON.parse(content.designJson),
+              this.runtimeConfig.apiUrl
+            );
           } catch {
             this.existingDesign = null;
           }

@@ -40,6 +40,7 @@ builder.AddRedisClient(ResourceNames.Redis, configureOptions: options =>
 builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, settings =>
 {
     settings.Config.GroupId = "email-sending-consumer";
+    settings.Config.EnableAutoCommit = false;
     settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 

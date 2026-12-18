@@ -2,7 +2,7 @@
 id: CampaignStartingDomainEvent
 name: Campaign Starting
 version: 1.0.0
-summary: Published by CampaignService.AzureFunctions when a scheduled campaign reaches its send time.
+summary: Published by CampaignService (ScheduledCampaignTriggerWorker) via SQL Outbox when a scheduled campaign reaches its send time.
 owners:
   - messaging-team
 schemaPath: schema.json
@@ -14,7 +14,7 @@ badges:
 
 ## Overview
 
-Published by CampaignService.AzureFunctions when a scheduled campaign reaches its send time.
+Published atomically by **InboxHero.CampaignService** (`ScheduledCampaignTriggerWorker`) via the SQL transactional outbox when a scheduled campaign reaches its send time.
 
 - **Kafka Topic**: `campaigns-events`
 - **C# Contract**: [`src/Services/InboxHero.CampaignService/Events/CampaignStartingDomainEvent.cs`](https://github.com/jorjbotezat/InboxHero/blob/master/src/Services/InboxHero.CampaignService/Events/CampaignStartingDomainEvent.cs)

@@ -21,6 +21,8 @@ public sealed class KafkaEventsHandler(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        await Task.Yield();
+
         consumer.Subscribe(_topicName);
         logger.LogInformation("Kafka consumer subscribed to topic {Topic}", _topicName);
 
@@ -190,14 +192,30 @@ public sealed class KafkaEventsHandler(
         }
 
         logger.LogWarning(ex, "Retryable failure (attempt {Attempt}/{Max}). Partition={Partition} Offset={Offset}", attempts, MaxAttempts, cr.Partition, cr.Offset);
-        // Let it re-deliver by NOT committing.
+        SeekForRetry(cr);
         await Task.Delay(RandomJitter(200, 600), ct);
+    }
+
+    private void SeekForRetry(ConsumeResult<string, string> cr)
+    {
+        try
+        {
+            consumer.Seek(cr.TopicPartitionOffset);
+        }
+        catch (KafkaException ex)
+        {
+            logger.LogWarning(
+                ex,
+                "Failed to seek Kafka consumer back to Partition={Partition} Offset={Offset} for retry.",
+                cr.Partition,
+                cr.Offset);
+        }
     }
 
     private void CommitAndClearAttempts(ConsumeResult<string, string> cr, string messageKey)
     {
-        ClearAttempts(messageKey);
         consumer.Commit(cr);
+        ClearAttempts(messageKey);
     }
 
     private async Task PublishToDlqAsync(ConsumeResult<string, string> cr, Exception ex)

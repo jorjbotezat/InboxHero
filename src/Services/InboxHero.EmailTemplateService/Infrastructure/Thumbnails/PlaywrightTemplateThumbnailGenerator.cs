@@ -1,14 +1,40 @@
 ﻿namespace InboxHero.EmailTemplateService.Infrastructure.Thumbnails;
 
-public sealed class PlaywrightTemplateThumbnailGenerator(
-    IImageStorageService imageStorageService,
-    IOptions<ThumbnailGenerationOptions> options,
-    ILogger<PlaywrightTemplateThumbnailGenerator> logger) : ITemplateThumbnailGenerator
+public sealed class PlaywrightTemplateThumbnailGenerator : ITemplateThumbnailGenerator
 {
     private static readonly Regex ImgSrcRegex = new(
         @"<img\b(?<before>[^>]*?)\bsrc\s*=\s*(?<quote>[""'])(?<url>(?:https?://[^""'\s>]+)?(?:/api)?/images/(?<tenantId>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/(?<imageId>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:\.[a-zA-Z0-9]+)?(?:[?#][^""']*)?)\k<quote>(?<after>[^>]*>)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled,
         TimeSpan.FromSeconds(5));
+
+    private readonly IImageStorageService _imageStorageService;
+    private readonly IOptions<ThumbnailGenerationOptions> _options;
+    private readonly ILogger<PlaywrightTemplateThumbnailGenerator> _logger;
+    private readonly Func<Task<IPlaywright>> _playwrightFactory;
+    private readonly Func<string, CancellationToken, Task<IPAddress[]>>? _dnsResolver;
+
+    [ActivatorUtilitiesConstructor]
+    public PlaywrightTemplateThumbnailGenerator(
+        IImageStorageService imageStorageService,
+        IOptions<ThumbnailGenerationOptions> options,
+        ILogger<PlaywrightTemplateThumbnailGenerator> logger)
+        : this(imageStorageService, options, logger, Playwright.CreateAsync)
+    {
+    }
+
+    internal PlaywrightTemplateThumbnailGenerator(
+        IImageStorageService imageStorageService,
+        IOptions<ThumbnailGenerationOptions> options,
+        ILogger<PlaywrightTemplateThumbnailGenerator> logger,
+        Func<Task<IPlaywright>> playwrightFactory,
+        Func<string, CancellationToken, Task<IPAddress[]>>? dnsResolver = null)
+    {
+        _imageStorageService = imageStorageService;
+        _options = options;
+        _logger = logger;
+        _playwrightFactory = playwrightFactory;
+        _dnsResolver = dnsResolver;
+    }
 
     public async Task<string> InlineTenantImagesAsync(Guid tenantId, string htmlContent, CancellationToken ct = default)
     {
@@ -29,7 +55,7 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
 
     public async Task<byte[]?> GenerateThumbnailAsync(Guid tenantId, string htmlContent, CancellationToken ct = default)
     {
-        var settings = options.Value;
+        var settings = _options.Value;
         if (!settings.Enabled || string.IsNullOrWhiteSpace(htmlContent))
         {
             return null;
@@ -46,7 +72,7 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
         }
         catch (PlaywrightException ex)
         {
-            logger.LogWarning(
+            _logger.LogWarning(
                 ex,
                 "Playwright failed to generate thumbnail for tenant {TenantId}. Ensure Chromium is pre-installed (`playwright install chromium`) or configure {Section}:BrowserExecutablePath.",
                 tenantId,
@@ -55,7 +81,7 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to generate thumbnail for tenant {TenantId}", tenantId);
+            _logger.LogError(ex, "Failed to generate thumbnail for tenant {TenantId}", tenantId);
             return null;
         }
     }
@@ -67,7 +93,7 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
     {
         var timeoutMs = settings.TimeoutMs > 0 ? settings.TimeoutMs : 15_000;
 
-        using var playwright = await Playwright.CreateAsync();
+        using var playwright = await _playwrightFactory();
         await using var browser = await playwright.Chromium.LaunchAsync(BuildLaunchOptions(settings, timeoutMs));
         await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
         {
@@ -97,13 +123,13 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
     private async Task HandleRouteAsync(IRoute route, CancellationToken ct)
     {
         var url = route.Request.Url;
-        if (await ThumbnailUrlSecurityGuard.IsAllowedUrlWithDnsAsync(url, ct: ct))
+        if (await ThumbnailUrlSecurityGuard.IsAllowedUrlWithDnsAsync(url, _dnsResolver, ct))
         {
             await route.ContinueAsync();
             return;
         }
 
-        logger.LogWarning(
+        _logger.LogWarning(
             "Blocked disallowed subresource request {Target} during thumbnail generation",
             ThumbnailUrlSecurityGuard.DescribeHostForLog(url));
         await route.AbortAsync("blockedbyclient");
@@ -149,7 +175,7 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
     {
         try
         {
-            var imageStreamResult = await imageStorageService.GetImageStreamAsync(tenantId, imageId, ct);
+            var imageStreamResult = await _imageStorageService.GetImageStreamAsync(tenantId, imageId, ct);
             if (imageStreamResult is null)
             {
                 return null;
@@ -165,7 +191,7 @@ public sealed class PlaywrightTemplateThumbnailGenerator(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to inline image {ImageId} for tenant {TenantId}", imageId, tenantId);
+            _logger.LogWarning(ex, "Failed to inline image {ImageId} for tenant {TenantId}", imageId, tenantId);
             return null;
         }
     }

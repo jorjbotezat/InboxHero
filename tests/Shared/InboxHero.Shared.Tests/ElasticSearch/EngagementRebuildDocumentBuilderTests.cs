@@ -91,14 +91,14 @@ public sealed class EngagementRebuildDocumentBuilderTests
         campaignDoc.OpenerIds.Should().Equal(ContactA.ToString("D"));
         campaignDoc.ClickerIds.Should().BeEquivalentTo(ContactA.ToString("D"), ContactB.ToString("D"));
 
-        var link1Entry = result.Single(item => item.Id == $"{CampaignId:N}:{Link1:N}");
-        link1Entry.Document.SentIds.Should().BeEmpty();
-        link1Entry.Document.FailedIds.Should().BeEmpty();
-        link1Entry.Document.OpenerIds.Should().BeEmpty();
-        link1Entry.Document.ClickerIds.Should().Equal(ContactA.ToString("D"));
+        var (_, link1Doc) = result.Single(item => item.Id == $"{CampaignId:N}:{Link1:N}");
+        link1Doc.SentIds.Should().BeEmpty();
+        link1Doc.FailedIds.Should().BeEmpty();
+        link1Doc.OpenerIds.Should().BeEmpty();
+        link1Doc.ClickerIds.Should().Equal(ContactA.ToString("D"));
 
-        var link2Entry = result.Single(item => item.Id == $"{CampaignId:N}:{Link2:N}");
-        link2Entry.Document.ClickerIds.Should().Equal(ContactB.ToString("D"));
+        var (_, link2Doc) = result.Single(item => item.Id == $"{CampaignId:N}:{Link2:N}");
+        link2Doc.ClickerIds.Should().Equal(ContactB.ToString("D"));
     }
 
     [Fact]

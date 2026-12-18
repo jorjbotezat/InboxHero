@@ -47,8 +47,8 @@ global using Microsoft.EntityFrameworkCore.Migrations;
 
 global using StackExchange.Redis;
 
-global using GetHtmlEmailTemplateRequest = InboxHero.CampaignService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateRequest;
-global using GetHtmlEmailTemplateService = InboxHero.CampaignService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateService;
+global using GetHtmlEmailTemplateRequest = InboxHero.EmailTemplateService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateRequest;
+global using GetHtmlEmailTemplateService = InboxHero.EmailTemplateService.Grpc.Protos.EmailTemplate.GetHtmlEmailTemplateService;
 global using ListCampaignsBatch = InboxHero.CampaignService.Grpc.Protos.Campaign.ListCampaignsBatch;
 global using ListCampaignsRequest = InboxHero.CampaignService.Grpc.Protos.Campaign.ListCampaignsRequest;
 global using ListCampaignsService = InboxHero.CampaignService.Grpc.Protos.Campaign.ListCampaignsService;

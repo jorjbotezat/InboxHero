@@ -128,7 +128,7 @@ Provides a global catalog of curated, pre-built Unlayer email templates categori
 
 Ingests `email-events` (`EmailSent`, `EmailFailed`) and `analytics-events` (`EmailOpened`, `LinkClicked`) with micro-batched Kafka consumers (`BatchAnalyticsEventsConsumer`, writing multi-row `INSERT ... VALUES ... ON CONFLICT ("Id") DO NOTHING`), plus campaign snapshots from `campaigns-events` (`CampaignStartedDomainEventHandler` + background `CampaignRecipientPersistenceWorker`, asynchronously bulk-loading `CampaignRecipients` via idempotent temp-table staging and Npgsql binary `COPY`), and aggregates them into campaign summaries and per-link analytics. Hosts the tracking endpoints (`GET /t/o/{campaignId}/{contactId}` open pixel, `GET /t/c/{linkId}` click redirect) that publish to `analytics-events`. PostgreSQL materialized views (`mv_campaign_summaries`, `mv_campaign_link_summaries`) are refreshed concurrently under PostgreSQL advisory-lock coordination (`pg_try_advisory_lock`), and live metrics are pushed to the Angular UI via SSE (`/api/analytics/campaigns/stream`, `/api/analytics/campaigns/{campaignId}/stream`).
 
-Generates **Automated Campaign Executive Summaries** using the shared `Microsoft.Extensions.AI` `IChatClient` (Google Gemini with automatic `FallbackModels` failover) from `InboxHero.Shared/AI`. Summaries are queued in the background as campaigns complete, persisted in PostgreSQL, broadcast over SSE, and available on demand via `GET` / `POST /api/analytics/campaigns/{campaignId}/executive-summary` (authorized for `Analyst`, `CampaignManager`, and `TenantOwner`). When Gemini is not configured, endpoints degrade gracefully while still returning deterministic live metrics.
+Generates **Automated Campaign Executive Summaries** using the shared `Microsoft.Extensions.AI` `IChatClient` (Google Gemini with automatic `FallbackModels` failover) from `InboxHero.Shared.AI`. Summaries are queued in the background as campaigns complete, persisted in PostgreSQL, broadcast over SSE, and available on demand via `GET` / `POST /api/analytics/campaigns/{campaignId}/executive-summary` (authorized for `Analyst`, `CampaignManager`, and `TenantOwner`). When Gemini is not configured, endpoints degrade gracefully while still returning deterministic live metrics.
 
 ### Campaign Service
 **Port 5108 (HTTP) / 5109 (HTTPS)** · SQL Server + Redis · gRPC
@@ -270,9 +270,18 @@ InboxHero/
 │   │   ├── InboxHero.TenantManagementService        # Platform users, invitations, tenant memberships
 │   │   └── InboxHero.AzureFunctions                 # Cosmos outbox relays + durable maintenance jobs
 │   ├── Shared/
-│   │   ├── InboxHero.Shared            # Kafka, Elasticsearch, outbox, tenant middleware, auth, SSE hub, shared AI (Gemini)
-│   │   ├── InboxHero.Shared.Contracts  # Domain events and inter-service contracts
-│   │   └── InboxHero.Shared.Kernel     # DDD base classes (Entity, AggregateRoot, DomainEvent, etc.)
+│   │   ├── InboxHero.Grpc.Contracts        # Centralized production gRPC .proto contracts
+│   │   ├── InboxHero.Shared.AI             # Shared Gemini IChatClient & embedding generator
+│   │   ├── InboxHero.Shared.AspNetCore     # Auth, tenant middleware, endpoints, exceptions, validation, SSE hub
+│   │   ├── InboxHero.Shared.Contracts      # Domain events, OutboxMessage, and inter-service contracts
+│   │   ├── InboxHero.Shared.Ef             # EF Core migrations, interceptors, outbox interface, DbExceptionHelper
+│   │   ├── InboxHero.Shared.Ef.Cosmos      # Cosmos EF Core query & outbox configuration helpers
+│   │   ├── InboxHero.Shared.Ef.Relational  # Relational outbox processors & cleaners
+│   │   ├── InboxHero.Shared.Ef.SqlServer   # SQL Server outbox entity configuration
+│   │   ├── InboxHero.Shared.ElasticSearch  # Elasticsearch index ensurer, registration, and rebuild helpers
+│   │   ├── InboxHero.Shared.Kernel         # DDD base classes (Entity, AggregateRoot, DomainEvent, etc.)
+│   │   ├── InboxHero.Shared.Messaging      # Kafka consumers/handlers and outbox event type resolver
+│   │   └── InboxHero.Shared.Storage        # Azure Blob helpers and async export infrastructure
 │   └── Web/
 │       └── InboxHero.Web               # Angular 22 SPA
 ├── tests/
@@ -386,7 +395,7 @@ In local development, `public/assets/config.json` is `{}` so compile-time defaul
 
 ### Optional AI Configuration (Google Gemini)
 
-AI-powered features — **Automated Campaign Executive Summaries** (`AnalyticsService`) and **AI-Assisted CSV Column Mapping** (`ContactManagementApi`) — share the `Microsoft.Extensions.AI` Gemini integration in `InboxHero.Shared/AI`.
+AI-powered features — **Automated Campaign Executive Summaries** (`AnalyticsService`) and **AI-Assisted CSV Column Mapping** (`ContactManagementApi`) — share the `Microsoft.Extensions.AI` Gemini integration in `InboxHero.Shared.AI`.
 
 - Configure the `gemini-api-key` parameter (injected as `Gemini__ApiKey`) as shown above.
 - Optionally override the model via the AppHost `Gemini:Model` configuration value (injected as `Gemini__Model`, defaults to `gemini-3.8-flash`).

@@ -31,7 +31,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Services\InboxHero.TemplateCatalogService\InboxHero.TemplateCatalogService.csproj" />
-    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.AspNetCore\InboxHero.Shared.AspNetCore.csproj" />
     <ProjectReference Include="..\..\..\src\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
   </ItemGroup>
 

@@ -107,6 +107,9 @@ var storage = builder.AddAzureStorage("inboxHero-storage")
 var blobs = storage.AddBlobs(ResourceNames.TemplateStorage)
         .WithIconName("Storage", IconVariant.Filled);
 
+var catalogBlobs = storage.AddBlobs(ResourceNames.TemplateCatalogStorage)
+        .WithIconName("Storage", IconVariant.Filled);
+
 var exportBlobs = storage.AddBlobs(ResourceNames.ExportStorage)
         .WithIconName("Storage", IconVariant.Filled);
 
@@ -299,8 +302,8 @@ if (builder.Environment.IsDevelopment())
 templateCatalogService
     .WithReference(templateCatalogDb)
     .WaitFor(templateCatalogDb)
-    .WithReference(blobs)
-    .WaitFor(blobs)
+    .WithReference(catalogBlobs)
+    .WaitFor(catalogBlobs)
     .WithKeycloakAuth(keycloak)
     .WithEndpoint("http", e => e.Port = 5116)
     .WithEndpoint("https", e => e.Port = 5117)

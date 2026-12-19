@@ -1,9 +1,13 @@
 ﻿global using System;
+global using System.Collections.Concurrent;
 global using System.ComponentModel;
 global using System.ComponentModel.DataAnnotations;
+global using System.Net;
+global using System.Net.Sockets;
 global using System.Text;
 global using System.Text.Json.Serialization;
 global using System.Text.RegularExpressions;
+global using System.Threading.Channels;
 
 global using Azure.Storage.Blobs;
 global using Azure.Storage.Blobs.Models;
@@ -46,6 +50,7 @@ global using Microsoft.AspNetCore.Http.HttpResults;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.Infrastructure;
 global using Microsoft.EntityFrameworkCore.Migrations;
+global using Microsoft.Extensions.Options;
 global using Microsoft.Playwright;
 
 global using IRequest = MediatR.IRequest;

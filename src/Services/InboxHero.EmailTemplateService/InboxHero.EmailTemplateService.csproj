@@ -5,6 +5,10 @@
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <DockerfileContext>..\..\..</DockerfileContext>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="InboxHero.EmailTemplateService.Tests" />
+  </ItemGroup>
  
   <ItemGroup>
     <PackageReference Include="Aspire.Azure.Storage.Blobs" />

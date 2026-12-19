@@ -9,11 +9,11 @@ access_mode: readWrite
 classification: internal
 owners:
   - messaging-team
-summary: Azure Blob Storage container storing compiled HTML, Unlayer design JSON, images, and thumbnails for tenant and catalog templates.
+summary: Azure Blob Storage container storing compiled HTML, Unlayer design JSON, images, and thumbnails for tenant email templates.
 ---
 
 <NodeGraph />
 
 ## Overview
 
-Object store shared by **InboxHero.EmailTemplateService** and **InboxHero.TemplateCatalogService** for large template HTML/JSON payloads and thumbnails.
+Object store (`inboxHero-template-storage`, container `email-templates`) owned exclusively by **InboxHero.EmailTemplateService** for tenant template HTML/JSON payloads, images, and thumbnails. Catalog starter templates use the isolated **Template Catalog Blob Storage** container (see [ADR 0009](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0009-relational-database-strategy-and-template-catalog-isolation.md)).

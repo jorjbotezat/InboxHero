@@ -1,8 +1,137 @@
-namespace InboxHero.AppHost.Tests;
+﻿namespace InboxHero.AppHost.Tests;
 
 public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFixture<AppHostModelFixture>
 {
+    private static readonly string[] AiServices =
+    [
+        ResourceNames.Services.ContactManagementService,
+        ResourceNames.Services.SegmentationService,
+        ResourceNames.Services.AnalyticsService
+    ];
+
     private readonly DistributedApplicationModel _model = fixture.Model;
+
+    public static TheoryData<string, string[]> ExpectedResourceWaits => new()
+    {
+        {
+            ResourceNames.Services.ContactManagementService,
+            [
+                ResourceNames.ContactManagementDb,
+                ResourceNames.ContactImportTables,
+                ResourceNames.ExportStorage,
+                ResourceNames.ContactImportVectorDb,
+                ResourceNames.Kafka,
+                ResourceNames.Elasticsearch,
+                ResourceNames.Redis,
+                ResourceNames.Keycloak
+            ]
+        },
+        {
+            ResourceNames.Services.SegmentationService,
+            [
+                ResourceNames.SegmentationDb,
+                ResourceNames.SegmentationVectorDb,
+                ResourceNames.ExportStorage,
+                ResourceNames.Elasticsearch,
+                ResourceNames.Kafka,
+                ResourceNames.Redis,
+                ResourceNames.Keycloak
+            ]
+        },
+        {
+            ResourceNames.Services.CampaignService,
+            [
+                ResourceNames.SqlServer,
+                ResourceNames.Kafka,
+                ResourceNames.Redis,
+                ResourceNames.Keycloak
+            ]
+        },
+        {
+            ResourceNames.Services.EmailTemplateService,
+            [
+                ResourceNames.EmailTemplateDb,
+                ResourceNames.TemplateStorage,
+                ResourceNames.Kafka,
+                ResourceNames.Keycloak
+            ]
+        },
+        {
+            ResourceNames.Services.AnalyticsService,
+            [
+                ResourceNames.AnalyticsDb,
+                ResourceNames.ExportStorage,
+                ResourceNames.Kafka,
+                ResourceNames.Redis,
+                ResourceNames.Keycloak
+            ]
+        },
+        {
+            ResourceNames.Services.EngagementProjectionService,
+            [
+                ResourceNames.Kafka,
+                ResourceNames.Elasticsearch,
+                ResourceNames.Services.AnalyticsService
+            ]
+        },
+        {
+            ResourceNames.Services.EmailSendingService,
+            [
+                ResourceNames.Kafka,
+                ResourceNames.Redis,
+                ResourceNames.AppConfiguration,
+                ResourceNames.Mailpit
+            ]
+        },
+        {
+            ResourceNames.Services.TenantManagementService,
+            [
+                ResourceNames.TenantManagementDb,
+                ResourceNames.Keycloak
+            ]
+        },
+        {
+            ResourceNames.Services.TemplateCatalogService,
+            [
+                ResourceNames.TemplateCatalogDb,
+                ResourceNames.TemplateCatalogStorage,
+                ResourceNames.Keycloak
+            ]
+        },
+        {
+            ResourceNames.Services.AzureFunctions,
+            [
+                ResourceNames.Storage,
+                ResourceNames.Cosmos,
+                ResourceNames.Kafka,
+                ResourceNames.Elasticsearch,
+                ResourceNames.Services.AnalyticsService,
+                ResourceNames.Services.ContactManagementService
+            ]
+        },
+        {
+            ResourceNames.Services.ApiGateway,
+            [
+                ResourceNames.ExportStorage,
+                ResourceNames.Services.ContactManagementService,
+                ResourceNames.Services.SegmentationService,
+                ResourceNames.Services.EmailTemplateService,
+                ResourceNames.Services.CampaignService,
+                ResourceNames.Services.AnalyticsService,
+                ResourceNames.Services.TenantManagementService,
+                ResourceNames.Services.TemplateCatalogService,
+                ResourceNames.Keycloak
+            ]
+        },
+        {
+            ResourceNames.Web,
+            [ResourceNames.Services.ApiGateway]
+        },
+        {
+            ResourceNames.Kibana,
+            [ResourceNames.Elasticsearch]
+        }
+    };
 
     [Fact]
     public void Model_ContainsAllExpectedInfrastructureAndDatabaseResources()
@@ -90,19 +219,19 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
         var functionsHttp = GetResource(ResourceNames.Services.AzureFunctions)
             .Annotations.OfType<EndpointAnnotation>()
             .Single(e => e.Name == "http");
-        functionsHttp.Port.Should().Be(ServicePorts.AzureFunctionsHttp);
-        functionsHttp.TargetPort.Should().Be(ServicePorts.AzureFunctionsHttp);
+        functionsHttp.Port.Should().Be(7071);
+        functionsHttp.TargetPort.Should().Be(7071);
 
         var webHttp = GetResource(ResourceNames.Web)
             .Annotations.OfType<EndpointAnnotation>()
             .Single(e => e.Name == "http");
-        webHttp.Port.Should().Be(ServicePorts.WebHttp);
-        webHttp.TargetPort.Should().Be(ServicePorts.WebTargetHttp);
+        webHttp.Port.Should().Be(4200);
+        webHttp.TargetPort.Should().Be(4201);
 
         var eventCatalog = GetResource(ResourceNames.EventCatalog);
         var catalogHttp = eventCatalog.Annotations.OfType<EndpointAnnotation>()
             .Single(e => e.Name == "http");
-        catalogHttp.Port.Should().Be(ServicePorts.EventCatalogHttp);
+        catalogHttp.Port.Should().Be(3000);
         eventCatalog.Annotations.OfType<ExplicitStartupAnnotation>().Should().ContainSingle();
     }
 
@@ -128,68 +257,44 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
     [Fact]
     public async Task Services_HaveExpectedEnvironmentVariables()
     {
-        foreach (var aiService in new[]
-        {
-            ResourceNames.Services.ContactManagementService,
-            ResourceNames.Services.SegmentationService,
-            ResourceNames.Services.AnalyticsService
-        })
+        foreach (var aiService in AiServices)
         {
             var env = await TestEnvironmentHelper.EvaluateEnvironmentAsync(GetResource(aiService));
-            env.Should().ContainKey("Gemini__ApiKey");
-            env["Gemini__Model"].Should().Be("gemini-3.8-flash");
+            env["Gemini__ApiKey"].Should().BeOfType<ParameterResource>()
+                .Which.Name.Should().Be("gemini-api-key");
+            env["Gemini__Model"].Should().Be(InboxHero.AppHost.Extensions.ResourceBuilderExtensions.DefaultGeminiModel);
         }
 
         var gatewayEnv = await TestEnvironmentHelper.EvaluateEnvironmentAsync(GetResource(ResourceNames.Services.ApiGateway));
-        gatewayEnv.Should().ContainKey("Cors__AllowedOrigins");
-        gatewayEnv.Should().ContainKey("Keycloak__auth-server-url");
+        gatewayEnv["Cors__AllowedOrigins"].Should().BeAssignableTo<IManifestExpressionProvider>()
+            .Which.ValueExpression.Should().Contain(ResourceNames.Web).And.Contain("http");
+        AssertEndpointReference(gatewayEnv["Keycloak__auth-server-url"], ResourceNames.Keycloak, "http");
 
         var tenantEnv = await TestEnvironmentHelper.EvaluateEnvironmentAsync(GetResource(ResourceNames.Services.TenantManagementService));
-        tenantEnv.Should().ContainKey("TenantManagement__FrontendBaseUrl");
-        tenantEnv.Should().ContainKey("KeycloakAdmin__Credentials__Secret");
-        tenantEnv.Should().ContainKey("KeycloakAdmin__AuthServerUrl");
-        tenantEnv.Should().ContainKey("Keycloak__auth-server-url");
+        tenantEnv["TenantManagement__FrontendBaseUrl"].Should().BeAssignableTo<IManifestExpressionProvider>()
+            .Which.ValueExpression.Should().Contain(ResourceNames.Web).And.Contain("http");
+        tenantEnv["KeycloakAdmin__Credentials__Secret"].Should().BeOfType<ParameterResource>()
+            .Which.Name.Should().Be("keycloak-admin-client-secret");
+        AssertEndpointReference(tenantEnv["KeycloakAdmin__AuthServerUrl"], ResourceNames.Keycloak, "http");
+        AssertEndpointReference(tenantEnv["Keycloak__auth-server-url"], ResourceNames.Keycloak, "http");
 
         var emailSendingEnv = await TestEnvironmentHelper.EvaluateEnvironmentAsync(GetResource(ResourceNames.Services.EmailSendingService));
-        emailSendingEnv.Should().ContainKey("TrackingBaseUrl");
-        emailSendingEnv.Should().ContainKey("Smtp__Host");
-        emailSendingEnv.Should().ContainKey("Smtp__Port");
+        emailSendingEnv["TrackingBaseUrl"].Should().BeAssignableTo<IManifestExpressionProvider>()
+            .Which.ValueExpression.Should().Contain(ResourceNames.Services.AnalyticsService).And.Contain("http");
+        AssertEndpointProperty(emailSendingEnv["Smtp__Host"], ResourceNames.Mailpit, "smtp", EndpointProperty.Host);
+        AssertEndpointProperty(emailSendingEnv["Smtp__Port"], ResourceNames.Mailpit, "smtp", EndpointProperty.Port);
     }
+
+    [Theory]
+    [MemberData(nameof(ExpectedResourceWaits))]
+    public void Resources_HaveExpectedWaitAnnotations(string resourceName, string[] expectedWaitTargets) =>
+        GetWaitTargets(resourceName).Should().Contain(expectedWaitTargets);
 
     [Fact]
-    public void Resources_HaveExpectedWaitAnnotations()
-    {
-        GetWaitTargets(ResourceNames.Services.ContactManagementService)
-            .Should().Contain([ResourceNames.Redis, ResourceNames.Kafka, ResourceNames.Elasticsearch, ResourceNames.ContactManagementDb]);
-
-        GetWaitTargets(ResourceNames.Services.SegmentationService)
-            .Should().Contain([ResourceNames.Redis, ResourceNames.Kafka, ResourceNames.Elasticsearch, ResourceNames.SegmentationDb]);
-
-        GetWaitTargets(ResourceNames.Services.ApiGateway)
-            .Should().Contain([
-                ResourceNames.ExportStorage,
-                ResourceNames.Services.ContactManagementService,
-                ResourceNames.Services.SegmentationService,
-                ResourceNames.Services.EmailTemplateService,
-                ResourceNames.Services.CampaignService,
-                ResourceNames.Services.AnalyticsService,
-                ResourceNames.Services.TenantManagementService,
-                ResourceNames.Services.TemplateCatalogService
-            ]);
-
-        GetWaitTargets(ResourceNames.Services.AzureFunctions)
-            .Should().Contain([
-                ResourceNames.Storage,
-                ResourceNames.Cosmos,
-                ResourceNames.Kafka,
-                ResourceNames.Elasticsearch,
-                ResourceNames.Services.AnalyticsService,
-                ResourceNames.Services.ContactManagementService
-            ]);
-
-        GetWaitTargets(ResourceNames.Web)
-            .Should().Contain(ResourceNames.Services.ApiGateway);
-    }
+    public void CampaignService_WaitsForSqlServerRatherThanDatabaseResource() =>
+        GetWaitTargets(ResourceNames.Services.CampaignService)
+            .Should().Contain(ResourceNames.SqlServer)
+            .And.NotContain(ResourceNames.CampaignDb);
 
     [Fact]
     public void DevelopmentEnvironment_RegistersSeedAndCatalogCommands()
@@ -222,4 +327,23 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
             .Annotations.OfType<ResourceCommandAnnotation>()
             .Select(c => c.Name)
             .ToArray();
+
+    private static void AssertEndpointReference(object value, string expectedResourceName, string expectedEndpointName)
+    {
+        var endpoint = value.Should().BeOfType<EndpointReference>().Subject;
+        endpoint.Resource.Name.Should().Be(expectedResourceName);
+        endpoint.EndpointName.Should().Be(expectedEndpointName);
+    }
+
+    private static void AssertEndpointProperty(
+        object value,
+        string expectedResourceName,
+        string expectedEndpointName,
+        EndpointProperty expectedProperty)
+    {
+        var expr = value.Should().BeOfType<EndpointReferenceExpression>().Subject;
+        expr.Endpoint.Resource.Name.Should().Be(expectedResourceName);
+        expr.Endpoint.EndpointName.Should().Be(expectedEndpointName);
+        expr.Property.Should().Be(expectedProperty);
+    }
 }

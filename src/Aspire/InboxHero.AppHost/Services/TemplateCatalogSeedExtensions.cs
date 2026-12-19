@@ -1,11 +1,10 @@
-namespace InboxHero.AppHost.Services;
+﻿namespace InboxHero.AppHost.Services;
 
 public static class TemplateCatalogSeedExtensions
 {
     public static IResourceBuilder<TResource> AddTemplateCatalogSeedCommand<TResource>(
         this IResourceBuilder<TResource> templateCatalogResource)
-        where TResource : IResourceWithEndpoints
-    {
+        where TResource : IResourceWithEndpoints =>
         templateCatalogResource.WithHttpCommand(
             path: "/api/catalog/seed",
             displayName: "Populate Template Catalog",
@@ -18,7 +17,4 @@ public static class TemplateCatalogSeedExtensions
                 IsHighlighted = true,
                 ConfirmationMessage = "Populate the Email Template Catalog with starter Unlayer templates from the repository?"
             });
-
-        return templateCatalogResource;
-    }
 }

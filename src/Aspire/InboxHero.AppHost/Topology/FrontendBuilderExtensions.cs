@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Topology;
+﻿namespace InboxHero.AppHost.Topology;
 
 public static class FrontendBuilderExtensions
 {
@@ -7,7 +7,7 @@ public static class FrontendBuilderExtensions
         IResourceBuilder<DotnetProjectResource> apiGateway)
     {
         var web = builder.AddJavaScriptApp(ResourceNames.Web, "../../Web/InboxHero.Web", "start:aspire")
-            .WithDisplayOrderSafe(100)
+            .WithDashboardOrder(100)
             .WithServiceAndWait(apiGateway)
             .WithHttpEndpoint(port: ServicePorts.WebHttp, targetPort: ServicePorts.WebTargetHttp)
             .WithExternalHttpEndpoints()

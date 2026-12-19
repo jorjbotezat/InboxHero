@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Tests;
+﻿namespace InboxHero.AppHost.Tests;
 
 public sealed class AppHostModelFixture : IAsyncLifetime
 {
@@ -9,7 +9,7 @@ public sealed class AppHostModelFixture : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var appBuilder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.InboxHero_AppHost>(
-            ["--environment", "Development"]);
+            ["--environment", "Development", "--Gemini:Model", InboxHero.AppHost.Extensions.ResourceBuilderExtensions.DefaultGeminiModel]);
 
         _app = await appBuilder.BuildAsync();
         Model = _app.Services.GetRequiredService<DistributedApplicationModel>();

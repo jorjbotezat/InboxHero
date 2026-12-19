@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Topology;
+﻿namespace InboxHero.AppHost.Topology;
 
 public static class ServicePorts
 {

@@ -1,36 +1,12 @@
-namespace InboxHero.AppHost.Topology;
+﻿namespace InboxHero.AppHost.Topology;
 
 public static class BackendServiceBuilderExtensions
 {
     public static BackendServiceResources AddBackendServices(this IDistributedApplicationBuilder builder)
     {
-        var contactManagement = builder.AddInboxHeroService(
-            ResourceNames.Services.ContactManagementService, "InboxHero.ContactManagementApi", ServicePorts.ContactManagement, 80, "BookContacts");
-        var segmentation = builder.AddInboxHeroService(
-            ResourceNames.Services.SegmentationService, "InboxHero.SegmentationService", ServicePorts.Segmentation, 75, "Filter");
-        var campaign = builder.AddInboxHeroService(
-            ResourceNames.Services.CampaignService, "InboxHero.CampaignService", ServicePorts.Campaign, 70, "Calendar");
-        var emailTemplate = builder.AddInboxHeroService(
-            ResourceNames.Services.EmailTemplateService, "InboxHero.EmailTemplateService", ServicePorts.EmailTemplate, 65, "ContentView");
-        var templateCatalog = builder.AddInboxHeroService(
-            ResourceNames.Services.TemplateCatalogService, "InboxHero.TemplateCatalogService", ServicePorts.TemplateCatalog, 60, "BookContacts");
-        var emailSending = builder.AddInboxHeroService(
-            ResourceNames.Services.EmailSendingService, "InboxHero.EmailSendingService", ServicePorts.EmailSending, 55, "Mail");
-        var analytics = builder.AddInboxHeroService(
-            ResourceNames.Services.AnalyticsService, "InboxHero.AnalyticsService", ServicePorts.Analytics, 50, "ChartMultiple");
-        var engagementProjection = builder.AddInboxHeroService(
-            ResourceNames.Services.EngagementProjectionService, "InboxHero.EngagementProjectionService", ServicePorts.EngagementProjection, 45, "ProjectionScreen");
-        var tenantManagement = builder.AddInboxHeroService(
-            ResourceNames.Services.TenantManagementService, "InboxHero.TenantManagementService", ServicePorts.TenantManagement, 40, "PeopleTeam");
-        var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>(ResourceNames.Services.AzureFunctions)
-            .WithDisplayOrderSafe(35)
-            .WithEndpoint("http", e =>
-            {
-                e.Port = ServicePorts.AzureFunctionsHttp;
-                e.TargetPort = ServicePorts.AzureFunctionsHttp;
-            });
-        var apiGateway = builder.AddInboxHeroService(
-            ResourceNames.Services.ApiGateway, "InboxHero.ApiGateway", ServicePorts.ApiGateway, 90);
+        var (contactManagement, segmentation, emailTemplate, campaign, templateCatalog) = AddCoreDomainServices(builder);
+        var (analytics, emailSending, engagementProjection, tenantManagement, azureFunctions, apiGateway) =
+            AddDeliveryAndPlatformServices(builder);
 
         return new BackendServiceResources(
             contactManagement,
@@ -68,5 +44,55 @@ public static class BackendServiceBuilderExtensions
         services.ContactManagement.AddContactSeedCommands();
         services.Segmentation.AddSegmentationSeedCommands();
         return builder;
+    }
+
+    private static (
+        IResourceBuilder<DotnetProjectResource> ContactManagement,
+        IResourceBuilder<DotnetProjectResource> Segmentation,
+        IResourceBuilder<DotnetProjectResource> EmailTemplate,
+        IResourceBuilder<DotnetProjectResource> Campaign,
+        IResourceBuilder<DotnetProjectResource> TemplateCatalog) AddCoreDomainServices(IDistributedApplicationBuilder builder)
+    {
+        var contactManagement = builder.AddInboxHeroService(
+            ResourceNames.Services.ContactManagementService, "InboxHero.ContactManagementApi", ServicePorts.ContactManagement, 80, "BookContacts");
+        var segmentation = builder.AddInboxHeroService(
+            ResourceNames.Services.SegmentationService, "InboxHero.SegmentationService", ServicePorts.Segmentation, 75, "Filter");
+        var emailTemplate = builder.AddInboxHeroService(
+            ResourceNames.Services.EmailTemplateService, "InboxHero.EmailTemplateService", ServicePorts.EmailTemplate, 65, "ContentView");
+        var campaign = builder.AddInboxHeroService(
+            ResourceNames.Services.CampaignService, "InboxHero.CampaignService", ServicePorts.Campaign, 70, "Calendar");
+        var templateCatalog = builder.AddInboxHeroService(
+            ResourceNames.Services.TemplateCatalogService, "InboxHero.TemplateCatalogService", ServicePorts.TemplateCatalog, 60, "BookContacts");
+
+        return (contactManagement, segmentation, emailTemplate, campaign, templateCatalog);
+    }
+
+    private static (
+        IResourceBuilder<DotnetProjectResource> Analytics,
+        IResourceBuilder<DotnetProjectResource> EmailSending,
+        IResourceBuilder<DotnetProjectResource> EngagementProjection,
+        IResourceBuilder<DotnetProjectResource> TenantManagement,
+        IResourceBuilder<AzureFunctionsProjectResource> AzureFunctions,
+        IResourceBuilder<DotnetProjectResource> ApiGateway) AddDeliveryAndPlatformServices(IDistributedApplicationBuilder builder)
+    {
+        var analytics = builder.AddInboxHeroService(
+            ResourceNames.Services.AnalyticsService, "InboxHero.AnalyticsService", ServicePorts.Analytics, 50, "ChartMultiple");
+        var emailSending = builder.AddInboxHeroService(
+            ResourceNames.Services.EmailSendingService, "InboxHero.EmailSendingService", ServicePorts.EmailSending, 55, "Mail");
+        var engagementProjection = builder.AddInboxHeroService(
+            ResourceNames.Services.EngagementProjectionService, "InboxHero.EngagementProjectionService", ServicePorts.EngagementProjection, 45, "ProjectionScreen");
+        var tenantManagement = builder.AddInboxHeroService(
+            ResourceNames.Services.TenantManagementService, "InboxHero.TenantManagementService", ServicePorts.TenantManagement, 40, "PeopleTeam");
+        var azureFunctions = builder.AddAzureFunctionsProject<Projects.InboxHero_AzureFunctions>(ResourceNames.Services.AzureFunctions)
+            .WithDashboardOrder(35)
+            .WithEndpoint("http", e =>
+            {
+                e.Port = ServicePorts.AzureFunctionsHttp;
+                e.TargetPort = ServicePorts.AzureFunctionsHttp;
+            });
+        var apiGateway = builder.AddInboxHeroService(
+            ResourceNames.Services.ApiGateway, "InboxHero.ApiGateway", ServicePorts.ApiGateway, 90);
+
+        return (analytics, emailSending, engagementProjection, tenantManagement, azureFunctions, apiGateway);
     }
 }

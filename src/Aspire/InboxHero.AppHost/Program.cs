@@ -51,7 +51,8 @@ services.EngagementProjection
     .WithServiceAndWait(services.Analytics);
 
 services.Campaign
-    .WithReferenceAndWait(infra.Databases.CampaignDb)
+    .WithReference(infra.Databases.CampaignDb)
+    .WaitFor(infra.Databases.SqlServer)
     .WithKafka(infra.Messaging.Kafka,
         TopicNames.CampaignEvents, TopicNames.CampaignEventsDlq, TopicNames.EmailEvents)
     .WithReferenceAndWait(infra.Redis)
@@ -89,7 +90,7 @@ if (builder.Environment.IsDevelopment())
 }
 
 var frontend = builder.AddFrontendAndDocs(services.ApiGateway);
-services.ApiGateway.WithDefaultCors(frontend.Web);
+services.ApiGateway.WithFrontendCors(frontend.Web);
 services.TenantManagement.WithFrontendBaseUrl(frontend.Web);
 builder.AddGatewayDevTunnel(services.ApiGateway);
 

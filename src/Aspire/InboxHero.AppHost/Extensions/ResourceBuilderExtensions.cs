@@ -1,7 +1,9 @@
-namespace InboxHero.AppHost.Extensions;
+﻿namespace InboxHero.AppHost.Extensions;
 
 public static class ResourceBuilderExtensions
 {
+    public const string DefaultGeminiModel = "gemini-3.8-flash";
+
     public static IResourceBuilder<TResource> WithReferenceAndWait<TResource>(
         this IResourceBuilder<TResource> builder,
         IResourceBuilder<IResourceWithConnectionString> source)
@@ -23,11 +25,12 @@ public static class ResourceBuilderExtensions
             .WithEndpoint("http", e => e.Port = httpPort)
             .WithEndpoint("https", e => e.Port = httpsPort);
 
-    public static IResourceBuilder<TResource> WithDisplayOrderSafe<TResource>(
+    public static IResourceBuilder<TResource> WithDashboardOrder<TResource>(
         this IResourceBuilder<TResource> builder,
         int displayOrder)
         where TResource : IResource
     {
+        // WithDisplayOrder is marked experimental (ASPIRERESOURCETRAITS001) in Aspire.Hosting.
 #pragma warning disable ASPIRERESOURCETRAITS001
         return builder.WithDisplayOrder(displayOrder);
 #pragma warning restore ASPIRERESOURCETRAITS001
@@ -39,7 +42,7 @@ public static class ResourceBuilderExtensions
         string? model)
         where TResource : IResourceWithEnvironment
     {
-        var resolvedModel = string.IsNullOrWhiteSpace(model) ? "gemini-3.8-flash" : model;
+        var resolvedModel = string.IsNullOrWhiteSpace(model) ? DefaultGeminiModel : model;
         return builder
             .WithEnvironment("Gemini__ApiKey", apiKey)
             .WithEnvironment("Gemini__Model", resolvedModel);
@@ -68,7 +71,7 @@ public static class ResourceBuilderExtensions
             .WithEnvironment("Smtp__Port", smtpEndpoint.Property(EndpointProperty.Port));
     }
 
-    public static IResourceBuilder<TResource> WithDefaultCors<TResource, TFrontend>(
+    public static IResourceBuilder<TResource> WithFrontendCors<TResource, TFrontend>(
         this IResourceBuilder<TResource> builder,
         IResourceBuilder<TFrontend> frontend,
         string endpointName = "http")

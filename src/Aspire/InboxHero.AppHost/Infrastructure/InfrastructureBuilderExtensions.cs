@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Infrastructure;
+﻿namespace InboxHero.AppHost.Infrastructure;
 
 public static class InfrastructureBuilderExtensions
 {
@@ -21,7 +21,7 @@ public static class InfrastructureBuilderExtensions
         var appConfig = AddAppConfiguration(builder);
         var mailpit = AddMailpit(builder);
         var geminiApiKey = builder.AddParameter("gemini-api-key", secret: true);
-        var geminiModel = builder.Configuration["Gemini:Model"] ?? "gemini-3.8-flash";
+        var geminiModel = builder.Configuration["Gemini:Model"] ?? InboxHero.AppHost.Extensions.ResourceBuilderExtensions.DefaultGeminiModel;
 
         return new InfrastructureResources(
             databases,

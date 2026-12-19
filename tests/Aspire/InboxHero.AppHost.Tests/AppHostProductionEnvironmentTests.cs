@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Tests;
+﻿namespace InboxHero.AppHost.Tests;
 
 public sealed class AppHostProductionEnvironmentTests
 {

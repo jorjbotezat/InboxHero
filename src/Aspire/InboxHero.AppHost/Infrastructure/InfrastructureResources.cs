@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Infrastructure;
+﻿namespace InboxHero.AppHost.Infrastructure;
 
 public sealed record InfrastructureResources(
     DatabaseResources Databases,

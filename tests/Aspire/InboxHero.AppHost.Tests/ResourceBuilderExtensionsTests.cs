@@ -1,11 +1,12 @@
-namespace InboxHero.AppHost.Tests;
+﻿namespace InboxHero.AppHost.Tests;
 
 public sealed class ResourceBuilderExtensionsTests
 {
+    private static readonly string[] ExpectedKafkaTopics = ["topic-a", "topic-b"];
     [Theory]
-    [InlineData(null, "gemini-3.8-flash")]
-    [InlineData("", "gemini-3.8-flash")]
-    [InlineData("   ", "gemini-3.8-flash")]
+    [InlineData(null, InboxHero.AppHost.Extensions.ResourceBuilderExtensions.DefaultGeminiModel)]
+    [InlineData("", InboxHero.AppHost.Extensions.ResourceBuilderExtensions.DefaultGeminiModel)]
+    [InlineData("   ", InboxHero.AppHost.Extensions.ResourceBuilderExtensions.DefaultGeminiModel)]
     [InlineData("gemini-2.5-pro", "gemini-2.5-pro")]
     public async Task WithGeminiAi_ResolvesExpectedModel(string? configuredModel, string expectedModel)
     {
@@ -16,32 +17,34 @@ public sealed class ResourceBuilderExtensionsTests
 
         var env = await TestEnvironmentHelper.EvaluateEnvironmentAsync(container.Resource);
 
-        env.Should().ContainKey("Gemini__ApiKey");
+        env["Gemini__ApiKey"].Should().BeOfType<ParameterResource>()
+            .Which.Name.Should().Be("gemini-api-key");
         env["Gemini__Model"].Should().Be(expectedModel);
     }
 
     [Fact]
-    public async Task WithDefaultCors_SetsCorsAllowedOrigins()
+    public async Task WithFrontendCors_SetsCorsAllowedOrigins()
     {
         var builder = DistributedApplication.CreateBuilder();
         var frontend = builder.AddContainer("web", "alpine")
             .WithHttpEndpoint(port: 4200, targetPort: 4201, name: "http");
         var gateway = builder.AddContainer("gateway", "alpine")
-            .WithDefaultCors(frontend);
+            .WithFrontendCors(frontend);
 
         var env = await TestEnvironmentHelper.EvaluateEnvironmentAsync(gateway.Resource);
 
-        env.Should().ContainKey("Cors__AllowedOrigins");
+        env["Cors__AllowedOrigins"].Should().BeAssignableTo<IManifestExpressionProvider>()
+            .Which.ValueExpression.Should().Contain("web").And.Contain("http");
     }
 
     [Fact]
-    public void WithDefaultCors_ThrowsWhenEndpointNameIsWhitespace()
+    public void WithFrontendCors_ThrowsWhenEndpointNameIsWhitespace()
     {
         var builder = DistributedApplication.CreateBuilder();
         var frontend = builder.AddContainer("web", "alpine");
         var gateway = builder.AddContainer("gateway", "alpine");
 
-        var act = () => gateway.WithDefaultCors(frontend, " ");
+        var act = () => gateway.WithFrontendCors(frontend, " ");
 
         act.Should().Throw<ArgumentException>();
     }
@@ -57,7 +60,8 @@ public sealed class ResourceBuilderExtensionsTests
 
         var env = await TestEnvironmentHelper.EvaluateEnvironmentAsync(service.Resource);
 
-        env.Should().ContainKey("TenantManagement__FrontendBaseUrl");
+        env["TenantManagement__FrontendBaseUrl"].Should().BeAssignableTo<IManifestExpressionProvider>()
+            .Which.ValueExpression.Should().Contain("web").And.Contain("http");
     }
 
     [Fact]
@@ -85,8 +89,16 @@ public sealed class ResourceBuilderExtensionsTests
 
         sender.Resource.Annotations.OfType<WaitAnnotation>()
             .Should().Contain(w => ReferenceEquals(w.Resource, smtp.Resource));
-        env.Should().ContainKey("Smtp__Host");
-        env.Should().ContainKey("Smtp__Port");
+
+        var smtpHost = env["Smtp__Host"].Should().BeOfType<EndpointReferenceExpression>().Subject;
+        smtpHost.Endpoint.Resource.Name.Should().Be("smtp-sink");
+        smtpHost.Endpoint.EndpointName.Should().Be("smtp");
+        smtpHost.Property.Should().Be(EndpointProperty.Host);
+
+        var smtpPort = env["Smtp__Port"].Should().BeOfType<EndpointReferenceExpression>().Subject;
+        smtpPort.Endpoint.Resource.Name.Should().Be("smtp-sink");
+        smtpPort.Endpoint.EndpointName.Should().Be("smtp");
+        smtpPort.Property.Should().Be(EndpointProperty.Port);
     }
 
     [Fact]
@@ -117,7 +129,7 @@ public sealed class ResourceBuilderExtensionsTests
             .Select(t => t.TopicName)
             .ToArray();
 
-        topics.Should().BeEquivalentTo("topic-a", "topic-b");
+        topics.Should().BeEquivalentTo(ExpectedKafkaTopics);
     }
 
     [Fact]
@@ -141,6 +153,9 @@ public sealed class ResourceBuilderExtensionsTests
         {
             ProjectDirectory = FindAppHostDirectory()
         });
+        var baseline = builder.AddDotnetProject(
+            "svc-baseline",
+            "../../Services/InboxHero.ApiGateway/InboxHero.ApiGateway.csproj");
         var withIcon = builder.AddInboxHeroService(
             "svc-icon",
             "InboxHero.ContactManagementApi",
@@ -161,11 +176,23 @@ public sealed class ResourceBuilderExtensionsTests
             .Select(e => (e.Name, e.Port))
             .Should().Contain(("http", 5000)).And.Contain(("https", 5001));
 
+#pragma warning disable ASPIRERESOURCETRAITS001
+        withIcon.Resource.Annotations.OfType<DisplayOrderAnnotation>()
+            .Should().ContainSingle().Which.Order.Should().Be(80);
+        withoutIcon.Resource.Annotations.OfType<DisplayOrderAnnotation>()
+            .Should().ContainSingle().Which.Order.Should().Be(90);
+#pragma warning restore ASPIRERESOURCETRAITS001
+
+        var baselineIcons = baseline.Resource.Annotations.OfType<ResourceIconAnnotation>()
+            .Select(a => a.IconName)
+            .ToArray();
+
         withIcon.Resource.Annotations.OfType<ResourceIconAnnotation>()
             .Should().Contain(a => a.IconName == "BookContacts");
         withoutIcon.Resource.Annotations.OfType<ResourceIconAnnotation>()
             .Select(a => a.IconName)
-            .Should().Equal("CodeCsRectangle");
+            .Should().Equal(baselineIcons)
+            .And.NotContain("BookContacts");
     }
 
     [Fact]

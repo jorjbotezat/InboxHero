@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Tests;
+﻿namespace InboxHero.AppHost.Tests;
 
 internal static class TestEnvironmentHelper
 {

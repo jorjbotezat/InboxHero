@@ -1,4 +1,4 @@
-namespace InboxHero.AppHost.Extensions;
+﻿namespace InboxHero.AppHost.Extensions;
 
 public static class ServiceProjectExtensions
 {
@@ -12,7 +12,7 @@ public static class ServiceProjectExtensions
     {
         var project = builder
             .AddDotnetProject(resourceName, $"../../Services/{projectName}/{projectName}.csproj")
-            .WithDisplayOrderSafe(displayOrder)
+            .WithDashboardOrder(displayOrder)
             .WithHttpAndHttpsPorts(ports.Http, ports.Https);
 
         return string.IsNullOrWhiteSpace(iconName)

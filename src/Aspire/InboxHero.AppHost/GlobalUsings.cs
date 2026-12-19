@@ -4,15 +4,21 @@ global using System.Net.Security;
 
 global using Aspire.Hosting;
 global using Aspire.Hosting.ApplicationModel;
+global using Aspire.Hosting.Azure;
+global using Aspire.Hosting.Dotnet;
+global using Aspire.Hosting.JavaScript;
 
 global using Bogus;
 
 global using Confluent.Kafka;
 global using Confluent.Kafka.Admin;
 
+global using InboxHero.AppHost.Extensions;
+global using InboxHero.AppHost.Infrastructure;
 global using InboxHero.AppHost.Kafka;
 global using InboxHero.AppHost.Keycloak;
 global using InboxHero.AppHost.Services;
+global using InboxHero.AppHost.Topology;
 global using InboxHero.ContactManagementApi.Grpc;
 global using InboxHero.SegmentationService.Grpc;
 global using InboxHero.Shared.Aspire;

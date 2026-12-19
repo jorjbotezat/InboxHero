@@ -8,9 +8,17 @@ public static class ResourceNames
     public const string Kafka = "kafka";
     public const string Cosmos = "cosmos";
     public const string Elasticsearch = "elasticsearch";
+    public const string Kibana = "kibana";
     public const string Redis = "redis";
     public const string Keycloak = "keycloak";
     public const string AppConfiguration = "appconfig";
+    public const string Mailpit = "mailpit";
+    public const string SqlServer = "sqlserver";
+    public const string Postgres = "postgres";
+    public const string Storage = "inboxHero-storage";
+    public const string GatewayTunnel = "inboxhero-gateway";
+    public const string Web = "inboxhero-web";
+    public const string EventCatalog = "eventcatalog";
 
     public const string ContactManagementDb = "inboxHero-ContactManagementdb";
     public const string SegmentationDb = "inboxHero-SegmentationServicedb";
@@ -67,6 +75,8 @@ public static class ResourceNames
         public const string EngagementProjectionService = "inboxhero-engagementprojectionservice";
         public const string TenantManagementService = "inboxhero-tenantmanagementservice";
         public const string TemplateCatalogService = "inboxhero-templatecatalogservice";
+        public const string ApiGateway = "inboxhero-apigateway";
+        public const string AzureFunctions = "inboxhero-azurefunctions";
     }
 
     /// <summary>

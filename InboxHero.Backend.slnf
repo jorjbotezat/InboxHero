@@ -27,6 +27,7 @@
       "src\\Shared\\InboxHero.Shared.Kernel\\InboxHero.Shared.Kernel.csproj",
       "src\\Shared\\InboxHero.Shared.Messaging\\InboxHero.Shared.Messaging.csproj",
       "src\\Shared\\InboxHero.Shared.Storage\\InboxHero.Shared.Storage.csproj",
+      "tests\\Aspire\\InboxHero.AppHost.Tests\\InboxHero.AppHost.Tests.csproj",
       "tests\\Services\\InboxHero.AnalyticsService.Tests\\InboxHero.AnalyticsService.Tests.csproj",
       "tests\\Services\\InboxHero.ApiGateway.Tests\\InboxHero.ApiGateway.Tests.csproj",
       "tests\\Services\\InboxHero.AzureFunctions.Tests\\InboxHero.AzureFunctions.Tests.csproj",

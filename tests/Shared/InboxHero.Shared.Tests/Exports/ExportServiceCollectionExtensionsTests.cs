@@ -81,6 +81,43 @@ public sealed class ExportServiceCollectionExtensionsTests
         provider.GetRequiredService<ExportDownloadSigner>().Should().NotBeNull();
     }
 
+    [Fact]
+    public void AddInboxHeroExports_WhenRedisRegistered_WiresCoordinatorWithNormalizedArea()
+    {
+        var services = CreateServicesWithBlobClient(out var config);
+        var redis = Substitute.For<IConnectionMultiplexer>();
+        var db = Substitute.For<IDatabase>();
+        var subscriber = Substitute.For<ISubscriber>();
+        redis.GetDatabase(Arg.Any<int>(), Arg.Any<object?>()).Returns(db);
+        redis.GetSubscriber(Arg.Any<object?>()).Returns(subscriber);
+
+        services.AddSingleton(redis);
+        services.AddInboxHeroExports(config, " /Contacts/ ");
+
+        using var provider = services.BuildServiceProvider();
+        var coordinator = provider.GetRequiredService<IExportJobCoordinator>();
+        var tenantId = Guid.NewGuid();
+        var job = coordinator.CreateJob(tenantId, totalRows: 5);
+
+        db.Received(1).StringSet(
+            Arg.Is<RedisKey>(k => k.ToString() == $"inboxhero:exports:contacts:job:{tenantId:N}:{job.JobId:N}"),
+            Arg.Any<RedisValue>(),
+            Arg.Any<Expiration>(),
+            Arg.Any<ValueCondition>(),
+            Arg.Any<CommandFlags>());
+    }
+
+    [Fact]
+    public void AddInboxHeroExports_ThrowsWhenNormalizedAreaIsEmpty()
+    {
+        var services = new ServiceCollection();
+        var config = new ConfigurationBuilder().Build();
+
+        var act = () => services.AddInboxHeroExports(config, "///");
+
+        act.Should().Throw<ArgumentException>();
+    }
+
     private static ServiceCollection CreateServicesWithBlobClient(
         out IConfiguration config,
         string? signingSecret = "test-di-signing-material")

@@ -59,6 +59,10 @@ else
 }
 
 builder.Services.AddInboxHeroExports(builder.Configuration, "contacts");
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString(ResourceNames.Redis)))
+{
+    builder.AddRedisClient(ResourceNames.Redis);
+}
 builder.Services.AddSingleton(Channel.CreateBounded<ContactsExportWorkItem>(new BoundedChannelOptions(128)
 {
     FullMode = BoundedChannelFullMode.Wait,

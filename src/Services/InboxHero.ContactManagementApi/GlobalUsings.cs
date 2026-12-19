@@ -95,5 +95,7 @@ global using Npgsql;
 global using Pgvector;
 global using Pgvector.EntityFrameworkCore;
 
+global using StackExchange.Redis;
+
 global using AkkaStatus = global::Akka.Actor.Status;
 global using GrpcStatus = global::Grpc.Core.Status;

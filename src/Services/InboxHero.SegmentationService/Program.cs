@@ -67,6 +67,10 @@ builder.Services.AddSingleton<ElasticQueryFactory>();
 
 builder.AddElasticsearchClient("elasticsearch");
 builder.AddKeyedAzureBlobServiceClient(ResourceNames.ExportStorage);
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString(ResourceNames.Redis)))
+{
+    builder.AddRedisClient(ResourceNames.Redis);
+}
 
 builder.Services.AddInboxHeroExports(builder.Configuration, "segments");
 builder.Services.AddSingleton(_ => Channel.CreateBounded<SegmentExportWorkItem>(

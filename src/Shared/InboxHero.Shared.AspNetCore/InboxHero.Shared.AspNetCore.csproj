@@ -8,6 +8,7 @@
     <PackageReference Include="Keycloak.AuthServices.Authentication" />
     <PackageReference Include="Keycloak.AuthServices.Authorization" />
     <PackageReference Include="Scrutor" />
+    <PackageReference Include="StackExchange.Redis" />
   </ItemGroup>
 
 </Project>

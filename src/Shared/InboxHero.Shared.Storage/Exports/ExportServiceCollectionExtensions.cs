@@ -21,8 +21,18 @@ public static class ExportServiceCollectionExtensions
             throw new ArgumentException("Export area cannot be empty.", nameof(area));
         }
 
-        RegisterSharedExportCore(services, configuration, area);
-        services.TryAddSingleton<IExportJobCoordinator, ExportJobCoordinator>();
+        var normalizedArea = area.Trim().Trim('/').ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(normalizedArea))
+        {
+            throw new ArgumentException("Export area cannot be empty.", nameof(area));
+        }
+
+        RegisterSharedExportCore(services, configuration, normalizedArea);
+        services.TryAddSingleton<IExportJobCoordinator>(sp => new ExportJobCoordinator(
+            sp.GetService<TimeProvider>(),
+            sp.GetService<IConnectionMultiplexer>(),
+            normalizedArea,
+            logger: sp.GetService<ILogger<ExportJobCoordinator>>()));
 
         if (includeCleanupWorker)
         {

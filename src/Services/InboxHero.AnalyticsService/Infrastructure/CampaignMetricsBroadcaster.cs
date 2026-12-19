@@ -1,15 +1,52 @@
 ﻿namespace InboxHero.AnalyticsService.Infrastructure;
 
-public sealed class CampaignMetricsBroadcaster(
-    IServiceScopeFactory scopeFactory,
-    ILogger<CampaignMetricsBroadcaster> logger) : BackgroundService, ICampaignMetricsBroadcaster
+public sealed class CampaignMetricsBroadcaster : BackgroundService, ICampaignMetricsBroadcaster
 {
-    private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-    private readonly ILogger<CampaignMetricsBroadcaster> _logger = logger;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<CampaignMetricsBroadcaster> _logger;
+    private readonly bool _hasRedis;
 
-    private readonly ChannelSubscriberHub<(Guid TenantId, Guid CampaignId), CampaignLiveMetricsResponse> _campaignSubscribers = new(128);
-    private readonly ChannelSubscriberHub<Guid, CampaignLiveMetricsResponse> _tenantSubscribers = new(256);
+    private readonly ChannelSubscriberHub<(Guid TenantId, Guid CampaignId), CampaignLiveMetricsResponse> _campaignSubscribers;
+    private readonly ChannelSubscriberHub<Guid, CampaignLiveMetricsResponse> _tenantSubscribers;
     private readonly ConcurrentDictionary<(Guid TenantId, Guid CampaignId), bool> _dirtyCampaigns = new();
+
+    public CampaignMetricsBroadcaster(
+        IServiceScopeFactory scopeFactory,
+        ILogger<CampaignMetricsBroadcaster> logger,
+        IConnectionMultiplexer? redis = null)
+    {
+        _scopeFactory = scopeFactory;
+        _logger = logger;
+        _hasRedis = redis is not null;
+
+        IChannelBackplane<(Guid TenantId, Guid CampaignId), CampaignLiveMetricsResponse>? campaignBackplane = redis is not null
+            ? new RedisChannelBackplane<(Guid TenantId, Guid CampaignId), CampaignLiveMetricsResponse>(
+                redis,
+                "inboxhero:analytics:campaign",
+                static key => $"{key.TenantId:N}:{key.CampaignId:N}",
+                AnalyticsJsonContext.Default.CampaignLiveMetricsResponse,
+                logger)
+            : null;
+
+        IChannelBackplane<Guid, CampaignLiveMetricsResponse>? tenantBackplane = redis is not null
+            ? new RedisChannelBackplane<Guid, CampaignLiveMetricsResponse>(
+                redis,
+                "inboxhero:analytics:tenant",
+                static tenantId => $"{tenantId:N}",
+                AnalyticsJsonContext.Default.CampaignLiveMetricsResponse,
+                logger)
+            : null;
+
+        _campaignSubscribers = new ChannelSubscriberHub<(Guid TenantId, Guid CampaignId), CampaignLiveMetricsResponse>(
+            capacity: 128,
+            backplane: campaignBackplane,
+            logger: logger);
+
+        _tenantSubscribers = new ChannelSubscriberHub<Guid, CampaignLiveMetricsResponse>(
+            capacity: 256,
+            backplane: tenantBackplane,
+            logger: logger);
+    }
 
     public void MarkDirty(Guid tenantId, Guid campaignId, bool isCompleted = false)
     {
@@ -50,6 +87,13 @@ public sealed class CampaignMetricsBroadcaster(
         CancellationToken cancellationToken) =>
         _tenantSubscribers.SubscribeAsync(tenantId, cancellationToken);
 
+    public override void Dispose()
+    {
+        _campaignSubscribers.Dispose();
+        _tenantSubscribers.Dispose();
+        base.Dispose();
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1000));
@@ -86,7 +130,7 @@ public sealed class CampaignMetricsBroadcaster(
             var hasCampaignSubs = _campaignSubscribers.HasSubscribers(key);
             var hasTenantSubs = _tenantSubscribers.HasSubscribers(tenantId);
 
-            if (!hasCampaignSubs && !hasTenantSubs)
+            if (!_hasRedis && !hasCampaignSubs && !hasTenantSubs)
             {
                 _dirtyCampaigns.TryRemove(key, out _);
                 continue;
@@ -106,12 +150,12 @@ public sealed class CampaignMetricsBroadcaster(
                     continue;
                 }
 
-                if (hasCampaignSubs)
+                if (_hasRedis || hasCampaignSubs)
                 {
                     _campaignSubscribers.Publish(key, metrics);
                 }
 
-                if (hasTenantSubs)
+                if (_hasRedis || hasTenantSubs)
                 {
                     _tenantSubscribers.Publish(tenantId, metrics);
                 }

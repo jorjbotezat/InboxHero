@@ -314,7 +314,13 @@ public readonly record struct OrderError(string Code, string Message);
 - **Structured Logging Templates (`CA2254`)**: Always pass constant message templates with named placeholders (`logger.LogError("Failed: {ErrorMessage}", error)`) — never pass pre-interpolated string variables to `LogInformation`/`LogWarning`/`LogError`.
 - **Cache `JsonSerializerOptions` (`CA1869`) & Constant Arrays (`CA1861`)**: Hoist `JsonSerializerOptions` and constant `string[]` arguments into `private static readonly` fields.
 - **Durable Functions Input Parameters (`DURABLE0009`)**: Bind orchestration input as a typed parameter on the `[OrchestrationTrigger]` method (`string? requestedTenantId`) instead of calling `context.GetInput<T>()`.
-- **Modern Style & Formatting (`IDE0055`, `IDE0022`, `IDE0028`, `IDE0270`, `IDE0300`–`IDE0305`, `CA1852`)**: Prefer collection expressions (`[]`, `[.. items]`), expression-bodied single-statement members, `?? throw` null checks, `sealed` on internal/leaf classes, and run `dotnet format` before opening a PR.
+- **Modern Style, Roslyn `INFO` Rules & Formatting (`IDE0055`, `IDE0022`, `IDE0028`, `IDE0042`, `IDE0270`, `IDE0300`–`IDE0305`, `CA1852`, `CA2263`)**:
+  > Note: `TreatWarningsAsErrors` does **not** fail `dotnet build` on Roslyn `suggestion`/`INFO` diagnostics, but SonarCloud imports them as `external_roslyn:*` issues and fails our 0-open-issues PR gate. Always enforce them explicitly:
+  - **`IDE0022`**: Use expression bodies (`=>`) for all single-expression methods (if a `#pragma warning disable/restore` is needed, place it *outside* the method signature/expression instead of wrapping a single `return` in a block body).
+  - **`IDE0305` & `IDE0028`**: Prefer collection expressions (`[]`, `[.. query]`) over `.ToArray()`, `.ToList()`, `new List<T>()`, or `new Dictionary<K, V>()`.
+  - **`IDE0042`**: Deconstruct tuple variables (`var (_, doc) = ...`) rather than storing a tuple variable and accessing `.Item1` / named fields repeatedly.
+  - **`IDE0055` & `.editorconfig`**: Every `.cs` file must be saved as **UTF-8 with BOM** and **CRLF** (`\r\n`), with `GlobalUsings.cs` sorted (`System.*` first) and separated by blank lines.
+  - **`IDE0270`, `CA1852`, `CA2263`**: Prefer `?? throw` null checks, `sealed` on internal/leaf classes, and generic overloads (`Be<T>()`) over `typeof(T)`.
 
 See [anti-patterns-and-reflection.md](anti-patterns-and-reflection.md) for detailed anti-pattern examples.
 

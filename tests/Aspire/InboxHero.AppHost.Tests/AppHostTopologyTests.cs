@@ -317,16 +317,14 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
         _model.Resources.Single(r => r.Name == name);
 
     private string[] GetWaitTargets(string resourceName) =>
-        GetResource(resourceName)
+        [.. GetResource(resourceName)
             .Annotations.OfType<WaitAnnotation>()
-            .Select(w => w.Resource.Name)
-            .ToArray();
+            .Select(w => w.Resource.Name)];
 
     private string[] GetCommandNames(string resourceName) =>
-        GetResource(resourceName)
+        [.. GetResource(resourceName)
             .Annotations.OfType<ResourceCommandAnnotation>()
-            .Select(c => c.Name)
-            .ToArray();
+            .Select(c => c.Name)];
 
     private static void AssertEndpointReference(object value, string expectedResourceName, string expectedEndpointName)
     {

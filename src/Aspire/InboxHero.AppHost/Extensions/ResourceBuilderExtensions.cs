@@ -25,16 +25,14 @@ public static class ResourceBuilderExtensions
             .WithEndpoint("http", e => e.Port = httpPort)
             .WithEndpoint("https", e => e.Port = httpsPort);
 
+    // WithDisplayOrder is marked experimental (ASPIRERESOURCETRAITS001) in Aspire.Hosting.
+#pragma warning disable ASPIRERESOURCETRAITS001
     public static IResourceBuilder<TResource> WithDashboardOrder<TResource>(
         this IResourceBuilder<TResource> builder,
         int displayOrder)
-        where TResource : IResource
-    {
-        // WithDisplayOrder is marked experimental (ASPIRERESOURCETRAITS001) in Aspire.Hosting.
-#pragma warning disable ASPIRERESOURCETRAITS001
-        return builder.WithDisplayOrder(displayOrder);
+        where TResource : IResource =>
+        builder.WithDisplayOrder(displayOrder);
 #pragma warning restore ASPIRERESOURCETRAITS001
-    }
 
     public static IResourceBuilder<TResource> WithGeminiAi<TResource>(
         this IResourceBuilder<TResource> builder,

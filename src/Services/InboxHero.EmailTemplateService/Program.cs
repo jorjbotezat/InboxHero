@@ -37,11 +37,15 @@ builder.Services.AddDbContextPool<EmailTemplateDbContext>((sp, options) =>
 });
 
 // Azure Blob Storage
-builder.Services.AddSingleton(x =>
-    new BlobServiceClient(builder.Configuration.GetConnectionString(ResourceNames.TemplateStorage)));
+builder.AddAzureBlobServiceClient(ResourceNames.TemplateStorage);
 builder.Services.AddScoped<ITemplateStorageService, AzureBlobTemplateStorage>();
 builder.Services.AddScoped<IImageStorageService, AzureBlobImageStorage>();
+
+builder.Services.AddOptions<ThumbnailGenerationOptions>()
+    .BindConfiguration(ThumbnailGenerationOptions.SectionName);
 builder.Services.AddScoped<ITemplateThumbnailGenerator, PlaywrightTemplateThumbnailGenerator>();
+builder.Services.AddSingleton<ITemplateThumbnailQueue, TemplateThumbnailQueue>();
+builder.Services.AddHostedService<TemplateThumbnailWorker>();
 
 builder.Services.AddEndpoints(typeof(IEmailTemplateServiceApiMarker));
 builder.Services.AddMediatR(config =>
@@ -50,30 +54,13 @@ builder.Services.AddMediatR(config =>
     config.Lifetime = ServiceLifetime.Scoped;
 });
 
-// Kafka Consumer for outbox pattern
-builder.AddKafkaConsumer<string, string>(ResourceNames.Kafka, b =>
-{
-    b.Config.GroupId = "template-events-consumer";
-    b.Config.EnableAutoCommit = false;
-    b.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
-});
-
 builder.AddKafkaProducer<string, string>(ResourceNames.Kafka, settings =>
 {
     settings.Config.BrokerAddressFamily = Confluent.Kafka.BrokerAddressFamily.V4;
 });
 
-builder.Services.AddSingleton(_ =>
-{
-    var resolver = new OutboxEventTypeResolver();
-    resolver.Register<EmailTemplateContentUpdatedDomainEvent>();
-    return resolver;
-});
-
 // Authentication & Authorization
 builder.Services.AddInboxHeroAuth(builder.Configuration, builder.Environment);
-
-builder.Services.AddKafkaEventsHandler(TopicNames.TemplateEvents);
 
 builder.Services.AddHostedService(sp =>
     ActivatorUtilities.CreateInstance<SqlOutboxProcessor<EmailTemplateDbContext>>(

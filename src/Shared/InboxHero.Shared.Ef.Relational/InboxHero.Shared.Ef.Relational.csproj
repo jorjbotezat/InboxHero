@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Confluent.Kafka" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\InboxHero.Shared.Ef\InboxHero.Shared.Ef.csproj" />
+  </ItemGroup>
+
+</Project>

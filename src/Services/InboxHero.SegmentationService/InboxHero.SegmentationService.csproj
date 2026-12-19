@@ -30,18 +30,22 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Grpc\Protos\Segments\listSegmentContacts.proto" GrpcServices="Server" />
-    <Protobuf Include="Grpc\Protos\Segments\getSegment.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Segments\listSegmentContacts.proto" Link="Grpc\Protos\listSegmentContacts.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Segments\getSegment.proto" Link="Grpc\Protos\getSegment.proto" GrpcServices="Server" />
     <Protobuf Include="Grpc\Protos\Segments\segment_seed.proto" GrpcServices="Server" />
-    <Protobuf Include="Grpc\Protos\Analytics\campaign_targets.proto" GrpcServices="Client" />
-    <Protobuf Include="Grpc\Protos\Contacts\contact_schema.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\campaign_targets.proto" Link="Grpc\Protos\campaign_targets.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Contacts\contact_schema.proto" Link="Grpc\Protos\contact_schema.proto" GrpcServices="Client" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.AI\InboxHero.Shared.AI.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.AspNetCore\InboxHero.Shared.AspNetCore.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef\InboxHero.Shared.Ef.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef.Cosmos\InboxHero.Shared.Ef.Cosmos.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
-    <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Storage\InboxHero.Shared.Storage.csproj" />
   </ItemGroup>
 
   <ItemGroup>

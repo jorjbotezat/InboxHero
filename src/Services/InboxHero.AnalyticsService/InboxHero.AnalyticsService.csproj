@@ -29,16 +29,20 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Grpc\Protos\campaign_targets.proto" GrpcServices="Server" />
-    <Protobuf Include="Grpc\Protos\engagement.proto" GrpcServices="Server" />
-    <Protobuf Include="Grpc\Protos\tracking.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\campaign_targets.proto" Link="Grpc\Protos\campaign_targets.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\engagement.proto" Link="Grpc\Protos\engagement.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\tracking.proto" Link="Grpc\Protos\tracking.proto" GrpcServices="Server" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj" />
-    <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.AI\InboxHero.Shared.AI.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.AspNetCore\InboxHero.Shared.AspNetCore.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef\InboxHero.Shared.Ef.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Messaging\InboxHero.Shared.Messaging.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Storage\InboxHero.Shared.Storage.csproj" />
   </ItemGroup>
 
 </Project>

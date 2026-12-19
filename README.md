@@ -117,19 +117,19 @@ Builds dynamic contact groups by evaluating AND/OR criteria trees against Elasti
 ### Email Template Service
 **Port 5104 (HTTP) / 5105 (HTTPS)** · SQL Server + Azure Blob Storage · gRPC
 
-Stores template metadata in SQL Server and the rendered HTML + Unlayer design JSON (plus images and thumbnails) in Azure Blob Storage. Supports the publish/unpublish lifecycle and publishes template events via a SQL outbox. Exposes a gRPC endpoint (`GetHtmlEmailTemplate`) used by the Campaign Service to retrieve compiled HTML for a campaign.
+Stores template metadata in SQL Server and the rendered HTML + Unlayer design JSON (plus images and thumbnails) in Azure Blob Storage (`inboxHero-template-storage`). Generates thumbnails asynchronously via an in-process bounded `Channel` worker (`TemplateThumbnailWorker`) with SSRF-guarded Playwright rendering, supports the publish/unpublish lifecycle, publishes template events via a SQL outbox, and exposes a gRPC endpoint (`GetHtmlEmailTemplate`) used by the Campaign Service to retrieve compiled HTML for a campaign.
 
 ### Template Catalog Service
 **Port 5116 (HTTP) / 5117 (HTTPS)** · PostgreSQL + Azure Blob Storage
 
-Provides a global catalog of curated, pre-built Unlayer email templates categorized by industry and marketing objective. Stores metadata in PostgreSQL and design JSON + HTML + thumbnails in Azure Blob Storage. The AppHost adds a highlighted **Populate Template Catalog** dashboard command (`POST /api/catalog/seed`) that seeds starter templates from the repository on demand.
+Provides a global catalog of curated, pre-built Unlayer email templates categorized by industry and marketing objective. Stores metadata in PostgreSQL and design JSON + HTML in its own isolated Azure Blob Storage resource (`inboxHero-template-catalog-storage`) with copy-on-clone semantics into tenant workspaces (see [ADR 0009](docs/adr/0009-relational-database-strategy-and-template-catalog-isolation.md)). The AppHost adds a highlighted **Populate Template Catalog** dashboard command (`POST /api/catalog/seed`) that seeds starter templates from the repository on demand.
 
 ### Analytics Service
 **Port 5106 (HTTP) / 5107 (HTTPS)** · PostgreSQL + Redis · Event Ingestion + Tracking + SSE + AI
 
 Ingests `email-events` (`EmailSent`, `EmailFailed`) and `analytics-events` (`EmailOpened`, `LinkClicked`) with micro-batched Kafka consumers (`BatchAnalyticsEventsConsumer`, writing multi-row `INSERT ... VALUES ... ON CONFLICT ("Id") DO NOTHING`), plus campaign snapshots from `campaigns-events` (`CampaignStartedDomainEventHandler` + background `CampaignRecipientPersistenceWorker`, asynchronously bulk-loading `CampaignRecipients` via idempotent temp-table staging and Npgsql binary `COPY`), and aggregates them into campaign summaries and per-link analytics. Hosts the tracking endpoints (`GET /t/o/{campaignId}/{contactId}` open pixel, `GET /t/c/{linkId}` click redirect) that publish to `analytics-events`. PostgreSQL materialized views (`mv_campaign_summaries`, `mv_campaign_link_summaries`) are refreshed concurrently under PostgreSQL advisory-lock coordination (`pg_try_advisory_lock`), and live metrics are pushed to the Angular UI via SSE (`/api/analytics/campaigns/stream`, `/api/analytics/campaigns/{campaignId}/stream`).
 
-Generates **Automated Campaign Executive Summaries** using the shared `Microsoft.Extensions.AI` `IChatClient` (Google Gemini with automatic `FallbackModels` failover) from `InboxHero.Shared/AI`. Summaries are queued in the background as campaigns complete, persisted in PostgreSQL, broadcast over SSE, and available on demand via `GET` / `POST /api/analytics/campaigns/{campaignId}/executive-summary` (authorized for `Analyst`, `CampaignManager`, and `TenantOwner`). When Gemini is not configured, endpoints degrade gracefully while still returning deterministic live metrics.
+Generates **Automated Campaign Executive Summaries** using the shared `Microsoft.Extensions.AI` `IChatClient` (Google Gemini with automatic `FallbackModels` failover) from `InboxHero.Shared.AI`. Summaries are queued in the background as campaigns complete, persisted in PostgreSQL, broadcast over SSE, and available on demand via `GET` / `POST /api/analytics/campaigns/{campaignId}/executive-summary` (authorized for `Analyst`, `CampaignManager`, and `TenantOwner`). When Gemini is not configured, endpoints degrade gracefully while still returning deterministic live metrics.
 
 ### Campaign Service
 **Port 5108 (HTTP) / 5109 (HTTPS)** · SQL Server + Redis · gRPC
@@ -271,9 +271,18 @@ InboxHero/
 │   │   ├── InboxHero.TenantManagementService        # Platform users, invitations, tenant memberships
 │   │   └── InboxHero.AzureFunctions                 # Cosmos outbox relays + durable maintenance jobs
 │   ├── Shared/
-│   │   ├── InboxHero.Shared            # Kafka, Elasticsearch, outbox, tenant middleware, auth, SSE hub, shared AI (Gemini)
-│   │   ├── InboxHero.Shared.Contracts  # Domain events and inter-service contracts
-│   │   └── InboxHero.Shared.Kernel     # DDD base classes (Entity, AggregateRoot, DomainEvent, etc.)
+│   │   ├── InboxHero.Grpc.Contracts        # Centralized production gRPC .proto contracts
+│   │   ├── InboxHero.Shared.AI             # Shared Gemini IChatClient & embedding generator
+│   │   ├── InboxHero.Shared.AspNetCore     # Auth, tenant middleware, endpoints, exceptions, validation, SSE hub
+│   │   ├── InboxHero.Shared.Contracts      # Domain events, OutboxMessage, and inter-service contracts
+│   │   ├── InboxHero.Shared.Ef             # EF Core migrations, interceptors, outbox interface, DbExceptionHelper
+│   │   ├── InboxHero.Shared.Ef.Cosmos      # Cosmos EF Core query & outbox configuration helpers
+│   │   ├── InboxHero.Shared.Ef.Relational  # Relational outbox processors & cleaners
+│   │   ├── InboxHero.Shared.Ef.SqlServer   # SQL Server outbox entity configuration
+│   │   ├── InboxHero.Shared.ElasticSearch  # Elasticsearch index ensurer, registration, and rebuild helpers
+│   │   ├── InboxHero.Shared.Kernel         # DDD base classes (Entity, AggregateRoot, DomainEvent, etc.)
+│   │   ├── InboxHero.Shared.Messaging      # Kafka consumers/handlers and outbox event type resolver
+│   │   └── InboxHero.Shared.Storage        # Azure Blob helpers and async export infrastructure
 │   └── Web/
 │       └── InboxHero.Web               # Angular 22 SPA
 ├── tests/
@@ -387,7 +396,7 @@ In local development, `public/assets/config.json` is `{}` so compile-time defaul
 
 ### Optional AI Configuration (Google Gemini)
 
-AI-powered features — **Automated Campaign Executive Summaries** (`AnalyticsService`) and **AI-Assisted CSV Column Mapping** (`ContactManagementApi`) — share the `Microsoft.Extensions.AI` Gemini integration in `InboxHero.Shared/AI`.
+AI-powered features — **Automated Campaign Executive Summaries** (`AnalyticsService`) and **AI-Assisted CSV Column Mapping** (`ContactManagementApi`) — share the `Microsoft.Extensions.AI` Gemini integration in `InboxHero.Shared.AI`.
 
 - Configure the `gemini-api-key` parameter (injected as `Gemini__ApiKey`) as shown above.
 - Optionally override the model via the AppHost `Gemini:Model` configuration value (injected as `Gemini__Model`, defaults to `gemini-3.8-flash`).
@@ -545,7 +554,7 @@ Topic names are defined in [`TopicNames.cs`](src/Aspire/InboxHero.Shared.Aspire/
 | `contact-events` | Azure Functions (`PublishContactsEvents`, Cosmos change feed) | Contact Management (Elasticsearch indexer) |
 | `contact-import-events` | Contact Management (CSV import job dispatcher) | Contact Management (import actors) |
 | `segment-events` | Azure Functions (`PublishSegmentEvents`, Cosmos change feed) | — |
-| `template-events` | Email Template Service (SQL outbox) | Email Template Service |
+| `template-events` | Email Template Service (SQL outbox) | — *(consumed by external subscribers)* |
 | `campaigns-events` | Campaign Service (SQL outbox), Campaign Azure Functions (scheduler) | Campaign Service, Email Sending, Analytics (campaign snapshots) |
 | `email-events` | Email Sending Service | Campaign Service, Analytics, Engagement Projection |
 | `analytics-events` | Analytics Service (open/click tracking) | Analytics, Engagement Projection |

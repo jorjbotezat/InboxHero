@@ -5,6 +5,10 @@
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <DockerfileContext>..\..\..</DockerfileContext>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="InboxHero.EmailTemplateService.Tests" />
+  </ItemGroup>
  
   <ItemGroup>
     <PackageReference Include="Aspire.Azure.Storage.Blobs" />
@@ -23,13 +27,18 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.AspNetCore\InboxHero.Shared.AspNetCore.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef\InboxHero.Shared.Ef.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef.Relational\InboxHero.Shared.Ef.Relational.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef.SqlServer\InboxHero.Shared.Ef.SqlServer.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
-    <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Messaging\InboxHero.Shared.Messaging.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Storage\InboxHero.Shared.Storage.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Grpc\Protos\EmailTemplate\getHtmlEmailTemplate.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\EmailTemplates\getHtmlEmailTemplate.proto" Link="Grpc\Protos\getHtmlEmailTemplate.proto" GrpcServices="Server" />
   </ItemGroup>
 
 

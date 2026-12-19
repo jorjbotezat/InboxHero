@@ -1,7 +1,5 @@
 ﻿global using System.Text.Json.Serialization;
 
-global using Elastic.Clients.Elasticsearch;
-
 global using InboxHero.Shared.Contracts.Serialization;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Extensions;

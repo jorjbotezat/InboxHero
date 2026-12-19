@@ -25,16 +25,20 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj" />
-    <ProjectReference Include="..\..\Shared\InboxHero.Shared\InboxHero.Shared.csproj" />
-    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.AspNetCore\InboxHero.Shared.AspNetCore.csproj" />
     <ProjectReference Include="..\..\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef\InboxHero.Shared.Ef.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef.Relational\InboxHero.Shared.Ef.Relational.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef.SqlServer\InboxHero.Shared.Ef.SqlServer.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Messaging\InboxHero.Shared.Messaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Grpc/Protos/Campaign/listCampaigns.proto" GrpcServices="Server" />
-    <Protobuf Include="Grpc/Protos/Segments/listSegmentContacts.proto" GrpcServices="Client" />
-    <Protobuf Include="Grpc/Protos/Segments/getSegment.proto" GrpcServices="Client" />
-    <Protobuf Include="Grpc/Protos/EmailTemplates/getHtmlEmailTemplate.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Campaigns\listCampaigns.proto" Link="Grpc\Protos\listCampaigns.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Segments\listSegmentContacts.proto" Link="Grpc\Protos\listSegmentContacts.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Segments\getSegment.proto" Link="Grpc\Protos\getSegment.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\EmailTemplates\getHtmlEmailTemplate.proto" Link="Grpc\Protos\getHtmlEmailTemplate.proto" GrpcServices="Client" />
   </ItemGroup>
 
   <ItemGroup>

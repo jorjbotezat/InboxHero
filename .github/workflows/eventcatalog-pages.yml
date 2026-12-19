@@ -9,6 +9,7 @@ on:
       - 'docs/adr/**'
       - 'src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs'
       - 'src/Services/**/Grpc/Protos/**/*.proto'
+      - 'src/Shared/InboxHero.Grpc.Contracts/Protos/**/*.proto'
       - '.github/workflows/eventcatalog-pages.yml'
   pull_request:
     paths:
@@ -16,6 +17,7 @@ on:
       - 'docs/adr/**'
       - 'src/Aspire/InboxHero.Shared.Aspire/TopicNames.cs'
       - 'src/Services/**/Grpc/Protos/**/*.proto'
+      - 'src/Shared/InboxHero.Grpc.Contracts/Protos/**/*.proto'
       - '.github/workflows/eventcatalog-pages.yml'
   workflow_dispatch:
 

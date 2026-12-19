@@ -59,9 +59,9 @@ public static class SeedGrpcClientExtensions
         where TContact : IResourceWithEndpoints
         where TSegment : IResourceWithEndpoints
     {
-        builder.Configuration[$"services:{ResourceNames.Services.TenantManagementService}:https:0"] = ResolveEndpointUrl(tenantResource, 5115);
-        builder.Configuration[$"services:{ResourceNames.Services.ContactManagementService}:https:0"] = ResolveEndpointUrl(contactResource, 5101);
-        builder.Configuration[$"services:{ResourceNames.Services.SegmentationService}:https:0"] = ResolveEndpointUrl(segmentResource, 5103);
+        builder.Configuration[$"services:{ResourceNames.Services.TenantManagementService}:https:0"] = ResolveEndpointUrl(tenantResource, ServicePorts.TenantManagement.Https);
+        builder.Configuration[$"services:{ResourceNames.Services.ContactManagementService}:https:0"] = ResolveEndpointUrl(contactResource, ServicePorts.ContactManagement.Https);
+        builder.Configuration[$"services:{ResourceNames.Services.SegmentationService}:https:0"] = ResolveEndpointUrl(segmentResource, ServicePorts.Segmentation.Https);
     }
 
     private static string ResolveEndpointUrl<TResource>(IResourceBuilder<TResource> resource, int fallbackPort)

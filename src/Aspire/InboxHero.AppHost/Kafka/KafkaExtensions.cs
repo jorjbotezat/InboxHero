@@ -2,6 +2,24 @@
 
 public static class KafkaExtensions
 {
+    public static IResourceBuilder<TResource> WithKafka<TResource>(
+        this IResourceBuilder<TResource> builder,
+        IResourceBuilder<KafkaServerResource> kafka,
+        params string[] topics)
+        where TResource : IResourceWithEnvironment, IResourceWithWaitSupport
+    {
+        builder
+            .WithReference(kafka)
+            .WaitFor(kafka);
+
+        foreach (var topic in topics)
+        {
+            builder.EnsureTopicExists(kafka, topic);
+        }
+
+        return builder;
+    }
+
     // New API: request a topic from a resource that references Kafka.
     // Usage: project.WithReference(kafka).EnsureTopicExists(kafka, "topic")
     public static IResourceBuilder<TResource> EnsureTopicExists<TResource>(

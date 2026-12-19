@@ -38,8 +38,16 @@ Before creating or updating a GitHub Pull Request (`gh pr create`), the reviewer
    - `<ActionName>Command.cs` or `<ActionName>Query.cs` (MediatR request + handler)
 3. **Separate Interface Files**: Every `interface I*` lives in its own `I*.cs` file, separate from its implementing class.
 4. **Concise Methods (~25 Lines Max)**: Every method is ~15–25 lines max, single-purpose, with shallow nesting and early returns.
-5. **Build & Test Verification**:
+5. **Roslyn `INFO` Style, `.editorconfig` Encoding & Formatting Check**:
+   - `TreatWarningsAsErrors` does **not** catch Roslyn `INFO` diagnostics (`IDE0022`, `IDE0028`, `IDE0042`, `IDE0055`, `IDE0305`, `CA2263`), yet SonarCloud imports them as `external_roslyn:*` issues.
+   - Verify changed `.cs` files before pushing (UTF-8 with BOM + CRLF per `.editorconfig`, plus style & whitespace checks against each touched `.csproj` for speed):
+     ```powershell
+     dotnet format style <touched-project.csproj> --severity info --verify-no-changes --no-restore --include <changed-cs-files>
+     dotnet format whitespace <touched-project.csproj> --verify-no-changes --no-restore --include <changed-cs-files>
+     ```
+6. **Build & Test Verification**:
    - Run `dotnet build InboxHero.Backend.slnf -c Release --no-restore` and `dotnet test InboxHero.Backend.slnf -c Release --no-build`
    - Run `npm --prefix src/Web/InboxHero.Web run build` and `npm --prefix src/Web/InboxHero.Web test -- --watch=false` (when frontend files changed)
+   - In GitHub Actions workflows, always pin third-party actions to 40-char SHAs (`S7637`) and pass `--ignore-scripts` to `npm ci` (`S6505`).
 
 Only create the Pull Request (`gh pr create`) after Steps 1–3 pass with 0 Sonar issues and 0 test failures.

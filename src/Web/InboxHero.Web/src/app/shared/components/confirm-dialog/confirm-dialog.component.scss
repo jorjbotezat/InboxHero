@@ -11,8 +11,8 @@
   width: 52px;
   height: 52px;
   margin: 0 auto 16px;
-  background-color: #FEF2F2;
-  border: 1px solid #FECACA;
+  background-color: var(--ih-danger-bg);
+  border: 1px solid var(--ih-danger-border);
   border-radius: var(--ih-radius-control);
   display: flex;
   align-items: center;
@@ -21,14 +21,14 @@
   svg {
     width: 1.5rem;
     height: 1.5rem;
-    color: #DC2626;
+    color: var(--ih-danger-accent);
   }
 
   mat-icon {
     font-size: 28px;
     width: 28px;
     height: 28px;
-    color: #DC2626;
+    color: var(--ih-danger-accent);
   }
 }
 

@@ -86,9 +86,9 @@ mat-paginator {
   }
 
   &.active {
-    background: var(--ih-navy);
-    border-color: var(--ih-navy);
-    color: #FFFFFF;
+    background: var(--ih-inverse-bg);
+    border-color: var(--ih-inverse-bg);
+    color: var(--ih-inverse-text);
   }
 }
 

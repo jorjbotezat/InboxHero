@@ -116,8 +116,8 @@
   gap: 8px;
 
   &.past-warning {
-    background-color: #FEF2F2;
-    border-color: #FECACA;
+    background-color: var(--ih-danger-bg);
+    border-color: var(--ih-danger-border);
   }
 
   .preview-header {
@@ -139,13 +139,13 @@
       padding: 2px 8px;
       border-radius: var(--ih-radius-control);
       background-color: var(--ih-teal-tint);
-      border: 1px solid #99D9D2;
+      border: 1px solid var(--ih-teal-tint-border);
       color: var(--ih-teal-dark);
 
       &.badge-warning {
-        background-color: #FEF2F2;
-        border-color: #FECACA;
-        color: #991B1B;
+        background-color: var(--ih-danger-bg);
+        border-color: var(--ih-danger-border);
+        color: var(--ih-danger-text);
       }
     }
   }
@@ -194,7 +194,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #DC2626;
+  color: var(--ih-danger-accent);
   font-size: 13px;
   font-weight: 600;
 

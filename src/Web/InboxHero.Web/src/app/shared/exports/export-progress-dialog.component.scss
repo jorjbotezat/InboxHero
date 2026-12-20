@@ -54,15 +54,15 @@
 
   &.status-completed {
     background-color: var(--ih-teal-tint);
-    border-color: #99D9D2;
+    border-color: var(--ih-teal-tint-border);
     color: var(--ih-teal-dark);
   }
 
   &.status-failed,
   &.status-expired {
-    background-color: #FEF2F2;
-    border-color: #FECACA;
-    color: #991B1B;
+    background-color: var(--ih-danger-bg);
+    border-color: var(--ih-danger-border);
+    color: var(--ih-danger-text);
   }
 }
 
@@ -121,7 +121,7 @@
 
 .completed-banner {
   background-color: var(--ih-teal-tint);
-  border: 1px solid #99D9D2;
+  border: 1px solid var(--ih-teal-tint-border);
   color: var(--ih-navy);
 
   mat-icon {
@@ -131,12 +131,12 @@
 
 .error-banner {
   margin-top: 4px;
-  background-color: #FEF2F2;
-  border: 1px solid #FECACA;
-  color: #991B1B;
+  background-color: var(--ih-danger-bg);
+  border: 1px solid var(--ih-danger-border);
+  color: var(--ih-danger-text);
 
   mat-icon {
-    color: #DC2626;
+    color: var(--ih-danger-accent);
   }
 }
 

@@ -102,7 +102,7 @@
 
   &[data-color='primary'] {
     background-color: var(--ih-teal-tint);
-    border-color: #99D9D2;
+    border-color: var(--ih-teal-tint-border);
     color: var(--ih-teal-strong);
   }
 
@@ -113,9 +113,9 @@
   }
 
   &[data-color='warn'] {
-    background-color: #FEF7E6;
-    border-color: #F3D18A;
-    color: #8A5300;
+    background-color: var(--ih-warn-bg);
+    border-color: var(--ih-warn-border);
+    color: var(--ih-warn-text);
   }
 }
 

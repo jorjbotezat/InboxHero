@@ -68,7 +68,7 @@
   }
 
   .failed {
-    color: #DC2626;
+    color: var(--ih-danger-accent);
     font-weight: 600;
   }
 }
@@ -169,37 +169,37 @@
   }
 
   &.status-scheduled {
-    background-color: #EEF2FF;
-    border-color: #C7D2FE;
-    color: #3730A3;
-    .status-dot { background-color: #4F46E5; }
+    background-color: var(--ih-info-bg);
+    border-color: var(--ih-info-border);
+    color: var(--ih-info-text);
+    .status-dot { background-color: var(--ih-info-accent); }
   }
 
   &.status-running, &.status-active {
     background-color: var(--ih-teal-tint);
-    border-color: #99D9D2;
+    border-color: var(--ih-teal-tint-border);
     color: var(--ih-teal-dark);
     .status-dot { background-color: var(--ih-teal); }
   }
 
   &.status-paused {
-    background-color: #FEF7E6;
-    border-color: #F3D18A;
-    color: #8A5300;
-    .status-dot { background-color: #D97706; }
+    background-color: var(--ih-warn-bg);
+    border-color: var(--ih-warn-border);
+    color: var(--ih-warn-text);
+    .status-dot { background-color: var(--ih-warn-accent); }
   }
 
   &.status-completed {
-    background-color: var(--ih-bg);
+    background-color: var(--ih-surface-subtle);
     border-color: var(--ih-border-strong);
     color: var(--ih-navy);
     .status-dot { background-color: var(--ih-navy); }
   }
 
   &.status-cancelled {
-    background-color: #FEF2F2;
-    border-color: #FECACA;
-    color: #991B1B;
-    .status-dot { background-color: #DC2626; }
+    background-color: var(--ih-danger-bg);
+    border-color: var(--ih-danger-border);
+    color: var(--ih-danger-text);
+    .status-dot { background-color: var(--ih-danger-accent); }
   }
 }

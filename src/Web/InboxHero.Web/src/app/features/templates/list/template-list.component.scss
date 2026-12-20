@@ -71,8 +71,8 @@
   letter-spacing: 0.06em;
 
   &.visual {
-    background: var(--ih-navy);
-    border-color: var(--ih-navy);
+    background: var(--ih-brand-navy);
+    border-color: var(--ih-brand-navy-border);
     color: #FFFFFF;
   }
 
@@ -192,7 +192,7 @@
   &.status-published {
     background: var(--ih-teal-tint);
     color: var(--ih-teal-dark);
-    border: 1px solid #99D9D2;
+    border: 1px solid var(--ih-teal-tint-border);
     .status-dot { background: var(--ih-teal); }
   }
 }

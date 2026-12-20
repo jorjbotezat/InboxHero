@@ -30,6 +30,29 @@
     </mat-card-content>
   </mat-card>
 
+  <mat-card class="settings-card appearance-card">
+    <mat-card-content>
+      <h2 class="section-title">Appearance</h2>
+      <p class="section-description">
+        Choose between Light, Dark, or your operating system theme.
+      </p>
+      <div class="theme-options" role="radiogroup" aria-label="Theme preference">
+        @for (option of themeOptions; track option.value) {
+          <button
+            type="button"
+            class="theme-option-btn"
+            [class.active]="themeService.preference() === option.value"
+            [attr.aria-checked]="themeService.preference() === option.value"
+            role="radio"
+            (click)="selectTheme(option.value)">
+            <mat-icon>{{ option.icon }}</mat-icon>
+            <span>{{ option.label }}</span>
+          </button>
+        }
+      </div>
+    </mat-card-content>
+  </mat-card>
+
   <mat-card class="settings-card session-card">
     <mat-card-content>
       <h2 class="section-title">Session</h2>

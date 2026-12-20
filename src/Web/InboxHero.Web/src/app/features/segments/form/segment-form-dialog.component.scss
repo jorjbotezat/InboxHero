@@ -1,6 +1,6 @@
 .ai-builder-panel {
   background: var(--ih-teal-tint);
-  border: 1px solid #99D9D2;
+  border: 1px solid var(--ih-teal-tint-border);
   border-left: 3px solid var(--ih-teal);
   border-radius: var(--ih-radius);
   padding: 14px 16px;
@@ -64,7 +64,7 @@
   margin: 6px 0 0;
   padding-left: 18px;
   font-size: 0.8rem;
-  color: #8A5300;
+  color: var(--ih-warn-text);
 }
 
 .segment-form {
@@ -114,8 +114,8 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: var(--ih-radius-control);
-  background: var(--ih-navy);
-  color: #FFFFFF;
+  background: var(--ih-inverse-bg);
+  color: var(--ih-inverse-text);
   font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -124,7 +124,7 @@
     font-size: 16px;
     width: 16px;
     height: 16px;
-    color: var(--ih-teal);
+    color: var(--ih-inverse-text);
   }
 
   &.is-loading {

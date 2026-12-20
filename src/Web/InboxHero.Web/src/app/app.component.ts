@@ -3,6 +3,7 @@ import { Router, NavigationEnd, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs/operators';
 import { SidebarComponent } from './shared/components/sidebar/sidebar.component';
+import { ThemeService } from './shared/services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -13,12 +14,13 @@ import { SidebarComponent } from './shared/components/sidebar/sidebar.component'
   styleUrl: './app.component.scss'
 })
 export class AppComponent {
-  private router = inject(Router);
+  private readonly router = inject(Router);
+  protected readonly themeService = inject(ThemeService);
 
   title = 'InboxHero';
   isSidebarOpen = true;
 
-  private currentUrl = toSignal(
+  private readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter(e => e instanceof NavigationEnd),
       map(e => (e as NavigationEnd).urlAfterRedirects)

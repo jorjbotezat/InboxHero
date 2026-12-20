@@ -14,21 +14,21 @@
   }
 
   &:not(:last-child) {
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
 }
 
 .settings-description {
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--ih-muted);
   margin-bottom: 24px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--ih-border);
 }
 
 .settings-form {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .full-width {
@@ -40,7 +40,7 @@
     margin-top: 4px;
     margin-left: 32px;
     font-size: 12px;
-    color: rgba(0, 0, 0, 0.54);
+    color: var(--ih-muted);
   }
 }
 
@@ -52,13 +52,16 @@
 
 .session-card {
   .section-title {
-    font-size: 18px;
-    font-weight: 500;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ih-navy);
     margin: 0 0 8px 0;
   }
 
   .section-description {
-    color: rgba(0, 0, 0, 0.6);
+    color: var(--ih-muted);
     margin-bottom: 16px;
     font-size: 14px;
   }

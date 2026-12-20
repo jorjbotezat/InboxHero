@@ -19,7 +19,7 @@
 
       .back-link {
         padding: 0;
-        font-size: 0.875rem;
+        font-size: 0.85rem;
 
         mat-icon {
           font-size: 1.125rem;
@@ -29,14 +29,16 @@
     }
 
     .page-title {
-      font-size: 1.875rem;
+      font-size: 1.75rem;
       font-weight: 700;
+      color: var(--ih-navy);
+      letter-spacing: -0.025em;
       margin: 0 0 8px;
     }
 
     .page-subtitle {
-      font-size: 0.95rem;
-      color: #64748b;
+      font-size: 0.92rem;
+      color: var(--ih-muted);
       margin: 0;
       max-width: 700px;
       line-height: 1.5;
@@ -56,31 +58,33 @@
   justify-content: center;
   padding: 48px 20px;
   text-align: center;
-  background: #fff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  background: var(--ih-surface);
+  border-radius: var(--ih-radius);
+  border: 1px solid var(--ih-border);
 
   mat-icon {
     font-size: 40px;
-    color: #94a3b8;
+    color: var(--ih-border-strong);
     margin-bottom: 8px;
   }
 
   h3 {
     margin: 0 0 4px;
-    font-size: 1.15rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ih-navy);
   }
 
   p {
     margin: 0 0 8px;
-    color: #64748b;
+    color: var(--ih-muted);
   }
 }
 
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 24px;
+  gap: 20px;
   margin-bottom: 28px;
 }
 
@@ -88,14 +92,13 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border-radius: 12px;
-  transition: transform 0.2s, box-shadow 0.2s;
-  border: 1px solid #e2e8f0;
-  background: #fff;
+  border-radius: var(--ih-radius);
+  transition: border-color 0.15s ease;
+  border: 1px solid var(--ih-border);
+  background: var(--ih-surface);
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    border-color: var(--ih-teal) !important;
   }
 
   mat-card-header {
@@ -111,14 +114,15 @@
       margin-bottom: 12px;
 
       .category-badge {
-        font-size: 0.75rem;
-        font-weight: 600;
+        font-size: 0.68rem;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
-        padding: 4px 10px;
-        border-radius: 99px;
-        background: #e0f2fe;
-        color: #0369a1;
+        letter-spacing: 0.06em;
+        padding: 3px 9px;
+        border-radius: var(--ih-radius-control);
+        background: var(--ih-bg);
+        border: 1px solid var(--ih-border-strong);
+        color: var(--ih-navy);
       }
 
       .admin-card-actions {
@@ -128,8 +132,9 @@
     }
 
     .template-name {
-      font-size: 1.15rem;
-      font-weight: 600;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--ih-navy);
       margin: 0;
       line-height: 1.4;
     }
@@ -144,13 +149,13 @@
       align-items: center;
       gap: 6px;
       font-size: 0.85rem;
-      color: #475569;
+      color: var(--ih-navy);
       font-weight: 500;
       margin-bottom: 10px;
 
       .subject-icon {
         font-size: 18px;
-        color: #94a3b8;
+        color: var(--ih-teal);
       }
 
       span {
@@ -161,8 +166,8 @@
     }
 
     .template-desc {
-      font-size: 0.875rem;
-      color: #64748b;
+      font-size: 0.85rem;
+      color: var(--ih-muted);
       line-height: 1.5;
       margin: 0;
       display: -webkit-box;
@@ -177,7 +182,8 @@
     justify-content: flex-end;
     gap: 8px;
     padding: 12px 20px 16px;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--ih-border);
+    background: var(--ih-surface-subtle);
 
     .btn-content {
       display: inline-flex;
@@ -187,7 +193,7 @@
 
     button {
       font-weight: 600;
-      font-size: 0.875rem;
+      font-size: 0.85rem;
 
       mat-icon {
         margin-right: 4px;
@@ -212,12 +218,13 @@
     justify-content: space-between;
     align-items: center;
     padding: 16px 24px;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--ih-border);
 
     h2 {
       margin: 0;
-      font-size: 1.25rem;
-      font-weight: 600;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--ih-navy);
     }
   }
 
@@ -232,15 +239,15 @@
       justify-content: center;
       min-height: 400px;
       gap: 16px;
-      color: #64748b;
+      color: var(--ih-muted);
     }
 
     .iframe-container {
       width: 100%;
       height: 540px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      background: var(--ih-bg);
+      border: 1px solid var(--ih-border);
+      border-radius: var(--ih-radius);
 
       .preview-iframe {
         width: 100%;
@@ -252,6 +259,6 @@
 
   .preview-actions {
     padding: 12px 24px;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--ih-border);
   }
 }

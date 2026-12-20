@@ -1,3 +1,16 @@
+<p align="center">
+  <img src="docs/assets/readme-banner.svg" alt="InboxHero — Cloud-Native Distributed Email Marketing Platform" width="100%" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/.NET-11-11A89A?style=flat-square&labelColor=1D2A3A" alt=".NET 11" />
+  <img src="https://img.shields.io/badge/.NET%20Aspire-17-11A89A?style=flat-square&labelColor=1D2A3A" alt=".NET Aspire 17" />
+  <img src="https://img.shields.io/badge/Angular-22-11A89A?style=flat-square&labelColor=1D2A3A" alt="Angular 22" />
+  <img src="https://img.shields.io/badge/Apache%20Kafka-Event%20Driven-11A89A?style=flat-square&labelColor=1D2A3A" alt="Apache Kafka" />
+  <img src="https://img.shields.io/badge/Akka.NET-Actor%20Pool-11A89A?style=flat-square&labelColor=1D2A3A" alt="Akka.NET" />
+  <a href="https://jorjbotezat.github.io/InboxHero/"><img src="https://img.shields.io/badge/EventCatalog-Live%20Docs-11A89A?style=flat-square&labelColor=1D2A3A" alt="EventCatalog Live Docs" /></a>
+</p>
+
 # InboxHero
 
 **InboxHero** is a cloud-native, distributed **Email Marketing Platform** built with **.NET 11**, **.NET Aspire 17**, and **Angular 22**. It lets teams manage contacts, build dynamic and engagement-driven segments, design email templates with a visual editor, run campaigns at scale, and track results in real time — all backed by an event-driven microservices architecture.

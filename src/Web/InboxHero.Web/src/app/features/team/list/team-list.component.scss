@@ -3,32 +3,35 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--ih-border);
 
   .header-titles {
     h1 {
       margin: 0 0 4px 0;
-      font-size: 1.75rem;
-      font-weight: 600;
-      color: #111827;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--ih-navy);
+      letter-spacing: -0.025em;
     }
 
     .header-subtitle {
       margin: 0;
       font-size: 14px;
-      color: #6b7280;
+      color: var(--ih-muted);
     }
   }
 
   .invite-btn {
-    background: #14b8a6 !important;
-    color: white !important;
+    background: var(--ih-teal-strong) !important;
+    color: #FFFFFF !important;
 
     mat-icon {
       margin-right: 0.5rem;
     }
 
     &:hover {
-      background: #0f766e !important;
+      background: var(--ih-teal) !important;
     }
   }
 }
@@ -41,23 +44,26 @@
 }
 
 .section-card {
-  margin-bottom: 2rem;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  margin-bottom: 1.5rem;
+  border-radius: var(--ih-radius);
+  box-shadow: none;
 
   .section-header {
-    padding: 16px 20px 8px 20px;
+    padding: 16px 20px 12px 20px;
+    border-bottom: 1px solid var(--ih-border);
 
     .section-title {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 1.15rem;
-      font-weight: 600;
-      color: #1f2937;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ih-navy);
 
       .section-icon {
-        color: #14b8a6;
+        color: var(--ih-teal);
       }
     }
   }
@@ -67,15 +73,17 @@
   width: 100%;
 
   th {
-    font-weight: 600;
-    color: #4b5563;
-    font-size: 13px;
+    font-weight: 700;
+    color: var(--ih-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
   }
 
   .email-cell {
     .user-email {
-      font-weight: 500;
-      color: #111827;
+      font-weight: 600;
+      color: var(--ih-navy);
     }
   }
 
@@ -86,27 +94,28 @@
   }
 
   .role-chip {
-    background-color: #14b8a6;
-    color: white;
-    font-size: 12px;
+    background-color: var(--ih-navy);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 600;
     height: 24px;
     padding: 0 8px;
 
     &.role-chip-secondary {
-      background-color: #0284c7;
+      background-color: var(--ih-teal-strong);
     }
   }
 
   .status-pending {
-    background-color: #fef3c7 !important;
-    color: #92400e !important;
-    font-weight: 500;
+    background-color: #FEF7E6 !important;
+    color: #8A5300 !important;
+    font-weight: 700;
   }
 
   .status-expired {
-    background-color: #fee2e2 !important;
-    color: #b91c1c !important;
-    font-weight: 500;
+    background-color: #FEF2F2 !important;
+    color: #991B1B !important;
+    font-weight: 700;
   }
 
   .actions-header {
@@ -124,7 +133,7 @@
     td {
       text-align: center;
       padding: 2.5rem 1rem;
-      color: rgba(0, 0, 0, 0.54);
+      color: var(--ih-muted);
       font-size: 14px;
     }
   }

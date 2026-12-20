@@ -16,15 +16,17 @@
 }
 
 .custom-fields-section {
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--ih-border);
   padding-top: 12px;
   margin-top: 4px;
 }
 
 .section-subtitle {
-  font-size: 14px;
-  font-weight: 600;
-  color: #374151;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ih-muted);
   margin: 0 0 12px;
 }
 

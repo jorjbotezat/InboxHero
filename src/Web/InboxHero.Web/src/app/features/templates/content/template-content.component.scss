@@ -18,10 +18,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--ih-muted);
 
   .breadcrumb-label {
-    font-size: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
     cursor: default;
   }
 
@@ -34,8 +37,8 @@
 
   .breadcrumb-current {
     font-size: 15px;
-    font-weight: 600;
-    color: rgba(0, 0, 0, 0.87);
+    font-weight: 700;
+    color: var(--ih-navy);
     max-width: 300px;
     white-space: nowrap;
     overflow: hidden;
@@ -47,37 +50,39 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: var(--ih-radius-control);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   margin-left: 4px;
 
   .status-dot {
     width: 6px;
     height: 6px;
-    border-radius: 50%;
+    border-radius: 0;
   }
 
   &.status-draft {
-    background: #f8fafc;
-    color: #64748b;
-    border: 1px solid #e2e8f0;
-    .status-dot { background: #94a3b8; }
+    background: var(--ih-surface-subtle);
+    color: var(--ih-muted);
+    border: 1px solid var(--ih-border);
+    .status-dot { background: var(--ih-muted); }
   }
 
   &.status-published {
-    background: #ecfdf5;
-    color: #065f46;
-    border: 1px solid #a7f3d0;
-    .status-dot { background: #10b981; }
+    background: var(--ih-teal-tint);
+    color: var(--ih-teal-dark);
+    border: 1px solid #99D9D2;
+    .status-dot { background: var(--ih-teal); }
   }
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 
   button {
     display: inline-flex;
@@ -95,10 +100,11 @@
     align-items: center;
     justify-content: center;
     padding: 64px 32px;
+    border: none;
 
     p {
       margin-top: 16px;
-      color: rgba(0, 0, 0, 0.6);
+      color: var(--ih-muted);
     }
   }
 }
@@ -110,7 +116,7 @@
 }
 
 .content-textarea {
-  font-family: 'Courier New', Courier, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 13px;
   line-height: 1.6;
   min-height: 500px;

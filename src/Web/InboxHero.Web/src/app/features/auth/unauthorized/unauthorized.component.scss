@@ -3,17 +3,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1f2937 0%, #0f766e 100%);
+  background-color: var(--ih-navy);
   padding: 24px;
 }
 
 .unauthorized-card {
-  background: white;
-  border-radius: 12px;
+  background: var(--ih-surface);
+  border-radius: var(--ih-radius);
+  border: 1px solid var(--ih-border);
+  border-top: 4px solid #DC2626;
   max-width: 480px;
   width: 100%;
-  padding: 48px 40px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  padding: 44px 40px;
   text-align: center;
 }
 
@@ -22,24 +23,24 @@
 }
 
 .restricted-icon {
-  font-size: 56px;
-  width: 56px;
-  height: 56px;
-  color: #ef4444;
+  font-size: 52px;
+  width: 52px;
+  height: 52px;
+  color: #DC2626;
   margin-bottom: 16px;
 }
 
 .brand-name {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--ih-navy);
   margin: 0 0 12px 0;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.025em;
 }
 
 .tagline {
-  color: rgba(0, 0, 0, 0.65);
-  font-size: 15px;
+  color: var(--ih-muted);
+  font-size: 14px;
   line-height: 1.5;
   margin: 0;
 }
@@ -47,17 +48,17 @@
 .login-button {
   width: 100%;
   height: 48px;
-  background: #14b8a6 !important;
-  color: white !important;
-  font-size: 16px;
-  font-weight: 500;
-  border-radius: 8px;
+  background: var(--ih-teal-strong) !important;
+  color: #FFFFFF !important;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: var(--ih-radius-control) !important;
   margin-bottom: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: all 0.2s ease-in-out;
+  transition: background-color 0.15s ease;
 
   mat-icon {
     font-size: 20px;
@@ -66,18 +67,12 @@
   }
 
   &:hover {
-    background: #0f766e !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  }
-
-  &:active {
-    transform: translateY(0);
+    background: var(--ih-teal) !important;
   }
 }
 
 .unauthorized-footer {
-  color: rgba(0, 0, 0, 0.4);
-  font-size: 13px;
+  color: var(--ih-muted);
+  font-size: 12px;
   margin-top: 24px;
 }

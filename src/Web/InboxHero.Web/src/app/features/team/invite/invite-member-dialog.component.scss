@@ -7,10 +7,12 @@
 
   .roles-label {
     display: block;
-    font-size: 0.875rem;
-    font-weight: 500;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     margin-bottom: 0.5rem;
-    color: rgba(0, 0, 0, 0.87);
+    color: var(--ih-muted);
   }
 
   .roles-checkboxes {
@@ -31,12 +33,13 @@
     font-size: 3rem;
     width: 3rem;
     height: 3rem;
-    color: #4caf50;
+    color: var(--ih-teal);
     margin-bottom: 1rem;
   }
 
   p {
     margin-bottom: 1.5rem;
+    color: var(--ih-muted);
   }
 
   .url-container {

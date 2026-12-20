@@ -8,11 +8,12 @@
 }
 
 .confirm-icon {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   margin: 0 auto 16px;
-  background-color: #ffebee;
-  border-radius: 50%;
+  background-color: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: var(--ih-radius-control);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -20,29 +21,32 @@
   svg {
     width: 1.5rem;
     height: 1.5rem;
-    color: #dc2626;
+    color: #DC2626;
   }
 
   mat-icon {
-    font-size: 32px;
-    width: 32px;
-    height: 32px;
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    color: #DC2626;
   }
 }
 
 h2 {
   margin-bottom: 8px;
+  color: var(--ih-navy);
+  font-weight: 700;
 }
 
 .confirm-message {
-  color: #6b7280;
+  color: var(--ih-muted);
   font-size: 0.95rem;
   line-height: 1.5;
 }
 
 mat-dialog-content {
   p {
-    color: rgba(0, 0, 0, 0.6);
+    color: var(--ih-muted);
     margin: 0;
   }
 }

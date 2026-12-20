@@ -18,7 +18,8 @@
     h2 {
       margin: 0;
       font-size: 1.125rem;
-      font-weight: 600;
+      font-weight: 700;
+      color: var(--ih-navy);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -26,35 +27,42 @@
   }
 
   .title-icon {
-    color: var(--mat-sys-primary, #0f766e);
+    color: var(--ih-teal);
     flex-shrink: 0;
   }
 }
 
 .status-chip {
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   flex-shrink: 0;
+  border: 1px solid transparent;
 
   &.status-queued {
-    background-color: #f1f5f9;
-    color: #475569;
+    background-color: var(--ih-surface-subtle);
+    border-color: var(--ih-border);
+    color: var(--ih-muted);
   }
 
   &.status-processing {
-    background-color: #dbeafe;
-    color: #1d4ed8;
+    background-color: var(--ih-bg);
+    border-color: var(--ih-border-strong);
+    color: var(--ih-navy);
   }
 
   &.status-completed {
-    background-color: #dcfce7;
-    color: #15803d;
+    background-color: var(--ih-teal-tint);
+    border-color: #99D9D2;
+    color: var(--ih-teal-dark);
   }
 
   &.status-failed,
   &.status-expired {
-    background-color: #fee2e2;
-    color: #b91c1c;
+    background-color: #FEF2F2;
+    border-color: #FECACA;
+    color: #991B1B;
   }
 }
 
@@ -73,12 +81,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.875rem;
-  color: var(--mat-sys-on-surface-variant, #475569);
+  font-size: 0.85rem;
+  color: var(--ih-muted);
 
   .progress-percent {
-    font-weight: 600;
-    color: var(--mat-sys-on-surface, #0f172a);
+    font-weight: 700;
+    color: var(--ih-navy);
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -89,7 +98,7 @@
   gap: 12px;
   margin-top: 16px;
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: var(--ih-radius);
 
   mat-icon {
     flex-shrink: 0;
@@ -111,23 +120,23 @@
 }
 
 .completed-banner {
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
+  background-color: var(--ih-teal-tint);
+  border: 1px solid #99D9D2;
+  color: var(--ih-navy);
 
   mat-icon {
-    color: #16a34a;
+    color: var(--ih-teal-strong);
   }
 }
 
 .error-banner {
   margin-top: 4px;
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background-color: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #991B1B;
 
   mat-icon {
-    color: #dc2626;
+    color: #DC2626;
   }
 }
 

@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" fill="none" role="img" aria-label="InboxHero - Cloud-Native Distributed Email Marketing Platform">
+  <defs>
+    <pattern id="arch-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#243447" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1200" height="420" fill="#1D2A3A"/>
+  <rect width="1200" height="420" fill="url(#arch-grid)" opacity="0.7"/>
+
+  <!-- Top Vibrant Teal Architectural Bar & Outer Border -->
+  <rect width="1200" height="4" fill="#11A89A"/>
+  <rect x="0.5" y="0.5" width="1199" height="419" stroke="#2A3D52"/>
+
+  <!-- Subtle Geometric Corner Accents -->
+  <path d="M24 44V24H44" stroke="#11A89A" stroke-width="2"/>
+  <path d="M24 376V396H44" stroke="#2F465E" stroke-width="2"/>
+  <path d="M1176 376V396H1156" stroke="#11A89A" stroke-width="2"/>
+
+  <!-- ================= LEFT COLUMN: BRAND & POSITIONING ================= -->
+  <!-- Geometric IH Envelope Mark -->
+  <g transform="translate(64, 62) scale(0.86)">
+    <path fill="#EBF3F5" fill-rule="evenodd" d="M0 0H160V6L80 66L10 13.5V86.5L0 94V0ZM22 10L80 53.5L138 10H22Z"/>
+    <polygon fill="#EBF3F5" points="18,28.5 27,35.25 27,64.75 18,71.5"/>
+    <polygon fill="#11A89A" points="0,94 58.67,50 67,56.25 16.67,94 102,94 102,59.5 112,52 112,65 134,65 134,35.5 143,28.75 143,94 150,94 150,13.5 160,6 160,104 134,104 134,75 112,75 112,104 0,104"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="64" y="218" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.6">
+    <tspan fill="#FFFFFF">Inbox</tspan><tspan fill="#11A89A">Hero</tspan>
+  </text>
+
+  <!-- Tagline -->
+  <text x="66" y="252" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="500" letter-spacing="1.6" fill="#CBD5E1">
+    CLOUD-NATIVE EMAIL MARKETING PLATFORM
+  </text>
+
+  <!-- Architectural Divider -->
+  <rect x="64" y="274" width="64" height="3" fill="#11A89A"/>
+  <rect x="134" y="275" width="380" height="1" fill="#2F465E"/>
+
+  <!-- Evergreen Capability Pillars (Version-Free) -->
+  <g font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+    <!-- Pillar 1 -->
+    <rect x="64" y="298" width="150" height="58" fill="#16212E" stroke="#2C4056"/>
+    <rect x="64" y="298" width="3" height="58" fill="#11A89A"/>
+    <text x="78" y="322" font-size="11" font-weight="700" letter-spacing="0.9" fill="#FFFFFF">EVENT-DRIVEN</text>
+    <text x="78" y="341" font-size="10.5" font-weight="400" fill="#94A3B8">Microservices + Outbox</text>
+
+    <!-- Pillar 2 -->
+    <rect x="226" y="298" width="150" height="58" fill="#16212E" stroke="#2C4056"/>
+    <rect x="226" y="298" width="3" height="58" fill="#11A89A"/>
+    <text x="240" y="322" font-size="11" font-weight="700" letter-spacing="0.9" fill="#FFFFFF">100K+ DISPATCH</text>
+    <text x="240" y="341" font-size="10.5" font-weight="400" fill="#94A3B8">Akka.NET Actor Pools</text>
+
+    <!-- Pillar 3 -->
+    <rect x="388" y="298" width="150" height="58" fill="#16212E" stroke="#2C4056"/>
+    <rect x="388" y="298" width="3" height="58" fill="#11A89A"/>
+    <text x="402" y="322" font-size="11" font-weight="700" letter-spacing="0.9" fill="#FFFFFF">REAL-TIME AI</text>
+    <text x="402" y="341" font-size="10.5" font-weight="400" fill="#94A3B8">SSE &amp; AI Insights</text>
+  </g>
+
+  <!-- ================= RIGHT COLUMN: DASHBOARD & ARCHITECTURE SCHEMATIC ================= -->
+  <!-- Offset Shadow Plate (Flat Architectural Layer, No Blur) -->
+  <rect x="596" y="54" width="546" height="236" fill="#131C27" stroke="#243447"/>
+
+  <!-- Main Workspace Window -->
+  <rect x="588" y="46" width="546" height="236" fill="#16212E" stroke="#334A63"/>
+
+  <!-- Window Title Bar -->
+  <rect x="588" y="46" width="546" height="30" fill="#1D2A3A"/>
+  <line x1="588" y1="76" x2="1134" y2="76" stroke="#2C4056"/>
+  <rect x="602" y="57" width="8" height="8" fill="#11A89A"/>
+  <rect x="615" y="57" width="8" height="8" fill="#3B526B"/>
+  <rect x="628" y="57" width="8" height="8" fill="#2C4056"/>
+  <text x="650" y="65" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.2" fill="#94A3B8">CAMPAIGN ANALYTICS · LIVE SSE</text>
+  <!-- Live Indicator -->
+  <rect x="1076" y="54" width="46" height="14" fill="#11A89A" fill-opacity="0.18" stroke="#11A89A"/>
+  <rect x="1082" y="59" width="4" height="4" fill="#11A89A"/>
+  <text x="1091" y="64.5" font-family="'Inter', sans-serif" font-size="8.5" font-weight="700" letter-spacing="0.8" fill="#11A89A">LIVE</text>
+
+  <!-- Mini Sidebar Inside Window -->
+  <rect x="589" y="77" width="46" height="204" fill="#1B2838"/>
+  <line x1="635" y1="76" x2="635" y2="282" stroke="#2C4056"/>
+  <!-- Mini Sidebar Nav Markers -->
+  <rect x="589" y="92" width="3" height="20" fill="#11A89A"/>
+  <rect x="602" y="96" width="20" height="12" fill="#11A89A" fill-opacity="0.22" stroke="#11A89A"/>
+  <rect x="602" y="122" width="20" height="12" fill="#25364A"/>
+  <rect x="602" y="148" width="20" height="12" fill="#25364A"/>
+  <rect x="602" y="174" width="20" height="12" fill="#25364A"/>
+  <rect x="602" y="200" width="20" height="12" fill="#25364A"/>
+
+  <!-- KPI Row Inside Window -->
+  <g font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+    <!-- KPI 1 -->
+    <rect x="650" y="90" width="148" height="54" fill="#1D2A3A" stroke="#2C4056"/>
+    <text x="662" y="108" font-size="9" font-weight="600" letter-spacing="1" fill="#94A3B8">DELIVERED</text>
+    <text x="662" y="132" font-size="20" font-weight="700" fill="#FFFFFF">124,850</text>
+    <!-- KPI 2 -->
+    <rect x="810" y="90" width="148" height="54" fill="#1D2A3A" stroke="#11A89A"/>
+    <text x="822" y="108" font-size="9" font-weight="600" letter-spacing="1" fill="#11A89A">OPEN RATE</text>
+    <text x="822" y="132" font-size="20" font-weight="700" fill="#FFFFFF">34.2%</text>
+    <!-- KPI 3 -->
+    <rect x="970" y="90" width="148" height="54" fill="#1D2A3A" stroke="#2C4056"/>
+    <text x="982" y="108" font-size="9" font-weight="600" letter-spacing="1" fill="#94A3B8">CLICK RATE</text>
+    <text x="982" y="132" font-size="20" font-weight="700" fill="#FFFFFF">12.6%</text>
+  </g>
+
+  <!-- Engagement Bar Chart Panel -->
+  <rect x="650" y="156" width="228" height="112" fill="#1D2A3A" stroke="#2C4056"/>
+  <text x="662" y="174" font-family="'Inter', sans-serif" font-size="9" font-weight="600" letter-spacing="1" fill="#94A3B8">ENGAGEMENT VELOCITY</text>
+  <line x1="662" y1="202" x2="866" y2="202" stroke="#25364A"/>
+  <line x1="662" y1="226" x2="866" y2="226" stroke="#25364A"/>
+  <line x1="662" y1="250" x2="866" y2="250" stroke="#2C4056"/>
+  <!-- Bars -->
+  <rect x="668" y="222" width="16" height="28" fill="#2C4056"/>
+  <rect x="692" y="210" width="16" height="40" fill="#2C4056"/>
+  <rect x="716" y="198" width="16" height="52" fill="#3B526B"/>
+  <rect x="740" y="206" width="16" height="44" fill="#3B526B"/>
+  <rect x="764" y="188" width="16" height="62" fill="#11A89A" fill-opacity="0.65"/>
+  <rect x="788" y="182" width="16" height="68" fill="#11A89A" fill-opacity="0.82"/>
+  <rect x="812" y="192" width="16" height="58" fill="#11A89A"/>
+  <rect x="836" y="178" width="16" height="72" fill="#11A89A"/>
+
+  <!-- Campaign Lifecycle Panel -->
+  <rect x="890" y="156" width="228" height="112" fill="#1D2A3A" stroke="#2C4056"/>
+  <text x="902" y="174" font-family="'Inter', sans-serif" font-size="9" font-weight="600" letter-spacing="1" fill="#94A3B8">CAMPAIGN LIFECYCLE</text>
+  <!-- Lifecycle Track -->
+  <line x1="916" y1="210" x2="1092" y2="210" stroke="#2C4056" stroke-width="2"/>
+  <line x1="916" y1="210" x2="1034" y2="210" stroke="#11A89A" stroke-width="2"/>
+  <!-- Lifecycle Nodes -->
+  <rect x="910" y="204" width="12" height="12" fill="#11A89A"/>
+  <rect x="968" y="204" width="12" height="12" fill="#11A89A"/>
+  <rect x="1028" y="204" width="12" height="12" fill="#11A89A"/>
+  <rect x="1024" y="200" width="20" height="20" stroke="#11A89A" stroke-opacity="0.45"/>
+  <rect x="1086" y="204" width="12" height="12" fill="#16212E" stroke="#4B5563" stroke-width="2"/>
+  <g font-family="'Inter', sans-serif" font-size="8.5" font-weight="500" text-anchor="middle" fill="#CBD5E1">
+    <text x="916" y="234">Draft</text>
+    <text x="974" y="234">Scheduled</text>
+    <text x="1034" y="234" fill="#11A89A" font-weight="700">Running</text>
+    <text x="1092" y="234" fill="#94A3B8">Done</text>
+  </g>
+  <!-- Mini Throughput Bar -->
+  <rect x="902" y="248" width="204" height="6" fill="#16212E"/>
+  <rect x="902" y="248" width="154" height="6" fill="#11A89A"/>
+
+  <!-- ================= BOTTOM RIGHT: EVENT-DRIVEN ARCHITECTURE FLOW ================= -->
+  <!-- Orthogonal Connector Lines -->
+  <path d="M861 282V302M676 302H1046M676 302V320M861 302V320M1046 302V320" stroke="#11A89A" stroke-width="1.5"/>
+  <rect x="858" y="299" width="6" height="6" fill="#11A89A"/>
+
+  <g font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+    <!-- Node 1: Gateway & Auth -->
+    <rect x="588" y="320" width="174" height="54" fill="#16212E" stroke="#334A63"/>
+    <rect x="588" y="320" width="174" height="3" fill="#EBF3F5"/>
+    <text x="602" y="343" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#FFFFFF">YARP API GATEWAY</text>
+    <text x="602" y="361" font-size="10" fill="#94A3B8">Keycloak OIDC · RBAC</text>
+
+    <!-- Node 2: Kafka Broker -->
+    <rect x="774" y="320" width="174" height="54" fill="#16212E" stroke="#11A89A"/>
+    <rect x="774" y="320" width="174" height="3" fill="#11A89A"/>
+    <text x="788" y="343" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#11A89A">APACHE KAFKA</text>
+    <text x="788" y="361" font-size="10" fill="#CBD5E1">Transactional Outbox</text>
+
+    <!-- Node 3: Akka.NET Dispatch -->
+    <rect x="960" y="320" width="174" height="54" fill="#16212E" stroke="#334A63"/>
+    <rect x="960" y="320" width="174" height="3" fill="#EBF3F5"/>
+    <text x="974" y="343" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#FFFFFF">AKKA.NET ACTORS</text>
+    <text x="974" y="361" font-size="10" fill="#94A3B8">100k+ Email Dispatch</text>
+  </g>
+</svg>

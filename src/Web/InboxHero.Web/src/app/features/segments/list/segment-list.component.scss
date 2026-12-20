@@ -20,11 +20,12 @@
 }
 
 .segment-name {
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--ih-navy);
 }
 
 .criteria-cell {
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--ih-muted);
   font-size: 13px;
   max-width: 400px;
   white-space: nowrap;
@@ -59,7 +60,7 @@
 
   p {
     margin-top: 16px;
-    color: rgba(0, 0, 0, 0.6);
+    color: var(--ih-muted);
   }
 }
 
@@ -72,22 +73,22 @@
   text-align: center;
 
   mat-icon {
-    width: 4rem;
-    height: 4rem;
-    font-size: 4rem;
-    color: #d1d5db;
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 3.5rem;
+    color: var(--ih-border-strong);
     margin-bottom: 1rem;
   }
 
   h3 {
     font-size: 1.125rem;
-    font-weight: 600;
-    color: #374151;
+    font-weight: 700;
+    color: var(--ih-navy);
     margin-bottom: 0.5rem;
   }
 
   p {
-    color: #6b7280;
+    color: var(--ih-muted);
     margin-bottom: 1.5rem;
   }
 }

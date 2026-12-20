@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 154" fill="none" role="img" aria-label="InboxHero - Email Marketing Platform">
+  <!-- Geometric IH Envelope Mark -->
+  <g transform="translate(76, 0) scale(0.8)">
+    <path fill="#1D2A3A" fill-rule="evenodd" d="M0 0H160V6L80 66L10 13.5V86.5L0 94V0ZM22 10L80 53.5L138 10H22Z"/>
+    <polygon fill="#1D2A3A" points="18,28.5 27,35.25 27,64.75 18,71.5"/>
+    <polygon fill="#11A89A" points="0,94 58.67,50 67,56.25 16.67,94 102,94 102,59.5 112,52 112,65 134,65 134,35.5 143,28.75 143,94 150,94 150,13.5 160,6 160,104 134,104 134,75 112,75 112,104 0,104"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="140" y="128" text-anchor="middle" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="40" font-weight="700" letter-spacing="-1">
+    <tspan fill="#1D2A3A">Inbox</tspan><tspan fill="#11A89A">Hero</tspan>
+  </text>
+  <!-- Subtitle -->
+  <text x="140" y="148" text-anchor="middle" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="500" letter-spacing="2.4" fill="#4B5563">EMAIL MARKETING PLATFORM</text>
+</svg>

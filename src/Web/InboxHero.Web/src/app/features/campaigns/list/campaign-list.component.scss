@@ -27,20 +27,20 @@
 
 .campaign-name,
 .campaign-name-link {
-  font-weight: 500;
-  color: #0f172a;
+  font-weight: 600;
+  color: var(--ih-navy);
   text-decoration: none;
   transition: color 0.15s ease;
 
   &:hover {
-    color: #0f766e;
+    color: var(--ih-teal-strong);
     text-decoration: underline;
   }
 }
 
 .campaign-subject {
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.54);
+  color: var(--ih-muted);
 }
 
 .campaign-scheduled {
@@ -48,7 +48,9 @@
   align-items: center;
   gap: 3px;
   font-size: 11px;
-  color: #1d4ed8;
+  font-weight: 600;
+  color: var(--ih-teal-strong);
+  font-variant-numeric: tabular-nums;
 
   .scheduled-icon {
     font-size: 12px;
@@ -57,14 +59,17 @@
   }
 }
 
-
 .stats-cell {
+  font-variant-numeric: tabular-nums;
+
   .sent {
-    color: #4caf50;
+    color: var(--ih-teal-strong);
+    font-weight: 600;
   }
-  
+
   .failed {
-    color: #f44336;
+    color: #DC2626;
+    font-weight: 600;
   }
 }
 
@@ -92,10 +97,10 @@
   align-items: center;
   justify-content: center;
   padding: 64px 32px;
-  
+
   p {
     margin-top: 16px;
-    color: rgba(0, 0, 0, 0.6);
+    color: var(--ih-muted);
   }
 }
 
@@ -108,22 +113,22 @@
   text-align: center;
 
   mat-icon {
-    width: 4rem;
-    height: 4rem;
-    font-size: 4rem;
-    color: #d1d5db;
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 3.5rem;
+    color: var(--ih-border-strong);
     margin-bottom: 1rem;
   }
 
   h3 {
     font-size: 1.125rem;
-    font-weight: 600;
-    color: #374151;
+    font-weight: 700;
+    color: var(--ih-navy);
     margin-bottom: 0.5rem;
   }
 
   p {
-    color: #6b7280;
+    color: var(--ih-muted);
     margin-bottom: 1.5rem;
   }
 }
@@ -132,61 +137,69 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: var(--ih-radius-control);
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   text-decoration: none;
 
   &.status-badge-link {
     cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: border-color 0.15s ease;
 
     &:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+      border-color: var(--ih-navy);
     }
   }
 
   .status-dot {
     width: 6px;
     height: 6px;
-    border-radius: 50%;
+    border-radius: 0;
   }
 
   &.status-draft {
-    background-color: #f3f4f6;
-    color: #6b7280;
-    .status-dot { background-color: #9ca3af; }
+    background-color: var(--ih-surface-subtle);
+    border-color: var(--ih-border);
+    color: var(--ih-muted);
+    .status-dot { background-color: var(--ih-muted); }
   }
 
   &.status-scheduled {
-    background-color: #dbeafe;
-    color: #1d4ed8;
-    .status-dot { background-color: #3b82f6; }
+    background-color: #EEF2FF;
+    border-color: #C7D2FE;
+    color: #3730A3;
+    .status-dot { background-color: #4F46E5; }
   }
 
   &.status-running, &.status-active {
-    background-color: #d1fae5;
-    color: #065f46;
-    .status-dot { background-color: #10b981; }
+    background-color: var(--ih-teal-tint);
+    border-color: #99D9D2;
+    color: var(--ih-teal-dark);
+    .status-dot { background-color: var(--ih-teal); }
   }
 
   &.status-paused {
-    background-color: #fef3c7;
-    color: #92400e;
-    .status-dot { background-color: #f59e0b; }
+    background-color: #FEF7E6;
+    border-color: #F3D18A;
+    color: #8A5300;
+    .status-dot { background-color: #D97706; }
   }
 
   &.status-completed {
-    background-color: #e0e7ff;
-    color: #3730a3;
-    .status-dot { background-color: #6366f1; }
+    background-color: var(--ih-bg);
+    border-color: var(--ih-border-strong);
+    color: var(--ih-navy);
+    .status-dot { background-color: var(--ih-navy); }
   }
 
   &.status-cancelled {
-    background-color: #fee2e2;
-    color: #991b1b;
-    .status-dot { background-color: #ef4444; }
+    background-color: #FEF2F2;
+    border-color: #FECACA;
+    color: #991B1B;
+    .status-dot { background-color: #DC2626; }
   }
 }

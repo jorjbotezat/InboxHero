@@ -24,12 +24,12 @@
   }
 
   .contact-link {
-    color: #0f172a;
-    font-weight: 500;
+    color: var(--ih-navy);
+    font-weight: 600;
     text-decoration: none;
 
     &:hover {
-      color: #0f766e;
+      color: var(--ih-teal-strong);
       text-decoration: underline;
     }
   }
@@ -53,16 +53,17 @@
       font-size: 48px;
       width: 48px;
       height: 48px;
-      color: var(--mat-sys-outline);
+      color: var(--ih-border-strong);
     }
 
     h3 {
       margin: 0;
+      color: var(--ih-navy);
     }
 
     p {
       margin: 0;
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--ih-muted);
     }
   }
 }

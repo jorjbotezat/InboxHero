@@ -1,11 +1,10 @@
 .sidebar {
   width: 260px;
-  background-color: #1f2937;
+  background-color: #1D2A3A;
   color: #ffffff;
   display: flex;
   flex-direction: column;
-  padding: 16px 0;
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.1);
+  padding: 0;
   position: fixed;
   top: 0;
   left: 0;
@@ -13,51 +12,52 @@
   z-index: 1000;
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   transform: translateX(0);
-  border-right: 1px solid #374151;
+  border-right: 1px solid #2A3A4E;
 }
 
 .sidebar-logo {
-  padding: 16px 24px;
-  margin-bottom: 24px;
+  padding: 18px 20px;
+  margin-bottom: 8px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  border-bottom: 1px solid #2A3A4E;
 
   .logo-image {
-    max-width: 180px;
+    width: 100%;
+    max-width: 204px;
     height: auto;
+    display: block;
     object-fit: contain;
-    padding: 12px 16px;
-    background-color: #f9fafb;
-    border-radius: 8px;
   }
 }
 
 .sidebar-nav {
   flex-grow: 1;
-  padding: 0 8px;
+  padding: 4px 10px;
 
   .nav-item {
-    border-radius: 8px;
-    margin-bottom: 4px;
-    color: #ffffff !important;
+    border-radius: 2px;
+    margin-bottom: 2px;
+    color: #EBF3F5 !important;
 
     &:hover {
-      background-color: #374151;
+      background-color: #26364A;
       color: #ffffff !important;
     }
 
     &.active {
-      background-color: rgba(20, 184, 166, 0.15);
-      color: #14b8a6 !important;
+      background-color: rgba(17, 168, 154, 0.16);
+      color: #11A89A !important;
+      box-shadow: inset 3px 0 0 #11A89A;
 
       mat-icon {
-        color: #14b8a6 !important;
+        color: #11A89A !important;
       }
     }
 
     mat-icon {
-      color: #ffffff !important;
+      color: #CBD5E1 !important;
     }
 
     ::ng-deep .mdc-list-item__primary-text {
@@ -68,41 +68,41 @@
 
 .sidebar-footer {
   margin-top: auto;
-  
+
   mat-divider {
-    background-color: #374151;
+    background-color: #2A3A4E;
   }
 
   mat-nav-list {
-    padding: 8px;
-    
+    padding: 8px 10px;
+
     .nav-item {
-      border-radius: 8px;
-      color: #ffffff !important;
+      border-radius: 2px;
+      color: #EBF3F5 !important;
 
       &:hover {
-        background-color: #374151;
+        background-color: #26364A;
         color: #ffffff !important;
       }
 
       &.active {
-        background-color: rgba(20, 184, 166, 0.15);
-        color: #14b8a6 !important;
+        background-color: rgba(17, 168, 154, 0.16);
+        color: #11A89A !important;
+        box-shadow: inset 3px 0 0 #11A89A;
 
         mat-icon {
-          color: #14b8a6 !important;
+          color: #11A89A !important;
         }
       }
 
       mat-icon {
-        color: #ffffff !important;
+        color: #CBD5E1 !important;
       }
 
       ::ng-deep .mdc-list-item__primary-text {
         color: inherit !important;
       }
     }
-
   }
 }
 
@@ -112,7 +112,7 @@
   top: 8px;
   left: 8px;
   z-index: 1001;
-  background-color: #14b8a6 !important;
+  background-color: #11A89A !important;
   color: #ffffff !important;
 }
 

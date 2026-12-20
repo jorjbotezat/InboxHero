@@ -2,13 +2,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ih-navy);
   margin: 0;
   padding-bottom: 12px;
 
   .title-icon {
-    color: #14b8a6;
+    color: var(--ih-teal);
   }
 }
 
@@ -22,27 +23,30 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #f3f4f6;
+  background: var(--ih-surface-subtle);
+  border: 1px solid var(--ih-border);
   padding: 10px 14px;
-  border-radius: 6px;
+  border-radius: var(--ih-radius);
   margin-bottom: 16px;
 
   .member-label {
-    font-size: 13px;
-    color: #6b7280;
-    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ih-muted);
+    font-weight: 700;
   }
 
   .member-email {
     font-size: 14px;
-    font-weight: 600;
-    color: #111827;
+    font-weight: 700;
+    color: var(--ih-navy);
   }
 }
 
 .section-hint {
   font-size: 13px;
-  color: #4b5563;
+  color: var(--ih-muted);
   margin-bottom: 12px;
 }
 
@@ -58,19 +62,19 @@
   align-items: flex-start;
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  border: 1px solid var(--ih-border);
+  border-radius: var(--ih-radius);
   cursor: pointer;
-  transition: all 0.15s ease-in-out;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 
   &:hover {
-    background: #f9fafb;
-    border-color: #d1d5db;
+    background: var(--ih-surface-subtle);
+    border-color: var(--ih-border-strong);
   }
 
   &.selected {
-    background: #f0fdfa;
-    border-color: #99f6e4;
+    background: var(--ih-teal-tint);
+    border-color: var(--ih-teal);
   }
 
   mat-checkbox {
@@ -85,19 +89,19 @@
 
   .role-name {
     font-size: 14px;
-    font-weight: 600;
-    color: #111827;
+    font-weight: 700;
+    color: var(--ih-navy);
   }
 
   .role-desc {
     font-size: 12px;
-    color: #6b7280;
+    color: var(--ih-muted);
     line-height: 1.4;
   }
 }
 
 .validation-error {
-  color: #ef4444;
+  color: #DC2626;
   font-size: 13px;
   margin: 8px 0 0 0;
 }

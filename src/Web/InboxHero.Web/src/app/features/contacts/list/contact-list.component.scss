@@ -30,17 +30,17 @@
   color: inherit;
 
   &:hover .contact-name {
-    color: #0f766e;
+    color: var(--ih-teal-strong);
     text-decoration: underline;
   }
 }
 
 .contact-email-link {
-  color: #334155;
+  color: var(--ih-muted);
   text-decoration: none;
 
   &:hover {
-    color: #0f766e;
+    color: var(--ih-teal-strong);
     text-decoration: underline;
   }
 }
@@ -48,19 +48,21 @@
 .contact-avatar {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
-  background-color: #e0f2f1;
-  color: #00796b;
+  border-radius: var(--ih-radius-control);
+  background-color: var(--ih-navy);
+  color: var(--ih-teal);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
 }
 
 .header-actions {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
 }
 
@@ -70,14 +72,14 @@
 }
 
 .contact-name {
-  font-weight: 500;
-  color: #0f172a;
+  font-weight: 600;
+  color: var(--ih-navy);
   transition: color 0.15s ease;
 }
 
 .contact-subtitle {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--ih-muted);
 }
 
 .actions-column {
@@ -107,7 +109,7 @@
 
   p {
     margin-top: 16px;
-    color: rgba(0, 0, 0, 0.6);
+    color: var(--ih-muted);
   }
 }
 
@@ -120,22 +122,22 @@
   text-align: center;
 
   mat-icon {
-    width: 4rem;
-    height: 4rem;
-    font-size: 4rem;
-    color: #d1d5db;
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 3.5rem;
+    color: var(--ih-border-strong);
     margin-bottom: 1rem;
   }
 
   h3 {
     font-size: 1.125rem;
-    font-weight: 600;
-    color: #374151;
+    font-weight: 700;
+    color: var(--ih-navy);
     margin-bottom: 0.5rem;
   }
 
   p {
-    color: #6b7280;
+    color: var(--ih-muted);
     margin-bottom: 1.5rem;
   }
 }

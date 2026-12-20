@@ -1,6 +1,6 @@
 .sidebar {
   width: 260px;
-  background-color: #1D2A3A;
+  background-color: var(--ih-brand-navy);
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -10,9 +10,9 @@
   left: 0;
   height: 100%;
   z-index: 1000;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease;
   transform: translateX(0);
-  border-right: 1px solid #2A3A4E;
+  border-right: 1px solid var(--ih-brand-navy-border);
 }
 
 .sidebar-logo {
@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  border-bottom: 1px solid #2A3A4E;
+  border-bottom: 1px solid var(--ih-brand-navy-border);
 
   .logo-image {
     width: 100%;
@@ -42,7 +42,7 @@
     color: #EBF3F5 !important;
 
     &:hover {
-      background-color: #26364A;
+      background-color: var(--ih-brand-navy-hover);
       color: #ffffff !important;
     }
 
@@ -70,7 +70,7 @@
   margin-top: auto;
 
   mat-divider {
-    background-color: #2A3A4E;
+    background-color: var(--ih-brand-navy-border);
   }
 
   mat-nav-list {
@@ -102,6 +102,14 @@
       ::ng-deep .mdc-list-item__primary-text {
         color: inherit !important;
       }
+    }
+
+    .theme-toggle-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      cursor: pointer;
     }
   }
 }

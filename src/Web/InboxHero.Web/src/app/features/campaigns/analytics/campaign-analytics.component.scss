@@ -42,7 +42,7 @@
 .template-preview-actions { display: flex; align-items: center; gap: 12px; }
 
 .viewport-toggle { display: inline-flex; border: 1px solid var(--ih-border); border-radius: var(--ih-radius-control); overflow: hidden; background: var(--ih-surface-subtle); }
-.viewport-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: none; background: transparent; color: var(--ih-muted); font-size: .8rem; font-weight: 600; cursor: pointer; &.active { background: var(--ih-navy); color: #FFFFFF; } }
+.viewport-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: none; background: transparent; color: var(--ih-muted); font-size: .8rem; font-weight: 600; cursor: pointer; &.active { background: var(--ih-inverse-bg); color: var(--ih-inverse-text); } }
 
 .template-iframe-stage { display: flex; justify-content: center; padding: 24px; background: var(--ih-bg); border-radius: var(--ih-radius); border: 1px solid var(--ih-border); }
 .template-iframe-frame { width: 100%; max-width: 720px; background: var(--ih-surface); border: 1px solid var(--ih-border); border-radius: var(--ih-radius); overflow: hidden; transition: max-width .2s ease; &.mobile { max-width: 375px; } }

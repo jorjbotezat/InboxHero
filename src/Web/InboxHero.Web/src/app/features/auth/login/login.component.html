@@ -1,7 +1,7 @@
 <div class="login-container">
   <div class="login-card">
     <div class="logo-section">
-      <img src="images/logo-light.svg" alt="InboxHero" class="login-logo" />
+      <img [src]="themeService.isDark() ? 'images/logo-dark-stacked.svg' : 'images/logo-light.svg'" alt="InboxHero" class="login-logo" />
       <p class="tagline">Streamline your email campaigns</p>
     </div>
     

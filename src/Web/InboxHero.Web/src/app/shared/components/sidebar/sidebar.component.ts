@@ -1,9 +1,10 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
+import { ThemeService } from '../../services/theme.service';
 
 interface NavItem {
   path: string;
@@ -27,6 +28,8 @@ interface NavItem {
   styleUrl: './sidebar.component.scss'
 })
 export class SidebarComponent {
+  protected readonly themeService = inject(ThemeService);
+
   isOpen = input(true);
   sidebarToggle = output<void>();
 
@@ -43,5 +46,9 @@ export class SidebarComponent {
 
   onToggle(): void {
     this.sidebarToggle.emit();
+  }
+
+  onToggleTheme(): void {
+    this.themeService.toggle();
   }
 }

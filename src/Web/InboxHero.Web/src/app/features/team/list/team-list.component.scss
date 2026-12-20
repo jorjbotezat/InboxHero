@@ -94,7 +94,7 @@
   }
 
   .role-chip {
-    background-color: var(--ih-navy);
+    background-color: var(--ih-brand-navy);
     color: #FFFFFF;
     font-size: 11px;
     font-weight: 600;
@@ -107,14 +107,14 @@
   }
 
   .status-pending {
-    background-color: #FEF7E6 !important;
-    color: #8A5300 !important;
+    background-color: var(--ih-warn-bg) !important;
+    color: var(--ih-warn-text) !important;
     font-weight: 700;
   }
 
   .status-expired {
-    background-color: #FEF2F2 !important;
-    color: #991B1B !important;
+    background-color: var(--ih-danger-bg) !important;
+    color: var(--ih-danger-text) !important;
     font-weight: 700;
   }
 

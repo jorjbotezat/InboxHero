@@ -15,7 +15,7 @@
     "start": "eventcatalog start"
   },
   "dependencies": {
-    "@eventcatalog/core": "^5.21.1"
+    "@eventcatalog/core": "^5.25.0"
   },
   "devDependencies": {
     "@eventcatalog/fitness": "^0.1.5"

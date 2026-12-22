@@ -1,0 +1,47 @@
+---
+id: journey-automation-execution
+name: Journey Automation Execution Flow
+version: 1.0.0
+summary: End-to-end flow from contact/campaign trigger event through JourneyService DAG execution, Akka.NET JourneyStep email dispatch, and delivery confirmation.
+owners:
+  - messaging-team
+steps:
+  - id: trigger-event
+    title: Trigger Event Arrives
+    message:
+      id: ContactCreatedDomainEvent
+    next_step:
+      id: journey-service-eval
+      label: Evaluates active JourneyVersion triggers
+  - id: journey-service-eval
+    title: JourneyService Enrolls & Executes DAG
+    service:
+      id: InboxHeroJourneyService
+    next_step:
+      id: queue-batch
+      label: Stages recipients in Redis & writes Outbox
+  - id: queue-batch
+    title: Journey Email Batch Queued
+    message:
+      id: JourneyEmailBatchQueuedEvent
+    next_step:
+      id: email-sending-dispatch
+      label: JourneyBatchCoordinatorActor claims batch
+  - id: email-sending-dispatch
+    title: EmailSendingService Dispatches Emails
+    service:
+      id: InboxHeroEmailSendingService
+    next_step:
+      id: batch-completed
+      label: Publishes EmailSentEvent & JourneyBatchEmailsCompletedEvent
+  - id: batch-completed
+    title: Journey Batch Completed
+    message:
+      id: JourneyBatchEmailsCompletedEvent
+---
+
+<NodeGraph />
+
+## Overview
+
+Illustrates how **InboxHero.JourneyService** reacts to domain events, advances enrollments through validated DAG nodes, dispatches `JourneyStep` emails via **InboxHero.EmailSendingService**, and updates evergreen campaign stats in **InboxHero.CampaignService**.

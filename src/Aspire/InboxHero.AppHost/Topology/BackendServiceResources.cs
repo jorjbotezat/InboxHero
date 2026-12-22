@@ -5,6 +5,7 @@ public sealed record BackendServiceResources(
     IResourceBuilder<DotnetProjectResource> Segmentation,
     IResourceBuilder<DotnetProjectResource> EmailTemplate,
     IResourceBuilder<DotnetProjectResource> Campaign,
+    IResourceBuilder<DotnetProjectResource> Journey,
     IResourceBuilder<DotnetProjectResource> Analytics,
     IResourceBuilder<DotnetProjectResource> EmailSending,
     IResourceBuilder<DotnetProjectResource> EngagementProjection,

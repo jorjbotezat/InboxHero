@@ -60,13 +60,29 @@ services.Campaign
     .WithReference(services.Segmentation)
     .WithReference(services.EmailTemplate);
 
+services.Journey
+    .WithReference(infra.Databases.JourneyDb)
+    .WaitFor(infra.Databases.SqlServer)
+    .WithKafka(infra.Messaging.Kafka,
+        TopicNames.JourneyEvents, TopicNames.JourneyEventsDlq,
+        TopicNames.ContactEvents, TopicNames.CampaignEvents,
+        TopicNames.EmailEvents, TopicNames.AnalyticsEvents)
+    .WithReferenceAndWait(infra.Redis)
+    .WithKeycloakAuth(infra.Keycloak)
+    .WithReference(services.Campaign)
+    .WithReference(services.Segmentation)
+    .WithReference(services.Analytics)
+    .WithReference(services.ContactManagement);
+
 services.EmailSending
     .WithKafka(infra.Messaging.Kafka,
-        TopicNames.EmailEvents, TopicNames.EmailEventsDlq, TopicNames.EmailDeadLetter)
+        TopicNames.EmailEvents, TopicNames.EmailEventsDlq, TopicNames.EmailDeadLetter,
+        TopicNames.JourneyEvents)
     .WithReferenceAndWait(infra.Redis)
     .WithReferenceAndWait(infra.AppConfiguration)
     .WithSmtp(infra.Mailpit)
     .WithReference(services.Analytics)
+    .WithReference(services.Campaign)
     .WithEnvironment("TrackingBaseUrl", services.Analytics.GetEndpoint("http").PrimaryBrowserOrigin);
 
 services.TenantManagement

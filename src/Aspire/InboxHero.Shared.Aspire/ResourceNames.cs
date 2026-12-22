@@ -24,6 +24,7 @@ public static class ResourceNames
     public const string SegmentationDb = "inboxHero-SegmentationServicedb";
     public const string EmailTemplateDb = "inboxHero-EmailTemplatesdb";
     public const string CampaignDb = "inboxHero-CampaignDb";
+    public const string JourneyDb = "inboxHero-JourneyDb";
     public const string AnalyticsDb = "inboxHero-AnalyticsDb";
     public const string TenantManagementDb = "inboxhero-TenantManagementDb";
     public const string TemplateCatalogDb = "inboxHero-TemplateCatalogDb";
@@ -69,6 +70,7 @@ public static class ResourceNames
         public const string SegmentationService = "inboxhero-segmentationservice";
         public const string EmailTemplateService = "inboxhero-emailtemplateservice";
         public const string CampaignService = "inboxhero-campaignservice";
+        public const string JourneyService = "inboxhero-journeyservice";
         public const string AnalyticsService = "inboxhero-analyticsservice";
         public const string ContactManagementService = "inboxhero-contactmanagement";
         public const string EmailSendingService = "inboxhero-emailsendingservice";

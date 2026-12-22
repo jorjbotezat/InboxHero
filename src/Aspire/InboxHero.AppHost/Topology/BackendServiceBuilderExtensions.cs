@@ -4,7 +4,7 @@ public static class BackendServiceBuilderExtensions
 {
     public static BackendServiceResources AddBackendServices(this IDistributedApplicationBuilder builder)
     {
-        var (contactManagement, segmentation, emailTemplate, campaign, templateCatalog) = AddCoreDomainServices(builder);
+        var (contactManagement, segmentation, emailTemplate, campaign, journey, templateCatalog) = AddCoreDomainServices(builder);
         var (analytics, emailSending, engagementProjection, tenantManagement, azureFunctions, apiGateway) =
             AddDeliveryAndPlatformServices(builder);
 
@@ -13,6 +13,7 @@ public static class BackendServiceBuilderExtensions
             segmentation,
             emailTemplate,
             campaign,
+            journey,
             analytics,
             emailSending,
             engagementProjection,
@@ -51,6 +52,7 @@ public static class BackendServiceBuilderExtensions
         IResourceBuilder<DotnetProjectResource> Segmentation,
         IResourceBuilder<DotnetProjectResource> EmailTemplate,
         IResourceBuilder<DotnetProjectResource> Campaign,
+        IResourceBuilder<DotnetProjectResource> Journey,
         IResourceBuilder<DotnetProjectResource> TemplateCatalog) AddCoreDomainServices(IDistributedApplicationBuilder builder)
     {
         var contactManagement = builder.AddInboxHeroService(
@@ -61,10 +63,12 @@ public static class BackendServiceBuilderExtensions
             ResourceNames.Services.EmailTemplateService, "InboxHero.EmailTemplateService", ServicePorts.EmailTemplate, 65, "ContentView");
         var campaign = builder.AddInboxHeroService(
             ResourceNames.Services.CampaignService, "InboxHero.CampaignService", ServicePorts.Campaign, 70, "Calendar");
+        var journey = builder.AddInboxHeroService(
+            ResourceNames.Services.JourneyService, "InboxHero.JourneyService", ServicePorts.Journey, 68, "Flowchart");
         var templateCatalog = builder.AddInboxHeroService(
             ResourceNames.Services.TemplateCatalogService, "InboxHero.TemplateCatalogService", ServicePorts.TemplateCatalog, 60, "BookContacts");
 
-        return (contactManagement, segmentation, emailTemplate, campaign, templateCatalog);
+        return (contactManagement, segmentation, emailTemplate, campaign, journey, templateCatalog);
     }
 
     private static (

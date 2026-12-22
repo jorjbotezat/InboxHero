@@ -5,12 +5,12 @@ public static class InfrastructureBuilderExtensions
     public static InfrastructureResources AddInboxHeroInfrastructure(this IDistributedApplicationBuilder builder)
     {
         var (cosmos, contactDb, segmentDb) = AddCosmosDatabases(builder);
-        var (sqlServer, emailTemplateDb, campaignDb, tenantManagementDb) = AddSqlServerDatabases(builder);
+        var (sqlServer, emailTemplateDb, campaignDb, journeyDb, tenantManagementDb) = AddSqlServerDatabases(builder);
         var (postgres, analyticsDb, templateCatalogDb, contactVectorDb, segmentationVectorDb) = AddPostgresDatabases(builder);
 
         var databases = new DatabaseResources(
             cosmos, contactDb, segmentDb,
-            sqlServer, emailTemplateDb, campaignDb, tenantManagementDb,
+            sqlServer, emailTemplateDb, campaignDb, journeyDb, tenantManagementDb,
             postgres, analyticsDb, templateCatalogDb, contactVectorDb, segmentationVectorDb);
 
         var storage = AddStorageResources(builder);
@@ -60,6 +60,7 @@ public static class InfrastructureBuilderExtensions
         IResourceBuilder<SqlServerServerResource> SqlServer,
         IResourceBuilder<SqlServerDatabaseResource> EmailTemplateDb,
         IResourceBuilder<SqlServerDatabaseResource> CampaignDb,
+        IResourceBuilder<SqlServerDatabaseResource> JourneyDb,
         IResourceBuilder<SqlServerDatabaseResource> TenantManagementDb) AddSqlServerDatabases(IDistributedApplicationBuilder builder)
     {
         var sqlServer = builder.AddSqlServer(ResourceNames.SqlServer)
@@ -69,8 +70,9 @@ public static class InfrastructureBuilderExtensions
 
         var emailTemplateDb = sqlServer.AddDatabase(ResourceNames.EmailTemplateDb);
         var campaignDb = sqlServer.AddDatabase(ResourceNames.CampaignDb);
+        var journeyDb = sqlServer.AddDatabase(ResourceNames.JourneyDb);
         var tenantManagementDb = sqlServer.AddDatabase(ResourceNames.TenantManagementDb);
-        return (sqlServer, emailTemplateDb, campaignDb, tenantManagementDb);
+        return (sqlServer, emailTemplateDb, campaignDb, journeyDb, tenantManagementDb);
     }
 
     private static (

@@ -5,7 +5,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AngleSharp" />
     <PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Aspire.Confluent.Kafka" />
     <PackageReference Include="Aspire.StackExchange.Redis" />
@@ -36,6 +35,7 @@
 
   <ItemGroup>
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Campaigns\listCampaigns.proto" Link="Grpc\Protos\listCampaigns.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Campaigns\journey_campaigns.proto" Link="Grpc\Protos\journey_campaigns.proto" GrpcServices="Server" />
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Segments\listSegmentContacts.proto" Link="Grpc\Protos\listSegmentContacts.proto" GrpcServices="Client" />
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Segments\getSegment.proto" Link="Grpc\Protos\getSegment.proto" GrpcServices="Client" />
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\EmailTemplates\getHtmlEmailTemplate.proto" Link="Grpc\Protos\getHtmlEmailTemplate.proto" GrpcServices="Client" />

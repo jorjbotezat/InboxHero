@@ -16,12 +16,12 @@ global using InboxHero.CampaignService.Features.Campaigns.Resume;
 global using InboxHero.CampaignService.Features.Campaigns.Schedule;
 global using InboxHero.CampaignService.Grpc.Protos.Campaign;
 global using InboxHero.CampaignService.Grpc.Services;
-global using InboxHero.CampaignService.Helpers;
 global using InboxHero.CampaignService.Infrastructure.DbContexts;
 global using InboxHero.CampaignService.Infrastructure.Workers;
 global using InboxHero.SegmentationService.Grpc.Protos.Segments;
 global using InboxHero.Shared.Contracts.Campaigns;
 global using InboxHero.Shared.Contracts.Emails;
+global using InboxHero.Shared.Contracts.Journeys;
 global using InboxHero.Shared.Exceptions;
 global using InboxHero.Shared.Outbox;
 

@@ -21,8 +21,13 @@ global using FluentAssertions;
 
 global using InboxHero.Shared.AI;
 global using InboxHero.Shared.Auth;
+global using InboxHero.Shared.Contracts.Campaigns;
 global using InboxHero.Shared.Contracts.Contacts;
+global using InboxHero.Shared.Contracts.Emails;
+global using InboxHero.Shared.Contracts.Journeys;
 global using InboxHero.Shared.Contracts.Messaging;
+global using InboxHero.Shared.Contracts.Segments;
+global using InboxHero.Shared.Contracts.Serialization;
 global using InboxHero.Shared.Ef;
 global using InboxHero.Shared.ElasticSearch;
 global using InboxHero.Shared.Exceptions;

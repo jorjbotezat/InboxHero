@@ -43,7 +43,7 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
         var (normalizedFields, searchCustomFields) = ResolveCustomFields(customFields, schema);
         CustomFields = normalizedFields;
 
-        AddDomainEvent(new ContactCreatedDomainEvent(this, searchCustomFields));
+        AddDomainEvent(CreateContactCreatedEvent(searchCustomFields));
     }
 
     private Contact()
@@ -69,7 +69,7 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
         CustomFields = normalizedFields;
         LastModifiedAt = DateTime.UtcNow;
 
-        AddDomainEvent(new ContactUpdatedDomainEvent(this, searchCustomFields));
+        AddDomainEvent(CreateContactUpdatedEvent(searchCustomFields));
     }
 
     public static Contact FromSearchDocument(ContactSearchDocument doc)
@@ -125,6 +125,47 @@ public sealed class Contact : AuditableEntity, IAggregateRoot
             LastModifiedAt = doc.LastModifiedAt
         };
     }
+
+    public ContactDeletedDomainEvent CreateDeletedEvent() =>
+        new(
+            TenantId,
+            Id,
+            Email.Value,
+            FirstName,
+            LastName,
+            CreatedAt,
+            LastModifiedAt,
+            DateTime.UtcNow);
+
+    private ContactCreatedDomainEvent CreateContactCreatedEvent(ContactCustomFieldsDocument? customFields) =>
+        new(
+            TenantId,
+            Id,
+            Email.Value,
+            FirstName,
+            LastName,
+            PhoneNumber,
+            Company,
+            JobTitle,
+            customFields ?? new ContactCustomFieldsDocument(),
+            CreatedAt,
+            LastModifiedAt,
+            DateTime.UtcNow);
+
+    private ContactUpdatedDomainEvent CreateContactUpdatedEvent(ContactCustomFieldsDocument? customFields) =>
+        new(
+            TenantId,
+            Id,
+            Email.Value,
+            FirstName,
+            LastName,
+            PhoneNumber,
+            Company,
+            JobTitle,
+            customFields ?? new ContactCustomFieldsDocument(),
+            CreatedAt,
+            LastModifiedAt,
+            DateTime.UtcNow);
 
     private static string? NormalizeOptionalText(string? value, int maxLength, string fieldName)
     {

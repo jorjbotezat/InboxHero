@@ -5,7 +5,7 @@ public sealed record CampaignResponse(
     Guid TenantId,
     string Name,
     Guid TemplateId,
-    Guid SegmentId,
+    Guid? SegmentId,
     string FromName,
     string FromEmail,
     string Subject,
@@ -16,7 +16,9 @@ public sealed record CampaignResponse(
     int EmailsSent,
     int EmailsFailed,
     DateTime CreatedAt,
-    DateTime? LastModifiedAt)
+    DateTime? LastModifiedAt,
+    CampaignKind Kind = CampaignKind.Broadcast,
+    Guid? JourneyId = null)
 {
     public CampaignResponse(Campaign campaign) : this(
         Id: campaign.Id,
@@ -34,6 +36,8 @@ public sealed record CampaignResponse(
         EmailsSent: campaign.EmailsSent,
         EmailsFailed: campaign.EmailsFailed,
         CreatedAt: campaign.CreatedAt,
-        LastModifiedAt: campaign.LastModifiedAt)
+        LastModifiedAt: campaign.LastModifiedAt,
+        Kind: campaign.Kind,
+        JourneyId: campaign.JourneyId)
     { }
 }

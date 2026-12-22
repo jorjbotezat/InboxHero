@@ -10,10 +10,11 @@ public sealed class ListCampaignsEndpoint : IEndpoint
                 [FromQuery] CampaignStatus? status,
                 [FromQuery] DateTime? fromDate,
                 [FromQuery] DateTime? toDate,
+                [FromQuery] CampaignKind? kind,
                 ISender sender,
                 ITenantContext tenantContext,
                 CancellationToken cancellationToken) =>
-                await HandleAsync(pagination, status, fromDate, toDate, sender, tenantContext, cancellationToken))
+                await HandleAsync(pagination, status, fromDate, toDate, kind, sender, tenantContext, cancellationToken))
             .RequireAuthorization(InboxHeroPolicies.RequiresCampaignManagerOrTenantOwner)
             .Produces<PaginatedResult<CampaignResponse>>(StatusCodes.Status200OK)
             .WithTags("Campaigns")
@@ -27,6 +28,7 @@ public sealed class ListCampaignsEndpoint : IEndpoint
         CampaignStatus? status,
         DateTime? fromDate,
         DateTime? toDate,
+        CampaignKind? kind,
         ISender sender,
         ITenantContext tenantContext,
         CancellationToken cancellationToken)
@@ -37,7 +39,8 @@ public sealed class ListCampaignsEndpoint : IEndpoint
             PageSize: pagination.PageSize,
             Status: status,
             FromDate: fromDate,
-            ToDate: toDate
+            ToDate: toDate,
+            Kind: kind
         );
 
         var result = await sender.Send(query, cancellationToken);

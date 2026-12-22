@@ -47,4 +47,10 @@ public interface IRedisContactRepository
         string contactsKey, string pendingKey, string htmlTemplateKey,
         string metadataKey, string linksKey, string? segmentedKey = null,
         CancellationToken ct = default);
+
+    Task<IReadOnlyList<JourneyBatchContactItem>> ClaimNextJourneyBatchAsync(
+        string contactsKey, string pendingKey, int batchSize, CancellationToken ct = default);
+
+    Task DeleteJourneyBatchCacheAsync(
+        string contactsKey, string pendingKey, CancellationToken ct = default);
 }

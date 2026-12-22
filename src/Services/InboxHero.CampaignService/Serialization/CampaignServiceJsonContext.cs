@@ -12,6 +12,7 @@
 [JsonSerializable(typeof(CampaignFailedDomainEvent))]
 [JsonSerializable(typeof(CampaignStartedDomainEvent))]
 [JsonSerializable(typeof(CampaignStartingDomainEvent))]
+[JsonSerializable(typeof(CampaignKind))]
 [JsonSerializable(typeof(CampaignResponse))]
 [JsonSerializable(typeof(CreateCampaignRequest))]
 [JsonSerializable(typeof(ScheduleCampaignRequest))]

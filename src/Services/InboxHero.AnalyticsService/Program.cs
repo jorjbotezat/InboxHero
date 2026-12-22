@@ -133,6 +133,7 @@ app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.CampaignTargetsGrpcService>();
 app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.EngagementGrpcService>();
+app.MapGrpcService<InboxHero.AnalyticsService.Grpc.Services.JourneyEngagementGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {

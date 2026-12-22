@@ -30,8 +30,9 @@ public sealed class CreateCampaignEndpoint : IEndpoint
             SegmentId: request.SegmentId,
             FromName: request.FromName,
             FromEmail: request.FromEmail,
-            Subject: request.Subject
-        );
+            Subject: request.Subject,
+            Kind: request.Kind,
+            JourneyId: request.JourneyId);
 
         var campaign = await sender.Send(command, cancellationToken);
         var response = new CampaignResponse(campaign);
@@ -50,8 +51,7 @@ public sealed record CreateCampaignRequest(
     [Required(ErrorMessage = "TemplateId is required")]
     Guid TemplateId,
 
-    [Required(ErrorMessage = "SegmentId is required")]
-    Guid SegmentId,
+    Guid? SegmentId,
 
     [Required(ErrorMessage = "FromName is required")]
     [MaxLength(200, ErrorMessage = "FromName cannot exceed 200 characters")]
@@ -64,5 +64,9 @@ public sealed record CreateCampaignRequest(
 
     [Required(ErrorMessage = "Subject is required")]
     [MaxLength(300, ErrorMessage = "Subject cannot exceed 300 characters")]
-    string Subject
+    string Subject,
+
+    CampaignKind Kind = CampaignKind.Broadcast,
+
+    Guid? JourneyId = null
 );

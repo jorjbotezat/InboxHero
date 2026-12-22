@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\tracking.proto" Link="Grpc\Protos\tracking.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Campaigns\journey_campaigns.proto" Link="Grpc\Protos\journey_campaigns.proto" GrpcServices="Client" />
   </ItemGroup>
 
   <ItemGroup>

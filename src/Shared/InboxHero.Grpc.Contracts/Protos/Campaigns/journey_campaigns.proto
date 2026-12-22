@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.CampaignService.Grpc.Protos.Campaign";
+
+package Campaigns;
+
+service JourneyCampaignsService {
+    rpc CreateOrUpdateJourneyStepCampaign (CreateOrUpdateJourneyStepCampaignRequest) returns (JourneyStepCampaignResponse);
+    rpc ActivateJourneyStepCampaign (JourneyStepCampaignActionRequest) returns (JourneyStepCampaignResponse);
+    rpc EnsureJourneyStepCacheHydrated (JourneyStepCampaignActionRequest) returns (JourneyStepCacheHydratedResponse);
+    rpc ArchiveJourneyStepCampaign (JourneyStepCampaignActionRequest) returns (JourneyStepCampaignResponse);
+}
+
+message CreateOrUpdateJourneyStepCampaignRequest {
+    string tenant_id = 1;
+    string campaign_id = 2;
+    string journey_id = 3;
+    string name = 4;
+    string template_id = 5;
+    string from_name = 6;
+    string from_email = 7;
+    string subject = 8;
+}
+
+message JourneyStepCampaignActionRequest {
+    string tenant_id = 1;
+    string campaign_id = 2;
+}
+
+message JourneyStepCampaignResponse {
+    string campaign_id = 1;
+    string tenant_id = 2;
+    string journey_id = 3;
+    string name = 4;
+    string status = 5;
+    string cache_html_template_key = 6;
+    string cache_metadata_key = 7;
+    string cache_links_key = 8;
+}
+
+message JourneyStepCacheHydratedResponse {
+    string campaign_id = 1;
+    bool hydrated = 2;
+    string cache_html_template_key = 3;
+    string cache_metadata_key = 4;
+    string cache_links_key = 5;
+}

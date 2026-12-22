@@ -6,7 +6,8 @@ public sealed record ListCampaignsQuery(
     int PageSize,
     CampaignStatus? Status,
     DateTime? FromDate,
-    DateTime? ToDate) : IRequest<PaginatedResult<Campaign>>;
+    DateTime? ToDate,
+    CampaignKind? Kind = null) : IRequest<PaginatedResult<Campaign>>;
 
 public sealed class ListCampaignsQueryHandler(
     CampaignDbContext dbContext) : IRequestHandler<ListCampaignsQuery, PaginatedResult<Campaign>>
@@ -20,6 +21,11 @@ public sealed class ListCampaignsQueryHandler(
         if (request.Status.HasValue)
         {
             query = query.Where(c => c.Status == request.Status.Value);
+        }
+
+        if (request.Kind.HasValue)
+        {
+            query = query.Where(c => c.Kind == request.Kind.Value);
         }
 
         if (request.FromDate.HasValue)

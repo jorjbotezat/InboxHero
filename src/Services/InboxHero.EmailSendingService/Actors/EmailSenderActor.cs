@@ -297,7 +297,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
         try
         {
             await _eventPublisher.PublishEmailSentAsync(
-                new EmailSentEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, DateTime.UtcNow),
+                new EmailSentEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, DateTime.UtcNow, msg.JourneyEnrollmentId),
                 ct);
         }
         catch (Exception kafkaEx)
@@ -341,7 +341,7 @@ public sealed partial class EmailSenderActor : ReceiveActor, IWithStash, IWithTi
         try
         {
             await _eventPublisher.PublishEmailFailedAsync(
-                new EmailFailedEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, reason, DateTime.UtcNow),
+                new EmailFailedEvent(msg.CampaignId, msg.TenantId, msg.Contact.Id, reason, DateTime.UtcNow, msg.JourneyEnrollmentId),
                 _cts.Token);
         }
         catch (Exception kafkaEx)

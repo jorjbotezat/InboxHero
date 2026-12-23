@@ -1,0 +1,378 @@
+<div class="builder-shell">
+  <header class="builder-toolbar">
+    <div class="toolbar-left">
+      <button mat-icon-button routerLink="/journeys" matTooltip="Back to Journeys" aria-label="Back to Journeys">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <input
+        class="journey-title-input"
+        type="text"
+        [ngModel]="name()"
+        (ngModelChange)="name.set($event)"
+        placeholder="Journey name"
+        aria-label="Journey name" />
+      <span class="status-pill" [class]="'status-' + status().toLowerCase()">
+        {{ status() }}
+        @if (activeVersionNumber()) {
+          · v{{ activeVersionNumber() }}
+        }
+      </span>
+    </div>
+
+    <div class="toolbar-right">
+      <button mat-stroked-button (click)="zoomOut()" matTooltip="Zoom Out">
+        <mat-icon>zoom_out</mat-icon>
+      </button>
+      <button mat-stroked-button (click)="resetZoom()" matTooltip="Reset Zoom">{{ (zoom() * 100).toFixed(0) }}%</button>
+      <button mat-stroked-button (click)="zoomIn()" matTooltip="Zoom In">
+        <mat-icon>zoom_in</mat-icon>
+      </button>
+
+      @if (journeyId()) {
+        <button mat-stroked-button (click)="openEnrollments(null)">
+          <mat-icon>people</mat-icon>
+          Enrollments
+        </button>
+        <button mat-stroked-button (click)="openHistory()">
+          <mat-icon>history</mat-icon>
+          History
+        </button>
+      }
+
+      @if (status() === 'Active' || status() === 'Paused') {
+        <button mat-stroked-button (click)="togglePauseResume()">
+          <mat-icon>{{ status() === 'Active' ? 'pause' : 'play_arrow' }}</mat-icon>
+          {{ status() === 'Active' ? 'Pause' : 'Resume' }}
+        </button>
+      }
+
+      <button mat-stroked-button [disabled]="isSaving() || status() === 'Stopped'" (click)="saveDraft()">
+        Save Draft
+      </button>
+      <button mat-flat-button color="primary" [disabled]="isSaving() || status() === 'Stopped'" (click)="publishJourney()">
+        Publish
+      </button>
+    </div>
+  </header>
+
+  @if (isLoading()) {
+    <div class="builder-loading">
+      <mat-spinner diameter="40"></mat-spinner>
+    </div>
+  } @else {
+    <div class="builder-workspace">
+      <div class="canvas-viewport">
+        <div
+          class="canvas-stage"
+          [style.width.px]="layout().width"
+          [style.height.px]="layout().height"
+          [style.transform]="'scale(' + zoom() + ')'">
+          <svg class="dag-svg" [attr.width]="layout().width" [attr.height]="layout().height">
+            @for (edge of layout().edges; track edge.id) {
+              <path [attr.d]="edge.path" class="dag-edge" />
+              @if (edge.label) {
+                <g [attr.transform]="'translate(' + edge.midX + ',' + edge.midY + ')'">
+                  <rect x="-18" y="-10" width="36" height="20" class="edge-pill-bg" [class.pill-yes]="edge.label === 'Yes'" [class.pill-no]="edge.label === 'No'" />
+                  <text text-anchor="middle" dominant-baseline="central" class="edge-pill-text">{{ edge.label }}</text>
+                </g>
+              }
+            }
+
+            @for (slot of layout().addSlots; track slot.id) {
+              <path [attr.d]="slot.connectorPath" class="dag-edge dag-edge-dashed" />
+            }
+          </svg>
+
+          @for (item of layout().nodes; track item.node.id) {
+            <div
+              class="dag-node"
+              [class.selected]="selectedNodeId() === item.node.id"
+              [class]="'node-type-' + item.node.type.toLowerCase()"
+              [style.left.px]="item.x"
+              [style.top.px]="item.y"
+              [style.width.px]="nodeWidth"
+              [style.height.px]="nodeHeight"
+              (click)="selectNode(item.node.id)">
+              <div class="node-header">
+                <mat-icon class="node-icon">{{ getNodeIcon(item.node.type) }}</mat-icon>
+                <span class="node-title">{{ item.node.label || item.node.type }}</span>
+              </div>
+              <div class="node-summary">{{ getNodeSummary(item.node) }}</div>
+
+              @if (nodeMetricsMap().get(item.node.id); as nodeStat) {
+                <div class="node-metrics-bar">
+                  <span matTooltip="Entered">In: {{ nodeStat.entered }}</span>
+                  @if (nodeStat.waiting > 0) {
+                    <span class="metric-wait" matTooltip="Waiting">Wait: {{ nodeStat.waiting }}</span>
+                  }
+                  @if (item.node.type === 'Condition') {
+                    <span class="metric-yes">Y: {{ nodeStat.conditionTrue }}</span>
+                    <span class="metric-no">N: {{ nodeStat.conditionFalse }}</span>
+                  } @else {
+                    <span class="metric-done">Done: {{ nodeStat.completed }}</span>
+                  }
+                  @if (nodeStat.failed > 0) {
+                    <span class="metric-fail">Fail: {{ nodeStat.failed }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @for (slot of layout().addSlots; track slot.id) {
+            <div class="add-slot-anchor" [style.left.px]="slot.x" [style.top.px]="slot.y">
+              @if (slot.label) {
+                <span class="slot-branch-tag">{{ slot.label }}</span>
+              }
+              <button
+                mat-mini-fab
+                color="primary"
+                [matMenuTriggerFor]="addNodeMenu"
+                class="add-node-btn"
+                aria-label="Add next step">
+                <mat-icon>add</mat-icon>
+              </button>
+              <mat-menu #addNodeMenu="matMenu">
+                <button mat-menu-item (click)="addNodeAtSlot(slot.sourceId, slot.branch, 'SendEmail')">
+                  <mat-icon>mail</mat-icon>
+                  <span>Add Send Email</span>
+                </button>
+                <button mat-menu-item (click)="addNodeAtSlot(slot.sourceId, slot.branch, 'Delay')">
+                  <mat-icon>schedule</mat-icon>
+                  <span>Add Delay</span>
+                </button>
+                <button mat-menu-item (click)="addNodeAtSlot(slot.sourceId, slot.branch, 'Condition')">
+                  <mat-icon>call_split</mat-icon>
+                  <span>Add If/Else Split</span>
+                </button>
+                @if (otherNodesForMerge().length > 0) {
+                  <button mat-menu-item [matMenuTriggerFor]="mergeMenu">
+                    <mat-icon>merge_type</mat-icon>
+                    <span>Connect to Existing Step</span>
+                  </button>
+                }
+              </mat-menu>
+              <mat-menu #mergeMenu="matMenu">
+                @for (target of otherNodesForMerge(); track target.id) {
+                  <button mat-menu-item (click)="connectSlotToExisting(slot.sourceId, slot.branch, target.id)">
+                    {{ target.label || target.id }}
+                  </button>
+                }
+              </mat-menu>
+            </div>
+          }
+        </div>
+      </div>
+
+      <aside class="right-drawer">
+        @if (activeDrawer() === 'enrollments' && journeyId()) {
+          <app-journey-enrollments-drawer
+            [journeyId]="journeyId()!"
+            [filterNodeId]="enrollmentFilterNodeId()"
+            (closed)="activeDrawer.set('inspector')" />
+        } @else if (activeDrawer() === 'history' && journeyId()) {
+          <app-journey-history-drawer
+            [journeyId]="journeyId()!"
+            (closed)="activeDrawer.set('inspector')" />
+        } @else if (selectedNode(); as node) {
+          <div class="inspector-panel">
+            <div class="inspector-header">
+              <h3>{{ node.type }} Settings</h3>
+              @if (node.type !== 'Trigger') {
+                <button mat-icon-button color="warn" (click)="deleteSelectedNode()" matTooltip="Delete step">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
+            </div>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Step Label</mat-label>
+              <input matInput [ngModel]="node.label ?? ''" (ngModelChange)="updateSelectedNode({ label: $event })" />
+            </mat-form-field>
+
+            @if (node.type === 'Trigger') {
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Trigger Type</mat-label>
+                <mat-select [ngModel]="node.triggerType" (ngModelChange)="updateSelectedNode({ triggerType: $event })">
+                  <mat-option value="ContactCreated">Contact Created</mat-option>
+                  <mat-option value="SegmentMatched">Segment Matched</mat-option>
+                  <mat-option value="CampaignCompleted">Campaign Completed</mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Re-Enrollment Policy</mat-label>
+                <mat-select [ngModel]="reEnrollmentPolicy()" (ngModelChange)="reEnrollmentPolicy.set($event)">
+                  <mat-option value="OnceEver">Once Ever</mat-option>
+                  <mat-option value="AllowAfterCompletion">Allow After Completion</mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              @if (node.triggerType === 'SegmentMatched') {
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Target Segment</mat-label>
+                  <mat-select [ngModel]="node.segmentId" (ngModelChange)="updateSelectedNode({ segmentId: $event })">
+                    @for (seg of segments(); track seg.id) {
+                      <mat-option [value]="seg.id">{{ seg.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+
+                <mat-checkbox
+                  [ngModel]="node.enrollExistingContactsOnActivation ?? false"
+                  (ngModelChange)="updateSelectedNode({ enrollExistingContactsOnActivation: $event })">
+                  Enroll currently matching contacts on activation
+                </mat-checkbox>
+              }
+
+              @if (node.triggerType === 'CampaignCompleted') {
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Broadcast Campaign</mat-label>
+                  <mat-select [ngModel]="node.campaignId" (ngModelChange)="updateSelectedNode({ campaignId: $event })">
+                    @for (camp of broadcastCampaigns(); track camp.id) {
+                      <mat-option [value]="camp.id">{{ camp.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              }
+            }
+
+            @if (node.type === 'SendEmail') {
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Journey Step Campaign</mat-label>
+                <mat-select [ngModel]="node.campaignId" (ngModelChange)="updateSelectedNode({ campaignId: $event })">
+                  @for (camp of journeyCampaigns(); track camp.id) {
+                    <mat-option [value]="camp.id">{{ camp.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              @if (node.campaignId) {
+                <a class="analytics-link" [routerLink]="['/campaigns', node.campaignId, 'analytics']">
+                  <mat-icon>bar_chart</mat-icon>
+                  Open Full Campaign Analytics
+                </a>
+              }
+
+              <button mat-stroked-button class="full-width inline-create-toggle" (click)="showInlineEmailForm.set(!showInlineEmailForm())">
+                <mat-icon>add</mat-icon>
+                Create Journey Email Inline
+              </button>
+
+              @if (showInlineEmailForm()) {
+                <div class="inline-email-form">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Email Name</mat-label>
+                    <input matInput [ngModel]="inlineEmailName()" (ngModelChange)="inlineEmailName.set($event)" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Template</mat-label>
+                    <mat-select [ngModel]="inlineEmailTemplateId()" (ngModelChange)="inlineEmailTemplateId.set($event)">
+                      @for (tpl of templates(); track tpl.id) {
+                        <mat-option [value]="tpl.id">{{ tpl.name }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Subject</mat-label>
+                    <input matInput [ngModel]="inlineEmailSubject()" (ngModelChange)="inlineEmailSubject.set($event)" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>From Name</mat-label>
+                    <input matInput [ngModel]="inlineEmailFromName()" (ngModelChange)="inlineEmailFromName.set($event)" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>From Email</mat-label>
+                    <input matInput type="email" [ngModel]="inlineEmailFromEmail()" (ngModelChange)="inlineEmailFromEmail.set($event)" />
+                  </mat-form-field>
+                  <button
+                    mat-flat-button
+                    color="primary"
+                    class="full-width"
+                    [disabled]="isCreatingInlineEmail()"
+                    (click)="createInlineJourneyEmail()">
+                    Create & Attach Email
+                  </button>
+                </div>
+              }
+            }
+
+            @if (node.type === 'Delay') {
+              <div class="delay-row">
+                <mat-form-field appearance="outline">
+                  <mat-label>Duration</mat-label>
+                  <input matInput type="number" min="1" [ngModel]="node.durationValue ?? 1" (ngModelChange)="updateSelectedNode({ durationValue: +$event })" />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Unit</mat-label>
+                  <mat-select [ngModel]="node.durationUnit ?? 'Hours'" (ngModelChange)="updateSelectedNode({ durationUnit: $event })">
+                    <mat-option value="Seconds">Seconds (Dev)</mat-option>
+                    <mat-option value="Minutes">Minutes</mat-option>
+                    <mat-option value="Hours">Hours</mat-option>
+                    <mat-option value="Days">Days</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            }
+
+            @if (node.type === 'Condition') {
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Condition Type</mat-label>
+                <mat-select [ngModel]="node.conditionKind ?? 'Engagement'" (ngModelChange)="updateSelectedNode({ conditionKind: $event })">
+                  <mat-option value="Engagement">Email Engagement</mat-option>
+                  <mat-option value="SegmentOrAttribute">Segment / Contact Field</mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              @if (node.conditionKind === 'Engagement') {
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Source Campaign</mat-label>
+                  <mat-select [ngModel]="node.sourceCampaignId" (ngModelChange)="updateSelectedNode({ sourceCampaignId: $event })">
+                    @for (camp of journeyCampaigns(); track camp.id) {
+                      <mat-option [value]="camp.id">{{ camp.name }} (Journey)</mat-option>
+                    }
+                    @for (camp of broadcastCampaigns(); track camp.id) {
+                      <mat-option [value]="camp.id">{{ camp.name }} (Broadcast)</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Engagement Rule</mat-label>
+                  <mat-select [ngModel]="node.engagementOperator ?? 'HasOpened'" (ngModelChange)="updateSelectedNode({ engagementOperator: $event })">
+                    <mat-option value="HasOpened">Has Opened Email</mat-option>
+                    <mat-option value="HasClickedAnyLink">Has Clicked Any Link</mat-option>
+                    <mat-option value="HasClickedSpecificLink">Has Clicked Specific Link</mat-option>
+                  </mat-select>
+                </mat-form-field>
+
+                @if (node.engagementOperator === 'HasClickedSpecificLink') {
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Link ID</mat-label>
+                    <input matInput [ngModel]="node.linkId ?? ''" (ngModelChange)="updateSelectedNode({ linkId: $event })" />
+                  </mat-form-field>
+                }
+              } @else {
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Segment</mat-label>
+                  <mat-select [ngModel]="node.segmentId" (ngModelChange)="updateSelectedNode({ segmentId: $event })">
+                    @for (seg of segments(); track seg.id) {
+                      <mat-option [value]="seg.id">{{ seg.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              }
+            }
+
+            @if (journeyId()) {
+              <button mat-stroked-button class="full-width node-enrollments-btn" (click)="openEnrollments(node.id)">
+                <mat-icon>filter_alt</mat-icon>
+                View Contacts at This Step
+              </button>
+            }
+          </div>
+        }
+      </aside>
+    </div>
+  }
+</div>

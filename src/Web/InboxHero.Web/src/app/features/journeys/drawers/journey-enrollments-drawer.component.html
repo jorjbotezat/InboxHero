@@ -1,0 +1,53 @@
+<div class="drawer-panel">
+  <div class="drawer-header">
+    <div>
+      <h3>Enrollments ({{ totalItems() }})</h3>
+      @if (filterNodeId()) {
+        <span class="filter-chip">Node: {{ filterNodeId() }}</span>
+      }
+    </div>
+    <button mat-icon-button (click)="closed.emit()" aria-label="Close enrollments drawer">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  @if (isLoading()) {
+    <div class="drawer-loading">
+      <mat-spinner diameter="32"></mat-spinner>
+    </div>
+  } @else if (enrollments().length === 0) {
+    <p class="drawer-empty">No enrollments match the current filter.</p>
+  } @else {
+    <div class="enrollment-list">
+      @for (item of enrollments(); track item.id) {
+        <div class="enrollment-card">
+          <div class="enrollment-top">
+            <span class="contact-id">{{ item.contactId }}</span>
+            <span class="enrollment-status">{{ item.status }}</span>
+          </div>
+          <div class="enrollment-meta">
+            <span>Run #{{ item.enrollmentNumber }} · v{{ item.versionNumber }}</span>
+            <span>Node: {{ item.currentNodeId }}</span>
+          </div>
+          @if (item.nextWakeAtUtc) {
+            <div class="enrollment-wake">Next wake: {{ item.nextWakeAtUtc | date:'short' }}</div>
+          }
+          @if (item.steps.length > 0) {
+            <div class="step-pills">
+              @for (step of item.steps; track step.occurredAtUtc + step.outcome) {
+                <span class="step-pill">{{ step.nodeId }}: {{ step.outcome }}</span>
+              }
+            </div>
+          }
+          @if (isActiveStatus(item.status)) {
+            <div class="enrollment-actions">
+              <button mat-stroked-button color="warn" (click)="removeEnrollment(item)">
+                Remove from Journey
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

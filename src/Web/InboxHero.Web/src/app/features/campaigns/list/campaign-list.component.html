@@ -1,6 +1,17 @@
 <div class="campaigns-page fade-in">
   <div class="page-header">
-    <h1 class="page-title">Your Campaigns</h1>
+    <div class="page-header-left">
+      <h1 class="page-title">Your Campaigns</h1>
+      <mat-button-toggle-group
+        [value]="selectedKind()"
+        (change)="onKindChange($event.value)"
+        aria-label="Filter campaigns by kind"
+        class="kind-filter-toggle">
+        <mat-button-toggle value="Broadcast">Broadcast</mat-button-toggle>
+        <mat-button-toggle value="JourneyStep">Journey Steps</mat-button-toggle>
+        <mat-button-toggle value="All">All</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
     <button mat-flat-button color="primary" (click)="openCreateDialog()">
       <mat-icon>add</mat-icon>
       Add New Campaign
@@ -30,9 +41,20 @@
           <th mat-header-cell *matHeaderCellDef>Campaign Name</th>
           <td mat-cell *matCellDef="let campaign">
             <div class="campaign-name-cell">
-              <a class="campaign-name-link" [routerLink]="[campaign.id, 'analytics']">
-                {{ campaign.name }}
-              </a>
+              <div class="campaign-name-row">
+                <a class="campaign-name-link" [routerLink]="[campaign.id, 'analytics']">
+                  {{ campaign.name }}
+                </a>
+                @if (campaign.kind === 'JourneyStep') {
+                  <a
+                    class="journey-badge"
+                    [routerLink]="campaign.journeyId ? ['/journeys', campaign.journeyId] : ['/journeys']"
+                    matTooltip="Managed by Journey Automation">
+                    <mat-icon class="journey-badge-icon">account_tree</mat-icon>
+                    Journey
+                  </a>
+                }
+              </div>
               <span class="campaign-subject">{{ campaign.subject }}</span>
               @if (campaign.scheduledAt) {
                 <span class="campaign-scheduled">

@@ -1,0 +1,124 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.page-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.journeys-table {
+  width: 100%;
+}
+
+.journey-name-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.journey-name-link {
+  font-weight: 600;
+  color: var(--ih-navy);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ih-teal-strong);
+    text-decoration: underline;
+  }
+}
+
+.journey-desc {
+  font-size: 12px;
+  color: var(--ih-muted);
+}
+
+.metrics-cell {
+  font-variant-numeric: tabular-nums;
+
+  .active-num {
+    color: var(--ih-teal-strong);
+    font-weight: 600;
+  }
+
+  .completed-num {
+    color: var(--ih-navy);
+    font-weight: 600;
+  }
+}
+
+.actions-column {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.loading-state,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 24px;
+  text-align: center;
+  color: var(--ih-muted);
+
+  mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+  }
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--ih-radius-control);
+  border: 1px solid var(--ih-border);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  .version-pill {
+    opacity: 0.8;
+    font-weight: 600;
+  }
+
+  &.status-active {
+    background: var(--ih-teal-tint);
+    border-color: var(--ih-teal-tint-border);
+    color: var(--ih-teal-dark);
+    .status-dot { background: var(--ih-teal); }
+  }
+
+  &.status-draft {
+    background: var(--ih-surface-subtle);
+    color: var(--ih-muted);
+    .status-dot { background: var(--ih-muted); }
+  }
+
+  &.status-paused {
+    background: var(--ih-warn-bg);
+    border-color: var(--ih-warn-border);
+    color: var(--ih-warn-text);
+    .status-dot { background: var(--ih-warn-accent); }
+  }
+
+  &.status-stopped {
+    background: var(--ih-danger-bg);
+    border-color: var(--ih-danger-border);
+    color: var(--ih-danger-text);
+    .status-dot { background: var(--ih-danger-accent); }
+  }
+}

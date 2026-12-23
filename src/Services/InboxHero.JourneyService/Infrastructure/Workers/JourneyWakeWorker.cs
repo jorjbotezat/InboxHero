@@ -58,42 +58,24 @@ public sealed class JourneyWakeWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        logger.LogInformation(
-            "JourneyWakeWorker started (interval={Interval}s, batch={Batch})",
-            pollingInterval.TotalSeconds, batchSize);
-
         using var timer = new PeriodicTimer(pollingInterval);
-
-        while (!stoppingToken.IsCancellationRequested)
+        do
         {
-            await RunIterationAsync(stoppingToken);
-
-            try
-            {
-                if (!await timer.WaitForNextTickAsync(stoppingToken))
-                {
-                    break;
-                }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
+            await DrainDueBatchesAsync(stoppingToken);
         }
+        while (!stoppingToken.IsCancellationRequested && await WaitNextTickSafeAsync(timer, stoppingToken));
     }
 
-    private async Task RunIterationAsync(CancellationToken stoppingToken)
+    private async Task DrainDueBatchesAsync(CancellationToken stoppingToken)
     {
         try
         {
-            while (!stoppingToken.IsCancellationRequested)
+            int claimed;
+            do
             {
-                var claimed = await ProcessDueBatchAsync(stoppingToken);
-                if (claimed < batchSize)
-                {
-                    break;
-                }
+                claimed = await ProcessDueBatchAsync(stoppingToken);
             }
+            while (claimed >= batchSize && !stoppingToken.IsCancellationRequested);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -101,7 +83,19 @@ public sealed class JourneyWakeWorker(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error in JourneyWakeWorker iteration");
+            logger.LogError(ex, "JourneyWakeWorker batch drain failed");
+        }
+    }
+
+    private static async Task<bool> WaitNextTickSafeAsync(PeriodicTimer timer, CancellationToken stoppingToken)
+    {
+        try
+        {
+            return await timer.WaitForNextTickAsync(stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return false;
         }
     }
 

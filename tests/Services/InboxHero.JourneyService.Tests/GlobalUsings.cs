@@ -3,10 +3,15 @@ global using System.Text.Json;
 
 global using FluentAssertions;
 
+global using Grpc.Core;
+
 global using InboxHero.Analytics.Grpc;
+global using InboxHero.CampaignService.Grpc.Protos.Campaign;
+global using InboxHero.Contacts.Grpc;
 global using InboxHero.JourneyService.Domain;
 global using InboxHero.JourneyService.Domain.Graph;
 global using InboxHero.JourneyService.EventHandlers;
+global using InboxHero.JourneyService.Features.Journeys;
 global using InboxHero.JourneyService.Features.Journeys.Create;
 global using InboxHero.JourneyService.Features.Journeys.ExitEnrollment;
 global using InboxHero.JourneyService.Features.Journeys.Get;
@@ -27,12 +32,15 @@ global using InboxHero.JourneyService.Infrastructure.Observability;
 global using InboxHero.JourneyService.Infrastructure.Realtime;
 global using InboxHero.JourneyService.Infrastructure.Workers;
 global using InboxHero.JourneyService.Serialization;
+global using InboxHero.SegmentationService.Grpc.Protos.Segments;
+global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Contracts.Analytics;
 global using InboxHero.Shared.Contracts.Campaigns;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Emails;
 global using InboxHero.Shared.Contracts.Journeys;
 global using InboxHero.Shared.Contracts.Segments;
+global using InboxHero.Shared.Contracts.Serialization;
 global using InboxHero.Shared.Exceptions;
 
 global using Microsoft.EntityFrameworkCore;
@@ -41,5 +49,7 @@ global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Logging.Abstractions;
 
 global using NSubstitute;
+
+global using StackExchange.Redis;
 
 global using Xunit;

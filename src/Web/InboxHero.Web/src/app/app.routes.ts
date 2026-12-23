@@ -66,6 +66,12 @@ export const routes: Routes = [
     title: 'Campaigns - InboxHero'
   },
   {
+    path: 'journeys',
+    loadChildren: () => import('./features/journeys/journeys.routes').then(m => m.JOURNEYS_ROUTES),
+    canActivate: [authGuard, tenantSelectorGuard],
+    title: 'Journeys - InboxHero'
+  },
+  {
     path: 'team',
     loadChildren: () => import('./features/team/team.routes').then(m => m.TEAM_ROUTES),
     canActivate: [authGuard, tenantSelectorGuard],

@@ -7,6 +7,45 @@
   width: 100%;
 }
 
+.page-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.campaign-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.journey-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--ih-radius-control);
+  background-color: var(--ih-info-bg);
+  border: 1px solid var(--ih-info-border);
+  color: var(--ih-info-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--ih-navy);
+  }
+
+  .journey-badge-icon {
+    font-size: 12px;
+    width: 12px;
+    height: 12px;
+  }
+}
+
 .campaigns-table {
   width: 100%;
 

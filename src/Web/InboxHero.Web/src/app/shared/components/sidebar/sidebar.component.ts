@@ -39,6 +39,7 @@ export class SidebarComponent {
     { path: '/segments', label: 'Segments', icon: 'filter_list' },
     { path: '/templates', label: 'Email Templates', icon: 'description' },
     { path: '/campaigns', label: 'Campaigns', icon: 'campaign' },
+    { path: '/journeys', label: 'Journeys', icon: 'account_tree' },
     { path: '/team', label: 'Team', icon: 'group' }
   ];
 

@@ -1,0 +1,32 @@
+<div class="drawer-panel">
+  <div class="drawer-header">
+    <h3>Lifecycle & Edit History</h3>
+    <button mat-icon-button (click)="closed.emit()" aria-label="Close history drawer">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  @if (isLoading()) {
+    <div class="drawer-loading">
+      <mat-spinner diameter="32"></mat-spinner>
+    </div>
+  } @else if (entries().length === 0) {
+    <p class="drawer-empty">No history snapshots recorded yet.</p>
+  } @else {
+    <div class="history-timeline">
+      @for (entry of entries(); track entry.validFromUtc) {
+        <div class="history-item">
+          <div class="history-meta">
+            <span class="history-status">{{ entry.status }}</span>
+            @if (entry.activeVersionNumber) {
+              <span class="history-version">v{{ entry.activeVersionNumber }}</span>
+            }
+            <span class="history-date">{{ entry.validFromUtc | date:'medium' }}</span>
+          </div>
+          <div class="history-name">{{ entry.name }}</div>
+          <div class="history-policy">Re-enrollment: {{ entry.reEnrollmentPolicy }}</div>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -3,6 +3,7 @@ import { NgClass, DecimalPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -12,7 +13,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CampaignsService } from '../campaigns.service';
 import { CampaignAnalyticsService } from '../analytics/analytics.service';
-import { Campaign, CampaignStatus } from '../models/campaign.model';
+import { Campaign, CampaignKind, CampaignStatus } from '../models/campaign.model';
 import { PaginatedResult } from '../../../core/models/paginated-result.model';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -30,6 +31,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
     RouterLink,
     MatTableModule,
     MatButtonModule,
+    MatButtonToggleModule,
     MatIconModule,
     MatCardModule,
     MatProgressSpinnerModule,
@@ -42,13 +44,14 @@ import { NotificationService } from '../../../shared/services/notification.servi
   styleUrl: './campaign-list.component.scss'
 })
 export class CampaignListComponent implements OnInit {
-  private campaignsService = inject(CampaignsService);
-  private analyticsService = inject(CampaignAnalyticsService);
-  private dialog = inject(MatDialog);
-  private notifications = inject(NotificationService);
-  private destroyRef = inject(DestroyRef);
+  private readonly campaignsService = inject(CampaignsService);
+  private readonly analyticsService = inject(CampaignAnalyticsService);
+  private readonly dialog = inject(MatDialog);
+  private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   campaigns = signal<Campaign[]>([]);
+  selectedKind = signal<CampaignKind | 'All'>('Broadcast');
   currentPage = signal(1);
   pageSize = signal(10);
   totalItems = signal(0);
@@ -90,7 +93,8 @@ export class CampaignListComponent implements OnInit {
 
   loadCampaigns(): void {
     this.isLoading.set(true);
-    this.campaignsService.getCampaigns(this.currentPage(), this.pageSize())
+    const kind = this.selectedKind() === 'All' ? undefined : (this.selectedKind() as CampaignKind);
+    this.campaignsService.getCampaigns(this.currentPage(), this.pageSize(), kind)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result: PaginatedResult<Campaign>) => {
@@ -103,6 +107,12 @@ export class CampaignListComponent implements OnInit {
           this.isLoading.set(false);
         }
       });
+  }
+
+  onKindChange(kind: CampaignKind | 'All'): void {
+    this.selectedKind.set(kind);
+    this.currentPage.set(1);
+    this.loadCampaigns();
   }
 
   onPageChange(page: number): void {
@@ -215,18 +225,21 @@ export class CampaignListComponent implements OnInit {
   }
 
   canSchedule(campaign: Campaign): boolean {
-    return campaign.status === 'Draft';
+    return campaign.kind !== 'JourneyStep' && campaign.status === 'Draft';
   }
 
   canPause(campaign: Campaign): boolean {
-    return campaign.status === 'Running';
+    return campaign.kind !== 'JourneyStep' && campaign.status === 'Running';
   }
 
   canResume(campaign: Campaign): boolean {
-    return campaign.status === 'Paused';
+    return campaign.kind !== 'JourneyStep' && campaign.status === 'Paused';
   }
 
   canCancel(campaign: Campaign): boolean {
-    return campaign.status === 'Running' || campaign.status === 'Paused' || campaign.status === 'Scheduled';
+    return (
+      campaign.kind !== 'JourneyStep' &&
+      (campaign.status === 'Running' || campaign.status === 'Paused' || campaign.status === 'Scheduled')
+    );
   }
 }

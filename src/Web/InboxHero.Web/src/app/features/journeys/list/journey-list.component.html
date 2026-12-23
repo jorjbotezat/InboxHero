@@ -1,0 +1,127 @@
+<div class="journeys-page fade-in">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1 class="page-title">Journeys</h1>
+      <mat-button-toggle-group
+        [value]="selectedStatus()"
+        (change)="onStatusFilterChange($event.value)"
+        aria-label="Filter journeys by status">
+        <mat-button-toggle value="All">All</mat-button-toggle>
+        <mat-button-toggle value="Active">Active</mat-button-toggle>
+        <mat-button-toggle value="Draft">Draft</mat-button-toggle>
+        <mat-button-toggle value="Paused">Paused</mat-button-toggle>
+        <mat-button-toggle value="Stopped">Stopped</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    <button mat-flat-button color="primary" (click)="createNew()">
+      <mat-icon>add</mat-icon>
+      New Journey
+    </button>
+  </div>
+
+  <mat-card>
+    @if (isLoading()) {
+      <div class="loading-state">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Loading journeys...</p>
+      </div>
+    } @else if (journeys().length === 0) {
+      <div class="empty-state">
+        <mat-icon>account_tree</mat-icon>
+        <h3>No journeys yet</h3>
+        <p>Automate welcome sequences, follow-ups, and engagement-based flows.</p>
+        <button mat-flat-button color="primary" (click)="createNew()">
+          <mat-icon>add</mat-icon>
+          Create Your First Journey
+        </button>
+      </div>
+    } @else {
+      <table mat-table [dataSource]="journeys()" class="journeys-table">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Journey</th>
+          <td mat-cell *matCellDef="let journey">
+            <div class="journey-name-cell">
+              <a class="journey-name-link" [routerLink]="['/journeys', journey.id]">
+                {{ journey.name }}
+              </a>
+              @if (journey.description) {
+                <span class="journey-desc">{{ journey.description }}</span>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let journey">
+            <span class="status-badge" [class]="'status-' + journey.status.toLowerCase()">
+              <span class="status-dot"></span>
+              {{ journey.status }}
+              @if (journey.activeVersionNumber) {
+                <span class="version-pill">v{{ journey.activeVersionNumber }}</span>
+              }
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="trigger">
+          <th mat-header-cell *matHeaderCellDef>Trigger</th>
+          <td mat-cell *matCellDef="let journey">{{ formatTrigger(journey.triggerType) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="metrics">
+          <th mat-header-cell *matHeaderCellDef>Enrolled / Active / Completed</th>
+          <td mat-cell *matCellDef="let journey" class="metrics-cell">
+            <span>{{ journey.totalEnrolled | number }}</span> /
+            <span class="active-num">{{ journey.activeCount | number }}</span> /
+            <span class="completed-num">{{ journey.completedCount | number }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="updated">
+          <th mat-header-cell *matHeaderCellDef>Updated</th>
+          <td mat-cell *matCellDef="let journey">{{ (journey.lastModifiedAt ?? journey.createdAt) | date:'mediumDate' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-column">Actions</th>
+          <td mat-cell *matCellDef="let journey" class="actions-column">
+            <button mat-icon-button [routerLink]="['/journeys', journey.id]" matTooltip="Open Builder">
+              <mat-icon>edit</mat-icon>
+            </button>
+            @if (journey.status === 'Active') {
+              <button mat-icon-button (click)="pauseJourney(journey)" matTooltip="Pause">
+                <mat-icon>pause</mat-icon>
+              </button>
+            }
+            @if (journey.status === 'Paused') {
+              <button mat-icon-button color="primary" (click)="resumeJourney(journey)" matTooltip="Resume">
+                <mat-icon>play_arrow</mat-icon>
+              </button>
+            }
+            @if (journey.status === 'Active' || journey.status === 'Paused') {
+              <button mat-icon-button color="warn" (click)="stopJourney(journey)" matTooltip="Stop">
+                <mat-icon>stop</mat-icon>
+              </button>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      </table>
+
+      @if (totalPages() > 1) {
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          [pageSize]="pageSize()"
+          [totalItems]="totalItems()"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)">
+        </app-pagination>
+      }
+    }
+  </mat-card>
+</div>

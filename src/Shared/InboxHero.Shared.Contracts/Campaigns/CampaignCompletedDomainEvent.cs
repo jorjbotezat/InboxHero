@@ -1,8 +1,8 @@
-﻿namespace InboxHero.CampaignService.Domain;
+﻿namespace InboxHero.Shared.Contracts.Campaigns;
 
 public sealed record CampaignCompletedDomainEvent(
     Guid Id,
     Guid TenantId,
     int TotalRecipients,
     int EmailsSent,
-    int EmailsFailed) : CampaignDomainEvent, IRequest;
+    int EmailsFailed) : DomainEvent, IRequest;

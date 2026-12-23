@@ -120,6 +120,8 @@
     <!-- Transitive security pin: GHSA-jhxf-6qff-p2jg -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <!-- Transitive security pin: GHSA-r5w3-c3gf-w53h -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
     <!-- Testing -->
     <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />

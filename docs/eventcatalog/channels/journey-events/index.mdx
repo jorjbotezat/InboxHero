@@ -1,0 +1,20 @@
+---
+id: journey-events
+name: Journey Events
+version: 1.0.0
+summary: Kafka topic carrying micro-batched Journey email dispatch events published from JourneyService.
+owners:
+  - messaging-team
+address: journey-events
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+routes:
+  - id: journey-events-dlq
+---
+
+<ChannelInformation />
+
+## Overview
+
+Carries `JourneyEmailBatchQueuedEvent` messages published via `SqlOutboxProcessor<JourneyDbContext>` in **InboxHero.JourneyService** and consumed by `JourneyBatchCoordinatorActor` in **InboxHero.EmailSendingService**.

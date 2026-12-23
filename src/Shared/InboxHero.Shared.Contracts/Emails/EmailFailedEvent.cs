@@ -5,4 +5,5 @@ public sealed record EmailFailedEvent(
     Guid TenantId,
     Guid ContactId,
     string Reason,
-    DateTime FailedAt) : DomainEvent, IRequest;
+    DateTime FailedAt,
+    Guid? JourneyEnrollmentId = null) : DomainEvent, IRequest;

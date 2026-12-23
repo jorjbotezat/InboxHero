@@ -5,5 +5,5 @@ public sealed record CampaignCreatedDomainEvent(
     Guid TenantId,
     string Name,
     Guid TemplateId,
-    Guid SegmentId,
+    Guid? SegmentId,
     CampaignStatus Status) : CampaignDomainEvent, IRequest;

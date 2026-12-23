@@ -1,4 +1,4 @@
-namespace InboxHero.CampaignService.Infrastructure.Workers;
+﻿namespace InboxHero.CampaignService.Infrastructure.Workers;
 
 public sealed class ScheduledCampaignTriggerWorker(
     IServiceScopeFactory scopeFactory,
@@ -102,20 +102,21 @@ public sealed class ScheduledCampaignTriggerWorker(
     {
         if (dbContext.Database.IsRelational())
         {
+            var broadcastKind = (int)CampaignKind.Broadcast;
             var scheduledStatus = (int)CampaignStatus.Scheduled;
             return RelationalQueryableExtensions.FromSql(
                     dbContext.Campaigns,
                     $"""
                     SELECT TOP ({batchSize}) *
                     FROM [Campaigns] WITH (UPDLOCK, ROWLOCK, READPAST)
-                    WHERE [Status] = {scheduledStatus} AND [ScheduledAt] <= {utcNow}
+                    WHERE [Kind] = {broadcastKind} AND [Status] = {scheduledStatus} AND [ScheduledAt] <= {utcNow}
                     ORDER BY [ScheduledAt], [Id]
                     """)
                 .ToListAsync(cancellationToken);
         }
 
         return dbContext.Campaigns
-            .Where(c => c.Status == CampaignStatus.Scheduled && c.ScheduledAt <= utcNow)
+            .Where(c => c.Kind == CampaignKind.Broadcast && c.Status == CampaignStatus.Scheduled && c.ScheduledAt <= utcNow)
             .OrderBy(c => c.ScheduledAt)
             .ThenBy(c => c.Id)
             .Take(batchSize)

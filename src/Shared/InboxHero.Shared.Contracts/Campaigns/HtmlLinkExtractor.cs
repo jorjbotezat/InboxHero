@@ -1,11 +1,11 @@
-﻿namespace InboxHero.CampaignService.Helpers;
+﻿namespace InboxHero.Shared.Contracts.Campaigns;
 
 public static class HtmlLinkExtractor
 {
     private static readonly HtmlParser _htmlParser = new();
     private static readonly HtmlMarkupFormatter _htmlMarkupFormatter = new();
 
-    public static (string Html, IReadOnlyList<ExtractedLink> extractedLinks) ExtractAndReplace(string html)
+    public static (string Html, IReadOnlyList<ExtractedLink> ExtractedLinks) ExtractAndReplace(string html)
     {
         var document = _htmlParser.ParseDocument(html);
         var anchorElements = document.QuerySelectorAll("a[href]");
@@ -49,4 +49,3 @@ public static class HtmlLinkExtractor
             !startsWithHash;
     }
 }
-

@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+option csharp_namespace = "InboxHero.Analytics.Grpc";
+
+package analytics;
+
+service JourneyEngagementService {
+    rpc CheckContactsEngagement (CheckContactsEngagementRequest) returns (CheckContactsEngagementResponse);
+    rpc StreamDeliveredCampaignContacts (StreamDeliveredCampaignContactsRequest) returns (stream DeliveredCampaignContactItem);
+}
+
+enum EngagementCheckType {
+    ENGAGEMENT_CHECK_TYPE_UNSPECIFIED = 0;
+    ENGAGEMENT_CHECK_TYPE_EMAIL_SENT = 1;
+    ENGAGEMENT_CHECK_TYPE_EMAIL_OPENED = 2;
+    ENGAGEMENT_CHECK_TYPE_LINK_CLICKED = 3;
+    ENGAGEMENT_CHECK_TYPE_SPECIFIC_LINK_CLICKED = 4;
+}
+
+message CheckContactsEngagementRequest {
+    string tenant_id = 1;
+    string campaign_id = 2;
+    repeated string contact_ids = 3;
+    EngagementCheckType check_type = 4;
+    string link_id = 5;
+}
+
+message CheckContactsEngagementResponse {
+    repeated string matched_contact_ids = 1;
+}
+
+message StreamDeliveredCampaignContactsRequest {
+    string tenant_id = 1;
+    string campaign_id = 2;
+}
+
+message DeliveredCampaignContactItem {
+    string contact_id = 1;
+}

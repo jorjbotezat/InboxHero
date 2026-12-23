@@ -31,6 +31,7 @@
   <ItemGroup>
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\campaign_targets.proto" Link="Grpc\Protos\campaign_targets.proto" GrpcServices="Server" />
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\engagement.proto" Link="Grpc\Protos\engagement.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\journey_engagement.proto" Link="Grpc\Protos\journey_engagement.proto" GrpcServices="Server" />
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\tracking.proto" Link="Grpc\Protos\tracking.proto" GrpcServices="Server" />
   </ItemGroup>
 

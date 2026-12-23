@@ -179,4 +179,57 @@ public sealed class RedisContactRepository(IConnectionMultiplexer redis) : IRedi
         batch.Execute();
         await Task.WhenAll(expireTasks);
     }
+
+    public async Task<IReadOnlyList<JourneyBatchContactItem>> ClaimNextJourneyBatchAsync(
+        string contactsKey, string pendingKey, int batchSize, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        var result = await _db.ScriptEvaluateAsync(
+            ClaimBatchLuaScript,
+            [(RedisKey)pendingKey, (RedisKey)GetInFlightKey(pendingKey)],
+            [(RedisValue)batchSize]);
+
+        var claimed = (RedisValue[]?)result ?? [];
+        if (claimed.Length == 0)
+        {
+            return [];
+        }
+
+        var rawValues = await _db.HashGetAsync(contactsKey, claimed);
+        List<JourneyBatchContactItem> items = [with(capacity: rawValues.Length)];
+        List<RedisValue>? unresolvableIds = null;
+
+        for (var i = 0; i < rawValues.Length; i++)
+        {
+            var value = rawValues[i];
+            if (!value.IsNullOrEmpty && (string?)value is { } json)
+            {
+                var item = JsonSerializer.Deserialize<JourneyBatchContactItem>(json, JsonOptions);
+                if (item is not null)
+                {
+                    items.Add(item);
+                    continue;
+                }
+            }
+
+            unresolvableIds ??= [];
+            unresolvableIds.Add(claimed[i]);
+        }
+
+        if (unresolvableIds is { Count: > 0 })
+        {
+            await _db.SetRemoveAsync(GetInFlightKey(pendingKey), [.. unresolvableIds]);
+        }
+
+        return items;
+    }
+
+    public async Task DeleteJourneyBatchCacheAsync(
+        string contactsKey, string pendingKey, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        await _db.KeyDeleteAsync(pendingKey);
+        await _db.KeyDeleteAsync(GetInFlightKey(pendingKey));
+        await _db.KeyDeleteAsync(contactsKey);
+    }
 }

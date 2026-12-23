@@ -5,10 +5,14 @@ public sealed class EmailFailedEventHandler(
     ILogger<EmailFailedEventHandler> logger)
     : IRequestHandler<EmailFailedEvent>
 {
+    public static string BuildEventId(EmailFailedEvent request) =>
+        request.JourneyEnrollmentId is Guid enrollmentId
+            ? $"{request.CampaignId}-{request.ContactId}-{enrollmentId:N}-EmailFailed"
+            : $"{request.CampaignId}-{request.ContactId}-EmailFailed";
+
     public async Task Handle(EmailFailedEvent request, CancellationToken cancellationToken)
     {
-        // One failure per contact per campaign — deterministic ID for idempotency
-        var id = $"{request.CampaignId}-{request.ContactId}-EmailFailed";
+        var id = BuildEventId(request);
         var timestamp = new DateTimeOffset(request.FailedAt, TimeSpan.Zero);
 
         await dbContext.Database.ExecuteSqlAsync($"""

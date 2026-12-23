@@ -11,4 +11,5 @@ public sealed record SendEmail(
     string FromEmail,
     string Subject,
     IFluidTemplate ParsedTemplate,
-    IReadOnlyList<ExtractedLink> Links);
+    IReadOnlyList<ExtractedLink> Links,
+    Guid? JourneyEnrollmentId = null);

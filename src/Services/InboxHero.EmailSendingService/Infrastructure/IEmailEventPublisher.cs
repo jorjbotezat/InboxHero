@@ -23,4 +23,10 @@ public interface IEmailEventPublisher
     /// when a campaign encounters a fatal processing error.
     /// </summary>
     Task PublishCampaignFailedAsync(CampaignFailedEvent evt, CancellationToken ct = default);
+
+    /// <summary>
+    /// Publishes a <see cref="JourneyBatchEmailsCompletedEvent"/> to the <c>email-events</c> Kafka topic
+    /// once a micro-batch of JourneyStep emails finishes processing.
+    /// </summary>
+    Task PublishJourneyBatchCompletedAsync(JourneyBatchEmailsCompletedEvent evt, CancellationToken ct = default);
 }

@@ -32,6 +32,7 @@
   </ItemGroup>
   <ItemGroup>
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Contacts\contact_export.proto" Link="Grpc\Protos\contact_export.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Contacts\contact_lookup.proto" Link="Grpc\Protos\contact_lookup.proto" GrpcServices="Server" />
     <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Contacts\contact_schema.proto" Link="Grpc\Protos\contact_schema.proto" GrpcServices="Server" />
     <Protobuf Include="Grpc\Protos\contact_seed.proto" GrpcServices="Server" />
   </ItemGroup>

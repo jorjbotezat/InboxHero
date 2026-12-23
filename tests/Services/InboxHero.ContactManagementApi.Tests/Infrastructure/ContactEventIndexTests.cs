@@ -75,7 +75,19 @@ public sealed class ContactEventIndexTests
             new Dictionary<string, string?> { ["tier"] = "gold" },
             schema);
 
-        var evt = new ContactCreatedDomainEvent(contact, new ContactCustomFieldsDocument { Strings = { ["tier"] = "gold" } });
+        var evt = new ContactCreatedDomainEvent(
+            contact.TenantId,
+            contact.Id,
+            contact.Email.Value,
+            contact.FirstName,
+            contact.LastName,
+            contact.PhoneNumber,
+            contact.Company,
+            contact.JobTitle,
+            new ContactCustomFieldsDocument { Strings = { ["tier"] = "gold" } },
+            contact.CreatedAt,
+            contact.LastModifiedAt,
+            DateTime.UtcNow);
         var json = JsonSerializer.Serialize(evt, ContactManagementJsonContext.Default.ContactCreatedDomainEvent);
         var deserialized = JsonSerializer.Deserialize(json, ContactManagementJsonContext.Default.ContactCreatedDomainEvent);
 

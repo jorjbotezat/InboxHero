@@ -32,6 +32,7 @@ global using InboxHero.Shared.Aspire;
 global using InboxHero.Shared.Contracts.Campaigns;
 global using InboxHero.Shared.Contracts.Contacts;
 global using InboxHero.Shared.Contracts.Emails;
+global using InboxHero.Shared.Contracts.Journeys;
 global using InboxHero.Shared.Contracts.Messaging;
 global using InboxHero.Shared.Kafka;
 global using InboxHero.Shared.Outbox;
@@ -56,4 +57,6 @@ global using MimeKit.Text;
 
 global using StackExchange.Redis;
 
+global using JourneyCampaignsService = InboxHero.CampaignService.Grpc.Protos.Campaign.JourneyCampaignsService;
+global using JourneyStepCampaignActionRequest = InboxHero.CampaignService.Grpc.Protos.Campaign.JourneyStepCampaignActionRequest;
 global using Timestamp = Google.Protobuf.WellKnownTypes.Timestamp;

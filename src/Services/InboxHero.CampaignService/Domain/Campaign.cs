@@ -2,6 +2,14 @@
 
 public sealed class Campaign : AuditableEntity, IAggregateRoot
 {
+    private const string JourneyStepMutationError = "Journey step campaigns are managed by their parent Journey.";
+    private const string CacheContactsKeyPrefix = "campaign:contacts";
+    private const string CachePendingContactsKeyPrefix = "campaign:contacts:pending";
+    private const string CacheHtmlTemplateKeyPrefix = "campaign:htmltemplate";
+    private const string CacheMetadataKeyPrefix = "campaign:metadata";
+    private const string CacheLinksKeyPrefix = "campaign:links";
+    private const string SegmentationKeyPrefix = "campaign:segmentation";
+
     private Campaign() { } // EF Core
 
     public Campaign(
@@ -13,10 +21,16 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
         string fromEmail,
         string subject)
     {
+        if (segmentId == Guid.Empty)
+        {
+            throw new BadRequestException("SegmentId is required for broadcast campaigns.");
+        }
+
         TenantId = tenantId;
         Name = name;
         TemplateId = templateId;
         SegmentId = segmentId;
+        Kind = CampaignKind.Broadcast;
         FromName = fromName;
         FromEmail = fromEmail;
         Subject = subject;
@@ -28,13 +42,14 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
             Name: Name,
             TemplateId: TemplateId,
             SegmentId: SegmentId,
-            Status: Status
-        ));
+            Status: Status));
     }
 
     public string Name { get; private set; } = default!;
     public Guid TemplateId { get; private set; }
-    public Guid SegmentId { get; private set; }
+    public Guid? SegmentId { get; private set; }
+    public CampaignKind Kind { get; private set; } = CampaignKind.Broadcast;
+    public Guid? JourneyId { get; private set; }
     public string FromName { get; private set; } = default!;
     public string FromEmail { get; private set; } = default!;
     public string Subject { get; private set; } = default!;
@@ -54,15 +69,102 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
     public string CacheLinksKey => $"{CacheLinksKeyPrefix}:{TenantId}:{Id}";
     public string CacheSegmentationKey => $"{SegmentationKeyPrefix}:{TenantId}:{SegmentId}";
 
-    private const string CacheContactsKeyPrefix = "campaign:contacts";
-    private const string CachePendingContactsKeyPrefix = "campaign:contacts:pending";
-    private const string CacheHtmlTemplateKeyPrefix = "campaign:htmltemplate";
-    private const string CacheMetadataKeyPrefix = "campaign:metadata";
-    private const string CacheLinksKeyPrefix = "campaign:links";
-    private const string SegmentationKeyPrefix = "campaign:segmentation";
+    public static Campaign CreateJourneyStep(
+        Guid tenantId,
+        string name,
+        Guid templateId,
+        string fromName,
+        string fromEmail,
+        string subject,
+        Guid? journeyId = null)
+    {
+        var campaign = new Campaign
+        {
+            TenantId = tenantId,
+            Name = name,
+            TemplateId = templateId,
+            SegmentId = null,
+            Kind = CampaignKind.JourneyStep,
+            JourneyId = journeyId,
+            FromName = fromName,
+            FromEmail = fromEmail,
+            Subject = subject,
+            Status = CampaignStatus.Draft
+        };
+
+        campaign.AddDomainEvent(new CampaignCreatedDomainEvent(
+            Id: campaign.Id,
+            TenantId: campaign.TenantId,
+            Name: campaign.Name,
+            TemplateId: campaign.TemplateId,
+            SegmentId: null,
+            Status: campaign.Status));
+
+        return campaign;
+    }
+
+    public void UpdateJourneyStep(
+        string name,
+        Guid templateId,
+        string fromName,
+        string fromEmail,
+        string subject,
+        Guid? journeyId)
+    {
+        EnsureJourneyStep();
+
+        Name = name;
+        TemplateId = templateId;
+        FromName = fromName;
+        FromEmail = fromEmail;
+        Subject = subject;
+        if (journeyId.HasValue && journeyId.Value != Guid.Empty)
+        {
+            JourneyId = journeyId;
+        }
+
+        LastModifiedAt = DateTime.UtcNow;
+    }
+
+    public void ActivateJourneyStep()
+    {
+        EnsureJourneyStep();
+
+        if (Status == CampaignStatus.Running)
+        {
+            return;
+        }
+
+        Status = CampaignStatus.Running;
+        LastModifiedAt = DateTime.UtcNow;
+    }
+
+    public void ArchiveJourneyStep()
+    {
+        EnsureJourneyStep();
+
+        if (Status == CampaignStatus.Completed)
+        {
+            return;
+        }
+
+        Status = CampaignStatus.Completed;
+        CompletedAt = DateTime.UtcNow;
+        LastModifiedAt = DateTime.UtcNow;
+    }
+
+    public void IncrementStats(int totalRecipients, int emailsSent, int emailsFailed)
+    {
+        TotalRecipients += totalRecipients;
+        EmailsSent += emailsSent;
+        EmailsFailed += emailsFailed;
+        LastModifiedAt = DateTime.UtcNow;
+    }
 
     public void Schedule(DateTime scheduledAt)
     {
+        EnsureBroadcast();
+
         if (Status != CampaignStatus.Draft)
         {
             throw new BadRequestException("Only draft campaigns can be scheduled.");
@@ -80,12 +182,13 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
         AddDomainEvent(new CampaignScheduledDomainEvent(
             Id: Id,
             TenantId: TenantId,
-            ScheduledAt: scheduledAt
-        ));
+            ScheduledAt: scheduledAt));
     }
 
     public void Pause()
     {
+        EnsureBroadcast();
+
         if (Status != CampaignStatus.Running)
         {
             throw new BadRequestException("Only running campaigns can be paused.");
@@ -96,12 +199,13 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
 
         AddDomainEvent(new CampaignPausedDomainEvent(
             Id: Id,
-            TenantId: TenantId
-        ));
+            TenantId: TenantId));
     }
 
     public void Resume()
     {
+        EnsureBroadcast();
+
         if (Status != CampaignStatus.Paused)
         {
             throw new BadRequestException("Only paused campaigns can be resumed.");
@@ -112,12 +216,13 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
 
         AddDomainEvent(new CampaignResumedDomainEvent(
             Id: Id,
-            TenantId: TenantId
-        ));
+            TenantId: TenantId));
     }
 
     public void Starting()
     {
+        EnsureBroadcast();
+
         if (Status != CampaignStatus.Scheduled)
         {
             throw new BadRequestException("Only scheduled campaigns can be started.");
@@ -125,7 +230,6 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
 
         Status = CampaignStatus.Starting;
         LastModifiedAt = DateTime.UtcNow;
-
     }
 
     public void SetStats(int totalRecipients, int emailsSent, int emailsFailed)
@@ -137,6 +241,8 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
 
     public void Complete()
     {
+        EnsureBroadcast();
+
         if (Status != CampaignStatus.Running)
         {
             throw new BadRequestException("Only running campaigns can be completed.");
@@ -151,12 +257,13 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
             TenantId: TenantId,
             TotalRecipients: TotalRecipients,
             EmailsSent: EmailsSent,
-            EmailsFailed: EmailsFailed
-        ));
+            EmailsFailed: EmailsFailed));
     }
 
     public void Cancel()
     {
+        EnsureBroadcast();
+
         if (Status is CampaignStatus.Completed or CampaignStatus.Cancelled)
         {
             throw new BadRequestException($"Cannot cancel campaign with status {Status}.");
@@ -167,12 +274,13 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
 
         AddDomainEvent(new CampaignCancelledDomainEvent(
             Id: Id,
-            TenantId: TenantId
-        ));
+            TenantId: TenantId));
     }
 
     public void Start()
     {
+        EnsureBroadcast();
+
         if (Status != CampaignStatus.Starting)
         {
             throw new BadRequestException("Cannot start a campaign that is not in the starting state.");
@@ -189,8 +297,7 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
             CacheContactsPendingKey: CachePendingContactsKey,
             CacheSegmentedKey: CacheSegmentationKey,
             CacheHtmlTemplateKey: CacheHtmlTemplateKey,
-            CacheLinksKey: CacheLinksKey
-        ));
+            CacheLinksKey: CacheLinksKey));
     }
 
     public void Failed()
@@ -200,7 +307,22 @@ public sealed class Campaign : AuditableEntity, IAggregateRoot
 
         AddDomainEvent(new CampaignFailedDomainEvent(
             Id: Id,
-            TenantId: TenantId
-        ));
+            TenantId: TenantId));
+    }
+
+    private void EnsureBroadcast()
+    {
+        if (Kind == CampaignKind.JourneyStep)
+        {
+            throw new BadRequestException(JourneyStepMutationError);
+        }
+    }
+
+    private void EnsureJourneyStep()
+    {
+        if (Kind != CampaignKind.JourneyStep)
+        {
+            throw new BadRequestException("Operation is only valid for JourneyStep campaigns.");
+        }
     }
 }

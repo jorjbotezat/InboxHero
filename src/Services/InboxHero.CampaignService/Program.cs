@@ -36,6 +36,7 @@ builder.Services.AddSingleton(sp =>
     // silently skipped instead of requiring no-op passthrough handlers.
     resolver.Register<CampaignStartingDomainEvent>(); // from ScheduledCampaignTriggerWorker → campaigns-events
     resolver.Register<CampaignEmailsCompletedEvent>(); // from EmailSendingService → email-events
+    resolver.Register<JourneyBatchEmailsCompletedEvent>(); // from EmailSendingService → email-events
     resolver.Register<CampaignFailedEvent>(); // from EmailSendingService → email-events
     return resolver;
 });
@@ -94,6 +95,7 @@ app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapEndpoints();
 app.MapGrpcService<CampaignGrpcService>(); // internal only — not exposed via API gateway
+app.MapGrpcService<JourneyCampaignsGrpcService>(); // internal only — not exposed via API gateway
 
 if (app.Environment.IsDevelopment())
 {

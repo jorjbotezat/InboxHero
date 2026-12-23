@@ -73,6 +73,7 @@ builder.Services.AddSingleton(sp =>
     resolver.Register<CampaignPausedDomainEvent>();
     resolver.Register<CampaignResumedDomainEvent>();
     resolver.Register<CampaignCancelledDomainEvent>();
+    resolver.Register<JourneyEmailBatchQueuedEvent>();
     return resolver;
 });
 
@@ -90,6 +91,11 @@ builder.Services.AddGrpcClient<InboxHero.AnalyticsService.Grpc.TrackingSimulatio
     PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2)
 });
 #pragma warning restore EXTEXP0001
+builder.Services.AddGrpcClient<JourneyCampaignsService.JourneyCampaignsServiceClient>(o =>
+{
+    o.Address = new($"https://{ResourceNames.Services.CampaignService}");
+});
+builder.Services.AddSingleton<IJourneyStepCacheHydrator, GrpcJourneyStepCacheHydrator>();
 builder.Services.AddSingleton<IRedisContactRepository, RedisContactRepository>();
 builder.Services.AddSingleton<TemplateFieldReplacer>();
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
@@ -99,6 +105,15 @@ builder.Services.AddSingleton<IEmailEventPublisher, KafkaEmailEventPublisher>();
 
 builder.Services.AddKafkaEventsHandler(TopicNames.CampaignEvents);
 
+var kafkaConnectionString = builder.Configuration.GetConnectionString(ResourceNames.Kafka);
+if (!string.IsNullOrWhiteSpace(kafkaConnectionString))
+{
+    builder.Services.AddKafkaEventsHandler(
+        kafkaConnectionString,
+        groupId: "email-sending-journey-events-consumer",
+        topicName: TopicNames.JourneyEvents);
+}
+
 builder.Services.AddAkka("EmailSendingSystem", akkaBuilder =>
 {
     akkaBuilder.WithActors((system, registry, resolver) =>
@@ -107,6 +122,11 @@ builder.Services.AddAkka("EmailSendingSystem", akkaBuilder =>
             resolver.Props<TenantCoordinatorActor>(),
             "tenant-coordinator");
         registry.Register<TenantCoordinatorActor>(tenantCoordinator);
+
+        var journeyBatchCoordinator = system.ActorOf(
+            resolver.Props<JourneyBatchCoordinatorActor>(),
+            "journey-batch-coordinator");
+        registry.Register<JourneyBatchCoordinatorActor>(journeyBatchCoordinator);
     });
 });
 

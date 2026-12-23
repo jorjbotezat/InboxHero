@@ -26,11 +26,19 @@ public sealed class CampaignEntityTypeConfiguration : IEntityTypeConfiguration<C
             .IsRequired()
             .HasConversion<int>();
 
+        builder.Property(c => c.Kind)
+            .IsRequired()
+            .HasConversion<int>()
+            .HasDefaultValue(CampaignKind.Broadcast);
+
         builder.Property(c => c.TemplateId)
             .IsRequired();
 
         builder.Property(c => c.SegmentId)
-            .IsRequired();
+            .IsRequired(false);
+
+        builder.Property(c => c.JourneyId)
+            .IsRequired(false);
 
         builder.Property(c => c.CreatedAt)
             .IsRequired();
@@ -38,6 +46,9 @@ public sealed class CampaignEntityTypeConfiguration : IEntityTypeConfiguration<C
         // Indexes for common queries
         builder.HasIndex(c => c.TenantId);
         builder.HasIndex(c => new { c.TenantId, c.Status });
+        builder.HasIndex(c => new { c.TenantId, c.Kind });
+        builder.HasIndex(c => new { c.TenantId, c.JourneyId })
+            .HasFilter("[JourneyId] IS NOT NULL");
         builder.HasIndex(c => new { c.TenantId, c.ScheduledAt })
             .HasFilter("[ScheduledAt] IS NOT NULL");
         builder.HasIndex(c => new { c.TenantId, c.CreatedAt });

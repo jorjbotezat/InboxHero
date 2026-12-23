@@ -128,31 +128,47 @@ public sealed class BatchAnalyticsEventsConsumer(
     private static AnalyticsRow? DeserializeSentRow(string payload)
     {
         var sent = JsonSerializer.Deserialize<EmailSentEvent>(payload, JsonSerializerOptions.Web);
-        return sent is null
-            ? null
-            : new AnalyticsRow(
-                $"{sent.CampaignId}-{sent.ContactId}-EmailSent",
-                "EmailSent",
-                sent.CampaignId,
-                sent.ContactId,
-                sent.TenantId,
-                new DateTimeOffset(sent.SentAt, TimeSpan.Zero),
-                null, null, null, null);
+        if (sent is null)
+        {
+            return null;
+        }
+
+        var id = sent.JourneyEnrollmentId is Guid enrollmentId
+            ? $"{sent.CampaignId}-{sent.ContactId}-{enrollmentId:N}-EmailSent"
+            : $"{sent.CampaignId}-{sent.ContactId}-EmailSent";
+
+        return new AnalyticsRow(
+            id,
+            "EmailSent",
+            sent.CampaignId,
+            sent.ContactId,
+            sent.TenantId,
+            new DateTimeOffset(sent.SentAt, TimeSpan.Zero),
+            null, null, null, null,
+            sent.JourneyEnrollmentId.HasValue);
     }
 
     private static AnalyticsRow? DeserializeFailedRow(string payload)
     {
         var failed = JsonSerializer.Deserialize<EmailFailedEvent>(payload, JsonSerializerOptions.Web);
-        return failed is null
-            ? null
-            : new AnalyticsRow(
-                $"{failed.CampaignId}-{failed.ContactId}-EmailFailed",
-                "EmailFailed",
-                failed.CampaignId,
-                failed.ContactId,
-                failed.TenantId,
-                new DateTimeOffset(failed.FailedAt, TimeSpan.Zero),
-                null, null, null, null);
+        if (failed is null)
+        {
+            return null;
+        }
+
+        var id = failed.JourneyEnrollmentId is Guid enrollmentId
+            ? $"{failed.CampaignId}-{failed.ContactId}-{enrollmentId:N}-EmailFailed"
+            : $"{failed.CampaignId}-{failed.ContactId}-EmailFailed";
+
+        return new AnalyticsRow(
+            id,
+            "EmailFailed",
+            failed.CampaignId,
+            failed.ContactId,
+            failed.TenantId,
+            new DateTimeOffset(failed.FailedAt, TimeSpan.Zero),
+            null, null, null, null,
+            false);
     }
 
     private static AnalyticsRow? DeserializeIngestedRow(string payload)
@@ -170,7 +186,8 @@ public sealed class BatchAnalyticsEventsConsumer(
                 ingested.LinkId,
                 ingested.Url,
                 ingested.UserAgent,
-                ingested.IpHash);
+                ingested.IpHash,
+                false);
     }
 
     private static void RecordCompletedCampaign(
@@ -287,6 +304,41 @@ public sealed class BatchAnalyticsEventsConsumer(
         }
 
         await dbContext.SaveChangesAsync(ct);
+
+        await UpsertJourneyRecipientsInMemoryAsync(dbContext, rows, ct);
+    }
+
+    private static async Task UpsertJourneyRecipientsInMemoryAsync(
+        AnalyticsDbContext dbContext,
+        IReadOnlyCollection<AnalyticsRow> rows,
+        CancellationToken ct)
+    {
+        var journeyRows = rows.Where(r => r.UpsertJourneyRecipient).DistinctBy(r => (r.CampaignId, r.ContactId)).ToList();
+        if (journeyRows.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var row in journeyRows)
+        {
+            if (await dbContext.CampaignRecipients.AnyAsync(
+                    r => r.CampaignId == row.CampaignId && r.ContactId == row.ContactId, ct))
+            {
+                continue;
+            }
+
+            dbContext.CampaignRecipients.Add(new CampaignRecipient
+            {
+                Id = Guid.CreateVersion7(),
+                CampaignId = row.CampaignId,
+                TenantId = row.TenantId,
+                ContactId = row.ContactId,
+                ContactContent = "{}",
+                CreatedAt = row.Timestamp
+            });
+        }
+
+        await dbContext.SaveChangesAsync(ct);
     }
 
     private static async Task InsertRowsRelationalAsync(
@@ -300,11 +352,55 @@ public sealed class BatchAnalyticsEventsConsumer(
             var conn = dbContext.Database.GetDbConnection();
             await using var cmd = BuildBatchInsertCommand(conn, rows);
             await cmd.ExecuteNonQueryAsync(ct);
+
+            var journeyRows = rows.Where(r => r.UpsertJourneyRecipient).DistinctBy(r => (r.CampaignId, r.ContactId)).ToList();
+            if (journeyRows.Count > 0)
+            {
+                await using var recipientCmd = BuildJourneyRecipientsUpsertCommand(conn, journeyRows);
+                await recipientCmd.ExecuteNonQueryAsync(ct);
+            }
         }
         finally
         {
             await dbContext.Database.CloseConnectionAsync();
         }
+    }
+
+    private static DbCommand BuildJourneyRecipientsUpsertCommand(
+        DbConnection conn,
+        List<AnalyticsRow> journeyRows)
+    {
+        var cmd = conn.CreateCommand();
+        var sb = new StringBuilder();
+        sb.Append("""
+            INSERT INTO "CampaignRecipients"
+                ("Id", "CampaignId", "TenantId", "ContactId", "ContactContent", "CreatedAt")
+            VALUES 
+            """);
+
+        var paramIndex = 0;
+        var firstRow = true;
+        foreach (var row in journeyRows)
+        {
+            if (!firstRow)
+            {
+                sb.Append(", ");
+            }
+
+            firstRow = false;
+            sb.Append($"(@r{paramIndex}, @r{paramIndex + 1}, @r{paramIndex + 2}, @r{paramIndex + 3}, @r{paramIndex + 4}, @r{paramIndex + 5})");
+            AddParam(cmd, $"@r{paramIndex}", Guid.CreateVersion7());
+            AddParam(cmd, $"@r{paramIndex + 1}", row.CampaignId);
+            AddParam(cmd, $"@r{paramIndex + 2}", row.TenantId);
+            AddParam(cmd, $"@r{paramIndex + 3}", row.ContactId);
+            AddParam(cmd, $"@r{paramIndex + 4}", "{}");
+            AddParam(cmd, $"@r{paramIndex + 5}", row.Timestamp);
+            paramIndex += 6;
+        }
+
+        sb.Append(" ON CONFLICT (\"CampaignId\", \"ContactId\") DO NOTHING;");
+        cmd.CommandText = sb.ToString();
+        return cmd;
     }
 
     private static DbCommand BuildBatchInsertCommand(DbConnection conn, IReadOnlyCollection<AnalyticsRow> rows)
@@ -370,5 +466,6 @@ public sealed class BatchAnalyticsEventsConsumer(
         Guid? LinkId,
         string? Url,
         string? UserAgent,
-        string? IpHash);
+        string? IpHash,
+        bool UpsertJourneyRecipient);
 }

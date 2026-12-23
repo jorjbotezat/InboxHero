@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JourneyBatchEmailsCompletedEvent",
+  "type": "object",
+  "required": [
+    "batchId",
+    "journeyId",
+    "campaignId",
+    "tenantId",
+    "totalRecipients",
+    "emailsSent",
+    "emailsFailed",
+    "completedAt"
+  ],
+  "properties": {
+    "batchId": { "type": "string", "format": "uuid" },
+    "journeyId": { "type": "string", "format": "uuid" },
+    "campaignId": { "type": "string", "format": "uuid" },
+    "tenantId": { "type": "string", "format": "uuid" },
+    "totalRecipients": { "type": "integer", "minimum": 0 },
+    "emailsSent": { "type": "integer", "minimum": 0 },
+    "emailsFailed": { "type": "integer", "minimum": 0 },
+    "completedAt": { "type": "string", "format": "date-time" }
+  }
+}

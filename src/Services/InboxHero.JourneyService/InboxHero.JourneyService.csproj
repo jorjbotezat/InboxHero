@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>InboxHero.JourneyService-$(MSBuildProjectName)</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="InboxHero.JourneyService.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Confluent.Kafka" />
+    <PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Aspire.StackExchange.Redis" />
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Net.ClientFactory" />
+    <PackageReference Include="Grpc.Tools">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Aspire\InboxHero.ServiceDefaults\InboxHero.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.AspNetCore\InboxHero.Shared.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Contracts\InboxHero.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef\InboxHero.Shared.Ef.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef.Relational\InboxHero.Shared.Ef.Relational.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Ef.SqlServer\InboxHero.Shared.Ef.SqlServer.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Kernel\InboxHero.Shared.Kernel.csproj" />
+    <ProjectReference Include="..\..\Shared\InboxHero.Shared.Messaging\InboxHero.Shared.Messaging.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Analytics\journey_engagement.proto" Link="Grpc\Protos\journey_engagement.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Campaigns\journey_campaigns.proto" Link="Grpc\Protos\journey_campaigns.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Contacts\contact_lookup.proto" Link="Grpc\Protos\contact_lookup.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Segments\getSegment.proto" Link="Grpc\Protos\getSegment.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\Shared\InboxHero.Grpc.Contracts\Protos\Segments\listSegmentContacts.proto" Link="Grpc\Protos\listSegmentContacts.proto" GrpcServices="Client" />
+  </ItemGroup>
+
+</Project>

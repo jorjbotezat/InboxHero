@@ -17,4 +17,5 @@ public static class ServicePorts
     public static ServicePortPair EngagementProjection { get; } = new(5112, 5113);
     public static ServicePortPair TenantManagement { get; } = new(5114, 5115);
     public static ServicePortPair TemplateCatalog { get; } = new(5116, 5117);
+    public static ServicePortPair Journey { get; } = new(5118, 5119);
 }

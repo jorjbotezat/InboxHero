@@ -48,6 +48,15 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
             ]
         },
         {
+            ResourceNames.Services.JourneyService,
+            [
+                ResourceNames.SqlServer,
+                ResourceNames.Kafka,
+                ResourceNames.Redis,
+                ResourceNames.Keycloak
+            ]
+        },
+        {
             ResourceNames.Services.EmailTemplateService,
             [
                 ResourceNames.EmailTemplateDb,
@@ -117,6 +126,7 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
                 ResourceNames.Services.SegmentationService,
                 ResourceNames.Services.EmailTemplateService,
                 ResourceNames.Services.CampaignService,
+                ResourceNames.Services.JourneyService,
                 ResourceNames.Services.AnalyticsService,
                 ResourceNames.Services.TenantManagementService,
                 ResourceNames.Services.TemplateCatalogService,
@@ -145,6 +155,7 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
             ResourceNames.SqlServer,
             ResourceNames.EmailTemplateDb,
             ResourceNames.CampaignDb,
+            ResourceNames.JourneyDb,
             ResourceNames.TenantManagementDb,
             ResourceNames.Postgres,
             ResourceNames.AnalyticsDb,
@@ -179,6 +190,7 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
             ResourceNames.Services.EmailTemplateService,
             ResourceNames.Services.AnalyticsService,
             ResourceNames.Services.CampaignService,
+            ResourceNames.Services.JourneyService,
             ResourceNames.Services.EmailSendingService,
             ResourceNames.Services.EngagementProjectionService,
             ResourceNames.Services.TenantManagementService,
@@ -202,6 +214,7 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
     [InlineData(ResourceNames.Services.EngagementProjectionService, 5112, 5113)]
     [InlineData(ResourceNames.Services.TenantManagementService, 5114, 5115)]
     [InlineData(ResourceNames.Services.TemplateCatalogService, 5116, 5117)]
+    [InlineData(ResourceNames.Services.JourneyService, 5118, 5119)]
     public void BackendServices_HaveExpectedHttpAndHttpsPorts(string resourceName, int expectedHttpPort, int expectedHttpsPort)
     {
         var resource = GetResource(resourceName);
@@ -242,7 +255,8 @@ public sealed class AppHostTopologyTests(AppHostModelFixture fixture) : IClassFi
     [InlineData(ResourceNames.Services.AnalyticsService, TopicNames.AnalyticsEvents, TopicNames.AnalyticsEventsDlq, TopicNames.EmailEvents)]
     [InlineData(ResourceNames.Services.EngagementProjectionService, TopicNames.AnalyticsEvents, TopicNames.AnalyticsEventsDlq, TopicNames.EmailEvents, TopicNames.EmailEventsDlq)]
     [InlineData(ResourceNames.Services.CampaignService, TopicNames.CampaignEvents, TopicNames.CampaignEventsDlq, TopicNames.EmailEvents)]
-    [InlineData(ResourceNames.Services.EmailSendingService, TopicNames.EmailEvents, TopicNames.EmailEventsDlq, TopicNames.EmailDeadLetter)]
+    [InlineData(ResourceNames.Services.JourneyService, TopicNames.JourneyEvents, TopicNames.JourneyEventsDlq, TopicNames.ContactEvents, TopicNames.CampaignEvents, TopicNames.EmailEvents, TopicNames.AnalyticsEvents)]
+    [InlineData(ResourceNames.Services.EmailSendingService, TopicNames.EmailEvents, TopicNames.EmailEventsDlq, TopicNames.EmailDeadLetter, TopicNames.JourneyEvents)]
     public void MessagingServices_DeclareExpectedKafkaTopics(string resourceName, params string[] expectedTopics)
     {
         var resource = GetResource(resourceName);

@@ -12,6 +12,7 @@ public static class GatewayBuilderExtensions
             .WithServiceAndWait(services.Segmentation)
             .WithServiceAndWait(services.EmailTemplate)
             .WithServiceAndWait(services.Campaign)
+            .WithServiceAndWait(services.Journey)
             .WithServiceAndWait(services.Analytics)
             .WithServiceAndWait(services.TenantManagement)
             .WithServiceAndWait(services.TemplateCatalog)

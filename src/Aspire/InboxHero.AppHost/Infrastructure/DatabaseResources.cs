@@ -7,6 +7,7 @@ public sealed record DatabaseResources(
     IResourceBuilder<SqlServerServerResource> SqlServer,
     IResourceBuilder<SqlServerDatabaseResource> EmailTemplateDb,
     IResourceBuilder<SqlServerDatabaseResource> CampaignDb,
+    IResourceBuilder<SqlServerDatabaseResource> JourneyDb,
     IResourceBuilder<SqlServerDatabaseResource> TenantManagementDb,
     IResourceBuilder<PostgresServerResource> Postgres,
     IResourceBuilder<PostgresDatabaseResource> AnalyticsDb,

@@ -1,0 +1,19 @@
+---
+id: journeys-sql-db
+name: Journeys SQL DB
+version: 1.0.0
+container_type: database
+technology: sqlserver
+authoritative: true
+access_mode: readWrite
+classification: internal
+owners:
+  - messaging-team
+summary: SQL Server database storing Journey definitions (system-versioned temporal table), immutable JourneyVersions, durable JourneyEnrollments, idempotent JourneyStepExecutions, and transactional outbox messages.
+---
+
+<NodeGraph />
+
+## Overview
+
+Owned exclusively by **InboxHero.JourneyService**. Uses SQL Server system-versioned temporal tables (`JourneyHistory`) on `Journeys` and `WITH (UPDLOCK, ROWLOCK, READPAST)` indexed claiming on `JourneyEnrollments` (see [ADR 0010](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0010-marketing-automation-and-journey-flow-engine.md)).

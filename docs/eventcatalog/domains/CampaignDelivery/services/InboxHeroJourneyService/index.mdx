@@ -1,0 +1,66 @@
+---
+id: InboxHeroJourneyService
+name: Journey Service
+version: 1.0.0
+summary: Durable marketing automation and user journey flow engine executing validated acyclic DAG workflows with SQL Server temporal auditing, UPDLOCK/READPAST wake timers, and real-time SSE node telemetry.
+owners:
+  - messaging-team
+repository:
+  language: C#
+  url: https://github.com/jorjbotezat/InboxHero/tree/master/src/Services/InboxHero.JourneyService
+readsFrom:
+  - id: journeys-sql-db
+  - id: redis-cache
+writesTo:
+  - id: journeys-sql-db
+  - id: redis-cache
+sends:
+  - id: JourneyEmailBatchQueuedEvent
+    to:
+      - id: journey-events
+receives:
+  - id: ContactCreatedDomainEvent
+    from:
+      - id: contact-events
+  - id: ContactUpdatedDomainEvent
+    from:
+      - id: contact-events
+  - id: ContactDeletedDomainEvent
+    from:
+      - id: contact-events
+  - id: CampaignCompletedDomainEvent
+    from:
+      - id: campaigns-events
+  - id: EmailSentEvent
+    from:
+      - id: email-events
+  - id: EmailFailedEvent
+    from:
+      - id: email-events
+  - id: AnalyticsEventIngested
+    from:
+      - id: analytics-events
+flows:
+  - id: journey-automation-execution
+badges:
+  - content: .NET 11 / SQL Server
+    backgroundColor: orange
+    textColor: orange
+  - content: Ports 5118 / 5119
+    backgroundColor: gray
+    textColor: gray
+---
+
+<NodeGraph />
+
+## Overview
+
+Owns **Journeys** (system-versioned temporal table), immutable **JourneyVersions**, durable **JourneyEnrollments**, and idempotent **JourneyStepExecutions** in **Journeys SQL DB**. Evaluates triggers and conditions race-free via `ContactCriteriaEvaluator` and `AnalyticsService` gRPC, stages micro-batched email sends into Redis + `journey-events`, and streams per-node metrics over SSE.
+
+## Live OpenAPI (Local Development)
+
+- Direct OpenAPI: `https://localhost:5119/openapi/v1.json` (also aggregated in Scalar at `https://localhost:5001/scalar/v1`)
+
+## Related ADRs
+
+- [ADR 0010 — Marketing Automation & User Journey Flow Engine](https://github.com/jorjbotezat/InboxHero/blob/master/docs/adr/0010-marketing-automation-and-journey-flow-engine.md)

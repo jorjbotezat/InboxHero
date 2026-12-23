@@ -52,5 +52,12 @@ public sealed class ContactLookupGrpcServiceTests
         doc.Email.Should().Be("alice@acme.com");
         doc.CustomFields.Strings["tier"].Should().Be("gold");
         doc.CustomFields.Numbers["score"].Should().Be(99);
+
+        var deletedEvent = contact1.CreateDeletedEvent();
+        var deletedJson = JsonSerializer.Serialize(deletedEvent, SharedContractsJsonContext.Default.ContactDeletedDomainEvent);
+        var roundTripped = JsonSerializer.Deserialize(deletedJson, SharedContractsJsonContext.Default.ContactDeletedDomainEvent);
+        roundTripped.Should().NotBeNull();
+        roundTripped.Id.Should().Be(contact1.Id);
+        roundTripped.Email.Should().Be("alice@acme.com");
     }
 }

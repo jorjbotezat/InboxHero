@@ -131,6 +131,72 @@ public sealed class JourneyEngagementGrpcServiceTests
         recipients.Should().ContainSingle(r => r.CampaignId == campaignId && r.ContactId == contactId);
     }
 
+    [Fact]
+    public async Task BatchAnalyticsEventsConsumer_WithJourneyEnrollmentId_InsertsEventsAndUpsertsRecipients()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        var services = new ServiceCollection();
+        services.AddDbContext<AnalyticsDbContext>(o => o.UseInMemoryDatabase(dbName));
+        var sp = services.BuildServiceProvider();
+
+        var consumerMock = Substitute.For<IConsumer<string, string>>();
+        var batchConsumer = new BatchAnalyticsEventsConsumer(
+            "localhost:9092",
+            "journey-test-group",
+            "email-events",
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<BatchAnalyticsEventsConsumer>.Instance,
+            consumer: consumerMock);
+
+        var tenantId = Guid.NewGuid();
+        var campaignId = Guid.NewGuid();
+        var contactId = Guid.NewGuid();
+        var enrollment1 = Guid.NewGuid();
+        var enrollment2 = Guid.NewGuid();
+
+        var sent1 = new EmailSentEvent(campaignId, tenantId, contactId, DateTime.UtcNow, enrollment1);
+        var sent2 = new EmailSentEvent(campaignId, tenantId, contactId, DateTime.UtcNow, enrollment2);
+        var failed = new EmailFailedEvent(campaignId, tenantId, contactId, "bounce", DateTime.UtcNow, enrollment2);
+
+        EmailFailedEventHandler.BuildEventId(failed).Should().Contain(enrollment2.ToString("N"));
+        EmailFailedEventHandler.BuildEventId(new EmailFailedEvent(campaignId, tenantId, contactId, "bounce", DateTime.UtcNow))
+            .Should().Be($"{campaignId}-{contactId}-EmailFailed");
+
+        List<ConsumeResult<string, string>> batch =
+        [
+            BuildConsumeResult(nameof(EmailSentEvent), sent1, 0),
+            BuildConsumeResult(nameof(EmailSentEvent), sent2, 1),
+            BuildConsumeResult(nameof(EmailFailedEvent), failed, 2)
+        ];
+
+        await batchConsumer.ProcessBatchAsync(consumerMock, batch, TestContext.Current.CancellationToken);
+
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AnalyticsDbContext>();
+        (await db.AnalyticsEvents.CountAsync(TestContext.Current.CancellationToken)).Should().Be(3);
+        (await db.CampaignRecipients.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+    }
+
+    private static ConsumeResult<string, string> BuildConsumeResult<T>(string type, T payload, long offset) =>
+        new()
+        {
+            Topic = "email-events",
+            Partition = new Partition(0),
+            Offset = new Offset(offset),
+            Message = new Message<string, string>
+            {
+                Key = Guid.NewGuid().ToString(),
+                Value = JsonSerializer.Serialize(
+                    new OutboxEnvelope
+                    {
+                        Id = Guid.CreateVersion7().ToString(),
+                        Type = type,
+                        Payload = JsonSerializer.Serialize(payload, JsonSerializerOptions.Web)
+                    },
+                    JsonSerializerOptions.Web)
+            }
+        };
+
     private sealed class CollectingStreamWriter<T> : IServerStreamWriter<T>
     {
         public List<T> Items { get; } = [];

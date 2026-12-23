@@ -3,6 +3,7 @@ global using System.Text.Json;
 
 global using Akka.Actor;
 global using Akka.DependencyInjection;
+global using Akka.Hosting;
 global using Akka.Pattern;
 global using Akka.Routing;
 
@@ -11,6 +12,7 @@ global using FluentAssertions;
 global using Grpc.Core;
 
 global using InboxHero.AnalyticsService.Grpc;
+global using InboxHero.CampaignService.Grpc.Protos.Campaign;
 global using InboxHero.EmailSendingService.Actors;
 global using InboxHero.EmailSendingService.Actors.Messages;
 global using InboxHero.EmailSendingService.EventHandlers;

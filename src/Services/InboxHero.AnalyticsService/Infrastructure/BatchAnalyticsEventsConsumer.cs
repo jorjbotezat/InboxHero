@@ -313,7 +313,7 @@ public sealed class BatchAnalyticsEventsConsumer(
         IReadOnlyCollection<AnalyticsRow> rows,
         CancellationToken ct)
     {
-        var journeyRows = rows.Where(r => r.UpsertJourneyRecipient).ToList();
+        var journeyRows = rows.Where(r => r.UpsertJourneyRecipient).DistinctBy(r => (r.CampaignId, r.ContactId)).ToList();
         if (journeyRows.Count == 0)
         {
             return;
@@ -353,7 +353,7 @@ public sealed class BatchAnalyticsEventsConsumer(
             await using var cmd = BuildBatchInsertCommand(conn, rows);
             await cmd.ExecuteNonQueryAsync(ct);
 
-            var journeyRows = rows.Where(r => r.UpsertJourneyRecipient).ToList();
+            var journeyRows = rows.Where(r => r.UpsertJourneyRecipient).DistinctBy(r => (r.CampaignId, r.ContactId)).ToList();
             if (journeyRows.Count > 0)
             {
                 await using var recipientCmd = BuildJourneyRecipientsUpsertCommand(conn, journeyRows);

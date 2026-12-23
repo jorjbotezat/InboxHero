@@ -86,5 +86,27 @@ public sealed class JourneyStepCampaignTests
 
         broadcasts.Items.Should().ContainSingle(c => c.Name == "Broadcast 1");
         journeySteps.Items.Should().ContainSingle(c => c.Name == "Journey Email 1");
+
+        var journeyResponse = new InboxHero.CampaignService.Features.Campaigns.CampaignResponse(journeySteps.Items.Single());
+        journeyResponse.Kind.Should().Be(CampaignKind.JourneyStep);
+        journeyResponse.SegmentId.Should().BeNull();
+    }
+
+    [Fact]
+    public void UpdateJourneyStep_UpdatesFieldsAndRejectsBroadcastCampaigns()
+    {
+        var journeyId = Guid.NewGuid();
+        var step = Campaign.CreateJourneyStep(
+            Guid.NewGuid(), "Old", Guid.NewGuid(), "OldFrom", "old@acme.com", "Old Subj", journeyId);
+        var newTpl = Guid.NewGuid();
+
+        step.UpdateJourneyStep("New", newTpl, "NewFrom", "new@acme.com", "New Subj", journeyId);
+        step.Name.Should().Be("New");
+        step.TemplateId.Should().Be(newTpl);
+        step.Subject.Should().Be("New Subj");
+
+        var broadcast = new Campaign(Guid.NewGuid(), "B", Guid.NewGuid(), Guid.NewGuid(), "Acme", "a@b.com", "Subj");
+        broadcast.Invoking(c => c.UpdateJourneyStep("X", newTpl, "F", "f@b.com", "S", null))
+            .Should().Throw<BadRequestException>();
     }
 }

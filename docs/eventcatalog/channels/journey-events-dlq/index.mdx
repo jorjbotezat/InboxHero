@@ -1,0 +1,18 @@
+---
+id: journey-events-dlq
+name: Journey Events DLQ
+version: 1.0.0
+summary: Dead-letter Kafka topic for journey-events messages that fail processing after retries.
+owners:
+  - messaging-team
+address: journey-events-dlq
+protocols:
+  - kafka
+deliveryGuarantee: at-least-once
+---
+
+<ChannelInformation />
+
+## Overview
+
+Receives poison or terminally failed messages routed from `journey-events`.

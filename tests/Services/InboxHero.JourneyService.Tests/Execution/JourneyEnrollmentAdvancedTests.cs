@@ -110,4 +110,91 @@ public sealed class JourneyEnrollmentAdvancedTests
         response.Id.Should().Be(journey.Id);
         response.DraftDefinition.Nodes.Should().HaveCount(2);
     }
+
+    [Fact]
+    public async Task Runner_EvaluatesEngagementAndSegmentConditions_AndPublishEnrollsExistingContacts()
+    {
+        var options = new DbContextOptionsBuilder<JourneyDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        await using var db = new JourneyDbContext(options);
+
+        var tenantId = Guid.NewGuid();
+        var segmentId = Guid.NewGuid();
+        var triggerCampId = Guid.NewGuid();
+        var linkId = Guid.NewGuid();
+        var contact = new ContactSearchDocument { Id = Guid.NewGuid(), TenantId = tenantId, Email = "vip@acme.com", Company = "Acme" };
+
+        var graph = new JourneyGraphDefinition([
+            new JourneyNodeDefinition("t1", JourneyNodeType.Trigger, NextNodeId: "c1", TriggerType: JourneyTriggerType.SegmentMatched, SegmentId: segmentId, EnrollExistingContactsOnActivation: true),
+            new JourneyNodeDefinition("c1", JourneyNodeType.Condition, ConditionKind: JourneyConditionKind.SegmentOrAttribute, SegmentId: segmentId, TrueNodeId: "c2"),
+            new JourneyNodeDefinition("c2", JourneyNodeType.Condition, ConditionKind: JourneyConditionKind.Engagement, SourceCampaignId: triggerCampId, EngagementOperator: JourneyEngagementOperator.HasClickedSpecificLink, LinkId: linkId)
+        ]);
+        var graphJson = JsonSerializer.Serialize(graph, JourneyServiceJsonContext.Default.JourneyGraphDefinition);
+        var journey = new Journey(tenantId, "Seg + Eng", null, ReEnrollmentPolicy.OnceEver, graphJson);
+        db.Journeys.Add(journey);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var externalClients = Substitute.For<IJourneyExternalClients>();
+        externalClients.GetSegmentCriteriaAsync(tenantId, segmentId, Arg.Any<CancellationToken>())
+            .Returns(new SegmentCriteria("company", "Acme", SegmentCriteriaOperation.Equals));
+        externalClients.CheckContactsEngagementAsync(
+                tenantId, triggerCampId, Arg.Any<IReadOnlyList<Guid>>(), EngagementCheckType.SpecificLinkClicked, linkId, Arg.Any<CancellationToken>())
+            .Returns(new HashSet<Guid> { contact.Id });
+        externalClients.StreamSegmentContactsAsync(tenantId, segmentId, Arg.Any<CancellationToken>())
+            .Returns(ToAsyncEnumerable([contact]));
+
+        var factory = Substitute.For<IMeterFactory>();
+        factory.Create(Arg.Any<MeterOptions>()).Returns(ci => new Meter(ci.Arg<MeterOptions>()));
+        using var metrics = new JourneyMetrics(factory);
+        var runner = new JourneyEnrollmentRunner(
+            db, externalClients, Substitute.For<IJourneyEmailBatchDispatcher>(),
+            new JourneyMetricsSnapshotBuilder(db), Substitute.For<IJourneyMetricsBroadcaster>(),
+            metrics, NullLogger<JourneyEnrollmentRunner>.Instance);
+
+        var env = Substitute.For<IHostEnvironment>();
+        env.EnvironmentName.Returns(Environments.Development);
+
+        var version = journey.Publish(graph, graphJson);
+        db.JourneyVersions.Add(version);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var enrolled = await runner.TryEnrollAndRunAsync(journey, version, contact, TestContext.Current.CancellationToken);
+        enrolled.Should().NotBeNull();
+        enrolled.Status.Should().Be(JourneyEnrollmentStatus.Completed);
+
+        // PublishJourneyCommand with EnrollExistingContactsOnActivation = true
+        var simpleGraph = new JourneyGraphDefinition([
+            new JourneyNodeDefinition("t1", JourneyNodeType.Trigger, TriggerType: JourneyTriggerType.SegmentMatched, SegmentId: segmentId, EnrollExistingContactsOnActivation: true)
+        ]);
+        var j2 = new Journey(tenantId, "EnrollExisting", null, ReEnrollmentPolicy.OnceEver,
+            JsonSerializer.Serialize(simpleGraph, JourneyServiceJsonContext.Default.JourneyGraphDefinition));
+        db.Journeys.Add(j2);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var publishHandler = new PublishJourneyCommandHandler(
+            db, externalClients, runner, env, NullLogger<PublishJourneyCommandHandler>.Instance);
+        var publishedJ2 = await publishHandler.Handle(new PublishJourneyCommand(tenantId, j2.Id), TestContext.Current.CancellationToken);
+        publishedJ2.Status.Should().Be(JourneyStatus.Active);
+
+        // Validator edge cases
+        JourneyGraphValidator.Validate(null).IsValid.Should().BeFalse();
+        JourneyGraphValidator.Validate(new JourneyGraphDefinition([
+            new JourneyNodeDefinition("", JourneyNodeType.Trigger),
+            new JourneyNodeDefinition("d1", JourneyNodeType.Delay, NextNodeId: "d1", DurationValue: 0)
+        ])).IsValid.Should().BeFalse();
+        JourneyGraphValidator.Validate(new JourneyGraphDefinition([
+            new JourneyNodeDefinition("t1", JourneyNodeType.Trigger, NextNodeId: "c1", TriggerType: JourneyTriggerType.SegmentMatched),
+            new JourneyNodeDefinition("c1", JourneyNodeType.Condition, ConditionKind: JourneyConditionKind.Engagement, EngagementOperator: JourneyEngagementOperator.HasClickedSpecificLink)
+        ])).IsValid.Should().BeFalse();
+    }
+
+    private static async IAsyncEnumerable<T> ToAsyncEnumerable<T>(IEnumerable<T> items)
+    {
+        foreach (var item in items)
+        {
+            yield return item;
+            await Task.Yield();
+        }
+    }
 }

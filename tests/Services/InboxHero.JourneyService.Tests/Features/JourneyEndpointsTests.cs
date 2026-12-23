@@ -38,7 +38,7 @@ public sealed class JourneyEndpointsTests
         sender.Send(Arg.Any<ListJourneysQuery>(), Arg.Any<CancellationToken>())
             .Returns(new PaginatedResult<JourneyListItem>([], 1, 10, 0));
         sender.Send(Arg.Any<GetJourneyHistoryQuery>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<JourneyHistoryItem>());
+            .Returns((IReadOnlyList<JourneyHistoryItem>)[]);
         sender.Send(Arg.Any<ListJourneyEnrollmentsQuery>(), Arg.Any<CancellationToken>())
             .Returns(new PaginatedResult<JourneyEnrollmentItem>([], 1, 10, 0));
         sender.Send(Arg.Any<ExitJourneyEnrollmentCommand>(), Arg.Any<CancellationToken>())
